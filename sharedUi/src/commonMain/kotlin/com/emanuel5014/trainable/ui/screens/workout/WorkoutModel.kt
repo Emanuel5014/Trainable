@@ -3697,11 +3697,13 @@ class WorkoutModel(
                         val plan = QuickAddPlan.from(
                             workoutRepository.getLastWorkoutSetsForExercise(exercise.id),
                             fallbackType = typeFor(exercise.id),
-                            fallbackRest = fallbackRest
+                            fallbackRest = fallbackRest,
+                            advanced = advancedEnabled
                         )
                         appendExercise(
                             exercise, targetSets = plan.sets, repsTarget = plan.repsTarget, restTimer = plan.restSeconds,
-                            exerciseType = plan.exerciseType, durataTargetSecondi = plan.seconds
+                            exerciseType = plan.exerciseType, durataTargetSecondi = plan.seconds,
+                            blocks = plan.blocks.takeIf { it.isNotEmpty() }
                         )
                     }
                     if (first == null) first = index
@@ -3733,13 +3735,15 @@ class WorkoutModel(
                 steps.forEach { (_, rows) ->
                     val index = when (val head = rows.first()) {
                         is SetWithExercise -> {
-                            val sets = QuickAddPlan.workingSets(rows.map { (it as SetWithExercise).setLog })
+                            val logged = rows.map { (it as SetWithExercise).setLog }
+                            val sets = QuickAddPlan.workingSets(logged)
                             if (sets.isEmpty()) null else {
-                                val plan = QuickAddPlan.from(sets, fallbackType = "strength", fallbackRest = null)
+                                val plan = QuickAddPlan.from(logged, fallbackType = "strength", fallbackRest = null, advanced = advancedEnabled)
                                 val supersetId = sets.first().supersetId?.let { old -> supersets.getOrPut(old) { kotlin.uuid.Uuid.random().toString() } }
                                 appendExercise(
                                     head.exercise, targetSets = plan.sets, repsTarget = plan.repsTarget, restTimer = plan.restSeconds,
                                     exerciseType = plan.exerciseType, durataTargetSecondi = plan.seconds,
+                                    blocks = plan.blocks.takeIf { it.isNotEmpty() },
                                     previousSetsOverride = sets, supersetId = supersetId
                                 )
                             }

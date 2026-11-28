@@ -111,9 +111,9 @@ import com.emanuel5014.trainable.util.RestSeconds
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /**
- * How the picker adds exercises to a quick workout: a tap adds the exercise at once with what it was done with last time,
- * a long press starts picking several (added together, in the order tapped), and the ⚙ of a row opens the usual
- * sets, reps and rest first. Cardio keeps its own step (minutes and intervals).
+ * How the picker adds exercises to a quick workout: a tap opens the usual sets, reps and rest, the clock of a row done
+ * before adds it at once with what it was done with last time, and a long press starts picking several (added together,
+ * in the order tapped, each as last time). Cardio keeps its own step (minutes and intervals).
  */
 class QuickAddPicker(
     /** Exercise id -> when it was last done: the most recent ones are listed first. */
@@ -121,9 +121,7 @@ class QuickAddPicker(
     /** The note under an exercise ("100 kg × 5 · 4 days ago"); null for one never done. */
     val note: @Composable (exerciseId: Int) -> String?,
     /** Adds the exercises in this order; [typeFor] is the type each was last added with, the rest the last confirmed one. */
-    val onAdd: (exercises: List<ExerciseEntity>, typeFor: (Int) -> String, restSeconds: Int?) -> Unit,
-    /** Where the ⚙ of an exercise opens: the sets, reps ("10-8-6") and rest of its last time; null for one never done. */
-    val lastSetup: (exerciseId: Int) -> Triple<Int, String, Int?>? = { null }
+    val onAdd: (exercises: List<ExerciseEntity>, typeFor: (Int) -> String, restSeconds: Int?) -> Unit
 )
 
 /** How many recently done exercises the quick workout picker lists on top. */
@@ -218,15 +216,13 @@ fun SwapExerciseBottomSheet(
         onDismiss()
     }
 
-    /** A tap in the quick workout picker: adds the exercise, or (while picking several) puts it in or out of the pick. */
+    /** A tap in the quick workout picker: asks the sets and reps, or (while picking several) puts it in or out of the pick. */
     fun quickTap(exercise: ExerciseEntity) {
         when {
             picked.isNotEmpty() -> if (!exercise.isCardioExercise()) {
                 picked = if (picked.any { it.id == exercise.id }) picked.filterNot { it.id == exercise.id } else picked + exercise
             }
-            // Cardio asks its minutes and intervals first
-            exercise.isCardioExercise() -> pick(exercise)
-            else -> addNow(listOf(exercise))
+            else -> pick(exercise)
         }
     }
 
@@ -376,7 +372,10 @@ fun SwapExerciseBottomSheet(
                                         showThumbnail = showThumbnails,
                                         onThumbnailClick = { exerciseMediaToView = exercise },
                                         onInfoClick = { detailExerciseId = exercise.id },
-                                        onSetupClick = if (picked.isEmpty()) ({ pick(exercise) }) else null,
+                                        // Only one done before has a last time to repeat (cardio asks its minutes anyway)
+                                        onRepeatLastClick = if (picked.isEmpty() && exercise.id in quickAdd.lastDone && !exercise.isCardioExercise()) {
+                                            { addNow(listOf(exercise)) }
+                                        } else null,
                                         note = quickAdd.note(exercise.id),
                                         shape = shape
                                     )
@@ -481,17 +480,16 @@ fun SwapExerciseBottomSheet(
                     )
                 } else {
                     selectedExercise?.let { ex ->
-                        val lastSetup = quickAdd?.lastSetup?.invoke(ex.id)
                         SwapExerciseConfigSheet(
                             exercise = ex,
                             languageCode = languageCode,
-                            initialSets = (lastSetup?.first ?: currentSets).toString(),
-                            initialReps = lastSetup?.second ?: currentReps,
+                            initialSets = currentSets.toString(),
+                            initialReps = currentReps,
                             initialRepsMax = currentRepsMax,
                             initialBlocks = initialBlocks,
                             advancedEnabled = onAdvancedExerciseSelected != null && LocalAdvancedProgramming.current,
                             initialType = ExerciseTypeMemory.typeFor(rememberedTypes, ex.id),
-                            initialRestSeconds = lastSetup?.third ?: rememberedRest ?: RestSeconds.DEFAULT,
+                            initialRestSeconds = rememberedRest ?: RestSeconds.DEFAULT,
                             onConfirm = { sets, reps, rest, exerciseType, durataTargetSec ->
                                 rest?.let { memory.rememberRest(it) }
                                 memory.rememberType(ex.id, exerciseType)

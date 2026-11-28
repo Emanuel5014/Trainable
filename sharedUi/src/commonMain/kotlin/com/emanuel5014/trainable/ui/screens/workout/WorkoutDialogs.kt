@@ -453,7 +453,7 @@ fun WorkoutDialogs(
     }
 
     if (ui.showAddExerciseSheet) {
-        // A quick workout adds with one tap, showing what each exercise was last done with
+        // A quick workout shows what each exercise was last done with, and can add it again just like that
         val quickAdd = if (state.isQuickWorkout) {
             LaunchedEffect(Unit) { viewModel.loadQuickWorkoutHistory() }
             val lastTimes by viewModel.exerciseLastTimes.collectAsState()
@@ -465,8 +465,7 @@ fun WorkoutDialogs(
                     viewModel.quickAddExercises(exercises, typeFor, rest)
                     ui.isAddingAfterCurrent = false
                     ui.showAddExerciseSheet = false
-                },
-                lastSetup = { id -> lastTimes[id]?.let { Triple(it.sets, it.repsTarget, it.restSeconds) } }
+                }
             )
         } else null
         SwapExerciseBottomSheet(

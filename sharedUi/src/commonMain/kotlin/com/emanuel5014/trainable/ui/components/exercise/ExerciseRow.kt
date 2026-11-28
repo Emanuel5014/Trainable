@@ -4,13 +4,13 @@ import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.current_badge
 import com.emanuel5014.trainable.sharedui.resources.custom
 import com.emanuel5014.trainable.sharedui.resources.exercise_picked_badge
-import com.emanuel5014.trainable.sharedui.resources.exercise_setup_button
+import com.emanuel5014.trainable.sharedui.resources.exercise_add_as_last_time
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.Arrangement
@@ -140,8 +140,8 @@ fun ExercisePickRow(
     onLongClick: (() -> Unit)? = null,
     /** Place of the exercise among the ones picked together (1, 2, ...); null when it is not picked. */
     selectionNumber: Int? = null,
-    /** Opens the sets, reps and rest of the exercise before adding it (the quick workout picker adds it with one tap). */
-    onSetupClick: (() -> Unit)? = null,
+    /** Adds the exercise at once with the sets, reps and weights of its last time (the quick workout picker). */
+    onRepeatLastClick: (() -> Unit)? = null,
     /** Its place in a joined group of the picker ([pickerRowShape]). */
     shape: Shape = Shapes.medium
 ) {
@@ -183,12 +183,12 @@ fun ExercisePickRow(
             }
             if (note != null) PrescriptionPill(text = note, containerColor = Surface)
         },
-        trailing = if (onInfoClick == null && onSetupClick == null) null else {
+        trailing = if (onInfoClick == null && onRepeatLastClick == null) null else {
             {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    onSetupClick?.let {
+                    onRepeatLastClick?.let {
                         IconButton(onClick = it) {
-                            Icon(Icons.Rounded.Tune, contentDescription = stringResource(Res.string.exercise_setup_button), tint = OnSurfaceVariant)
+                            Icon(Icons.Rounded.History, contentDescription = stringResource(Res.string.exercise_add_as_last_time), tint = Primary)
                         }
                     }
                     onInfoClick?.let { ExerciseInfoButton(onClick = it) }

@@ -331,7 +331,8 @@ fun WorkoutExecutionContent(
                             workouts = repeatable,
                             languageCode = languageCode,
                             onAddExercises = { ui.showAddExerciseSheet = true },
-                            onRepeat = { viewModel.repeatWorkout(it.sessionId) }
+                            onRepeat = { viewModel.repeatWorkout(it.sessionId) },
+                            bottomInset = paddingValues.scrollEndInset()
                         )
                     } else if (state.totalExercises == 0) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
