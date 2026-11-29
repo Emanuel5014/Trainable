@@ -9,7 +9,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 @Composable
 fun RoutineDetailScreen(
     onNavigateBack: () -> Unit,
-    onStartWorkout: (Int, Int?) -> Unit,
+    /** Routine, workout to resume, week of a multi-week routine to train (null = its current week). */
+    onStartWorkout: (Int, Int?, Int?) -> Unit,
     viewModel: RoutineDetailViewModel = hiltViewModel()
 ) {
     val languageCode by viewModel.languageCode.collectAsState(initial = "en")

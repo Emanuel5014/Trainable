@@ -30,7 +30,9 @@ data class WorkoutExecution(
     val quickStart: Boolean = false,
     val workoutName: String? = null,
     /** [com.emanuel5014.trainable.util.notification.NextSetKey.token] of a set to tick once the workout is open ("Serie fatta" on the dashboard). */
-    val logSet: String? = null
+    val logSet: String? = null,
+    /** Week of a multi-week routine to train, picked in the routine; null = the routine's current week. */
+    val programWeek: Int? = null
 )
 
 @Serializable

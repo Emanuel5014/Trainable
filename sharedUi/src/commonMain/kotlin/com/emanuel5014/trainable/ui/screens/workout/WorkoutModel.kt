@@ -124,6 +124,8 @@ class WorkoutModel(
     workoutName: String? = null,
     /** Token of the set the dashboard's "Serie fatta" asked for: ticked once the workout is resumed, if still the one to do. */
     logSetOnOpen: String? = null,
+    /** Week of a multi-week routine to train instead of its current one (chosen in the routine detail). */
+    private val requestedProgramWeek: Int? = null,
     private val nowMillis: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() }
 ) {
 
@@ -1056,7 +1058,7 @@ class WorkoutModel(
         val advanced = userPreferencesRepository.advancedProgrammingEnabled.first()
         val repsFromLast = userPreferencesRepository.repsFromLastWorkout.first()
         repsFromLastWorkout = repsFromLast
-        val week = if (advanced) plan.currentWeek.coerceIn(1, plan.weeksCount.coerceAtLeast(1)) else 1
+        val week = if (advanced) (requestedProgramWeek ?: plan.currentWeek).coerceIn(1, plan.weeksCount.coerceAtLeast(1)) else 1
         val programWeek = if (advanced && plan.weeksCount > 1) week else null
         if (programWeek != null) workoutRepository.setSessionProgramWeek(sessionId, programWeek)
         val unit = userPreferencesRepository.weightUnit.first()
@@ -2446,12 +2448,17 @@ class WorkoutModel(
         }
     }
 
-    /** Moves a periodized plan to its next week after a finished session. */
+    /**
+     * Moves a periodized plan to the week after the one just trained. An earlier week picked in the routine (a week
+     * repeated) never moves the program back: the current week stays where it was.
+     */
     private suspend fun advanceProgramWeek() {
         val state = _state.value
         val week = state.programWeek ?: return
         val planId = state.planId ?: return
         if (!state.autoAdvanceWeek || state.weeksCount <= 1) return
+        val current = workoutRepository.getPlanCurrentWeek(planId)
+        if (current != null && week < current) return
         if (week < state.weeksCount) {
             workoutRepository.setPlanCurrentWeek(planId, week + 1)
         } else {

@@ -174,6 +174,8 @@ class WorkoutRepository(
 
     suspend fun setPlanCurrentWeek(planId: Int, week: Int) = workoutDao.setPlanCurrentWeek(planId, week)
 
+    suspend fun getPlanCurrentWeek(planId: Int): Int? = workoutDao.getPlanCurrentWeek(planId)
+
     /** Removes a week from every exercise of the plan; later weeks shift down by one. */
     suspend fun deletePlanWeek(plan: WorkoutPlanEntity, week: Int) = workoutDao.deletePlanWeek(plan, week)
 

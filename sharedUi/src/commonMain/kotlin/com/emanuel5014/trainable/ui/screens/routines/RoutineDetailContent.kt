@@ -324,7 +324,8 @@ fun RoutineDetailContent(
     languageCode: String,
     scan: RoutineScanUi,
     onNavigateBack: () -> Unit,
-    onStartWorkout: (Int, Int?) -> Unit
+    /** Routine, workout to resume, week of a multi-week routine to train (null = its current week). */
+    onStartWorkout: (Int, Int?, Int?) -> Unit
 ) {
     val uiState by state.uiState.collectAsState()
     val haptic = LocalHapticFeedback.current
@@ -392,6 +393,8 @@ fun RoutineDetailContent(
     var viewWeek by remember { mutableIntStateOf(1) }
     LaunchedEffect(uiState.planDetails?.plan?.id, planCurrentWeek) { viewWeek = planCurrentWeek }
     LaunchedEffect(planWeeksCount) { if (viewWeek > planWeeksCount) viewWeek = planWeeksCount }
+    // Start trains the week on screen: null while it is the current one, so the workout takes the current week as before
+    val startWeek = viewWeek.takeIf { advancedOn && planWeeksCount > 1 && it != planCurrentWeek }
 
     var routineWeeksCount by remember { mutableIntStateOf(1) }
     var routineCurrentWeek by remember { mutableIntStateOf(1) }
@@ -601,7 +604,7 @@ fun RoutineDetailContent(
                 GymButton(
                     onClick = {
                         existingSessionForPlan?.let { current ->
-                            onStartWorkout(current.session.planId, current.session.id)
+                            onStartWorkout(current.session.planId, current.session.id, null)
                         }
                         existingSessionForPlan = null
                     },
@@ -719,13 +722,21 @@ fun RoutineDetailContent(
                                 if (existing != null) {
                                     existingSessionForPlan = existing
                                 } else {
-                                    onStartWorkout(planId, null)
+                                    onStartWorkout(planId, null, startWeek)
                                 }
                             }
                         },
                         expanded = startFabExpanded,
                         icon = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },
-                        text = { Text(stringResource(Res.string.start), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold) },
+                        // Another week shown than the current one: the button says which week it starts
+                        text = {
+                            Text(
+                                text = startWeek?.let { "${stringResource(Res.string.start)} · ${stringResource(Res.string.week_short, it)}" }
+                                    ?: stringResource(Res.string.start),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        },
                         containerColor = actionGlassContainer(actionGlass, Primary),
                         contentColor = OnPrimary,
                         shape = RoundedCornerShape(20.dp),

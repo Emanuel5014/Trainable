@@ -260,7 +260,8 @@ internal fun IosNavGraph(
                 val route = entry.toRoute<WorkoutExecution>()
                 IosWorkoutScreen(entry, route.planId, route.sessionId, route.quickStart, route.workoutName, route.logSet,
                     onNavigateBack = { navController.popOnce(entry) },
-                    onNavigateToRoutine = { id -> navController.navigate(RoutineDetail(id)) })
+                    onNavigateToRoutine = { id -> navController.navigate(RoutineDetail(id)) },
+                    programWeek = route.programWeek)
             }
             composable<PhysicalCheck> { entry ->
                 IosPhysicalCheckScreen(entry) { model ->
@@ -296,7 +297,9 @@ internal fun IosNavGraph(
                     languageCode = language,
                     scan = rememberIosRoutineScanUi(planId, detail, language),
                     onNavigateBack = { navController.popBackStack() },
-                    onStartWorkout = { id, sessionId -> navController.navigate(WorkoutExecution(planId = id, sessionId = sessionId)) }
+                    onStartWorkout = { id, sessionId, week ->
+                        navController.navigate(WorkoutExecution(planId = id, sessionId = sessionId, programWeek = week))
+                    }
                 )
             }
             composable<Report> { entry ->
