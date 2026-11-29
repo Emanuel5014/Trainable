@@ -580,6 +580,10 @@
     <string name="tactile_feedback">Tactile Feedback</string>
     <string name="tactile_feedback_desc">Vibration on interactions</string>
     <string name="target_workouts">Target workouts per week</string>
+    <string name="week_start_title">Week start</string>
+    <string name="week_start_desc">When the weekly goal restarts</string>
+    <string name="week_start_auto">Auto</string>
+    <string name="week_start_auto_spoken">Automatic, from the app language</string>
     <string name="timer_add_time">Add time</string>
     <string name="timer_buttons">Timer buttons</string>
     <string name="timer_buttons_desc">Choose which of the + and − buttons the rest and warmup timers show, in the app and in the notification, and how much they move the countdown.</string>

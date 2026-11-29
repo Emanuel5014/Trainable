@@ -86,16 +86,21 @@ internal object IosHomeWidgets {
         val goal: Int,
         val theme: ThemeSettings,
         val today: LocalDate,
-        val deloadCounts: Boolean = true
+        val deloadCounts: Boolean = true,
+        /** The week-start setting (0 = the language's day), as on the dashboard. */
+        val weekStartDay: Int = 0
     )
 
     suspend fun run(workouts: WorkoutRepository, preferences: UserPreferencesRepository) {
         val theme = preferences.themeSettings
         val data = combine(
             workouts.getActivePlans(), workouts.getAllSessions(), workouts.getUnfinishedSessionsWithPlanName(),
-            preferences.weeklyGoal, combine(theme, preferences.deloadCountsForGoal) { colors, deload -> colors to deload }
-        ) { plans, finished, unfinished, goal, colorsAndDeload ->
-            Inputs(plans, finished, unfinished, goal, colorsAndDeload.first, today(), colorsAndDeload.second)
+            preferences.weeklyGoal,
+            combine(theme, preferences.deloadCountsForGoal, preferences.weekStartDay) { colors, deload, weekStart ->
+                Triple(colors, deload, weekStart)
+            }
+        ) { plans, finished, unfinished, goal, (colors, deload, weekStart) ->
+            Inputs(plans, finished, unfinished, goal, colors, today(), deload, weekStart)
         }
         combine(data, days(), IosWorkoutsChanged.ticks.onStart { emit(Unit) }) { inputs, today, _ -> inputs.copy(today = today) }
             .debounce(400)
@@ -119,7 +124,7 @@ internal object IosHomeWidgets {
 
     private suspend fun snapshot(inputs: Inputs, workouts: WorkoutRepository): HomeWidgetSnapshot {
         val zone = TimeZone.currentSystemDefault()
-        val firstDay = firstDayOfWeek()
+        val firstDay = firstDayOfWeek(inputs.weekStartDay)
         val cardio = workouts.getCardioSessionCountSince(weekStartMillis(inputs.today, firstDay, zone)).first()
         return buildHomeWidgetSnapshot(
             plans = inputs.plans,

@@ -42,6 +42,12 @@ import com.emanuel5014.trainable.sharedui.resources.swipe_actions_desc
 import com.emanuel5014.trainable.sharedui.resources.tactile_feedback
 import com.emanuel5014.trainable.sharedui.resources.tactile_feedback_desc
 import com.emanuel5014.trainable.sharedui.resources.target_workouts
+import com.emanuel5014.trainable.sharedui.resources.week_start_auto
+import com.emanuel5014.trainable.sharedui.resources.week_start_auto_spoken
+import com.emanuel5014.trainable.sharedui.resources.week_start_desc
+import com.emanuel5014.trainable.sharedui.resources.week_start_title
+import com.emanuel5014.trainable.ui.util.shortDayName
+import kotlinx.datetime.DayOfWeek
 import com.emanuel5014.trainable.sharedui.resources.today
 import com.emanuel5014.trainable.sharedui.resources.username
 import com.emanuel5014.trainable.sharedui.resources.weekly_goal
@@ -84,6 +90,7 @@ import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
@@ -180,6 +187,7 @@ fun SettingsContent(
 ) {
     val currentUser by state.currentUser.collectAsState()
     val weeklyGoal by state.weeklyGoal.collectAsState()
+    val weekStartDay by state.weekStartDay.collectAsState()
     val hapticEnabled by state.hapticEnabled.collectAsState()
     val weightUnit by state.weightUnit.collectAsState()
     val distanceUnit by state.distanceUnit.collectAsState()
@@ -362,6 +370,27 @@ fun SettingsContent(
                                 }
                             }
                         }
+
+                        HorizontalDivider(color = Surface.copy(alpha = 0.5f))
+
+                        // Where the weekly goal count starts again: the language's day unless the user picks one
+                        UnitSettingRow(
+                            icon = Icons.Rounded.CalendarMonth,
+                            title = stringResource(Res.string.week_start_title),
+                            description = stringResource(Res.string.week_start_desc),
+                            options = listOf(
+                                "0" to stringResource(Res.string.week_start_auto),
+                                "1" to shortDayName(DayOfWeek.MONDAY),
+                                "7" to shortDayName(DayOfWeek.SUNDAY)
+                            ),
+                            optionDescriptions = listOf(
+                                stringResource(Res.string.week_start_auto_spoken),
+                                shortDayName(DayOfWeek.MONDAY),
+                                shortDayName(DayOfWeek.SUNDAY)
+                            ),
+                            selected = weekStartDay.toString(),
+                            onSelect = { state.setWeekStartDay(it.toInt()) }
+                        )
 
                         HorizontalDivider(color = Surface.copy(alpha = 0.5f))
 

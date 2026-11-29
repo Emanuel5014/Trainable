@@ -583,6 +583,10 @@
     <string name="tactile_feedback">Retour Haptique</string>
     <string name="tactile_feedback_desc">Vibration lors des interactions</string>
     <string name="target_workouts">Entraînements cibles par semaine</string>
+    <string name="week_start_title">Début de semaine</string>
+    <string name="week_start_desc">Quand l'objectif repart</string>
+    <string name="week_start_auto">Auto</string>
+    <string name="week_start_auto_spoken">Automatique, selon la langue de l'app</string>
     <string name="timer_add_time">Ajouter du temps</string>
     <string name="timer_buttons">Boutons du minuteur</string>
     <string name="timer_buttons_desc">Choisis lesquels des boutons + et − affichent le minuteur de repos et d'échauffement, dans l'appli et dans la notification, et de combien ils déplacent le décompte.</string>

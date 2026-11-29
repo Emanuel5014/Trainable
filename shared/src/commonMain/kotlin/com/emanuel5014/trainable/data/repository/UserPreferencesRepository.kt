@@ -34,6 +34,8 @@ class UserPreferencesRepository(
         const val MAX_MAX_HEART_RATE = 230
         val HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
         val WEEKLY_GOAL = intPreferencesKey("weekly_goal")
+        /** First day of the week for the weekly goal: 0 = from the app's language, else its ISO number (1 = Monday, 7 = Sunday). */
+        val WEEK_START_DAY = intPreferencesKey("week_start_day")
         val HAPTIC_ENABLED = booleanPreferencesKey("haptic_enabled")
         val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
         val AUTO_BACKUP_FREQUENCY = intPreferencesKey("auto_backup_frequency")
@@ -518,6 +520,17 @@ class UserPreferencesRepository(
     suspend fun setOnboardingCompleted(completed: Boolean) {
         dataStore.edit { preferences ->
             preferences[HAS_COMPLETED_ONBOARDING] = completed
+        }
+    }
+
+    /** See [WEEK_START_DAY]: 0 (automatic) until the user picks a day. */
+    val weekStartDay: Flow<Int> = dataStore.data
+        .map { preferences -> preferences[WEEK_START_DAY]?.takeIf { it in 0..7 } ?: 0 }
+        .distinctUntilChanged()
+
+    suspend fun setWeekStartDay(day: Int) {
+        dataStore.edit { preferences ->
+            if (day in 1..7) preferences[WEEK_START_DAY] = day else preferences.remove(WEEK_START_DAY)
         }
     }
 

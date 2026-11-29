@@ -69,6 +69,7 @@ class WeeklyGoalWidget : GlanceAppWidget() {
         val themeFlow = widgetThemeFlow(prefs)
         val initialTheme = themeFlow.first()
         val initialGoal = prefs.weeklyGoal.first()
+        val initialWeekStart = prefs.weekStartDay.first()
 
         provideContent {
             val theme by themeFlow.collectAsState(initial = initialTheme)
@@ -77,10 +78,12 @@ class WeeklyGoalWidget : GlanceAppWidget() {
             // A deload workout counts for the goal unless the setting says otherwise (see DeloadRules)
             val deloadCounts by prefs.deloadCountsForGoal.collectAsState(initial = true)
 
-            // Same week as the dashboard: the locale's first day, midnight in the system zone
+            val weekStartSetting by prefs.weekStartDay.collectAsState(initial = initialWeekStart)
+
+            // Same week as the dashboard: the chosen first day (or the language's), midnight in the system zone
             val zone = TimeZone.currentSystemDefault()
             val today = Clock.System.todayIn(zone)
-            val firstDay = firstDayOfWeek()
+            val firstDay = firstDayOfWeek(weekStartSetting)
             val weekStart = weekStartMillis(today, firstDay, zone)
             val cardio by remember(weekStart) { workoutRepository.getCardioSessionCountSince(weekStart) }
                 .collectAsState(initial = 0)

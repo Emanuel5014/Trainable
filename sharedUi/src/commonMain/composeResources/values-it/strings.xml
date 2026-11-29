@@ -583,6 +583,10 @@
     <string name="tactile_feedback">Feedback Aptico</string>
     <string name="tactile_feedback_desc">Vibrazione sulle interazioni</string>
     <string name="target_workouts">Allenamenti obiettivo per settimana</string>
+    <string name="week_start_title">Inizio settimana</string>
+    <string name="week_start_desc">Quando riparte l'obiettivo</string>
+    <string name="week_start_auto">Auto</string>
+    <string name="week_start_auto_spoken">Automatico, dalla lingua dell'app</string>
     <string name="timer_add_time">Aggiungi tempo</string>
     <string name="timer_buttons">Pulsanti del timer</string>
     <string name="timer_buttons_desc">Scegli quali pulsanti + e − mostrano il timer di recupero e di riscaldamento, nell'app e nella notifica, e di quanto spostano il conto alla rovescia.</string>

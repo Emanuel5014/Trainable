@@ -583,6 +583,10 @@
     <string name="tactile_feedback">Respuesta Háptica</string>
     <string name="tactile_feedback_desc">Vibración en interacciones</string>
     <string name="target_workouts">Entrenos objetivo por semana</string>
+    <string name="week_start_title">Inicio de semana</string>
+    <string name="week_start_desc">Cuándo se reinicia el objetivo</string>
+    <string name="week_start_auto">Auto</string>
+    <string name="week_start_auto_spoken">Automático, según el idioma de la app</string>
     <string name="timer_add_time">Añadir tiempo</string>
     <string name="timer_buttons">Botones del temporizador</string>
     <string name="timer_buttons_desc">Elige cuáles de los botones + y − muestran el temporizador de descanso y el de calentamiento, en la app y en la notificación, y cuánto mueven la cuenta atrás.</string>

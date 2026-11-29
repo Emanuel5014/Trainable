@@ -104,6 +104,7 @@ object BackupSettingsCodec {
         json.put("reps_from_last_workout", prefs[UserPreferencesRepository.REPS_FROM_LAST_WORKOUT] ?: true)
         prefs[UserPreferencesRepository.DELOAD_WEIGHT_PERCENT]?.let { json.put("deload_weight_percent", it) }
         json.put("deload_counts_for_goal", prefs[UserPreferencesRepository.DELOAD_COUNTS_FOR_GOAL] ?: true)
+        prefs[UserPreferencesRepository.WEEK_START_DAY]?.let { json.put("week_start_day", it) }
         json.put("show_workout_elapsed", prefs[UserPreferencesRepository.SHOW_WORKOUT_ELAPSED] ?: false)
         json.put("set_performance_enabled", prefs[UserPreferencesRepository.SET_PERFORMANCE_ENABLED] ?: false)
         json.put("plate_calculator_enabled", prefs[UserPreferencesRepository.PLATE_CALCULATOR_ENABLED] ?: false)
@@ -269,6 +270,10 @@ object BackupSettingsCodec {
             prefs[UserPreferencesRepository.DELOAD_WEIGHT_PERCENT] = jsonObject.getInt("deload_weight_percent")
         if (jsonObject.has("deload_counts_for_goal"))
             prefs[UserPreferencesRepository.DELOAD_COUNTS_FOR_GOAL] = jsonObject.getBoolean("deload_counts_for_goal")
+        if (jsonObject.has("week_start_day")) {
+            val day = jsonObject.getInt("week_start_day")
+            if (day in 1..7) prefs[UserPreferencesRepository.WEEK_START_DAY] = day else prefs.remove(UserPreferencesRepository.WEEK_START_DAY)
+        }
         if (jsonObject.has("show_workout_elapsed"))
             prefs[UserPreferencesRepository.SHOW_WORKOUT_ELAPSED] = jsonObject.getBoolean("show_workout_elapsed")
         if (jsonObject.has("set_performance_enabled"))

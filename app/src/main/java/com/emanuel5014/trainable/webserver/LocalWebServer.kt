@@ -42,6 +42,7 @@ import kotlinx.serialization.json.putJsonArray
 import java.util.concurrent.TimeUnit
 import java.io.InputStream
 import java.util.Locale
+import kotlinx.datetime.todayIn
 
 private const val TAG = "TrainableWebServer"
 
@@ -313,13 +314,13 @@ fun Application.configureServer(
                 try {
                     val weeklyGoal = userPrefsRepo.weeklyGoal.first()
 
-                    val cal = java.util.Calendar.getInstance()
-                    cal.set(java.util.Calendar.DAY_OF_WEEK, cal.firstDayOfWeek)
-                    cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
-                    cal.set(java.util.Calendar.MINUTE, 0)
-                    cal.set(java.util.Calendar.SECOND, 0)
-                    cal.set(java.util.Calendar.MILLISECOND, 0)
-                    val weekStartMillis = cal.timeInMillis
+                    // Same week as the dashboard and the widget
+                    val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
+                    val weekStartMillis = com.emanuel5014.trainable.domain.weekStartMillis(
+                        kotlin.time.Clock.System.todayIn(zone),
+                        com.emanuel5014.trainable.ui.screens.dashboard.firstDayOfWeek(userPrefsRepo.weekStartDay.first()),
+                        zone
+                    )
 
                     val allSessions = workoutDao.getAllSessions().first()
                     val deloadCounts = userPrefsRepo.deloadCountsForGoal.first()

@@ -33,6 +33,13 @@ class SettingsState(
         initialValue = 3
     )
 
+    /** 0 = the app language's first day, else the ISO day the user chose (see UserPreferencesRepository.WEEK_START_DAY). */
+    val weekStartDay = userPrefsRepository.weekStartDay.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = 0
+    )
+
     val hapticEnabled = userPrefsRepository.hapticEnabled.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -614,6 +621,12 @@ class SettingsState(
     fun setWeeklyGoal(goal: Int) {
         scope.launch {
             userPrefsRepository.setWeeklyGoal(goal)
+        }
+    }
+
+    fun setWeekStartDay(day: Int) {
+        scope.launch {
+            userPrefsRepository.setWeekStartDay(day)
         }
     }
 

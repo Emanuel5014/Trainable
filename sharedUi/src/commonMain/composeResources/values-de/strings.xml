@@ -580,6 +580,10 @@
     <string name="tactile_feedback">Haptisches Feedback</string>
     <string name="tactile_feedback_desc">Vibration bei Interaktionen</string>
     <string name="target_workouts">Zieltrainingseinheiten pro Woche</string>
+    <string name="week_start_title">Wochenbeginn</string>
+    <string name="week_start_desc">Wann das Wochenziel neu startet</string>
+    <string name="week_start_auto">Auto</string>
+    <string name="week_start_auto_spoken">Automatisch, nach der App-Sprache</string>
     <string name="timer_add_time">Zeit hinzufügen</string>
     <string name="timer_buttons">Timer-Tasten</string>
     <string name="timer_buttons_desc">Wähle, welche der Tasten + und − der Erholungs- und der Aufwärmtimer in der App und in der Benachrichtigung zeigen, und um wie viel sie den Countdown verschieben.</string>

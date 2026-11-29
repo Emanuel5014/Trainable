@@ -580,6 +580,10 @@
     <string name="tactile_feedback">Dokunsal Geri Bildirim</string>
     <string name="tactile_feedback_desc">Etkileşimlerde titreşim</string>
     <string name="target_workouts">Haftalık hedef antrenman</string>
+    <string name="week_start_title">Hafta başı</string>
+    <string name="week_start_desc">Haftalık hedefin yeniden başladığı gün</string>
+    <string name="week_start_auto">Oto</string>
+    <string name="week_start_auto_spoken">Otomatik, uygulama diline göre</string>
     <string name="timer_add_time">Süre ekle</string>
     <string name="timer_buttons">Sayaç düğmeleri</string>
     <string name="timer_buttons_desc">Dinlenme ve ısınma sayaçlarının uygulamada ve bildirimde hangi + ve − düğmelerini göstereceğini ve geri sayımı ne kadar değiştireceklerini seç.</string>
