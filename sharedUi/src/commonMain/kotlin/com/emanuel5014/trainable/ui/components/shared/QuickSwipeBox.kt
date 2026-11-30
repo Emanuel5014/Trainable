@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import com.emanuel5014.trainable.ui.components.motion.toComposePath
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -77,10 +79,24 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * The pager of the four main tabs, given to the rows with quick swipe actions inside it so a fast flick on a row
- * changes tab instead of firing the action. Null outside the main tabs: there a row only has its own actions.
+ * The pager of the four main tabs with a scope that lives as long as it. A row that hands a flick to the pager also
+ * settles it in this scope: in the row's own scope the settle stopped half way when the row left the screen first.
  */
-val LocalMainPagerState = staticCompositionLocalOf<PagerState?> { null }
+private class MainPagerHost(val state: PagerState, val scope: CoroutineScope)
+
+/** Null outside the main tabs: there a row only has its own actions. */
+private val LocalMainPager = staticCompositionLocalOf<MainPagerHost?> { null }
+
+/**
+ * Gives the pager of the four main tabs to the rows with quick swipe actions inside [content], so a fast flick on a
+ * row changes tab instead of firing the action.
+ */
+@Composable
+fun ProvideMainPager(state: PagerState, content: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val host = remember(state, scope) { MainPagerHost(state, scope) }
+    CompositionLocalProvider(LocalMainPager provides host, content = content)
+}
 
 /** What a horizontal swipe on a row with quick actions is for. */
 enum class QuickSwipeIntent { UNDECIDED, ROW, PAGE }
@@ -186,7 +202,8 @@ fun QuickSwipeBox(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val pager = LocalMainPagerState.current
+    val pagerHost = LocalMainPager.current
+    val pager = pagerHost?.state
     val pagerFling = pager?.let { PagerDefaults.flingBehavior(it) }
     val density = LocalDensity.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -264,6 +281,18 @@ fun QuickSwipeBox(
         }
     }
 
+    /**
+     * Lets the pager fling with [velocity] (px/s, pager direction) and snap to a whole page. It runs in the pager's
+     * scope, so it finishes even if this row leaves the screen or its gesture is cut short meanwhile.
+     */
+    fun settlePager(velocity: Float) {
+        val state = pager ?: return
+        val fling = pagerFling ?: return
+        (pagerHost?.scope ?: scope).launch {
+            state.scroll { with(fling) { performFling(velocity) } }
+        }
+    }
+
     val gestures = if (!enableStartToEnd && !enableEndToStart) Modifier else Modifier.pointerInput(
         enableStartToEnd, enableEndToStart, pager, isRtl
     ) {
@@ -328,36 +357,46 @@ fun QuickSwipeBox(
                 }
             }
 
-            if (canPage) scope.launch { pager!!.stopScroll() }
-            handle(overSlop, start.uptimeMillis)
-            val ended = horizontalDrag(start.id) { change ->
-                tracker.addPointerInputChange(change)
-                handle(change.positionChange().x, change.uptimeMillis)
-                change.consume()
-            }
+            // A settle the finger stopped must be finished by this gesture, whatever the row does
+            val stoppedPager = canPage && pager!!.isScrollInProgress
+            if (stoppedPager) scope.launch { pager!!.stopScroll() }
+            var released = false
+            try {
+                handle(overSlop, start.uptimeMillis)
+                val ended = horizontalDrag(start.id) { change ->
+                    tracker.addPointerInputChange(change)
+                    handle(change.positionChange().x, change.uptimeMillis)
+                    change.consume()
+                }
 
-            val velocityX = if (ended) tracker.calculateVelocity().x else 0f
-            val outcome = when (intent) {
-                QuickSwipeIntent.PAGE -> QuickSwipeRelease.PAGE
-                else -> QuickSwipeMath.release(offsetX.toDp(), thresholdPx.toDp(), velocityX.toDp(), canPage)
-            }
-            armed = false
-            when (outcome) {
-                QuickSwipeRelease.ACTION -> {
-                    if (!reduceMotion) scope.launch {
-                        burst.snapTo(0f)
-                        burst.animateTo(1f, tween(600, easing = FastOutSlowInEasing))
-                    }
-                    currentOnSwiped(directionOf(offsetX))
+                val velocityX = if (ended) tracker.calculateVelocity().x else 0f
+                val outcome = when (intent) {
+                    QuickSwipeIntent.PAGE -> QuickSwipeRelease.PAGE
+                    else -> QuickSwipeMath.release(offsetX.toDp(), thresholdPx.toDp(), velocityX.toDp(), canPage)
                 }
-                QuickSwipeRelease.PAGE -> if (pager != null && pagerFling != null) {
-                    scope.launch {
-                        pager.scroll { with(pagerFling) { performFling(pagerDelta(velocityX)) } }
+                released = true
+                armed = false
+                when (outcome) {
+                    QuickSwipeRelease.ACTION -> {
+                        if (!reduceMotion) scope.launch {
+                            burst.snapTo(0f)
+                            burst.animateTo(1f, tween(600, easing = FastOutSlowInEasing))
+                        }
+                        if (stoppedPager) settlePager(0f)
+                        currentOnSwiped(directionOf(offsetX))
                     }
+                    QuickSwipeRelease.PAGE -> settlePager(pagerDelta(velocityX))
+                    QuickSwipeRelease.BACK -> if (stoppedPager) settlePager(0f)
                 }
-                QuickSwipeRelease.BACK -> {}
+                settleRow()
+            } finally {
+                // Cut short (the row's actions changed, it left the screen...): nothing may stay half way
+                if (!released) {
+                    armed = false
+                    if (stoppedPager || intent == QuickSwipeIntent.PAGE) settlePager(0f)
+                    settleRow()
+                }
             }
-            settleRow()
         }
     }
 

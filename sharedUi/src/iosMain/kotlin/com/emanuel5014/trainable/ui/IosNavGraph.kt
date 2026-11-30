@@ -375,9 +375,7 @@ private fun IosMainTabs(
         com.emanuel5014.trainable.ui.screens.routines.RoutineFromWorkoutState(IosAppGraph.workouts, routineScope)
     }
     // Rows with quick swipe actions hand fast flicks back to this pager
-    androidx.compose.runtime.CompositionLocalProvider(
-        com.emanuel5014.trainable.ui.components.LocalMainPagerState provides pagerState
-    ) {
+    com.emanuel5014.trainable.ui.components.ProvideMainPager(pagerState) {
     Box(modifier = Modifier.fillMaxSize()) {
     HorizontalPager(
         state = pagerState,

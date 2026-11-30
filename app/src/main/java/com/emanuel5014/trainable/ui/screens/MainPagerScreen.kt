@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +20,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.emanuel5014.trainable.R
 import com.emanuel5014.trainable.ui.components.BottomBarManager
-import com.emanuel5014.trainable.ui.components.LocalMainPagerState
+import com.emanuel5014.trainable.ui.components.ProvideMainPager
 import com.emanuel5014.trainable.ui.components.localizedNavItems
 import com.emanuel5014.trainable.ui.navigation.RoutineDetail
 import com.emanuel5014.trainable.ui.navigation.Settings
@@ -65,7 +64,7 @@ fun MainPagerScreen(
     val routineLanguage by routineFromWorkout.languageCode.collectAsState()
 
     // Rows with quick swipe actions hand fast flicks back to this pager
-    CompositionLocalProvider(LocalMainPagerState provides pagerState) {
+    ProvideMainPager(pagerState) {
     Box(modifier = Modifier.fillMaxSize()) {
     HorizontalPager(
         state = pagerState,
