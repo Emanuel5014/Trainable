@@ -432,7 +432,7 @@ fun WorkoutDialogs(
         }
     }
 
-    if (ui.showOrganizeSheet && state.isQuickWorkout) {
+    if (ui.showOrganizeSheet && state.allowsExerciseChanges) {
         OrganizeExercisesSheet(
             state = state,
             languageCode = languageCode,
@@ -445,7 +445,6 @@ fun WorkoutDialogs(
             },
             onAddExercise = {
                 ui.showOrganizeSheet = false
-                ui.isAddingAfterCurrent = false
                 ui.showAddExerciseSheet = true
             },
             onDismiss = { ui.showOrganizeSheet = false }
@@ -453,8 +452,9 @@ fun WorkoutDialogs(
     }
 
     if (ui.showAddExerciseSheet) {
-        // A quick workout shows what each exercise was last done with, and can add it again just like that
-        val quickAdd = if (state.isQuickWorkout) {
+        // The picker shows what each exercise was last done with, and can add it again just like that: in a quick
+        // workout and in a routine alike
+        val quickAdd = run {
             LaunchedEffect(Unit) { viewModel.loadQuickWorkoutHistory() }
             val lastTimes by viewModel.exerciseLastTimes.collectAsState()
             val lastDone = remember(lastTimes) { lastTimes.mapValues { it.value.timestamp } }
@@ -463,11 +463,10 @@ fun WorkoutDialogs(
                 note = { id -> lastTimes[id]?.let { lastTimeNote(it, state.weightUnit) } },
                 onAdd = { exercises, typeFor, rest ->
                     viewModel.quickAddExercises(exercises, typeFor, rest)
-                    ui.isAddingAfterCurrent = false
                     ui.showAddExerciseSheet = false
                 }
             )
-        } else null
+        }
         SwapExerciseBottomSheet(
             quickAdd = quickAdd,
             currentSets = 3,
@@ -475,40 +474,24 @@ fun WorkoutDialogs(
             availableExercises = availableExercises,
             languageCode = languageCode,
             onExerciseSelected = { exercise, sets, reps, rest, exerciseType, durataTargetSec ->
-                if (ui.isAddingAfterCurrent) {
-                    viewModel.addExerciseAfterCurrent(exercise, sets, reps.repsTarget, rest, exerciseType = exerciseType, durataTargetSecondi = durataTargetSec, repsMax = reps.repsMax)
-                } else {
-                    viewModel.addExerciseToActiveSession(exercise, sets, reps.repsTarget, rest, exerciseType = exerciseType, durataTargetSecondi = durataTargetSec, repsMax = reps.repsMax)
-                }
-                ui.isAddingAfterCurrent = false
+                viewModel.addExerciseToActiveSession(exercise, sets, reps.repsTarget, rest, exerciseType = exerciseType, durataTargetSecondi = durataTargetSec, repsMax = reps.repsMax)
                 ui.showAddExerciseSheet = false
             },
             onAddCustomExercise = { nome, categoria, onCreated ->
                 viewModel.addCustomExercise(nome, categoria, onCreated)
             },
             onDismiss = {
-                ui.isAddingAfterCurrent = false
                 ui.showAddExerciseSheet = false
             },
             isAdding = true,
             categories = categories,
             onCardioExerciseSelected = { exercise, durationMinutes, rest, sets ->
-                if (ui.isAddingAfterCurrent) {
-                    viewModel.addExerciseAfterCurrent(exercise, 1, "1", rest, durationMinutes, cardioSetsCount = sets)
-                } else {
-                    viewModel.addExerciseToActiveSession(exercise, 1, "1", rest, durationMinutes, cardioSetsCount = sets)
-                }
-                ui.isAddingAfterCurrent = false
+                viewModel.addExerciseToActiveSession(exercise, 1, "1", rest, durationMinutes, cardioSetsCount = sets)
                 ui.showAddExerciseSheet = false
             },
             onAdvancedExerciseSelected = { exercise, blocks, rest ->
                 val (sets, reps) = com.emanuel5014.trainable.domain.prescription.PrescriptionExpander.legacyTargets(blocks)
-                if (ui.isAddingAfterCurrent) {
-                    viewModel.addExerciseAfterCurrent(exercise, sets, reps, rest, blocks = blocks)
-                } else {
-                    viewModel.addExerciseToActiveSession(exercise, sets, reps, rest, blocks = blocks)
-                }
-                ui.isAddingAfterCurrent = false
+                viewModel.addExerciseToActiveSession(exercise, sets, reps, rest, blocks = blocks)
                 ui.showAddExerciseSheet = false
             }
         )

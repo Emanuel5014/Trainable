@@ -119,7 +119,7 @@ private val BadgeSize = 40.dp
 private val CardGap = 12.dp
 
 /**
- * "Organise exercises" of a quick workout, drawn like the exercise list of a routine. The started exercises sit on top
+ * "Organise exercises" of a workout (a quick one, or a routine with inline changes on), drawn like the exercise list of a routine. The started exercises sit on top
  * in the order they were done, as one segmented block with a lock: they keep their place. The others are the routine's
  * cards (number badge, ⋮⋮ handle, a superset tinted, outlined and joined by a rail) to drag into a new order, a superset
  * moving as a block. A tap on an exercise opens its menu: go to it, make or leave a superset, take it out of the workout
@@ -210,7 +210,8 @@ fun OrganizeExercisesSheet(
                     }
                 )
             }
-            if (editable) {
+            // In a routine only an exercise added during the workout can be taken out
+            if (editable && state.canRemoveExercise(row.exercise)) {
                 ExpressiveMenuGap()
                 ExpressiveMenuItem(
                     text = stringResource(Res.string.organize_remove),

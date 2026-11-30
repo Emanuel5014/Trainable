@@ -169,14 +169,25 @@ data class WorkoutState(
         get() = timerShowTimeButtons && timerSubtractEnabled
 }
 
+/** Whether exercises can be added, moved or linked in this workout: a quick workout, or a routine with inline changes on. */
+val WorkoutState.allowsExerciseChanges: Boolean
+    get() = isQuickWorkout || inlineExerciseModificationsEnabled
+
 /**
- * Whether the exercises of the workout can be moved, removed or linked now ("Organise exercises"): only in a quick
- * workout, and not while something follows an exercise by its place (an EMOM, a mini-set, an auto-advance chain, a set
- * or cardio timer).
+ * Whether the exercises of the workout can be moved, removed or linked now ("Organise exercises"): in a quick workout
+ * or with inline changes on, and not while something follows an exercise by its place (an EMOM, a mini-set, an
+ * auto-advance chain, a set or cardio timer).
  */
 val WorkoutState.canOrganizeExercises: Boolean
-    get() = isQuickWorkout && !isFinishing && emomRun == null && miniSet == null && !autoAdvanceChain &&
+    get() = allowsExerciseChanges && !isFinishing && emomRun == null && miniSet == null && !autoAdvanceChain &&
         !setTimerRunning && !setTimerPaused && !cardioTimerRunning && !cardioTimerPaused
+
+/**
+ * Whether [exercise] can be taken out of the workout: any exercise of a quick workout; in a routine only the ones added
+ * during the workout, since an exercise of the routine would come back when the workout is reopened.
+ */
+fun WorkoutState.canRemoveExercise(exercise: WorkoutExerciseState): Boolean =
+    isQuickWorkout || exercise.planDetails == null
 
 data class MiniSetOffer(val exerciseIndex: Int, val setIndex: Int, val missing: Int)
 
@@ -208,6 +219,12 @@ data class EmomRun(
  * completed, so a placeholder can never be mistaken for the order of another exercise.
  */
 const val PROVISIONAL_ORDER_BASE = 10_000
+
+/**
+ * Placeholder orders from here on tell that the exercises still to do were put in an order of the user's own
+ * ("Organise exercises" in a routine): a reopened workout then follows the rows instead of the routine.
+ */
+const val ARRANGED_ORDER_BASE = PROVISIONAL_ORDER_BASE + 100_000
 
 const val MINI_SESSION = "session_id"
 const val MINI_SET = "set_id"

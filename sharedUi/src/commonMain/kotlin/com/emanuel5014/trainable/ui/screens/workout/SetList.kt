@@ -40,7 +40,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.KeyboardDoubleArrowRight
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -526,8 +525,9 @@ fun ColumnScope.SetList(
                 }
             }
         }
-        if (state.isQuickWorkout) {
-            // A quick workout: short labels side by side, and the way to organise the exercises
+        if (state.allowsExerciseChanges) {
+            // Short labels side by side, and the way to organise the exercises: the same in a quick workout and in a
+            // routine with inline changes on
             item {
                 Row(
                     modifier = Modifier
@@ -548,7 +548,6 @@ fun ColumnScope.SetList(
                     }
                     GymButton(
                         onClick = {
-                            ui.isAddingAfterCurrent = false
                             ui.showAddExerciseSheet = true
                         },
                         modifier = Modifier.weight(1f),
@@ -568,54 +567,6 @@ fun ColumnScope.SetList(
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)
                     ) {
                         Icon(Icons.Rounded.SwapVert, contentDescription = stringResource(Res.string.organize_exercises))
-                    }
-                }
-            }
-        } else if (state.inlineExerciseModificationsEnabled) {
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    GymButton(
-                        onClick = { viewModel.addSetToExercise(targetIndex) },
-                        modifier = Modifier.weight(1f),
-                        containerColor = SurfaceContainerHigh,
-                        contentColor = Primary
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(Res.string.add_set), fontWeight = FontWeight.ExtraBold)
-                    }
-                    if (!isExerciseCompleted) {
-                        val isLastExercise = targetIndex == state.exercises.size - 1
-                        GymButton(
-                            onClick = {
-                                ui.isAddingAfterCurrent = !state.isQuickWorkout
-                                ui.showAddExerciseSheet = true
-                            },
-                            modifier = Modifier.weight(1f),
-                            containerColor = SurfaceContainerHigh,
-                            contentColor = Primary
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.KeyboardDoubleArrowRight,
-                                contentDescription = null
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(
-                                    if (state.isQuickWorkout) {
-                                        if (isLastExercise) Res.string.add_exercise else Res.string.next_exercise_wrk
-                                    } else {
-                                        Res.string.add_exercise
-                                    }
-                                ).uppercaseUi(),
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
                     }
                 }
             }

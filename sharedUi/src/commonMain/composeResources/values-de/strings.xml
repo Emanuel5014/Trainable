@@ -519,7 +519,7 @@
     <string name="exercises_manage_desc">Übungen erstellen, Medien hinzufügen und Kategorien verwalten</string>
     <string name="exercises_title">Übungen</string>
     <string name="inline_exercise_modifications">Inline-Änderungen</string>
-    <string name="inline_exercise_modifications_desc">Sätze und Übungen während normaler Workouts hinzufügen</string>
+    <string name="inline_exercise_modifications_desc">Sätze und Übungen während normaler Workouts hinzufügen und neu anordnen</string>
     <string name="journal_desc">Bewerte jedes Training und füge Tags und eine Notiz hinzu. Sie erscheinen auch in Exporten, Berichten und im Web-Viewer.</string>
     <string name="journal_manage_tags">Tags verwalten</string>
     <string name="journal_manage_tags_desc">Benenne um, färbe um, führe zusammen oder lösche deine Tags</string>

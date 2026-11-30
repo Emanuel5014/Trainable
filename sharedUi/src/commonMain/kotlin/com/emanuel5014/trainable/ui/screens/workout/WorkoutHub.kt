@@ -46,7 +46,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.KeyboardDoubleArrowRight
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -269,7 +268,6 @@ fun BoxScope.WorkoutHub(
                                 languageCode = languageCode,
                                 onFinishWorkout = { ui.showFinishDialog = true },
                                 onAddExercise = {
-                                    ui.isAddingAfterCurrent = false
                                     ui.showAddExerciseSheet = true
                                 },
                                 expansion = expansion
@@ -341,7 +339,7 @@ fun BoxScope.WorkoutHub(
                     }
                     HubMode.Completed -> {
                         val isLastExercise = state.currentExerciseIndex == state.exercises.size - 1
-                        val allowModify = state.isQuickWorkout || state.inlineExerciseModificationsEnabled
+                        val allowModify = state.allowsExerciseChanges
                         // After the last exercise of a quick workout the next step is another exercise: adding is
                         // the main action and finishing stays one quiet tap away
                         val addFirst = state.isQuickWorkout && isLastExercise
@@ -357,7 +355,6 @@ fun BoxScope.WorkoutHub(
                                 HubSlot(expansion = expansion, from = 0.55f, to = 0.8f, gapBelow = 8.dp) {
                                     GymButton(
                                         onClick = {
-                                            ui.isAddingAfterCurrent = false
                                             ui.showAddExerciseSheet = true
                                         },
                                         modifier = Modifier.fillMaxWidth(),
@@ -365,7 +362,7 @@ fun BoxScope.WorkoutHub(
                                         contentColor = if (addFirst) OnPrimary else Primary,
                                         pressMorph = true
                                     ) {
-                                        Icon(if (addFirst) Icons.Rounded.FitnessCenter else Icons.Rounded.KeyboardDoubleArrowRight, contentDescription = null)
+                                        Icon(Icons.Rounded.FitnessCenter, contentDescription = null)
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = stringResource(Res.string.add_exercise).uppercaseUi(),

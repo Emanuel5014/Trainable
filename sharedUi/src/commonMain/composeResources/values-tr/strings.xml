@@ -519,7 +519,7 @@
     <string name="exercises_manage_desc">Egzersiz oluştur, medya ekle ve kategorileri yönet</string>
     <string name="exercises_title">Egzersizler</string>
     <string name="inline_exercise_modifications">Anında Değişiklikler</string>
-    <string name="inline_exercise_modifications_desc">Normal antrenmanlarda set ve egzersiz ekle</string>
+    <string name="inline_exercise_modifications_desc">Normal antrenmanlarda set ve egzersiz ekle, sırasını değiştir</string>
     <string name="journal_desc">Her antrenmanı puanla, etiket ve not ekle. Bunlar dışa aktarmalarda, raporlarda ve web görüntüleyicide de görünür.</string>
     <string name="journal_manage_tags">Etiketleri yönet</string>
     <string name="journal_manage_tags_desc">Etiketlerini yeniden adlandır, rengini değiştir, birleştir veya sil</string>

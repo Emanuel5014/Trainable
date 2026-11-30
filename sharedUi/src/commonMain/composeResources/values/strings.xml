@@ -519,7 +519,7 @@
     <string name="exercises_manage_desc">Create exercises, add media and manage categories</string>
     <string name="exercises_title">Exercises</string>
     <string name="inline_exercise_modifications">Inline Modifications</string>
-    <string name="inline_exercise_modifications_desc">Add sets and exercises during normal workouts</string>
+    <string name="inline_exercise_modifications_desc">Add sets and exercises, and reorder them, during normal workouts</string>
     <string name="journal_desc">Rate each workout and add tags and a note. They also appear in exports, reports and the web viewer.</string>
     <string name="journal_manage_tags">Manage tags</string>
     <string name="journal_manage_tags_desc">Rename, recolor, merge or delete your tags</string>

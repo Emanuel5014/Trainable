@@ -80,7 +80,7 @@ fun WorkoutTopBar(
                 // mark the workout as a deload
                 var showTitleMenu by remember { mutableStateOf(false) }
                 val routineId = state.planId?.takeUnless { state.isQuickWorkout }
-                val canRename = state.isQuickWorkout || state.inlineExerciseModificationsEnabled
+                val canRename = state.allowsExerciseChanges
                 Box {
                 Row(
                     modifier = Modifier
@@ -103,7 +103,7 @@ fun WorkoutTopBar(
                     canRename = canRename,
                     canOpenRoutine = routineId != null,
                     isDeload = state.isDeload,
-                    canOrganize = state.isQuickWorkout && state.exercises.isNotEmpty(),
+                    canOrganize = state.allowsExerciseChanges && state.exercises.isNotEmpty(),
                     onOrganize = { ui.showOrganizeSheet = true },
                     onRename = {
                         ui.newSessionName = state.editableName

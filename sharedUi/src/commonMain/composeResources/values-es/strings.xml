@@ -522,7 +522,7 @@
     <string name="exercises_manage_desc">Crea ejercicios, añade multimedia y gestiona las categorías</string>
     <string name="exercises_title">Ejercicios</string>
     <string name="inline_exercise_modifications">Modificaciones en línea</string>
-    <string name="inline_exercise_modifications_desc">Añadir series y ejercicios durante entrenamientos normales</string>
+    <string name="inline_exercise_modifications_desc">Añade series y ejercicios, y reordénalos, durante entrenamientos normales</string>
     <string name="journal_desc">Valora cada entrenamiento y añade etiquetas y una nota. También aparecen en las exportaciones, los informes y el visor web.</string>
     <string name="journal_manage_tags">Gestionar etiquetas</string>
     <string name="journal_manage_tags_desc">Renombra, cambia el color, une o elimina tus etiquetas</string>

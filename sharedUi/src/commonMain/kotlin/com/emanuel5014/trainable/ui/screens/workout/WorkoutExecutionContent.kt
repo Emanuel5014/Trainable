@@ -63,7 +63,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.KeyboardDoubleArrowRight
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Timer
@@ -462,7 +461,6 @@ fun WorkoutExecutionContent(
                                             viewModel = viewModel,
                                             onSwap = { ui.showSwapExerciseSheet = true },
                                             onAddExercise = {
-                                                ui.isAddingAfterCurrent = false
                                                 ui.showAddExerciseSheet = true
                                             },
                                             distanceInput = cardioDistanceInput,
@@ -931,7 +929,7 @@ fun CardioHubSection(
     expansion: () -> Float = { 1f }
 ) {
     val isLastExercise = state.currentExerciseIndex == state.exercises.lastIndex
-    val allowModify = state.isQuickWorkout || state.inlineExerciseModificationsEnabled
+    val allowModify = state.allowsExerciseChanges
     val navHeight = hubNavHeight(expansion())
 
     if (allowModify && onAddExercise != null) {
@@ -944,7 +942,7 @@ fun CardioHubSection(
                     containerColor = SurfaceContainerHigh,
                     contentColor = Primary
                 ) {
-                    Icon(Icons.Rounded.KeyboardDoubleArrowRight, contentDescription = null)
+                    Icon(Icons.Rounded.FitnessCenter, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(Res.string.add_exercise).uppercaseUi(),
