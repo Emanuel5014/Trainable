@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import com.emanuel5014.trainable.domain.session.DeloadRules
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.data.model.GlassSettings
@@ -33,6 +34,8 @@ class UserPreferencesRepository(
         const val MAX_MAX_HEART_RATE = 230
         val HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
         val WEEKLY_GOAL = intPreferencesKey("weekly_goal")
+        /** First day of the week for the weekly goal: 0 = from the app's language, else its ISO number (1 = Monday, 7 = Sunday). */
+        val WEEK_START_DAY = intPreferencesKey("week_start_day")
         val HAPTIC_ENABLED = booleanPreferencesKey("haptic_enabled")
         val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
         val AUTO_BACKUP_FREQUENCY = intPreferencesKey("auto_backup_frequency")
@@ -161,6 +164,10 @@ class UserPreferencesRepository(
      * in the last workout of the routine (when there is one). On by default: what was really done last time wins.
      */
     val REPS_FROM_LAST_WORKOUT = booleanPreferencesKey("reps_from_last_workout")
+    /** Deload workouts: the share (40..100%) of the last normal workout's weight they propose. 60 by default. */
+    val DELOAD_WEIGHT_PERCENT = intPreferencesKey("deload_weight_percent")
+    /** Deload workouts count as days trained (weekly goal, widgets, training days). On by default. */
+    val DELOAD_COUNTS_FOR_GOAL = booleanPreferencesKey("deload_counts_for_goal")
     /** The workout screen shows how long the workout has run (h:mm:ss) under its name. Off by default; the dashboard always does. */
     val SHOW_WORKOUT_ELAPSED = booleanPreferencesKey("show_workout_elapsed")
     /** The top of the routine screen (photos, note, muscle groups, big day pills) is open. Compact by default. */
@@ -196,6 +203,14 @@ class UserPreferencesRepository(
     val TIMER_SHOW_SKIP_BUTTON = booleanPreferencesKey("timer_show_skip_button")
     /** The "Set done" button of the finished-rest notification / Live Activity. On by default. */
     val TIMER_SHOW_NEXT_SET_BUTTON = booleanPreferencesKey("timer_show_next_set_button")
+    /** One card for the whole workout (Android notification / iOS Live Activity) in place of the timer cards. Off by default. */
+    val WORKOUT_LIVE_CARD = booleanPreferencesKey("workout_live_card")
+    /** "Set done" on the live card during the set too, not only once a rest is over. On by default. */
+    val WORKOUT_LIVE_CARD_SET_DONE = booleanPreferencesKey("workout_live_card_set_done")
+    /** With the live card on, the end of a rest, warm-up or EMOM also posts a plain alert (watches skip ongoing ones). On by default. */
+    val WORKOUT_LIVE_CARD_ALERT = booleanPreferencesKey("workout_live_card_alert")
+    /** What the open workout last told the live card, so the card can be redrawn after the process was recreated. */
+    val WORKOUT_LIVE_CARD_STATE = stringPreferencesKey("workout_live_card_state")
     /** Workout mode of the dashboard: while a workout runs, a big panel with the rest and its buttons goes on top. */
     val DASHBOARD_WORKOUT_MODE = booleanPreferencesKey("dashboard_workout_mode")
     /** What the open workout last announced (current set, progress), so the dashboard can show it once the workout is closed. */
@@ -508,6 +523,17 @@ class UserPreferencesRepository(
         }
     }
 
+    /** See [WEEK_START_DAY]: 0 (automatic) until the user picks a day. */
+    val weekStartDay: Flow<Int> = dataStore.data
+        .map { preferences -> preferences[WEEK_START_DAY]?.takeIf { it in 0..7 } ?: 0 }
+        .distinctUntilChanged()
+
+    suspend fun setWeekStartDay(day: Int) {
+        dataStore.edit { preferences ->
+            if (day in 1..7) preferences[WEEK_START_DAY] = day else preferences.remove(WEEK_START_DAY)
+        }
+    }
+
     suspend fun setWeeklyGoal(goal: Int) {
         dataStore.edit { preferences ->
             preferences[WEEKLY_GOAL] = goal
@@ -717,6 +743,42 @@ class UserPreferencesRepository(
         }
     }
 
+    val workoutLiveCard: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[WORKOUT_LIVE_CARD] ?: false }
+
+    suspend fun setWorkoutLiveCard(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[WORKOUT_LIVE_CARD] = enabled
+        }
+    }
+
+    val workoutLiveCardSetDone: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[WORKOUT_LIVE_CARD_SET_DONE] ?: true }
+
+    suspend fun setWorkoutLiveCardSetDone(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[WORKOUT_LIVE_CARD_SET_DONE] = enabled
+        }
+    }
+
+    val workoutLiveCardAlert: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[WORKOUT_LIVE_CARD_ALERT] ?: true }
+
+    suspend fun setWorkoutLiveCardAlert(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[WORKOUT_LIVE_CARD_ALERT] = enabled
+        }
+    }
+
+    val workoutLiveCardState: Flow<String?> = dataStore.data
+        .map { preferences -> preferences[WORKOUT_LIVE_CARD_STATE] }
+
+    suspend fun setWorkoutLiveCardState(json: String?) {
+        dataStore.edit { preferences ->
+            if (json == null) preferences.remove(WORKOUT_LIVE_CARD_STATE) else preferences[WORKOUT_LIVE_CARD_STATE] = json
+        }
+    }
+
     val dashboardWorkoutMode: Flow<Boolean> = dataStore.data
         .map { preferences -> preferences[DASHBOARD_WORKOUT_MODE] ?: false }
 
@@ -759,6 +821,24 @@ class UserPreferencesRepository(
     suspend fun setRepsFromLastWorkout(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[REPS_FROM_LAST_WORKOUT] = enabled
+        }
+    }
+
+    val deloadWeightPercent: Flow<Int> = dataStore.data
+        .map { preferences -> DeloadRules.clampPercent(preferences[DELOAD_WEIGHT_PERCENT] ?: DeloadRules.DEFAULT_PERCENT) }
+
+    suspend fun setDeloadWeightPercent(percent: Int) {
+        dataStore.edit { preferences ->
+            preferences[DELOAD_WEIGHT_PERCENT] = DeloadRules.clampPercent(percent)
+        }
+    }
+
+    val deloadCountsForGoal: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[DELOAD_COUNTS_FOR_GOAL] ?: true }
+
+    suspend fun setDeloadCountsForGoal(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[DELOAD_COUNTS_FOR_GOAL] = enabled
         }
     }
 
@@ -1179,6 +1259,29 @@ class UserPreferencesRepository(
     suspend fun setPhysicalCheckEncryptionEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PHYSICAL_CHECK_ENCRYPTION_ENABLED] = enabled
+        }
+    }
+
+    /**
+     * The salt, validation block and device-wrapped password of the physical-check vault in one write, so a crash
+     * never leaves a salt of one password next to the validation block of another. Null values are removed.
+     */
+    suspend fun setPhysicalCheckVaultKeys(
+        salt: String?,
+        validationBlock: String?,
+        validationIv: String?,
+        wrappedKey: String?,
+        wrappedKeyIv: String?
+    ) {
+        dataStore.edit { preferences ->
+            fun put(key: androidx.datastore.preferences.core.Preferences.Key<String>, value: String?) {
+                if (value != null) preferences[key] = value else preferences.remove(key)
+            }
+            put(PHYSICAL_CHECK_ENCRYPTION_SALT, salt)
+            put(PHYSICAL_CHECK_VALIDATION_BLOCK, validationBlock)
+            put(PHYSICAL_CHECK_VALIDATION_IV, validationIv)
+            put(PHYSICAL_CHECK_WRAPPED_KEY_KEYSTORE, wrappedKey)
+            put(PHYSICAL_CHECK_WRAPPED_KEY_IV, wrappedKeyIv)
         }
     }
 

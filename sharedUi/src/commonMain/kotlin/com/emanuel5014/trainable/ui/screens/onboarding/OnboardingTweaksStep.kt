@@ -187,7 +187,7 @@ private fun rowOf(
 
 /** A sub-switch inside a row's options (journal prompt, stars). */
 @Composable
-private fun InnerSwitch(state: MutableState<Boolean>, title: StringResource) {
+internal fun InnerSwitch(state: MutableState<Boolean>, title: StringResource) {
     var checked by state
     Row(
         modifier = Modifier

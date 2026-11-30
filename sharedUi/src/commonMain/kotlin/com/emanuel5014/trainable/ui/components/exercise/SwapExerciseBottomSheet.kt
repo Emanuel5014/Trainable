@@ -1,5 +1,10 @@
 package com.emanuel5014.trainable.ui.components
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.emanuel5014.trainable.data.local.entity.TIME_AND_REPS
 import com.emanuel5014.trainable.domain.exercise.ExercisePickerFilter
 import com.emanuel5014.trainable.domain.exercise.ExerciseTypeMemory
@@ -60,14 +65,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import org.jetbrains.compose.resources.stringResource
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.add_custom_exercise
+import com.emanuel5014.trainable.sharedui.resources.current_badge
+import com.emanuel5014.trainable.sharedui.resources.picker_same_category
+import com.emanuel5014.trainable.sharedui.resources.add_n_exercises
+import com.emanuel5014.trainable.sharedui.resources.all_exercises_header
+import com.emanuel5014.trainable.sharedui.resources.cancel
+import com.emanuel5014.trainable.sharedui.resources.quick_picker_hint
+import com.emanuel5014.trainable.sharedui.resources.quick_picker_hint_selecting
+import com.emanuel5014.trainable.sharedui.resources.quick_picker_title
+import com.emanuel5014.trainable.sharedui.resources.recent_exercises
+import org.jetbrains.compose.resources.pluralStringResource
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.emanuel5014.trainable.sharedui.resources.add_exercise
 import com.emanuel5014.trainable.sharedui.resources.advanced_needs_block
 import com.emanuel5014.trainable.sharedui.resources.all_categories
 import com.emanuel5014.trainable.sharedui.resources.back
 import com.emanuel5014.trainable.sharedui.resources.cardio_duration_slider
 import com.emanuel5014.trainable.sharedui.resources.confirm
-import com.emanuel5014.trainable.sharedui.resources.exercise_details
+import com.emanuel5014.trainable.sharedui.resources.select_exercise
 import com.emanuel5014.trainable.sharedui.resources.filter_custom
 import com.emanuel5014.trainable.sharedui.resources.filter_favorites
 import com.emanuel5014.trainable.sharedui.resources.keep_prescription_on_swap
@@ -93,6 +108,27 @@ import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import com.emanuel5014.trainable.ui.theme.rememberResponsiveSize
 import com.emanuel5014.trainable.util.RestSeconds
+import com.emanuel5014.trainable.ui.util.uppercaseUi
+
+/**
+ * How the picker adds exercises to a quick workout: a tap opens the usual sets, reps and rest, the clock of a row done
+ * before adds it at once with what it was done with last time, and a long press starts picking several (added together,
+ * in the order tapped, each as last time). Cardio keeps its own step (minutes and intervals).
+ */
+class QuickAddPicker(
+    /** Exercise id -> when it was last done: the most recent ones are listed first. */
+    val lastDone: Map<Int, Long>,
+    /** The note under an exercise ("100 kg × 5 · 4 days ago"); null for one never done. */
+    val note: @Composable (exerciseId: Int) -> String?,
+    /** Adds the exercises in this order; [typeFor] is the type each was last added with, the rest the last confirmed one. */
+    val onAdd: (exercises: List<ExerciseEntity>, typeFor: (Int) -> String, restSeconds: Int?) -> Unit
+)
+
+/** How many recently done exercises the quick workout picker lists on top. */
+private const val RECENT_SHOWN = 6
+
+/** How many exercises of the same muscle group the swap picker lists under the one being replaced. */
+private const val SAME_CATEGORY_SHOWN = 6
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -121,7 +157,9 @@ fun SwapExerciseBottomSheet(
     /** Exercises that cannot be picked (the ones a screen that keys its list by exercise already has). */
     excludedExerciseIds: Set<Int> = emptySet(),
     /** When set, a picked cardio exercise is handed over at once (the sheet closes) instead of asking minutes and sets. */
-    onCardioPicked: ((ExerciseEntity) -> Unit)? = null
+    onCardioPicked: ((ExerciseEntity) -> Unit)? = null,
+    /** When set, the picker adds to a quick workout with one tap (see [QuickAddPicker]). */
+    quickAdd: QuickAddPicker? = null
 ) {
     rememberResponsiveSize()
 
@@ -147,6 +185,11 @@ fun SwapExerciseBottomSheet(
         }
     }
 
+    // The exercises picked together with a long press, in the order they were tapped
+    var picked by remember { mutableStateOf(listOf<ExerciseEntity>()) }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    fun ExerciseEntity.isCardioExercise() = categoria.equals("Cardio", ignoreCase = true)
+
     val filteredExercises = remember(
         availableExercises, searchQuery, selectedCategory, showOnlyCustom, showOnlyFavorites, languageCode, excludedExerciseIds, traitFilter
     ) {
@@ -167,6 +210,35 @@ fun SwapExerciseBottomSheet(
     val rememberedRest by memory.lastRestSeconds.collectAsState()
     // The type each exercise was last added with: step 2 opens the selector on it
     val rememberedTypes by memory.types.collectAsState()
+
+    fun addNow(exercises: List<ExerciseEntity>) {
+        quickAdd?.onAdd?.invoke(exercises, { id -> ExerciseTypeMemory.typeFor(rememberedTypes, id) }, rememberedRest)
+        onDismiss()
+    }
+
+    /** A tap in the quick workout picker: asks the sets and reps, or (while picking several) puts it in or out of the pick. */
+    fun quickTap(exercise: ExerciseEntity) {
+        when {
+            picked.isNotEmpty() -> if (!exercise.isCardioExercise()) {
+                picked = if (picked.any { it.id == exercise.id }) picked.filterNot { it.id == exercise.id } else picked + exercise
+            }
+            else -> pick(exercise)
+        }
+    }
+
+    fun quickLongPress(exercise: ExerciseEntity) {
+        if (exercise.isCardioExercise()) return pick(exercise)
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (picked.none { it.id == exercise.id }) picked = picked + exercise
+    }
+
+    // Recently done exercises on top while nothing narrows the list
+    val recentExercises = remember(quickAdd?.lastDone, availableExercises, excludedExerciseIds) {
+        val lastDone = quickAdd?.lastDone.orEmpty()
+        availableExercises.filter { it.id in lastDone && it.id !in excludedExerciseIds }
+            .sortedByDescending { lastDone[it.id] }
+            .take(RECENT_SHOWN)
+    }
 
     val allLabel = stringResource(Res.string.all_categories)
     val favoritesLabel = stringResource(Res.string.filter_favorites)
@@ -194,6 +266,17 @@ fun SwapExerciseBottomSheet(
     }
 
     val imeVisible = isKeyboardVisible
+    val listState = rememberLazyListState()
+    val fabExpanded by remember { derivedStateOf { !listState.canScrollBackward } }
+    // Sections (current, same muscle, recent) only while nothing narrows the list
+    val narrowed = searchQuery.isNotBlank() || selectedCategory != null || showOnlyCustom || showOnlyFavorites || traitFilter.isActive
+    val currentExercise = remember(availableExercises, currentExerciseId, isAdding) {
+        if (isAdding || currentExerciseId == null) null else availableExercises.firstOrNull { it.id == currentExerciseId }
+    }
+    // The recent ones load just after the sheet opens and go above the rows already shown: the list would stay on those
+    // (rows keep their place by key), so it goes back to its top to show them
+    val hasRecent = recentExercises.isNotEmpty()
+    LaunchedEffect(hasRecent) { if (hasRecent) listState.scrollToItem(0) }
 
     when (step) {
         1 -> {
@@ -201,6 +284,7 @@ fun SwapExerciseBottomSheet(
                 onDismissRequest = onDismiss,
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 containerColor = Surface,
+                contentWindowInsets = PickerSheetInsets,
                 dragHandle = {
                     Box(
                         modifier = Modifier
@@ -212,36 +296,30 @@ fun SwapExerciseBottomSheet(
                 },
                 modifier = modifier
             ) {
+                val bottomInset = pickerBottomInset()
+                Box {
                 ExercisePickerSheetLayout(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = ResponsiveSize.cardPadding)
-                        .padding(bottom = ResponsiveSize.cardPadding),
+                        .padding(horizontal = ResponsiveSize.cardPadding),
                     header = {
                         Column {
-                            // Title and the custom-exercise button make way for the list while the keyboard is up
+                            // The title makes way for the list while the keyboard is up
                             AnimatedVisibility(visible = !imeVisible) {
                                 Column {
-                                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xtraSmall)) {
-                                        Text(
-                                            text = if (isAdding) stringResource(Res.string.add_exercise) else stringResource(Res.string.swap_exercise),
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontSize = ResponsiveSize.labelLargeSize
-                                            ),
-                                            color = Primary,
-                                            fontWeight = FontWeight.ExtraBold
+                                    ExercisePickerHeader(
+                                        eyebrow = stringResource(if (isAdding) Res.string.add_exercise else Res.string.swap_exercise),
+                                        title = when {
+                                            quickAdd != null -> stringResource(Res.string.quick_picker_title)
+                                            // A list to pick from: the details come in the next step
+                                            isAdding -> stringResource(Res.string.select_exercise)
+                                            else -> stringResource(Res.string.swap_exercise_message)
+                                        },
+                                        hint = if (quickAdd == null) null else stringResource(
+                                            if (picked.isEmpty()) Res.string.quick_picker_hint else Res.string.quick_picker_hint_selecting
                                         )
-                                        Text(
-                                            text = if (isAdding) stringResource(Res.string.exercise_details) else stringResource(Res.string.swap_exercise_message),
-                                            style = MaterialTheme.typography.headlineMedium.copy(
-                                                fontSize = ResponsiveSize.headlineMediumSize
-                                            ),
-                                            color = OnSurface,
-                                            fontWeight = FontWeight.Black
-                                        )
-                                    }
-
-                                    Spacer(modifier = Modifier.height(Spacing.large))
+                                    )
+                                    Spacer(modifier = Modifier.height(Spacing.medium))
                                 }
                             }
 
@@ -250,62 +328,137 @@ fun SwapExerciseBottomSheet(
                                 onQueryChange = { searchQuery = it },
                                 traitFilter = traitFilter,
                                 onTraitFilterChange = { traitFilter = it },
-                                resultCount = filteredExercises.size
+                                resultCount = filteredExercises.size,
+                                languageCode = languageCode
                             )
-
-                            Spacer(modifier = Modifier.height(Spacing.medium))
 
                             AnimatedVisibility(visible = !imeVisible) {
                                 Column {
+                                    Spacer(modifier = Modifier.height(Spacing.small))
                                     ExerciseFilterBar(options = filterOptions)
-
-                                    Spacer(modifier = Modifier.height(Spacing.medium))
                                 }
                             }
                         }
                     },
                     list = {
                         LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.small)
+                            state = listState,
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(PickerRowGap),
+                            contentPadding = PaddingValues(top = PickerListTop, bottom = if (picked.isEmpty()) bottomInset + PickerFabClearance else 0.dp)
                         ) {
+                            @Composable
+                            fun PickRow(exercise: ExerciseEntity, shape: Shape) {
+                                if (quickAdd == null) {
+                                    ExercisePickRow(
+                                        exercise = exercise,
+                                        languageCode = languageCode,
+                                        onClick = { pick(exercise) },
+                                        isSelected = exercise.id == selectedExercise?.id,
+                                        isCurrent = exercise.id == currentExerciseId,
+                                        showThumbnail = showThumbnails,
+                                        onThumbnailClick = { exerciseMediaToView = exercise },
+                                        onInfoClick = { detailExerciseId = exercise.id },
+                                        shape = shape
+                                    )
+                                } else {
+                                    val place = picked.indexOfFirst { it.id == exercise.id }
+                                    ExercisePickRow(
+                                        exercise = exercise,
+                                        languageCode = languageCode,
+                                        onClick = { quickTap(exercise) },
+                                        onLongClick = { quickLongPress(exercise) },
+                                        selectionNumber = (place + 1).takeIf { place >= 0 },
+                                        showThumbnail = showThumbnails,
+                                        onThumbnailClick = { exerciseMediaToView = exercise },
+                                        onInfoClick = { detailExerciseId = exercise.id },
+                                        // Only one done before has a last time to repeat (cardio asks its minutes anyway)
+                                        onRepeatLastClick = if (picked.isEmpty() && exercise.id in quickAdd.lastDone && !exercise.isCardioExercise()) {
+                                            { addNow(listOf(exercise)) }
+                                        } else null,
+                                        note = quickAdd.note(exercise.id),
+                                        shape = shape
+                                    )
+                                }
+                            }
+                            val showRecent = quickAdd != null && recentExercises.isNotEmpty() && !narrowed
+                            // Swapping: the exercise being replaced on top, then the others of its muscle group
+                            val current = currentExercise.takeIf { !narrowed }
+                            val sameCategory = if (current == null) emptyList() else filteredExercises
+                                .filter { it.categoria == current.categoria && it.id != current.id }
+                                .take(SAME_CATEGORY_SHOWN)
+                            if (current != null) {
+                                item(key = "current-header") { ExercisePickerSectionLabel(stringResource(Res.string.current_badge), first = true) }
+                                pickerGroup(listOf(current), "current", { it.id }) { exercise, shape -> PickRow(exercise, shape) }
+                            }
+                            if (sameCategory.isNotEmpty() && current != null) {
+                                item(key = "same-header") {
+                                    ExercisePickerSectionLabel(
+                                        stringResource(
+                                            Res.string.picker_same_category,
+                                            ExerciseTranslations.translateCategory(current.categoria, languageCode)
+                                        )
+                                    )
+                                }
+                                pickerGroup(sameCategory, "same", { it.id }) { exercise, shape -> PickRow(exercise, shape) }
+                            }
+                            if (showRecent) {
+                                item(key = "recent-header") {
+                                    ExercisePickerSectionLabel(stringResource(Res.string.recent_exercises), first = current == null)
+                                }
+                                pickerGroup(recentExercises, "recent", { it.id }) { exercise, shape -> PickRow(exercise, shape) }
+                            }
+                            if (current != null || showRecent) {
+                                item(key = "all-header") { ExercisePickerSectionLabel(stringResource(Res.string.all_exercises_header)) }
+                            }
                             if (filteredExercises.isEmpty()) {
-                                item { ExerciseEmptyState(onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null) }
+                                item(key = "empty") { ExerciseEmptyState(onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null) }
                             }
-                            items(filteredExercises) { exercise ->
-                                ExercisePickRow(
-                                    exercise = exercise,
-                                    languageCode = languageCode,
-                                    onClick = { pick(exercise) },
-                                    isSelected = exercise.id == selectedExercise?.id,
-                                    isCurrent = exercise.id == currentExerciseId,
-                                    showThumbnail = showThumbnails,
-                                    onThumbnailClick = { exerciseMediaToView = exercise },
-                                    onInfoClick = { detailExerciseId = exercise.id }
-                                )
-                            }
+                            // The exercise being replaced is already on top
+                            val all = if (current == null) filteredExercises else filteredExercises.filter { it.id != current.id }
+                            pickerGroup(all, "all", { it.id }) { exercise, shape -> PickRow(exercise, shape) }
                         }
                     },
                     footer = {
-                        AnimatedVisibility(visible = !imeVisible) {
-                            Column {
+                        // Picking several: the button that adds them takes the place of the custom-exercise one
+                        if (quickAdd != null && picked.isNotEmpty()) {
+                            Column(modifier = Modifier.padding(bottom = ResponsiveSize.cardPadding + bottomInset)) {
                                 Spacer(modifier = Modifier.height(Spacing.medium))
-
-                                GymButton(
-                                    onClick = { showAddCustomDialog = true },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    containerColor = SurfaceContainerHigh,
-                                    contentColor = OnSurface
-                                ) {
-                                    Icon(Icons.Rounded.Add, contentDescription = null, tint = Primary)
-                                    Spacer(modifier = Modifier.width(Spacing.medium))
-                                    Text(stringResource(Res.string.add_custom_exercise), fontWeight = FontWeight.ExtraBold)
+                                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium), verticalAlignment = Alignment.CenterVertically) {
+                                    GymButton(
+                                        onClick = { picked = emptyList() },
+                                        containerColor = SurfaceContainerHigh,
+                                        contentColor = OnSurface
+                                    ) {
+                                        Text(stringResource(Res.string.cancel), fontWeight = FontWeight.ExtraBold)
+                                    }
+                                    GymButton(
+                                        onClick = { addNow(picked) },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(Icons.Rounded.Add, contentDescription = null)
+                                        Spacer(modifier = Modifier.width(Spacing.small))
+                                        Text(
+                                            pluralStringResource(Res.plurals.add_n_exercises, picked.size, picked.size).uppercaseUi(),
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 )
+                PickerCreateFab(
+                    label = stringResource(Res.string.new_exercise),
+                    // Picking several, the add button at the bottom takes its place
+                    visible = !imeVisible && picked.isEmpty(),
+                    expanded = fabExpanded,
+                    onClick = { showAddCustomDialog = true },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = ResponsiveSize.cardPadding, bottom = ResponsiveSize.cardPadding + bottomInset)
+                )
+                }
             }
         }
         2 -> {
@@ -370,7 +523,13 @@ fun SwapExerciseBottomSheet(
             languageCode = languageCode,
             showDescription = false,
             onConfirm = { form ->
-                onAddCustomExercise(form.name, form.category) { createdExercise -> pick(createdExercise) }
+                onAddCustomExercise(form.name, form.category) { createdExercise ->
+                    when {
+                        quickAdd == null || createdExercise.isCardioExercise() -> pick(createdExercise)
+                        picked.isNotEmpty() -> picked = picked + createdExercise
+                        else -> addNow(listOf(createdExercise))
+                    }
+                }
                 showAddCustomDialog = false
             },
             onDismiss = { showAddCustomDialog = false }
@@ -430,7 +589,7 @@ private fun SwapExerciseConfigSheet(
             SheetFormBody(horizontalPadding = ResponsiveSize.cardPadding, spacing = Spacing.large) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xtraSmall)) {
                     Text(
-                        text = (if (isAdding) stringResource(Res.string.add_exercise) else stringResource(Res.string.swap_exercise)).uppercase(),
+                        text = (if (isAdding) stringResource(Res.string.add_exercise) else stringResource(Res.string.swap_exercise)).uppercaseUi(),
                         style = MaterialTheme.typography.labelMedium,
                         color = Primary,
                         fontWeight = FontWeight.ExtraBold
@@ -529,7 +688,7 @@ private fun SwapExerciseConfigSheet(
                         containerColor = SurfaceContainerHigh,
                         contentColor = OnSurfaceVariant
                     ) {
-                        Text(stringResource(Res.string.back).uppercase(), fontWeight = FontWeight.ExtraBold)
+                        Text(stringResource(Res.string.back).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                     }
                     GymButton(
                         onClick = {
@@ -569,7 +728,7 @@ private fun SwapExerciseConfigSheet(
                             else -> true
                         }
                     ) {
-                        Text(stringResource(Res.string.confirm).uppercase(), fontWeight = FontWeight.Black)
+                        Text(stringResource(Res.string.confirm).uppercaseUi(), fontWeight = FontWeight.Black)
                     }
                 }
             }
@@ -752,4 +911,3 @@ fun RestSlider(
         )
     }
 }
-

@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.onerepmax
 
+import com.emanuel5014.trainable.sharedui.resources.one_rep_max_delete_message
+import com.emanuel5014.trainable.sharedui.resources.one_rep_max_delete_title
+import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDeleteDialog
 import com.emanuel5014.trainable.ui.util.bodyPadding
 import com.emanuel5014.trainable.ui.util.scrollEndInset
 import com.emanuel5014.trainable.ui.util.plusBottom
@@ -99,6 +102,7 @@ import com.emanuel5014.trainable.ui.theme.SurfaceContainer
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.ui.theme.Tertiary
 import com.emanuel5014.trainable.ui.util.DateFormatter
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -127,7 +131,7 @@ fun OneRepMaxContent(
                 elevation = actionGlassElevation(actionGlass),
                 modifier = Modifier.actionGlass(actionGlass, Primary),
                 icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text(stringResource(Res.string.add_one_rep_max).uppercase(), fontWeight = FontWeight.ExtraBold) }
+                text = { Text(stringResource(Res.string.add_one_rep_max).uppercaseUi(), fontWeight = FontWeight.ExtraBold) }
             )
         }
     ) { padding ->
@@ -289,6 +293,18 @@ private fun OneRepMaxDetailSheet(
     onAdd: () -> Unit,
     onDelete: (OneRepMaxEntity) -> Unit
 ) {
+    var entryToDelete by remember { mutableStateOf<OneRepMaxEntity?>(null) }
+    entryToDelete?.let { entry ->
+        ConfirmDeleteDialog(
+            title = stringResource(Res.string.one_rep_max_delete_title),
+            message = stringResource(Res.string.one_rep_max_delete_message, formatWeight(entry.weightKg, weightUnit), DateFormatter.format(entry.date)),
+            onConfirm = {
+                entryToDelete = null
+                onDelete(entry)
+            },
+            onDismiss = { entryToDelete = null }
+        )
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -306,7 +322,7 @@ private fun OneRepMaxDetailSheet(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = stringResource(Res.string.one_rep_max_current).uppercase(),
+                    text = stringResource(Res.string.one_rep_max_current).uppercaseUi(),
                     style = MaterialTheme.typography.labelMedium,
                     color = Primary,
                     fontWeight = FontWeight.ExtraBold
@@ -381,7 +397,7 @@ private fun OneRepMaxDetailSheet(
                                     color = OnSurfaceVariant
                                 )
                             }
-                            IconButton(onClick = { onDelete(entry) }) {
+                            IconButton(onClick = { entryToDelete = entry }) {
                                 Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.one_rep_max_delete_entry), tint = Error)
                             }
                         }
@@ -395,7 +411,7 @@ private fun OneRepMaxDetailSheet(
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(Res.string.add_one_rep_max).uppercase(), fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(Res.string.add_one_rep_max).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
             }
         }
     }
@@ -404,7 +420,7 @@ private fun OneRepMaxDetailSheet(
 @Composable
 private fun SectionTitle(text: String) {
     Text(
-        text = text.uppercase(),
+        text = text.uppercaseUi(),
         style = MaterialTheme.typography.labelMedium,
         color = OnSurfaceVariant,
         fontWeight = FontWeight.Black

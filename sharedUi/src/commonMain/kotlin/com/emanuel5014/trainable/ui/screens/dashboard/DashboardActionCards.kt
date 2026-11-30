@@ -1,6 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
-import androidx.compose.animation.animateColorAsState
+import com.emanuel5014.trainable.ui.screens.history.title
+import com.emanuel5014.trainable.ui.screens.history.displayText
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -26,13 +27,10 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,12 +64,14 @@ import com.emanuel5014.trainable.sharedui.resources.no_active_routines_message
 import com.emanuel5014.trainable.sharedui.resources.quick_workout
 import com.emanuel5014.trainable.sharedui.resources.resume_workout
 import com.emanuel5014.trainable.sharedui.resources.select_routine
+import com.emanuel5014.trainable.sharedui.resources.delete
 import com.emanuel5014.trainable.sharedui.resources.started
 import com.emanuel5014.trainable.sharedui.resources.suggested_plan
 import com.emanuel5014.trainable.sharedui.resources.today_workout
 import com.emanuel5014.trainable.ui.components.GymButton
 import com.emanuel5014.trainable.ui.components.PrescriptionPill
-import com.emanuel5014.trainable.ui.theme.Error
+import com.emanuel5014.trainable.ui.components.QuickSwipeBox
+import com.emanuel5014.trainable.ui.components.quickSwipeDanger
 import com.emanuel5014.trainable.ui.theme.OnSurface
 import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
 import com.emanuel5014.trainable.ui.theme.OutlineVariant
@@ -147,8 +147,9 @@ private fun actionStyle(action: DashboardAction): ActionStyle {
     }
 }
 
+@Composable
 private fun DashboardAction.title(): String = when (this) {
-    is DashboardAction.Resume -> session.displayName
+    is DashboardAction.Resume -> session.title.displayText()
     is DashboardAction.Today -> plan.nome
     is DashboardAction.Suggested -> plan.nome
 }
@@ -372,8 +373,10 @@ internal fun DashboardActionRow(
     }
 }
 
-/** Swipe left to ask for deleting an unfinished workout (the dialog does the deleting); the card springs back. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Swipe left to ask for deleting an unfinished workout (the dialog does the deleting); the card springs back. A fast
+ * flick changes tab instead, and the delete needs a real drag that fires when the finger is lifted.
+ */
 @Composable
 internal fun SessionSwipeToDelete(
     enabled: Boolean,
@@ -381,45 +384,17 @@ internal fun SessionSwipeToDelete(
     content: @Composable () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val dismissState = rememberSwipeToDismissBoxState()
 
-    LaunchedEffect(dismissState.targetValue) {
-        if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            onDeleteRequest()
-            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
-        }
-    }
-
-    SwipeToDismissBox(
-        state = dismissState,
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = enabled,
-        backgroundContent = {
-            val progress = dismissState.progress
-            val color by animateColorAsState(
-                when {
-                    progress > 0f && dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart -> Error.copy(alpha = 0.6f)
-                    else -> Color.Transparent
-                }, label = "swipe_bg"
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(Shapes.extraLarge)
-                    .background(color)
-                    .padding(horizontal = 28.dp)
-            ) {
-                if (progress > 0f && dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
-                    Icon(
-                        Icons.Rounded.DeleteSweep,
-                        contentDescription = "Delete",
-                        tint = Error,
-                        modifier = Modifier.align(Alignment.CenterEnd).size(28.dp)
-                    )
-                }
+    QuickSwipeBox(
+        startToEnd = null,
+        endToStart = if (enabled) quickSwipeDanger(Icons.Rounded.DeleteSweep, stringResource(Res.string.delete)) else null,
+        onSwiped = { direction ->
+            if (direction == SwipeToDismissBoxValue.EndToStart) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onDeleteRequest()
             }
-        }
+        },
+        shape = Shapes.extraLarge
     ) {
         content()
     }

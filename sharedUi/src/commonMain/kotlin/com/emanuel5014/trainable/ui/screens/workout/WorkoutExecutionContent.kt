@@ -58,12 +58,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.DoneAll
-import androidx.compose.material.icons.rounded.KeyboardDoubleArrowRight
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Timer
@@ -145,6 +144,7 @@ import com.emanuel5014.trainable.domain.prescription.PrescriptionFormatter
 import com.emanuel5014.trainable.ui.components.RpeSelector
 import com.emanuel5014.trainable.ui.components.rememberPrescriptionLabels
 import kotlinx.coroutines.launch
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /** Key of the large exercise media item in the sets list, used to read where the sets end. */
 const val MEDIA_CARD_KEY = "exercise_media_card"
@@ -301,9 +301,10 @@ fun WorkoutExecutionContent(
         }
     }
 
-    // Holding the previous/next buttons shows every exercise of the workout over the screen
+    // Holding the previous/next buttons shows every exercise of the workout over the screen; sliding the finger picks one
     val exerciseOverview = remember { ExerciseOverviewState() }
     exerciseOverview.hapticEnabled = state.hapticEnabled
+    exerciseOverview.onSelect = viewModel::goToExercise
     CompositionLocalProvider(LocalExerciseOverview provides exerciseOverview) {
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
@@ -312,14 +313,27 @@ fun WorkoutExecutionContent(
                         state = state,
                         ui = ui,
                         onClose = safeNavigateBack,
-                        onNavigateToRoutine = onNavigateToRoutine
+                        onNavigateToRoutine = onNavigateToRoutine,
+                        onSetDeload = viewModel::setDeload,
+                        onSelectExercise = viewModel::goToExercise
                     )
                 },
                 containerColor = Surface
             ) { paddingValues ->
                 val panelGlass = platform.rememberPanel()
                 Box(modifier = Modifier.fillMaxSize().padding(paddingValues.bodyPadding())) {
-                    if (state.totalExercises == 0) {
+                    if (state.totalExercises == 0 && state.isQuickWorkout) {
+                        // A new quick workout: add exercises, or start again from a past workout
+                        LaunchedEffect(Unit) { viewModel.loadQuickWorkoutHistory() }
+                        val repeatable by viewModel.repeatableWorkouts.collectAsState()
+                        QuickWorkoutStart(
+                            workouts = repeatable,
+                            languageCode = languageCode,
+                            onAddExercises = { ui.showAddExerciseSheet = true },
+                            onRepeat = { viewModel.repeatWorkout(it.sessionId) },
+                            bottomInset = paddingValues.scrollEndInset()
+                        )
+                    } else if (state.totalExercises == 0) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -327,7 +341,7 @@ fun WorkoutExecutionContent(
                                 modifier = Modifier.padding(32.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.DoneAll,
+                                    imageVector = Icons.Rounded.FitnessCenter,
                                     contentDescription = null,
                                     tint = OnSurfaceVariant.copy(alpha = 0.5f),
                                     modifier = Modifier.size(64.dp)
@@ -339,7 +353,7 @@ fun WorkoutExecutionContent(
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                 )
                                 GymButton(onClick = { ui.showAddExerciseSheet = true }) {
-                                    Text(stringResource(Res.string.add_exercise_to_workout).uppercase(), fontWeight = FontWeight.ExtraBold)
+                                    Text(stringResource(Res.string.add_exercise_to_workout).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                                 }
                             }
                         }
@@ -447,7 +461,6 @@ fun WorkoutExecutionContent(
                                             viewModel = viewModel,
                                             onSwap = { ui.showSwapExerciseSheet = true },
                                             onAddExercise = {
-                                                ui.isAddingAfterCurrent = false
                                                 ui.showAddExerciseSheet = true
                                             },
                                             distanceInput = cardioDistanceInput,
@@ -713,12 +726,12 @@ fun CardioExerciseContent(
                         showCompleteDialog = false
                     }
                 ) {
-                    Text(stringResource(Res.string.save).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.save).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showCompleteDialog = false }) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -749,12 +762,12 @@ fun CardioExerciseContent(
                     viewModel.stopCardioTimer(dist)
                     showStopDialog = false
                 }) {
-                    Text(stringResource(Res.string.save).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.save).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showStopDialog = false }) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -916,7 +929,7 @@ fun CardioHubSection(
     expansion: () -> Float = { 1f }
 ) {
     val isLastExercise = state.currentExerciseIndex == state.exercises.lastIndex
-    val allowModify = state.isQuickWorkout || state.inlineExerciseModificationsEnabled
+    val allowModify = state.allowsExerciseChanges
     val navHeight = hubNavHeight(expansion())
 
     if (allowModify && onAddExercise != null) {
@@ -929,10 +942,10 @@ fun CardioHubSection(
                     containerColor = SurfaceContainerHigh,
                     contentColor = Primary
                 ) {
-                    Icon(Icons.Rounded.KeyboardDoubleArrowRight, contentDescription = null)
+                    Icon(Icons.Rounded.FitnessCenter, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(Res.string.add_exercise).uppercase(),
+                        text = stringResource(Res.string.add_exercise).uppercaseUi(),
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
@@ -966,7 +979,7 @@ fun CardioHubSection(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = stringResource(Res.string.next_exercise_btn).uppercase(),
+                                text = stringResource(Res.string.next_exercise_btn).uppercaseUi(),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = OnPrimary.copy(alpha = 0.75f),
                                 fontWeight = FontWeight.ExtraBold
@@ -996,7 +1009,7 @@ fun CardioHubSection(
                         Icon(Icons.Rounded.Check, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = stringResource(Res.string.finish_workout).uppercase(),
+                            text = stringResource(Res.string.finish_workout).uppercaseUi(),
                             fontWeight = FontWeight.ExtraBold
                         )
                     }
@@ -1033,7 +1046,7 @@ fun CardioHubSection(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            text = stringResource(Res.string.next_exercise_btn).uppercase(),
+                            text = stringResource(Res.string.next_exercise_btn).uppercaseUi(),
                             style = MaterialTheme.typography.labelSmall,
                             color = OnPrimary.copy(alpha = 0.75f),
                             fontWeight = FontWeight.ExtraBold
@@ -1062,7 +1075,7 @@ fun CardioHubSection(
                     Icon(Icons.Rounded.Check, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(Res.string.finish_workout).uppercase(),
+                        text = stringResource(Res.string.finish_workout).uppercaseUi(),
                         fontWeight = FontWeight.ExtraBold
                     )
                 }

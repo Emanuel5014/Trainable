@@ -44,6 +44,7 @@ class WorkoutViewModel @Inject constructor(
         workoutName = savedStateHandle.get<String>("workoutName"),
         // Taken once: a screen recreated after process death must not tick it again
         logSetOnOpen = savedStateHandle.remove<String>("logSet"),
+        requestedProgramWeek = savedStateHandle.get<Int>("programWeek"),
         nowMillis = System::currentTimeMillis
     )
 

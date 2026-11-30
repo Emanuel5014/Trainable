@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.widgets
 
+import com.emanuel5014.trainable.sharedui.resources.workout_title_quick
 import androidx.compose.ui.graphics.toArgb
 import com.emanuel5014.trainable.data.repository.IosWorkoutsChanged
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
@@ -84,15 +85,23 @@ internal object IosHomeWidgets {
         val unfinished: List<com.emanuel5014.trainable.data.local.relation.SessionWithPlanName>,
         val goal: Int,
         val theme: ThemeSettings,
-        val today: LocalDate
+        val today: LocalDate,
+        val deloadCounts: Boolean = true,
+        /** The week-start setting (0 = the language's day), as on the dashboard. */
+        val weekStartDay: Int = 0
     )
 
     suspend fun run(workouts: WorkoutRepository, preferences: UserPreferencesRepository) {
         val theme = preferences.themeSettings
         val data = combine(
             workouts.getActivePlans(), workouts.getAllSessions(), workouts.getUnfinishedSessionsWithPlanName(),
-            preferences.weeklyGoal, theme
-        ) { plans, finished, unfinished, goal, colors -> Inputs(plans, finished, unfinished, goal, colors, today()) }
+            preferences.weeklyGoal,
+            combine(theme, preferences.deloadCountsForGoal, preferences.weekStartDay) { colors, deload, weekStart ->
+                Triple(colors, deload, weekStart)
+            }
+        ) { plans, finished, unfinished, goal, (colors, deload, weekStart) ->
+            Inputs(plans, finished, unfinished, goal, colors, today(), deload, weekStart)
+        }
         combine(data, days(), IosWorkoutsChanged.ticks.onStart { emit(Unit) }) { inputs, today, _ -> inputs.copy(today = today) }
             .debounce(400)
             .mapLatest { inputs -> json.encodeToString(HomeWidgetSnapshot.serializer(), snapshot(inputs, workouts)) }
@@ -115,7 +124,7 @@ internal object IosHomeWidgets {
 
     private suspend fun snapshot(inputs: Inputs, workouts: WorkoutRepository): HomeWidgetSnapshot {
         val zone = TimeZone.currentSystemDefault()
-        val firstDay = firstDayOfWeek()
+        val firstDay = firstDayOfWeek(inputs.weekStartDay)
         val cardio = workouts.getCardioSessionCountSince(weekStartMillis(inputs.today, firstDay, zone)).first()
         return buildHomeWidgetSnapshot(
             plans = inputs.plans,
@@ -128,7 +137,8 @@ internal object IosHomeWidgets {
             zone = zone,
             firstDay = firstDay,
             texts = texts(),
-            accent = accent(inputs.theme)
+            accent = accent(inputs.theme),
+            deloadCounts = inputs.deloadCounts
         )
     }
 
@@ -151,6 +161,7 @@ internal object IosHomeWidgets {
         val goalUnit = getString(Res.string.widget_goal_unit)
         val goalMet = getString(Res.string.widget_goal_met)
         val openTrainable = getString(Res.string.widget_cd_open)
+        val quickWorkout = getString(Res.string.workout_title_quick)
         val timeFormat = NSDateFormatter().apply {
             locale = IosAppLocale.formattingLocale()
             dateStyle = NSDateFormatterNoStyle
@@ -169,6 +180,7 @@ internal object IosHomeWidgets {
             override val goalUnit = goalUnit
             override val goalMet = goalMet
             override val openTrainable = openTrainable
+            override val quickWorkout = quickWorkout
             override fun startedAt(timestampMillis: Long) = startedAtTemplate.replace(
                 "%TIME%", timeFormat.stringFromDate(NSDate.dateWithTimeIntervalSince1970(timestampMillis / 1000.0))
             )

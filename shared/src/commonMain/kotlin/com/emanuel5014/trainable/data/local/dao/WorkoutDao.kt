@@ -26,6 +26,7 @@ import com.emanuel5014.trainable.data.local.relation.ExerciseSetWithSession
 import com.emanuel5014.trainable.data.local.relation.PlanLastSession
 import com.emanuel5014.trainable.data.local.relation.PlanWithDetails
 import com.emanuel5014.trainable.data.local.relation.SessionWithDetails
+import com.emanuel5014.trainable.data.local.relation.ExerciseLastSet
 import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
 import com.emanuel5014.trainable.data.local.relation.SessionWithSets
 import com.emanuel5014.trainable.domain.exercise.CardioProvenance
@@ -60,6 +61,19 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM workout_plans WHERE id = :planId")
     suspend fun getPlanOnce(planId: Int): WorkoutPlanEntity?
+
+    /**
+     * Workouts whose own name is empty or only repeats their routine's name go back to having none, so they follow the
+     * routine again when it is renamed. Older versions saved the routine's name there on any edit of the details (#74).
+     */
+    @Query(
+        """UPDATE workout_sessions SET note_sessione = NULL
+        WHERE note_sessione IS NOT NULL AND (
+            TRIM(note_sessione) = ''
+            OR TRIM(note_sessione) = (SELECT TRIM(p.nome) FROM workout_plans p WHERE p.id = workout_sessions.plan_id)
+        )"""
+    )
+    suspend fun clearSessionNamesThatRepeatTheRoutine(): Int
 
     @Transaction
     @Query("SELECT * FROM workout_plans WHERE id IN (:planIds)")
@@ -272,11 +286,37 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout_sessions WHERE is_finished = 1 ORDER BY timestamp DESC LIMIT :limit")
     fun getRecentSessions(limit: Int): Flow<List<WorkoutSessionEntity>>
 
+    /** The last [limit] finished workouts with their sets and cardio, newest first (a quick workout repeats one of them). */
+    @Transaction
+    @Query("SELECT * FROM workout_sessions WHERE is_finished = 1 ORDER BY timestamp DESC, id DESC LIMIT :limit")
+    fun getRecentSessionsWithDetails(limit: Int): Flow<List<SessionWithDetails>>
+
+    /**
+     * The completed working sets of every exercise in its last finished workout that was not a deload (see
+     * [ExerciseLastSet]). Two workouts of the same exercise with the same start are both returned.
+     */
+    @Query("""
+        SELECT sl.exercise_id AS exerciseId, sl.numero_serie AS setNumber, sl.peso_sollevato AS weightKg, sl.reps_effettive AS reps,
+            sl.durata_secondi AS seconds, sl.exercise_type AS exerciseType, sl.rest_timer_seconds AS restSeconds,
+            ws.timestamp AS timestamp
+        FROM set_logs sl
+        INNER JOIN workout_sessions ws ON ws.id = sl.session_id
+        INNER JOIN (
+            SELECT sl2.exercise_id AS lastExerciseId, MAX(ws2.timestamp) AS lastTimestamp
+            FROM set_logs sl2
+            INNER JOIN workout_sessions ws2 ON ws2.id = sl2.session_id
+            WHERE ws2.is_finished = 1 AND ws2.is_deload = 0 AND sl2.is_completed = 1 AND sl2.is_warmup = 0
+            GROUP BY sl2.exercise_id
+        ) AS latest ON latest.lastExerciseId = sl.exercise_id AND latest.lastTimestamp = ws.timestamp
+        WHERE ws.is_finished = 1 AND ws.is_deload = 0 AND sl.is_completed = 1 AND sl.is_warmup = 0
+    """)
+    fun getExerciseLastSets(): Flow<List<ExerciseLastSet>>
+
     @Query("SELECT * FROM workout_sessions WHERE is_finished = 0 ORDER BY timestamp DESC")
     fun getUnfinishedSessions(): Flow<List<WorkoutSessionEntity>>
 
     @Query("""
-        SELECT ws.*, wp.nome as plan_nome 
+        SELECT ws.*, wp.nome as plan_nome, (wp.note IS NOT NULL AND wp.note = 'SYSTEM_PLAN') AS plan_is_system
         FROM workout_sessions ws 
         INNER JOIN workout_plans wp ON ws.plan_id = wp.id 
         WHERE ws.is_finished = 0 
@@ -284,7 +324,7 @@ interface WorkoutDao {
     """)
     fun getUnfinishedSessionsWithPlanName(): Flow<List<SessionWithPlanName>>
 
-    @Query("SELECT * FROM workout_sessions WHERE plan_id = :planId AND is_finished = 1 AND timestamp >= :since ORDER BY timestamp DESC LIMIT 1")
+    @Query("SELECT * FROM workout_sessions WHERE plan_id = :planId AND is_finished = 1 AND is_deload = 0 AND timestamp >= :since ORDER BY timestamp DESC LIMIT 1")
     fun getLastFinishedSessionForPlan(planId: Int, since: Long): Flow<WorkoutSessionEntity?>
 
     @Query("UPDATE workout_sessions SET is_finished = 1 WHERE id = :sessionId")
@@ -311,6 +351,49 @@ interface WorkoutDao {
 
     @Query("UPDATE workout_sessions SET duration_ms = :durationMs WHERE id = :sessionId")
     suspend fun setSessionDuration(sessionId: Int, durationMs: Long)
+
+    /** The workout's own name (null: it goes by its routine's). */
+    /** Marks a workout as a deload (or back to a normal one): see DeloadRules. */
+    @Query("UPDATE workout_sessions SET is_deload = :deload WHERE id = :sessionId")
+    suspend fun updateSessionDeload(sessionId: Int, deload: Boolean)
+
+    @Query("UPDATE workout_sessions SET note_sessione = :name WHERE id = :sessionId")
+    suspend fun updateSessionName(sessionId: Int, name: String?)
+
+    /** What the details sheet of a past workout edits, and nothing else of the row. */
+    @Query("UPDATE workout_sessions SET note_sessione = :name, timestamp = :timestamp, duration_ms = :durationMs WHERE id = :sessionId")
+    suspend fun updateSessionDetails(sessionId: Int, name: String?, timestamp: Long, durationMs: Long?)
+
+    /** Moves one workout to another routine, with the own name it has there (null: it goes by the routine's). */
+    @Query("UPDATE workout_sessions SET plan_id = :planId, note_sessione = :name, program_week = NULL WHERE id = :sessionId")
+    suspend fun moveSessionToPlan(sessionId: Int, planId: Int, name: String?)
+
+    /**
+     * Creates a routine from a workout in one go: the routine, its exercises with their blocks (week 1) and the
+     * workout moved into it (none when [sessionId] is null). Returns the new routine's id.
+     */
+    @Transaction
+    suspend fun createPlanFromSession(
+        plan: WorkoutPlanEntity,
+        exercises: List<Pair<PlanExerciseEntity, List<PlanExerciseBlockEntity>>>,
+        sessionId: Int?,
+        sessionName: String?
+    ): Int {
+        val planId = insertPlan(plan).toInt()
+        exercises.forEach { (exercise, blocks) ->
+            val planExerciseId = insertPlanExercise(exercise.copy(id = 0, planId = planId)).toInt()
+            if (blocks.isNotEmpty()) insertBlocks(blocks.map { it.copy(id = 0, planExerciseId = planExerciseId) })
+        }
+        if (sessionId != null) moveSessionToPlan(sessionId, planId, sessionName)
+        return planId
+    }
+
+    /** Takes back [createPlanFromSession]: the workout goes back where it was, then the routine is deleted. */
+    @Transaction
+    suspend fun undoPlanFromSession(plan: WorkoutPlanEntity, sessionId: Int, previousPlanId: Int, previousName: String?) {
+        moveSessionToPlan(sessionId, previousPlanId, previousName)
+        deletePlan(plan)
+    }
     
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSet(set: SetLogEntity): Long
@@ -417,9 +500,10 @@ interface WorkoutDao {
         SELECT * FROM set_logs 
         WHERE exercise_id = :exerciseId 
         AND session_id = (
-            SELECT session_id FROM set_logs 
-            WHERE exercise_id = :exerciseId 
-            ORDER BY session_id DESC LIMIT 1
+            SELECT sl.session_id FROM set_logs sl
+            INNER JOIN workout_sessions ws ON ws.id = sl.session_id
+            WHERE sl.exercise_id = :exerciseId AND ws.is_deload = 0
+            ORDER BY sl.session_id DESC LIMIT 1
         )
         ORDER BY numero_serie ASC
     """)
@@ -435,6 +519,7 @@ interface WorkoutDao {
             INNER JOIN set_logs sl2 ON sl2.session_id = ws2.id
             WHERE sl2.exercise_id = :exerciseId
             AND ws2.is_finished = 1
+            AND ws2.is_deload = 0
             ORDER BY ws2.timestamp DESC, ws2.id DESC
             LIMIT 1
         )
@@ -447,7 +532,8 @@ interface WorkoutDao {
      * Reads only: the exercise detail screen builds its records and history from this.
      */
     @Query("""
-        SELECT sl.*, ws.timestamp AS session_timestamp, ws.note_sessione AS session_note, wp.nome AS plan_name
+        SELECT sl.*, ws.timestamp AS session_timestamp, ws.note_sessione AS session_note, wp.nome AS plan_name,
+            (wp.note IS NOT NULL AND wp.note = 'SYSTEM_PLAN') AS plan_is_system, ws.is_deload AS session_is_deload
         FROM set_logs sl
         INNER JOIN workout_sessions ws ON sl.session_id = ws.id
         INNER JOIN workout_plans wp ON ws.plan_id = wp.id
@@ -462,7 +548,10 @@ interface WorkoutDao {
      * Reads only: the exercise detail screen builds the history of a cardio exercise from this.
      */
     @Query("""
-        SELECT cl.*, ws.timestamp AS session_timestamp, ws.note_sessione AS session_note, wp.nome AS plan_name
+        SELECT cl.*, ws.timestamp AS session_timestamp, ws.note_sessione AS session_note, wp.nome AS plan_name,
+            (wp.note IS NOT NULL AND wp.note = 'SYSTEM_PLAN') AS plan_is_system,
+            EXISTS(SELECT 1 FROM set_logs s WHERE s.session_id = ws.id) AS session_has_strength,
+            ws.is_deload AS session_is_deload
         FROM cardio_logs cl
         INNER JOIN workout_sessions ws ON cl.session_id = ws.id
         INNER JOIN workout_plans wp ON ws.plan_id = wp.id
@@ -480,6 +569,7 @@ interface WorkoutDao {
         INNER JOIN workout_sessions ws ON sl.session_id = ws.id
         WHERE sl.exercise_id = :exerciseId
         AND ws.is_finished = 1
+        AND ws.is_deload = 0
         AND sl.is_completed = 1
         AND sl.is_warmup = 0
         AND sl.peso_sollevato > 0
@@ -500,6 +590,7 @@ interface WorkoutDao {
             WHERE ws2.plan_id = :planId
             AND sl2.exercise_id = :exerciseId
             AND ws2.is_finished = 1
+            AND ws2.is_deload = 0
             AND ws2.timestamp >= :since
             ORDER BY ws2.timestamp DESC, ws2.id DESC
             LIMIT 1
@@ -520,6 +611,10 @@ interface WorkoutDao {
 
     @Query("UPDATE set_logs SET ordine_esercizio = :order WHERE session_id = :sessionId AND exercise_id = :exerciseId")
     suspend fun updateExerciseOrderInSession(sessionId: Int, exerciseId: Int, order: Int)
+
+    /** Links (or unlinks, with null) the rows of one exercise of the session (identified by exercise and order) to a superset. */
+    @Query("UPDATE set_logs SET superset_id = :supersetId WHERE session_id = :sessionId AND exercise_id = :exerciseId AND ordine_esercizio = :order")
+    suspend fun setExerciseSuperset(sessionId: Int, exerciseId: Int, order: Int, supersetId: String?)
 
     /** Moves the rows of one exercise of the session (identified by exercise and order) to a new order. */
     @Query("UPDATE set_logs SET ordine_esercizio = :to WHERE session_id = :sessionId AND exercise_id = :exerciseId AND ordine_esercizio = :from")

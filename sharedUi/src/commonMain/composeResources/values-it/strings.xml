@@ -5,6 +5,8 @@
     <string name="delete">Elimina</string>
     <string name="delete_session">Elimina Sessione?</string>
     <string name="delete_session_message">Questo eliminerà permanentemente questa sessione di allenamento.</string>
+    <string name="workout_exercise_delete_title">Eliminare l'esercizio?</string>
+    <string name="workout_exercise_delete_message">%1$s e tutte le sue serie verranno eliminati da questo allenamento. La scheda e l'elenco degli esercizi non cambiano.</string>
     <string name="existing_workout_message">Un workout per "%1$s" è già in corso. Riprendere?</string>
     <string name="expired">Scaduto</string>
     <string name="expires_in_days">Scade in %1$d giorni</string>
@@ -189,6 +191,8 @@
     <string name="exercise_picked_badge">Selezionato</string>
     <string name="exercise_traits_equipment">Attrezzatura</string>
     <string name="exercise_traits_muscles">Muscoli</string>
+    <string name="exercise_filters_heading">Muscoli e attrezzatura</string>
+    <string name="filter_whole_zone">Tutta la zona</string>
     <string name="exercise_traits_muscles_count">%1$d/%2$d</string>
     <string name="exercise_traits_not_set">Non impostata</string>
     <string name="no_exercises_found">Nessun esercizio trovato</string>
@@ -518,7 +522,7 @@
     <string name="exercises_manage_desc">Crea esercizi, aggiungi media e gestisci le categorie</string>
     <string name="exercises_title">Esercizi</string>
     <string name="inline_exercise_modifications">Modifiche Inline</string>
-    <string name="inline_exercise_modifications_desc">Aggiungi serie ed esercizi durante gli allenamenti normali</string>
+    <string name="inline_exercise_modifications_desc">Aggiungi serie ed esercizi, e riordinali, durante gli allenamenti normali</string>
     <string name="journal_desc">Dai un voto a ogni allenamento e aggiungi tag e nota. Compaiono anche in export, report e visualizzatore web.</string>
     <string name="journal_manage_tags">Gestisci tag</string>
     <string name="journal_manage_tags_desc">Rinomina, cambia colore, unisci o elimina i tuoi tag</string>
@@ -579,6 +583,10 @@
     <string name="tactile_feedback">Feedback Aptico</string>
     <string name="tactile_feedback_desc">Vibrazione sulle interazioni</string>
     <string name="target_workouts">Allenamenti obiettivo per settimana</string>
+    <string name="week_start_title">Inizio settimana</string>
+    <string name="week_start_desc">Quando riparte l'obiettivo</string>
+    <string name="week_start_auto">Auto</string>
+    <string name="week_start_auto_spoken">Automatico, dalla lingua dell'app</string>
     <string name="timer_add_time">Aggiungi tempo</string>
     <string name="timer_buttons">Pulsanti del timer</string>
     <string name="timer_buttons_desc">Scegli quali pulsanti + e − mostrano il timer di recupero e di riscaldamento, nell'app e nella notifica, e di quanto spostano il conto alla rovescia.</string>
@@ -1180,7 +1188,7 @@
     <string name="physical_check_enable_encryption_desc">Imposta una password. Ti servirà per accedere ai dati qualora ripristinassi il backup su un altro dispositivo.</string>
     <string name="physical_check_encrypted_vault">Cassaforte Cifrata</string>
     <string name="physical_check_encryption">Cifratura Dati e Foto</string>
-    <string name="physical_check_encryption_desc">Cifra localmente tutte le foto usando una password portabile. Sicura nei backup.</string>
+    <string name="physical_check_encryption_desc">Cifra foto, peso e note con una password che protegge anche i backup. Le date restano visibili.</string>
     <string name="physical_check_encryption_disabled">Cifratura disattivata</string>
     <string name="physical_check_encryption_enabled">Cifratura attivata con successo</string>
     <string name="physical_check_encryption_error">Errore durante l'attivazione della cifratura</string>
@@ -1198,7 +1206,7 @@
     <string name="physical_check_notes_label">Note / Sensazioni</string>
     <string name="physical_check_password_error">Password errata. Riprova.</string>
     <string name="physical_check_password_label">Password</string>
-    <string name="physical_check_password_min_length">La password deve essere di almeno 4 caratteri</string>
+    <string name="physical_check_password_min_length">La password deve essere di almeno 8 caratteri</string>
     <string name="physical_check_passwords_dont_match">Le password non coincidono</string>
     <string name="physical_check_photos_count">Foto (%1$d)</string>
     <string name="physical_check_photos_selected">Foto selezionate: %1$d</string>
@@ -1253,6 +1261,7 @@
     <string name="language_french">Français</string>
     <string name="language_german">Deutsch</string>
     <string name="language_portuguese">Português</string>
+    <string name="language_turkish">Türkçe</string>
     <string name="export_csv">ESPORTA CSV</string>
     <string name="import_confirm">IMPORTA</string>
     <string name="import_includes_maximums">Include i massimali di %1$d esercizi</string>
@@ -1760,4 +1769,269 @@
     <string name="onboarding_colors_title">I tuoi colori</string>
     <string name="onboarding_colors_more">Colori secondari, tinta degli sfondi e temi salvati sono in Impostazioni › Personalizzazione.</string>
     <string name="onboarding_ready_colors">Colori</string>
+    <plurals name="bulk_delete_sessions_title">
+        <item quantity="one">Eliminare %1$d allenamento?</item>
+        <item quantity="many">Eliminare %1$d allenamenti?</item>
+        <item quantity="other">Eliminare %1$d allenamenti?</item>
+    </plurals>
+    <plurals name="bulk_delete_sessions_message">
+        <item quantity="one">L'allenamento selezionato verrà eliminato definitivamente.</item>
+        <item quantity="many">I %1$d allenamenti selezionati verranno eliminati definitivamente.</item>
+        <item quantity="other">I %1$d allenamenti selezionati verranno eliminati definitivamente.</item>
+    </plurals>
+    <plurals name="bulk_delete_routines_title">
+        <item quantity="one">Eliminare %1$d scheda?</item>
+        <item quantity="many">Eliminare %1$d schede?</item>
+        <item quantity="other">Eliminare %1$d schede?</item>
+    </plurals>
+    <plurals name="bulk_delete_routines_message">
+        <item quantity="one">La scheda selezionata e tutti i suoi esercizi verranno eliminati definitivamente.</item>
+        <item quantity="many">Le %1$d schede selezionate e tutti i loro esercizi verranno eliminati definitivamente.</item>
+        <item quantity="other">Le %1$d schede selezionate e tutti i loro esercizi verranno eliminati definitivamente.</item>
+    </plurals>
+    <plurals name="bulk_archive_routines_title">
+        <item quantity="one">Archiviare %1$d scheda?</item>
+        <item quantity="many">Archiviare %1$d schede?</item>
+        <item quantity="other">Archiviare %1$d schede?</item>
+    </plurals>
+    <plurals name="bulk_archive_routines_message">
+        <item quantity="one">La scheda selezionata verrà spostata nella sezione archiviata.</item>
+        <item quantity="many">Le %1$d schede selezionate verranno spostate nella sezione archiviata.</item>
+        <item quantity="other">Le %1$d schede selezionate verranno spostate nella sezione archiviata.</item>
+    </plurals>
+    <plurals name="bulk_unarchive_routines_title">
+        <item quantity="one">Ripristinare %1$d scheda?</item>
+        <item quantity="many">Ripristinare %1$d schede?</item>
+        <item quantity="other">Ripristinare %1$d schede?</item>
+    </plurals>
+    <plurals name="bulk_unarchive_routines_message">
+        <item quantity="one">La scheda selezionata tornerà tra le schede attive.</item>
+        <item quantity="many">Le %1$d schede selezionate torneranno tra le schede attive.</item>
+        <item quantity="other">Le %1$d schede selezionate torneranno tra le schede attive.</item>
+    </plurals>
+    <string name="routine_exercise_remove_title">Togliere l'esercizio?</string>
+    <string name="routine_exercise_remove_message">%1$s viene tolto da questa scheda. Gli allenamenti già fatti conservano le sue serie.</string>
+    <string name="routine_photo_remove_title">Rimuovere la foto?</string>
+    <string name="routine_photo_remove_message">La foto viene tolta da questa scheda ed eliminata da questo dispositivo.</string>
+    <string name="one_rep_max_delete_title">Eliminare questo 1RM?</string>
+    <string name="one_rep_max_delete_message">%1$s del %2$s viene tolto dallo storico di questo esercizio.</string>
+    <string name="body_weight_delete_title">Eliminare questo peso?</string>
+    <string name="body_weight_delete_message">%1$s del %2$s viene tolto dallo storico del peso corporeo.</string>
+    <string name="routine_group_archive_confirm">Archiviare %1$s?</string>
+    <string name="routine_group_restore_confirm">Ripristinare %1$s?</string>
+    <string name="routine_group_dissolve_confirm">Sciogliere %1$s?</string>
+    <string name="routine_group_dissolve_message">Le schede restano, senza gruppo. Il nome e il colore del gruppo vanno persi.</string>
+    <string name="workout_title_quick">Allenamento Veloce</string>
+    <string name="workout_title_cardio">Allenamento Cardio</string>
+    <string name="physical_check_new_button">Nuovo check</string>
+    <string name="physical_check_weight">Peso</string>
+    <string name="physical_check_since_last">Dal precedente</string>
+    <string name="physical_check_photos">Foto</string>
+    <string name="physical_check_compare_with">Confronta con un altro</string>
+    <string name="physical_check_pick_two">Scegli 2 check</string>
+    <string name="physical_check_slider_mode">Cursore</string>
+    <string name="physical_check_side_by_side">Affiancate</string>
+    <string name="physical_check_same_day">Stesso giorno</string>
+    <plurals name="physical_check_count">
+        <item quantity="one">%1$d check</item>
+        <item quantity="other">%1$d check</item>
+    </plurals>
+    <plurals name="physical_check_photo_count">
+        <item quantity="one">%1$d foto</item>
+        <item quantity="other">%1$d foto</item>
+    </plurals>
+    <plurals name="physical_check_in_days">
+        <item quantity="one">in %1$d giorno</item>
+        <item quantity="other">in %1$d giorni</item>
+    </plurals>
+    <string name="physical_check_change_password">Cambia password</string>
+    <string name="physical_check_change_password_desc">Cifra di nuovo foto, peso e note con una nuova password.</string>
+    <string name="physical_check_current_password">Password attuale</string>
+    <string name="physical_check_password_changed">Password cambiata</string>
+    <!-- Routine from a quick workout -->
+    <string name="save_as_routine">SALVA COME SCHEDA</string>
+    <string name="routine_from_workout_of">Dall'allenamento di %1$s</string>
+    <string name="routine_from_moves_title">L'allenamento passa nella scheda.</string>
+    <string name="routine_from_moves_body">La prossima volta pesi e reps partono da qui. Pesi, RPE e note restano nello storico, non nella scheda.</string>
+    <string name="routine_from_rest">rec. %1$s</string>
+    <string name="routine_from_cardio">Cardio</string>
+    <string name="routine_from_pick_title">Da quale allenamento?</string>
+    <string name="routine_from_pick_hint">I tuoi allenamenti veloci, dal più recente.</string>
+    <string name="routine_from_pick_empty">Ancora nessun allenamento veloce da cui partire.</string>
+    <string name="routine_from_option_title">Da un allenamento veloce</string>
+    <string name="routine_from_option_body">Esercizi, serie e recuperi già pronti</string>
+    <string name="routine_from_or_scratch">OPPURE DA ZERO</string>
+    <string name="workout_saved">Allenamento salvato</string>
+    <string name="routine_created">Scheda creata</string>
+    <plurals name="routine_from_exercises">
+        <item quantity="one">%1$d esercizio</item>
+        <item quantity="other">%1$d esercizi</item>
+    </plurals>
+    <plurals name="routine_from_sets">
+        <item quantity="one">%1$d serie</item>
+        <item quantity="other">%1$d serie</item>
+    </plurals>
+    <plurals name="routine_from_warmups">
+        <item quantity="one">senza %1$d serie di riscaldamento</item>
+        <item quantity="other">senza %1$d serie di riscaldamento</item>
+    </plurals>
+    <!-- Deload workouts -->
+    <string name="deload_workout">Allenamento di scarico</string>
+    <string name="deload_workout_desc">Non conta per statistiche, record e autoriempimento</string>
+    <string name="deload_badge">Scarico</string>
+    <string name="deload_weights_at">PESI AL %1$s</string>
+    <string name="deload_sheet_desc">Escluso da statistiche, record e autoriempimento. Resta nello storico.</string>
+    <string name="deload_records_note">Record e grafici non contano gli allenamenti di scarico.</string>
+    <string name="deload_last_normal">Ultimo normale: %1$s</string>
+    <string name="history_deload_count">%1$d di scarico</string>
+    <string name="workout_section_deload">SCARICO</string>
+    <string name="deload_weight_percent">Peso proposto</string>
+    <string name="deload_weight_percent_desc">La parte del peso dell'ultimo allenamento normale da cui parte uno scarico</string>
+    <string name="deload_counts_for_goal">Conta per l'obiettivo settimanale</string>
+    <string name="deload_counts_for_goal_desc">Giorni di allenamento, obiettivo e widget contano anche lo scarico</string>
+    <!-- CSV export with filters -->
+    <string name="csv_export_title">Esporta CSV</string>
+    <string name="csv_export_subtitle">Stesso formato dell'importazione</string>
+    <string name="csv_export_routines">Schede</string>
+    <string name="csv_export_all">Tutte</string>
+    <string name="csv_export_last_3_months">Ultimi 3 mesi</string>
+    <string name="csv_export_last_year">Anno scorso</string>
+    <string name="csv_export_exercises">Esercizi</string>
+    <string name="csv_export_all_exercises">Tutti gli esercizi</string>
+    <string name="csv_export_all_exercises_hint">Tocca per esportare solo alcuni esercizi</string>
+    <string name="csv_export_add_exercise">Aggiungi</string>
+    <string name="csv_export_type">Tipo</string>
+    <string name="csv_export_type_all">Tutto</string>
+    <string name="csv_export_type_strength">Forza</string>
+    <string name="csv_export_type_cardio">Cardio</string>
+    <string name="csv_export_include">Includi</string>
+    <string name="csv_export_deload">Allenamenti di scarico</string>
+    <string name="csv_export_warmup">Serie di riscaldamento</string>
+    <string name="csv_export_empty">Nessun allenamento con questi filtri. Togli un filtro per esportare.</string>
+    <string name="csv_export_button">Esporta</string>
+    <string name="csv_export_pick_exercises">Scegli esercizi</string>
+    <string name="csv_export_pick_hint">Solo gli esercizi degli allenamenti scelti, con quanti allenamenti li contengono.</string>
+    <string name="csv_export_no_exercises">Nessun esercizio</string>
+    <plurals name="csv_export_deload_hint">
+        <item quantity="one">%1$d deload in questa scelta</item>
+        <item quantity="other">%1$d deload in questa scelta</item>
+        <item quantity="many">%1$d deload in questa scelta</item>
+    </plurals>
+    <plurals name="csv_export_warmup_hint">
+        <item quantity="one">%1$d serie di riscaldamento in questa scelta</item>
+        <item quantity="other">%1$d serie di riscaldamento in questa scelta</item>
+        <item quantity="many">%1$d serie di riscaldamento in questa scelta</item>
+    </plurals>
+    <plurals name="csv_export_workouts">
+        <item quantity="one">%1$d allenamento</item>
+        <item quantity="other">%1$d allenamenti</item>
+        <item quantity="many">%1$d allenamenti</item>
+    </plurals>
+    <plurals name="csv_export_rows">
+        <item quantity="one">%1$s riga</item>
+        <item quantity="other">%1$s righe</item>
+        <item quantity="many">%1$s righe</item>
+    </plurals>
+    <plurals name="csv_export_exercise_workouts">
+        <item quantity="one">in %1$d allenamento</item>
+        <item quantity="other">in %1$d allenamenti</item>
+        <item quantity="many">in %1$d allenamenti</item>
+    </plurals>
+    <plurals name="csv_export_done_count">
+        <item quantity="one">Fatto · %1$d esercizio</item>
+        <item quantity="other">Fatto · %1$d esercizi</item>
+        <item quantity="many">Fatto · %1$d esercizi</item>
+    </plurals>
+    <string name="workout_live_card">Notifica allenamento live</string>
+    <string name="workout_live_card_desc">Una sola notifica per tutto l'allenamento al posto di quelle dei timer: esercizio, serie, recupero e tempo totale</string>
+    <string name="workout_live_card_set_done">Serie fatta anche durante la serie</string>
+    <string name="workout_live_card_set_done_desc">Il pulsante compare anche mentre fai la serie; a telefono bloccato chiede di sbloccarlo</string>
+    <string name="workout_live_card_alert">Avviso separato a fine timer</string>
+    <string name="workout_live_card_alert_desc">Fine recupero, riscaldamento ed EMOM arrivano anche come notifica normale, così li ricevono orologi e band; sparisce appena vai avanti</string>
+    <string name="live_card_set_title">%1$s · serie %2$d di %3$d</string>
+    <string name="live_card_last_time">l'ultima volta %1$d</string>
+    <string name="live_card_exercise_of">Esercizio %1$d di %2$d</string>
+    <string name="live_card_then">poi %1$s</string>
+    <string name="live_card_rest">Recupero</string>
+    <string name="live_card_next">Prossima: %1$s</string>
+    <string name="live_card_next_exercise">Prossimo esercizio: %1$s</string>
+    <string name="live_card_rest_finished">Recupero terminato</string>
+    <string name="live_card_go">Vai</string>
+    <string name="live_card_warmup">Riscaldamento</string>
+    <string name="live_card_all_done">Tutte le serie fatte</string>
+    <string name="live_card_volume">Volume %1$s</string>
+    <string name="live_card_done">Fatto</string>
+    <string name="live_card_superset">Superset</string>
+    <string name="live_card_exercises_done">%1$d di %2$d esercizi</string>
+    <plurals name="live_card_sets">
+        <item quantity="one">%d serie</item>
+        <item quantity="many">%d serie</item>
+        <item quantity="other">%d serie</item>
+    </plurals>
+    <plurals name="live_card_exercises">
+        <item quantity="one">%d esercizio</item>
+        <item quantity="many">%d esercizi</item>
+        <item quantity="other">%d esercizi</item>
+    </plurals>
+    <!-- Release notes (Android update sheet, iOS "What's new" after an update) -->
+    <string name="update_sheet_title">Trainable %1$s</string>
+    <string name="update_beta_chip">Beta</string>
+    <string name="update_section_new">Novità</string>
+    <string name="update_section_improved">Miglioramenti</string>
+    <string name="update_show_details">Mostra i dettagli</string>
+    <plurals name="update_fixes_count">
+        <item quantity="one">%1$d correzione</item>
+        <item quantity="other">%1$d correzioni</item>
+        <item quantity="many">%1$d correzioni</item>
+    </plurals>
+    <string name="whats_new_title">Novità</string>
+    <string name="whats_new_settings">Novità di questa versione</string>
+    <string name="whats_new_done">Ho capito</string>
+    <string name="quick_start_title">Da dove parti?</string>
+    <string name="quick_start_subtitle">Scegli i tuoi esercizi con il tasto in basso.</string>
+    <string name="quick_start_add">Aggiungi esercizi</string>
+    <string name="quick_start_repeat">Ripeti un allenamento</string>
+    <string name="quick_start_repeat_subtitle">Oppure parti da zero con il tasto in basso.</string>
+    <string name="yesterday">ieri</string>
+    <string name="quick_repeat_same_weights">Ripeti con gli stessi pesi</string>
+    <string name="quick_picker_title">Scegli gli esercizi</string>
+    <string name="quick_picker_hint">Tocca per scegliere serie e ripetizioni, tieni premuto per sceglierne più di uno. L'orologio lo aggiunge come l'ultima volta</string>
+    <string name="quick_picker_hint_selecting">Tocca gli altri nell'ordine in cui li farai</string>
+    <string name="recent_exercises">Recenti</string>
+    <string name="all_exercises_header">Tutti gli esercizi</string>
+    <string name="picker_same_category">Stesso muscolo · %1$s</string>
+    <string name="exercise_add_as_last_time">Aggiungi come l'ultima volta</string>
+    <plurals name="add_n_exercises">
+        <item quantity="one">Aggiungi %1$d esercizio</item>
+        <item quantity="other">Aggiungi %1$d esercizi</item>
+    </plurals>
+    <plurals name="filter_show_n_exercises">
+        <item quantity="one">Mostra %1$d esercizio</item>
+        <item quantity="other">Mostra %1$d esercizi</item>
+    </plurals>
+    <plurals name="quick_exercise_count">
+        <item quantity="one">%1$d esercizio</item>
+        <item quantity="other">%1$d esercizi</item>
+    </plurals>
+    <plurals name="quick_set_count">
+        <item quantity="one">%1$d serie</item>
+        <item quantity="other">%1$d serie</item>
+    </plurals>
+    <string name="organize_exercises">Organizza esercizi</string>
+    <string name="organize_hint">Tieni premuto e trascina per spostare. Tocca un esercizio per le altre azioni.</string>
+    <string name="organize_locked">Ferma il timer per spostare o togliere esercizi.</string>
+    <string name="remove_exercise_title">Togliere %1$s?</string>
+    <string name="remove_exercise">Togli</string>
+    <string name="quick_add_set">Serie</string>
+    <string name="quick_add_exercise">Esercizio</string>
+    <plurals name="remove_exercise_done_sets">
+        <item quantity="one">La serie fatta verrà cancellata.</item>
+        <item quantity="other">Le %1$d serie fatte verranno cancellate.</item>
+    </plurals>
+    <string name="organize_go_to">Vai all'esercizio</string>
+    <string name="organize_link_next">Super serie con il successivo</string>
+    <string name="organize_unlink">Scollega dalla super serie</string>
+    <string name="organize_remove">Togli dall'allenamento</string>
+    <string name="organize_started">Già iniziati</string>
+    <string name="organize_to_do">Da fare</string>
 </resources>

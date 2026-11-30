@@ -5,6 +5,8 @@
     <string name="delete">Delete</string>
     <string name="delete_session">Delete Session?</string>
     <string name="delete_session_message">This will permanently delete this workout session.</string>
+    <string name="workout_exercise_delete_title">Delete exercise?</string>
+    <string name="workout_exercise_delete_message">%1$s and all its sets will be deleted from this workout. Your routine and the exercise list don't change.</string>
     <string name="existing_workout_message">An unfinished workout for "%1$s" already exists. Resume it?</string>
     <string name="expired">Expired</string>
     <string name="expires_in_days">Expires in %1$d days</string>
@@ -189,6 +191,8 @@
     <string name="exercise_picked_badge">Selected</string>
     <string name="exercise_traits_equipment">Equipment</string>
     <string name="exercise_traits_muscles">Muscles</string>
+    <string name="exercise_filters_heading">Muscles and equipment</string>
+    <string name="filter_whole_zone">Whole area</string>
     <string name="exercise_traits_muscles_count">%1$d/%2$d</string>
     <string name="exercise_traits_not_set">Not set</string>
     <string name="no_exercises_found">No exercises found</string>
@@ -515,7 +519,7 @@
     <string name="exercises_manage_desc">Create exercises, add media and manage categories</string>
     <string name="exercises_title">Exercises</string>
     <string name="inline_exercise_modifications">Inline Modifications</string>
-    <string name="inline_exercise_modifications_desc">Add sets and exercises during normal workouts</string>
+    <string name="inline_exercise_modifications_desc">Add sets and exercises, and reorder them, during normal workouts</string>
     <string name="journal_desc">Rate each workout and add tags and a note. They also appear in exports, reports and the web viewer.</string>
     <string name="journal_manage_tags">Manage tags</string>
     <string name="journal_manage_tags_desc">Rename, recolor, merge or delete your tags</string>
@@ -576,6 +580,10 @@
     <string name="tactile_feedback">Tactile Feedback</string>
     <string name="tactile_feedback_desc">Vibration on interactions</string>
     <string name="target_workouts">Target workouts per week</string>
+    <string name="week_start_title">Week start</string>
+    <string name="week_start_desc">When the weekly goal restarts</string>
+    <string name="week_start_auto">Auto</string>
+    <string name="week_start_auto_spoken">Automatic, from the app language</string>
     <string name="timer_add_time">Add time</string>
     <string name="timer_buttons">Timer buttons</string>
     <string name="timer_buttons_desc">Choose which of the + and − buttons the rest and warmup timers show, in the app and in the notification, and how much they move the countdown.</string>
@@ -1177,7 +1185,7 @@
     <string name="physical_check_enable_encryption_desc">Set a password. You'll need it to access data if you restore the backup on another device.</string>
     <string name="physical_check_encrypted_vault">Encrypted Vault</string>
     <string name="physical_check_encryption">Data &amp; Photo Encryption</string>
-    <string name="physical_check_encryption_desc">Encrypt all photos locally using a portable password. Safe in backups.</string>
+    <string name="physical_check_encryption_desc">Encrypts photos, weight and notes with a password that also protects your backups. Dates stay visible.</string>
     <string name="physical_check_encryption_disabled">Encryption disabled</string>
     <string name="physical_check_encryption_enabled">Encryption enabled successfully</string>
     <string name="physical_check_encryption_error">Error enabling encryption</string>
@@ -1195,7 +1203,7 @@
     <string name="physical_check_notes_label">Notes / Feelings</string>
     <string name="physical_check_password_error">Wrong password. Try again.</string>
     <string name="physical_check_password_label">Password</string>
-    <string name="physical_check_password_min_length">Password must be at least 4 characters</string>
+    <string name="physical_check_password_min_length">Password must be at least 8 characters</string>
     <string name="physical_check_passwords_dont_match">Passwords don't match</string>
     <string name="physical_check_photos_count">Photos (%1$d)</string>
     <string name="physical_check_photos_selected">Photos selected: %1$d</string>
@@ -1250,6 +1258,7 @@
     <string name="language_french">Français</string>
     <string name="language_german">Deutsch</string>
     <string name="language_portuguese">Português</string>
+    <string name="language_turkish">Türkçe</string>
     <string name="export_csv">EXPORT CSV</string>
     <string name="import_confirm">IMPORT</string>
     <string name="import_includes_maximums">Includes the maximums of %1$d exercises</string>
@@ -1755,4 +1764,252 @@
     <string name="onboarding_colors_title">Your colors</string>
     <string name="onboarding_colors_more">Accent colors, background tint and saved themes are in Settings › Personalization.</string>
     <string name="onboarding_ready_colors">Colors</string>
+    <plurals name="bulk_delete_sessions_title">
+        <item quantity="one">Delete %1$d workout?</item>
+        <item quantity="other">Delete %1$d workouts?</item>
+    </plurals>
+    <plurals name="bulk_delete_sessions_message">
+        <item quantity="one">The selected workout will be permanently deleted.</item>
+        <item quantity="other">The %1$d selected workouts will be permanently deleted.</item>
+    </plurals>
+    <plurals name="bulk_delete_routines_title">
+        <item quantity="one">Delete %1$d routine?</item>
+        <item quantity="other">Delete %1$d routines?</item>
+    </plurals>
+    <plurals name="bulk_delete_routines_message">
+        <item quantity="one">The selected routine and all its exercises will be permanently deleted.</item>
+        <item quantity="other">The %1$d selected routines and all their exercises will be permanently deleted.</item>
+    </plurals>
+    <plurals name="bulk_archive_routines_title">
+        <item quantity="one">Archive %1$d routine?</item>
+        <item quantity="other">Archive %1$d routines?</item>
+    </plurals>
+    <plurals name="bulk_archive_routines_message">
+        <item quantity="one">The selected routine will be moved to the archived section.</item>
+        <item quantity="other">The %1$d selected routines will be moved to the archived section.</item>
+    </plurals>
+    <plurals name="bulk_unarchive_routines_title">
+        <item quantity="one">Restore %1$d routine?</item>
+        <item quantity="other">Restore %1$d routines?</item>
+    </plurals>
+    <plurals name="bulk_unarchive_routines_message">
+        <item quantity="one">The selected routine will be restored to your active routines.</item>
+        <item quantity="other">The %1$d selected routines will be restored to your active routines.</item>
+    </plurals>
+    <string name="routine_exercise_remove_title">Remove exercise?</string>
+    <string name="routine_exercise_remove_message">%1$s is removed from this routine. Your past workouts keep its sets.</string>
+    <string name="routine_photo_remove_title">Remove photo?</string>
+    <string name="routine_photo_remove_message">The photo is removed from this routine and deleted from this device.</string>
+    <string name="one_rep_max_delete_title">Delete this 1RM?</string>
+    <string name="one_rep_max_delete_message">%1$s of %2$s is removed from the history of this exercise.</string>
+    <string name="body_weight_delete_title">Delete this weight?</string>
+    <string name="body_weight_delete_message">%1$s of %2$s is removed from your body weight history.</string>
+    <string name="routine_group_archive_confirm">Archive %1$s?</string>
+    <string name="routine_group_restore_confirm">Restore %1$s?</string>
+    <string name="routine_group_dissolve_confirm">Ungroup %1$s?</string>
+    <string name="routine_group_dissolve_message">The routines stay, in no group. The group's name and color are lost.</string>
+    <string name="workout_title_quick">Quick Workout</string>
+    <string name="workout_title_cardio">Cardio Workout</string>
+    <string name="physical_check_new_button">New check</string>
+    <string name="physical_check_weight">Weight</string>
+    <string name="physical_check_since_last">Since last</string>
+    <string name="physical_check_photos">Photos</string>
+    <string name="physical_check_compare_with">Compare with another</string>
+    <string name="physical_check_pick_two">Pick 2 checks</string>
+    <string name="physical_check_slider_mode">Slider</string>
+    <string name="physical_check_side_by_side">Side by side</string>
+    <string name="physical_check_same_day">Same day</string>
+    <plurals name="physical_check_count">
+        <item quantity="one">%1$d check</item>
+        <item quantity="other">%1$d checks</item>
+    </plurals>
+    <plurals name="physical_check_photo_count">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="physical_check_in_days">
+        <item quantity="one">in %1$d day</item>
+        <item quantity="other">in %1$d days</item>
+    </plurals>
+    <string name="physical_check_change_password">Change password</string>
+    <string name="physical_check_change_password_desc">Encrypts the photos, weight and notes again with a new password.</string>
+    <string name="physical_check_current_password">Current password</string>
+    <string name="physical_check_password_changed">Password changed</string>
+    <!-- Routine from a quick workout -->
+    <string name="save_as_routine">SAVE AS ROUTINE</string>
+    <string name="routine_from_workout_of">From the workout of %1$s</string>
+    <string name="routine_from_moves_title">The workout moves into the routine.</string>
+    <string name="routine_from_moves_body">Next time weights and reps start from here. Weights, RPE and notes stay in the history, not in the routine.</string>
+    <string name="routine_from_rest">rest %1$s</string>
+    <string name="routine_from_cardio">Cardio</string>
+    <string name="routine_from_pick_title">Which workout?</string>
+    <string name="routine_from_pick_hint">Your quick workouts, newest first.</string>
+    <string name="routine_from_pick_empty">No quick workouts to start from yet.</string>
+    <string name="routine_from_option_title">From a quick workout</string>
+    <string name="routine_from_option_body">Exercises, sets and rests ready</string>
+    <string name="routine_from_or_scratch">OR FROM SCRATCH</string>
+    <string name="workout_saved">Workout saved</string>
+    <string name="routine_created">Routine created</string>
+    <plurals name="routine_from_exercises">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <plurals name="routine_from_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="routine_from_warmups">
+        <item quantity="one">without %1$d warm-up set</item>
+        <item quantity="other">without %1$d warm-up sets</item>
+    </plurals>
+    <!-- Deload workouts -->
+    <string name="deload_workout">Deload workout</string>
+    <string name="deload_workout_desc">Doesn't count for stats, records and autofill</string>
+    <string name="deload_badge">Deload</string>
+    <string name="deload_weights_at">WEIGHTS AT %1$s</string>
+    <string name="deload_sheet_desc">Left out of statistics, records and autofill. It stays in your history.</string>
+    <string name="deload_records_note">Records and charts leave out deload workouts.</string>
+    <string name="deload_last_normal">Last normal: %1$s</string>
+    <string name="history_deload_count">%1$d deload</string>
+    <string name="workout_section_deload">DELOAD</string>
+    <string name="deload_weight_percent">Proposed weight</string>
+    <string name="deload_weight_percent_desc">The share of the last normal workout's weight a deload workout starts from</string>
+    <string name="deload_counts_for_goal">Counts for the weekly goal</string>
+    <string name="deload_counts_for_goal_desc">Training days, the weekly goal and widgets count deload workouts too</string>
+    <!-- CSV export with filters -->
+    <string name="csv_export_title">Export CSV</string>
+    <string name="csv_export_subtitle">Same format as the import</string>
+    <string name="csv_export_routines">Routines</string>
+    <string name="csv_export_all">All</string>
+    <string name="csv_export_last_3_months">Last 3 months</string>
+    <string name="csv_export_last_year">Last year</string>
+    <string name="csv_export_exercises">Exercises</string>
+    <string name="csv_export_all_exercises">All exercises</string>
+    <string name="csv_export_all_exercises_hint">Tap to export only some exercises</string>
+    <string name="csv_export_add_exercise">Add</string>
+    <string name="csv_export_type">Type</string>
+    <string name="csv_export_type_all">All</string>
+    <string name="csv_export_type_strength">Strength</string>
+    <string name="csv_export_type_cardio">Cardio</string>
+    <string name="csv_export_include">Include</string>
+    <string name="csv_export_deload">Deload workouts</string>
+    <string name="csv_export_warmup">Warm-up sets</string>
+    <string name="csv_export_empty">No workouts with these filters. Remove a filter to export.</string>
+    <string name="csv_export_button">Export</string>
+    <string name="csv_export_pick_exercises">Choose exercises</string>
+    <string name="csv_export_pick_hint">Only the exercises of the chosen workouts, with how many workouts have them.</string>
+    <string name="csv_export_no_exercises">No exercises</string>
+    <plurals name="csv_export_deload_hint">
+        <item quantity="one">%1$d deload in this choice</item>
+        <item quantity="other">%1$d deloads in this choice</item>
+    </plurals>
+    <plurals name="csv_export_warmup_hint">
+        <item quantity="one">%1$d warm-up set in this choice</item>
+        <item quantity="other">%1$d warm-up sets in this choice</item>
+    </plurals>
+    <plurals name="csv_export_workouts">
+        <item quantity="one">%1$d workout</item>
+        <item quantity="other">%1$d workouts</item>
+    </plurals>
+    <plurals name="csv_export_rows">
+        <item quantity="one">%1$s row</item>
+        <item quantity="other">%1$s rows</item>
+    </plurals>
+    <plurals name="csv_export_exercise_workouts">
+        <item quantity="one">in %1$d workout</item>
+        <item quantity="other">in %1$d workouts</item>
+    </plurals>
+    <plurals name="csv_export_done_count">
+        <item quantity="one">Done · %1$d exercise</item>
+        <item quantity="other">Done · %1$d exercises</item>
+    </plurals>
+    <string name="workout_live_card">Workout live notification</string>
+    <string name="workout_live_card_desc">One notification for the whole workout instead of the timer ones: exercise, sets, rest and total time</string>
+    <string name="workout_live_card_set_done">Set done during the set too</string>
+    <string name="workout_live_card_set_done_desc">The button also shows while you do the set; on a locked phone it asks you to unlock it</string>
+    <string name="workout_live_card_alert">Separate alert at timer end</string>
+    <string name="workout_live_card_alert_desc">Rest, warm-up and EMOM endings also arrive as a normal notification, so watches and bands get them; it goes away once you move on</string>
+    <string name="live_card_set_title">%1$s · set %2$d of %3$d</string>
+    <string name="live_card_last_time">last time %1$d</string>
+    <string name="live_card_exercise_of">Exercise %1$d of %2$d</string>
+    <string name="live_card_then">then %1$s</string>
+    <string name="live_card_rest">Rest</string>
+    <string name="live_card_next">Next: %1$s</string>
+    <string name="live_card_next_exercise">Next exercise: %1$s</string>
+    <string name="live_card_rest_finished">Rest over</string>
+    <string name="live_card_go">Go</string>
+    <string name="live_card_warmup">Warm-up</string>
+    <string name="live_card_all_done">All sets done</string>
+    <string name="live_card_volume">Volume %1$s</string>
+    <string name="live_card_done">Done</string>
+    <string name="live_card_superset">Superset</string>
+    <string name="live_card_exercises_done">%1$d of %2$d exercises</string>
+    <plurals name="live_card_sets">
+        <item quantity="one">%d set</item>
+        <item quantity="other">%d sets</item>
+    </plurals>
+    <plurals name="live_card_exercises">
+        <item quantity="one">%d exercise</item>
+        <item quantity="other">%d exercises</item>
+    </plurals>
+    <!-- Release notes (Android update sheet, iOS "What's new" after an update) -->
+    <string name="update_sheet_title">Trainable %1$s</string>
+    <string name="update_beta_chip">Beta</string>
+    <string name="update_section_new">New</string>
+    <string name="update_section_improved">Improved</string>
+    <string name="update_show_details">Show details</string>
+    <plurals name="update_fixes_count">
+        <item quantity="one">%1$d fix</item>
+        <item quantity="other">%1$d fixes</item>
+    </plurals>
+    <string name="whats_new_title">What's new</string>
+    <string name="whats_new_settings">What's new in this version</string>
+    <string name="whats_new_done">Got it</string>
+    <string name="quick_start_title">Where do you start?</string>
+    <string name="quick_start_subtitle">Pick your exercises with the button below.</string>
+    <string name="quick_start_add">Add exercises</string>
+    <string name="quick_start_repeat">Repeat a workout</string>
+    <string name="quick_start_repeat_subtitle">Or start from scratch with the button below.</string>
+    <string name="yesterday">yesterday</string>
+    <string name="quick_repeat_same_weights">Repeat with the same weights</string>
+    <string name="quick_picker_title">Pick your exercises</string>
+    <string name="quick_picker_hint">Tap to choose sets and reps, hold to pick more than one. The clock adds it as last time</string>
+    <string name="quick_picker_hint_selecting">Tap the others in the order you will do them</string>
+    <string name="recent_exercises">Recent</string>
+    <string name="all_exercises_header">All exercises</string>
+    <string name="picker_same_category">Same muscle · %1$s</string>
+    <string name="exercise_add_as_last_time">Add as last time</string>
+    <plurals name="add_n_exercises">
+        <item quantity="one">Add %1$d exercise</item>
+        <item quantity="other">Add %1$d exercises</item>
+    </plurals>
+    <plurals name="filter_show_n_exercises">
+        <item quantity="one">Show %1$d exercise</item>
+        <item quantity="other">Show %1$d exercises</item>
+    </plurals>
+    <plurals name="quick_exercise_count">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <plurals name="quick_set_count">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <string name="organize_exercises">Organize exercises</string>
+    <string name="organize_hint">Press and hold to drag into a new order. Tap an exercise for the other actions.</string>
+    <string name="organize_locked">Stop the timer to move or remove exercises.</string>
+    <string name="remove_exercise_title">Remove %1$s?</string>
+    <string name="remove_exercise">Remove</string>
+    <string name="quick_add_set">Set</string>
+    <string name="quick_add_exercise">Exercise</string>
+    <plurals name="remove_exercise_done_sets">
+        <item quantity="one">The set you did will be deleted.</item>
+        <item quantity="other">The %1$d sets you did will be deleted.</item>
+    </plurals>
+    <string name="organize_go_to">Go to exercise</string>
+    <string name="organize_link_next">Superset with the next one</string>
+    <string name="organize_unlink">Leave the superset</string>
+    <string name="organize_remove">Remove from workout</string>
+    <string name="organize_started">Already started</string>
+    <string name="organize_to_do">To do</string>
 </resources>

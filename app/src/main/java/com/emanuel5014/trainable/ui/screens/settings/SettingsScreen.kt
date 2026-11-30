@@ -129,6 +129,7 @@ import com.emanuel5014.trainable.ui.theme.OutlineVariant
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import kotlin.system.exitProcess
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -215,21 +216,10 @@ fun SettingsScreen(
         uri?.let { viewModel.exportDatabase(it, includeImagesChoice) }
     }
 
-    val csvExportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/csv")
-    ) { uri ->
-        uri?.let { outputUri ->
-            viewModel.getCsvContent()?.let { csv ->
-                try {
-                    context.contentResolver.openOutputStream(outputUri)?.use { output ->
-                        output.write(csv.toByteArray())
-                    }
-                    Toast.makeText(context, "CSV exported successfully!", Toast.LENGTH_SHORT).show()
-                } catch (e: Exception) {
-                    Toast.makeText(context, "Error writing file: ${e.message}", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
+    // The CSV export sheet (routines, period, exercises ...); it picks where to save the file itself
+    var showCsvExport by remember { mutableStateOf(false) }
+    if (showCsvExport) {
+        com.emanuel5014.trainable.ui.screens.history.AndroidHistoryCsvExport(onDismiss = { showCsvExport = false })
     }
 
     val importLauncher = rememberLauncherForActivityResult(
@@ -325,12 +315,12 @@ fun SettingsScreen(
                         }
                     }
                 ) {
-                    Text(stringResource(R.string.reset_app_button).uppercase(), color = Error)
+                    Text(stringResource(R.string.reset_app_button).uppercaseUi(), color = Error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showResetDialog = false }) {
-                    Text(stringResource(R.string.cancel).uppercase(), color = Primary)
+                    Text(stringResource(R.string.cancel).uppercaseUi(), color = Primary)
                 }
             }
         )
@@ -387,6 +377,7 @@ fun SettingsScreen(
                                             "fr" -> stringResource(R.string.language_french)
                                             "de" -> stringResource(R.string.language_german)
                                             "pt" -> stringResource(R.string.language_portuguese)
+                                            "tr" -> stringResource(R.string.language_turkish)
                                             else -> stringResource(R.string.language_system_default)
                                         },
                                         style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant
@@ -446,11 +437,7 @@ fun SettingsScreen(
                     }
 
                     GymButton(
-                        onClick = {
-                            val timestamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.getDefault()).format(java.util.Date())
-                            csvExportLauncher.launch("Workouts_$timestamp.csv")
-                            viewModel.exportWorkoutsToCsv()
-                        },
+                        onClick = { showCsvExport = true },
                         modifier = Modifier.fillMaxWidth(),
                         containerColor = SurfaceContainerHigh,
                         contentColor = OnSurface

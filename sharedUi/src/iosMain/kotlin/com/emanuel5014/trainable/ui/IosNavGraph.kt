@@ -191,7 +191,8 @@ internal fun IosNavGraph(
                             onOpenSource = { uriHandler.openUri("https://github.com/Emanuel5014/Trainable") },
                             onSupport = { uriHandler.openUri("https://ko-fi.com/emanuel5014") },
                             onNavigateToDonors = { navController.navigate(Donors) },
-                            onAuthorEasterEgg = { uriHandler.openUri("https://www.youtube.com/watch?v=5jc_R9_im9w") }
+                            onAuthorEasterEgg = { uriHandler.openUri("https://www.youtube.com/watch?v=5jc_R9_im9w") },
+                            updateAction = { IosWhatsNewButton() }
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                     }
@@ -259,7 +260,8 @@ internal fun IosNavGraph(
                 val route = entry.toRoute<WorkoutExecution>()
                 IosWorkoutScreen(entry, route.planId, route.sessionId, route.quickStart, route.workoutName, route.logSet,
                     onNavigateBack = { navController.popOnce(entry) },
-                    onNavigateToRoutine = { id -> navController.navigate(RoutineDetail(id)) })
+                    onNavigateToRoutine = { id -> navController.navigate(RoutineDetail(id)) },
+                    programWeek = route.programWeek)
             }
             composable<PhysicalCheck> { entry ->
                 IosPhysicalCheckScreen(entry) { model ->
@@ -295,7 +297,9 @@ internal fun IosNavGraph(
                     languageCode = language,
                     scan = rememberIosRoutineScanUi(planId, detail, language),
                     onNavigateBack = { navController.popBackStack() },
-                    onStartWorkout = { id, sessionId -> navController.navigate(WorkoutExecution(planId = id, sessionId = sessionId)) }
+                    onStartWorkout = { id, sessionId, week ->
+                        navController.navigate(WorkoutExecution(planId = id, sessionId = sessionId, programWeek = week))
+                    }
                 )
             }
             composable<Report> { entry ->
@@ -366,8 +370,13 @@ private fun IosMainTabs(
     analytics: AnalyticsState
 ) {
     val hapticEnabled by IosAppGraph.preferences.hapticEnabled.collectAsState(initial = true)
-    val physicalCheckBiometric by IosAppGraph.preferences.physicalCheckBiometricEnabled.collectAsState(initial = false)
-    val biometricPrompt = rememberIosBiometricPrompt()
+    val routineScope = androidx.compose.runtime.rememberCoroutineScope()
+    val routineFromWorkout = remember {
+        com.emanuel5014.trainable.ui.screens.routines.RoutineFromWorkoutState(IosAppGraph.workouts, routineScope)
+    }
+    // Rows with quick swipe actions hand fast flicks back to this pager
+    com.emanuel5014.trainable.ui.components.ProvideMainPager(pagerState) {
+    Box(modifier = Modifier.fillMaxSize()) {
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
@@ -389,11 +398,8 @@ private fun IosMainTabs(
                 onLogSet = { planId, sessionId, token ->
                     navController.navigate(WorkoutExecution(planId = planId, sessionId = sessionId, logSet = token))
                 },
-                onNavigateToPhysicalChecks = {
-                    // As on Android: the biometric/passcode check comes before the section opens
-                    if (physicalCheckBiometric) biometricPrompt({ navController.navigate(PhysicalCheck) }, {})
-                    else navController.navigate(PhysicalCheck)
-                }
+                // The section asks for Face ID / Touch ID itself (PhysicalCheckGate), once
+                onNavigateToPhysicalChecks = { navController.navigate(PhysicalCheck) }
             )
             1 -> RoutineListContent(
                 state = routines,
@@ -409,7 +415,8 @@ private fun IosMainTabs(
                 share = rememberIosHistoryShareUi(),
                 onEditSession = { sessionId -> navController.navigate(EditWorkoutSession(sessionId)) },
                 onCompareSessions = { first, second -> navController.navigate(CompareSessions(first, second)) },
-                isVisible = pagerState.currentPage == 2
+                isVisible = pagerState.currentPage == 2,
+                csvExport = rememberIosHistoryCsvQuickExport()
             )
             3 -> AnalyticsContent(
                 state = analytics,
@@ -419,6 +426,14 @@ private fun IosMainTabs(
                 }
             )
         }
+    }
+    // "Save as routine": the offer after a quick workout and the sheets the tabs ask for
+    com.emanuel5014.trainable.ui.screens.routines.RoutineFromWorkoutHost(
+        state = routineFromWorkout,
+        languageCode = com.emanuel5014.trainable.platform.IosAppLocale.language(),
+        onOpenRoutine = { planId -> navController.navigate(RoutineDetail(planId)) }
+    )
+    }
     }
 }
 

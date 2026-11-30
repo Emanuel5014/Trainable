@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.domain.session.WorkoutTitle
 import com.emanuel5014.trainable.data.local.entity.straightReps
 import com.emanuel5014.trainable.data.local.entity.parts
 import com.emanuel5014.trainable.data.local.entity.pauses
@@ -30,10 +31,24 @@ import com.emanuel5014.trainable.util.PlateCalculator
 import com.emanuel5014.trainable.util.RestSeconds
 import com.emanuel5014.trainable.util.TimerAdjustment
 
+/**
+ * What the workout is called on screen: its own name, else its routine's; a quick workout without a name follows what it
+ * holds, a cardio workout while it holds only cardio (#75).
+ */
+val WorkoutState.title: WorkoutTitle
+    get() = if (!isQuickWorkout) WorkoutTitle.Named(ownName ?: planName)
+    else WorkoutTitle.of(ownName, planName, isSystemPlan = true, hasStrength = exercises.any { !it.isCardio }, hasCardio = exercises.any { it.isCardio })
+
+/** What the rename field starts with: the workout's own name, its routine's name, empty for a quick workout. */
+val WorkoutState.editableName: String
+    get() = ownName ?: if (isQuickWorkout) "" else planName
+
 data class WorkoutState(
     val isLoading: Boolean = true,
     val planId: Int? = null,
     val planName: String = "",
+    /** The workout's own name, the one the user gave it (null: none). */
+    val ownName: String? = null,
     val sessionId: Int? = null,
     val exercises: List<WorkoutExerciseState> = emptyList(),
     val currentExerciseIndex: Int = 0,
@@ -92,6 +107,9 @@ data class WorkoutState(
     val workoutTimerEnabled: Boolean = false,
     /** The clock of the whole workout (h:mm:ss) under its name in the top bar (Workout settings). */
     val showWorkoutElapsed: Boolean = false,
+    /** A deload workout: left out of statistics and records, weights proposed at [deloadPercent] (see DeloadRules). */
+    val isDeload: Boolean = false,
+    val deloadPercent: Int = com.emanuel5014.trainable.domain.session.DeloadRules.DEFAULT_PERCENT,
     val inlineExerciseModificationsEnabled: Boolean = false,
     val hapticEnabled: Boolean = true,
     val cardioTimerSeconds: Int = 0,
@@ -151,6 +169,26 @@ data class WorkoutState(
         get() = timerShowTimeButtons && timerSubtractEnabled
 }
 
+/** Whether exercises can be added, moved or linked in this workout: a quick workout, or a routine with inline changes on. */
+val WorkoutState.allowsExerciseChanges: Boolean
+    get() = isQuickWorkout || inlineExerciseModificationsEnabled
+
+/**
+ * Whether the exercises of the workout can be moved, removed or linked now ("Organise exercises"): in a quick workout
+ * or with inline changes on, and not while something follows an exercise by its place (an EMOM, a mini-set, an
+ * auto-advance chain, a set or cardio timer).
+ */
+val WorkoutState.canOrganizeExercises: Boolean
+    get() = allowsExerciseChanges && !isFinishing && emomRun == null && miniSet == null && !autoAdvanceChain &&
+        !setTimerRunning && !setTimerPaused && !cardioTimerRunning && !cardioTimerPaused
+
+/**
+ * Whether [exercise] can be taken out of the workout: any exercise of a quick workout; in a routine only the ones added
+ * during the workout, since an exercise of the routine would come back when the workout is reopened.
+ */
+fun WorkoutState.canRemoveExercise(exercise: WorkoutExerciseState): Boolean =
+    isQuickWorkout || exercise.planDetails == null
+
 data class MiniSetOffer(val exerciseIndex: Int, val setIndex: Int, val missing: Int)
 
 data class MiniSetRun(
@@ -181,6 +219,12 @@ data class EmomRun(
  * completed, so a placeholder can never be mistaken for the order of another exercise.
  */
 const val PROVISIONAL_ORDER_BASE = 10_000
+
+/**
+ * Placeholder orders from here on tell that the exercises still to do were put in an order of the user's own
+ * ("Organise exercises" in a routine): a reopened workout then follows the rows instead of the routine.
+ */
+const val ARRANGED_ORDER_BASE = PROVISIONAL_ORDER_BASE + 100_000
 
 const val MINI_SESSION = "session_id"
 const val MINI_SET = "set_id"

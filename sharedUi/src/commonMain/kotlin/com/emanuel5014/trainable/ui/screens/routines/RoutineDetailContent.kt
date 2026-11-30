@@ -2,10 +2,16 @@
 
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.screens.history.title
+import com.emanuel5014.trainable.ui.screens.history.displayText
+import com.emanuel5014.trainable.sharedui.resources.routine_exercise_remove_message
+import com.emanuel5014.trainable.sharedui.resources.routine_exercise_remove_title
+import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDeleteDialog
 import com.emanuel5014.trainable.ui.util.bodyPadding
 import com.emanuel5014.trainable.ui.util.scrollEndInset
 import com.emanuel5014.trainable.ui.util.plusBottom
 import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.routine_created
 import com.emanuel5014.trainable.sharedui.resources.add
 import com.emanuel5014.trainable.sharedui.resources.add_exercise
 import com.emanuel5014.trainable.sharedui.resources.advanced_needs_block
@@ -293,6 +299,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 private fun getSupersetRange(index: Int, list: List<PlanExerciseWithDetails>): IntRange {
     val sid = list.getOrNull(index)?.planExercise?.supersetId ?: return index..index
@@ -317,7 +324,8 @@ fun RoutineDetailContent(
     languageCode: String,
     scan: RoutineScanUi,
     onNavigateBack: () -> Unit,
-    onStartWorkout: (Int, Int?) -> Unit
+    /** Routine, workout to resume, week of a multi-week routine to train (null = its current week). */
+    onStartWorkout: (Int, Int?, Int?) -> Unit
 ) {
     val uiState by state.uiState.collectAsState()
     val haptic = LocalHapticFeedback.current
@@ -385,6 +393,8 @@ fun RoutineDetailContent(
     var viewWeek by remember { mutableIntStateOf(1) }
     LaunchedEffect(uiState.planDetails?.plan?.id, planCurrentWeek) { viewWeek = planCurrentWeek }
     LaunchedEffect(planWeeksCount) { if (viewWeek > planWeeksCount) viewWeek = planWeeksCount }
+    // Start trains the week on screen: null while it is the current one, so the workout takes the current week as before
+    val startWeek = viewWeek.takeIf { advancedOn && planWeeksCount > 1 && it != planCurrentWeek }
 
     var routineWeeksCount by remember { mutableIntStateOf(1) }
     var routineCurrentWeek by remember { mutableIntStateOf(1) }
@@ -434,6 +444,24 @@ fun RoutineDetailContent(
     // Looked up on every composition: a cached copy would still hold the blocks / starting weight the exercise had
     // before it was last saved, and saving would write those old values back
     val editingExercise = localExercises.find { it.planExercise.id == editingExerciseId }
+    var confirmRemoveExercise by remember { mutableStateOf(false) }
+    if (confirmRemoveExercise && editingExercise != null) {
+        ConfirmDeleteDialog(
+            title = stringResource(Res.string.routine_exercise_remove_title),
+            message = stringResource(Res.string.routine_exercise_remove_message, ExerciseTranslations.translate(editingExercise.exercise.nome, languageCode)),
+            onConfirm = {
+                confirmRemoveExercise = false
+                scope.launch { exerciseSheetState.hide() }.invokeOnCompletion {
+                    if (!exerciseSheetState.isVisible) {
+                        showExerciseSheet = false
+                    }
+                }
+                if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                state.removeExercise(editingExercise.planExercise)
+            },
+            onDismiss = { confirmRemoveExercise = false }
+        )
+    }
 
     // Sync local list with UI state when not dragging
     LaunchedEffect(uiState.planDetails?.exercises, draggedItemIndex == null) {
@@ -547,7 +575,7 @@ fun RoutineDetailContent(
                     contentColor = Error,
                     modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.delete).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -557,7 +585,7 @@ fun RoutineDetailContent(
                     contentColor = OnSurfaceVariant,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -571,12 +599,12 @@ fun RoutineDetailContent(
         AlertDialog(
             onDismissRequest = { existingSessionForPlan = null },
             title = { Text(stringResource(Res.string.resume_workout)) },
-            text = { Text(stringResource(Res.string.existing_workout_message, session.displayName)) },
+            text = { Text(stringResource(Res.string.existing_workout_message, session.title.displayText())) },
             confirmButton = {
                 GymButton(
                     onClick = {
                         existingSessionForPlan?.let { current ->
-                            onStartWorkout(current.session.planId, current.session.id)
+                            onStartWorkout(current.session.planId, current.session.id, null)
                         }
                         existingSessionForPlan = null
                     },
@@ -594,7 +622,7 @@ fun RoutineDetailContent(
                     contentColor = OnSurfaceVariant,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -618,7 +646,7 @@ fun RoutineDetailContent(
                     contentColor = Error,
                     modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.reset).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.reset).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -628,7 +656,7 @@ fun RoutineDetailContent(
                     contentColor = OnSurfaceVariant,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -643,6 +671,23 @@ fun RoutineDetailContent(
     // The Start button shrinks to its icon once the list is scrolled away from the top
     val startFabExpanded by remember { derivedStateOf { !listState.canScrollBackward } }
 
+    // A routine just made from a workout can be taken back from here, once
+    val createdSnackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    val createdText = stringResource(Res.string.routine_created)
+    val undoText = stringResource(Res.string.cancel).uppercaseUi()
+    LaunchedEffect(state) {
+        // Collected, not keyed on the value: taking it back must not cancel the snackbar on screen
+        RoutineFromWorkoutRequests.created.collect { created ->
+            val result = created?.takeIf { state.wasCreatedBy(it) } ?: return@collect
+            RoutineFromWorkoutRequests.consumeCreated()
+            val answer = createdSnackbar.showSnackbar(createdText, actionLabel = undoText, duration = androidx.compose.material3.SnackbarDuration.Long)
+            if (answer == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                state.undoRoutineFromWorkout(result)
+                onNavigateBack()
+            }
+        }
+    }
+
     val actionGlass = rememberActionGlassSource()
     Scaffold(
         modifier = Modifier
@@ -651,6 +696,7 @@ fun RoutineDetailContent(
                 if (isScanActive) Modifier.hazeSource(state = scanHazeState) else Modifier
             ),
         containerColor = Surface,
+        snackbarHost = { androidx.compose.material3.SnackbarHost(createdSnackbar) },
         floatingActionButton = {
             Column(
                 horizontalAlignment = Alignment.End,
@@ -676,13 +722,21 @@ fun RoutineDetailContent(
                                 if (existing != null) {
                                     existingSessionForPlan = existing
                                 } else {
-                                    onStartWorkout(planId, null)
+                                    onStartWorkout(planId, null, startWeek)
                                 }
                             }
                         },
                         expanded = startFabExpanded,
                         icon = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },
-                        text = { Text(stringResource(Res.string.start), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold) },
+                        // Another week shown than the current one: the button says which week it starts
+                        text = {
+                            Text(
+                                text = startWeek?.let { "${stringResource(Res.string.start)} · ${stringResource(Res.string.week_short, it)}" }
+                                    ?: stringResource(Res.string.start),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        },
                         containerColor = actionGlassContainer(actionGlass, Primary),
                         contentColor = OnPrimary,
                         shape = RoundedCornerShape(20.dp),
@@ -712,7 +766,7 @@ fun RoutineDetailContent(
                 item {
                     ScreenHeader(
                         title = details.plan.nome,
-                        subtitle = stringResource(Res.string.routine_details).uppercase(),
+                        subtitle = stringResource(Res.string.routine_details).uppercaseUi(),
                         navigationIcon = {
                             GymIconButton(
                                 icon = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -808,7 +862,7 @@ fun RoutineDetailContent(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = stringResource(Res.string.week_of, viewWeek, details.plan.weeksCount).uppercase(),
+                                    text = stringResource(Res.string.week_of, viewWeek, details.plan.weeksCount).uppercaseUi(),
                                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
                                     color = Primary,
                                     fontWeight = FontWeight.Black
@@ -823,7 +877,7 @@ fun RoutineDetailContent(
                                     } else {
                                         TextButton(onClick = { state.setCurrentWeek(viewWeek) }) {
                                             Text(
-                                                text = stringResource(Res.string.set_as_current_week).uppercase(),
+                                                text = stringResource(Res.string.set_as_current_week).uppercaseUi(),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 color = Primary
@@ -1503,7 +1557,7 @@ fun RoutineDetailContent(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = if (isLinked) stringResource(Res.string.unlink_superset).uppercase() else stringResource(Res.string.link_with_next).uppercase(),
+                                        text = if (isLinked) stringResource(Res.string.unlink_superset).uppercaseUi() else stringResource(Res.string.link_with_next).uppercaseUi(),
                                         fontWeight = FontWeight.ExtraBold
                                     )
                                 }
@@ -1517,17 +1571,8 @@ fun RoutineDetailContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                          GymButton(
-                            onClick = {
-                                scope.launch { exerciseSheetState.hide() }.invokeOnCompletion {
-                                    if (!exerciseSheetState.isVisible) {
-                                        showExerciseSheet = false
-                                    }
-                                }
-                                editingExercise?.let {
-                                    if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    state.removeExercise(it.planExercise)
-                                }
-                            },
+                            // Asks first, like deleting an exercise from a past workout (#73)
+                            onClick = { if (editingExercise != null) confirmRemoveExercise = true },
                             modifier = Modifier.size(60.dp),
                             height = 56,
                             containerColor = Error.copy(alpha = 0.15f),
@@ -1550,7 +1595,7 @@ fun RoutineDetailContent(
                             containerColor = SurfaceContainerHigh,
                             contentColor = OnSurfaceVariant
                         ) {
-                            GymButtonText(stringResource(Res.string.cancel).uppercase(), fontWeight = FontWeight.ExtraBold)
+                            GymButtonText(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                         }
                     
                         GymButton(
@@ -1704,7 +1749,7 @@ fun RoutineDetailContent(
                             enabled = canSaveExercise
                         ) {
                             GymButtonText(
-                                text = if (editingExercise == null) stringResource(Res.string.add).uppercase() else stringResource(Res.string.save).uppercase(),
+                                text = if (editingExercise == null) stringResource(Res.string.add).uppercaseUi() else stringResource(Res.string.save).uppercaseUi(),
                                 fontWeight = FontWeight.Black
                             )
                         }
@@ -1950,7 +1995,7 @@ fun RoutineDetailContent(
                             containerColor = SurfaceContainerHigh,
                             contentColor = OnSurfaceVariant
                         ) {
-                            Text(stringResource(Res.string.cancel).uppercase(), fontWeight = FontWeight.ExtraBold)
+                            Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                         }
                     
                         GymButton(
@@ -1980,7 +2025,7 @@ fun RoutineDetailContent(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = stringResource(Res.string.save).uppercase(),
+                                text = stringResource(Res.string.save).uppercaseUi(),
                                 fontWeight = FontWeight.Black
                             )
                         }
@@ -2005,7 +2050,7 @@ fun RoutineDetailContent(
                     containerColor = Color.Transparent,
                     contentColor = Primary
                 ) {
-                    Text(stringResource(Res.string.confirm).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.confirm).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -2014,7 +2059,7 @@ fun RoutineDetailContent(
                     containerColor = Color.Transparent,
                     contentColor = OnSurfaceVariant
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             }
         ) {
@@ -2034,7 +2079,7 @@ fun RoutineDetailContent(
                     containerColor = Color.Transparent,
                     contentColor = Primary
                 ) {
-                    Text(stringResource(Res.string.confirm).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.confirm).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -2046,7 +2091,7 @@ fun RoutineDetailContent(
                     containerColor = Color.Transparent,
                     contentColor = Error
                 ) {
-                    Text(stringResource(Res.string.reset).uppercase())
+                    Text(stringResource(Res.string.reset).uppercaseUi())
                 }
             }
         ) {
@@ -2202,7 +2247,7 @@ private fun DropMenuItem(
         text = {
             Column {
                 Text(text, style = MaterialTheme.typography.bodyLarge)
-                Text(category.uppercase(), style = MaterialTheme.typography.labelSmall, color = OnSurfaceVariant)
+                Text(category.uppercaseUi(), style = MaterialTheme.typography.labelSmall, color = OnSurfaceVariant)
             }
         },
         onClick = onClick

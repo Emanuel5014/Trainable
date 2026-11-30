@@ -106,8 +106,6 @@ import com.emanuel5014.trainable.sharedui.resources.cardio_cat_label
 import com.emanuel5014.trainable.sharedui.resources.confirm
 import com.emanuel5014.trainable.sharedui.resources.custom_workout
 import com.emanuel5014.trainable.sharedui.resources.delete
-import com.emanuel5014.trainable.sharedui.resources.delete_routine
-import com.emanuel5014.trainable.sharedui.resources.delete_routine_message
 import com.emanuel5014.trainable.sharedui.resources.delete_session
 import com.emanuel5014.trainable.sharedui.resources.delete_session_message
 import com.emanuel5014.trainable.sharedui.resources.edit
@@ -129,6 +127,8 @@ import com.emanuel5014.trainable.sharedui.resources.tap_plus_to_add
 import com.emanuel5014.trainable.sharedui.resources.time_and_reps_badge
 import com.emanuel5014.trainable.sharedui.resources.time_and_weight_badge
 import com.emanuel5014.trainable.sharedui.resources.workout_duration
+import com.emanuel5014.trainable.sharedui.resources.workout_exercise_delete_message
+import com.emanuel5014.trainable.sharedui.resources.workout_exercise_delete_title
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.data.local.entity.CardioLogEntity
 import com.emanuel5014.trainable.data.local.entity.SetLogEntity
@@ -167,6 +167,8 @@ import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerLow
 import com.emanuel5014.trainable.util.WeightUnitConverter
 import kotlinx.coroutines.flow.map
+import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.ui.util.lowercaseUi
 
 /**
  * Stable lazy-list key of a row in the edit screen: exercises and cardio logs share one list. An exercise done twice in
@@ -225,7 +227,8 @@ fun EditWorkoutContent(
     var editingCardio by remember { mutableStateOf<CardioLogEntity?>(null) }
     var showExercisePicker by remember { mutableStateOf(false) }
     var exerciseToSwap by remember { mutableStateOf<ExerciseKey?>(null) }
-    var showDeleteExerciseDialog by remember { mutableStateOf<ExerciseKey?>(null) }
+    // A whole exercise (strength run or cardio block) waiting for the user to confirm its removal from this workout
+    var exerciseToDelete by remember { mutableStateOf<ExerciseDeletion?>(null) }
     var showEditDetailsSheet by remember { mutableStateOf(false) }
     var showJournalSheet by remember { mutableStateOf(false) }
     // A cardio picked from the add sheet: its entry sheet is open (picker → sheet, without a date)
@@ -244,11 +247,7 @@ fun EditWorkoutContent(
             TopAppBar(
                 title = {
                     Text(
-                        text = when (state.planName) {
-                            "Cardio" -> stringResource(Res.string.add_cardio).replace(stringResource(Res.string.add) + " ", "")
-                            "Custom Workout" -> stringResource(Res.string.custom_workout)
-                            else -> state.planName
-                        },
+                        text = state.title.displayText(),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
@@ -413,7 +412,12 @@ fun EditWorkoutContent(
                                             showExercisePicker = true
                                         },
                                         onEditPrescription = { exerciseToEditPrescription = exerciseState.key },
-                                        onDeleteExercise = { showDeleteExerciseDialog = exerciseState.key },
+                                        onDeleteExercise = {
+                                            exerciseToDelete = ExerciseDeletion(
+                                                name = ExerciseTranslations.translate(exerciseState.exercise.nome, languageCode),
+                                                delete = { viewModel.deleteExercise(exerciseState.key) }
+                                            )
+                                        },
                                         onMoveSetUp = { viewModel.moveSetUp(it) },
                                         onMoveSetDown = { viewModel.moveSetDown(it) },
                                         onMoveExerciseUp = { viewModel.moveExerciseUp(exerciseState.key) },
@@ -432,7 +436,12 @@ fun EditWorkoutContent(
                                         isDragging = isDragging,
                                         onEditSet = { editingCardio = it },
                                         onAddSet = { viewModel.addCardioSet(item) },
-                                        onDelete = { viewModel.deleteCardioExercise(item) },
+                                        onDelete = {
+                                            exerciseToDelete = ExerciseDeletion(
+                                                name = CardioNames.of(item.first, state.exercisesById, languageCode),
+                                                delete = { viewModel.deleteCardioExercise(item) }
+                                            )
+                                        },
                                         onMoveUp = { viewModel.moveCardio(item, displayedItems, -1) },
                                         onMoveDown = { viewModel.moveCardio(item, displayedItems, 1) },
                                         onRestoreExercise = { viewModel.restoreExercise(it) }
@@ -527,7 +536,8 @@ fun EditWorkoutContent(
 
     if (showEditDetailsSheet) {
         EditWorkoutDetailsBottomSheet(
-            currentName = state.planName,
+            currentName = state.editableName,
+            namePlaceholder = state.title.displayText(),
             currentTimestamp = state.sessionTimestamp,
             currentDurationMs = state.sessionDurationMs,
             onDismiss = { showEditDetailsSheet = false },
@@ -652,7 +662,7 @@ fun EditWorkoutContent(
                     containerColor = Error.copy(alpha = 0.12f),
                     contentColor = Error
                 ) {
-                    Text(stringResource(Res.string.save).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.save).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -661,7 +671,7 @@ fun EditWorkoutContent(
                     containerColor = Color.Transparent,
                     contentColor = OnSurfaceVariant
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -670,32 +680,32 @@ fun EditWorkoutContent(
         )
     }
 
-    if (showDeleteExerciseDialog != null) {
+    exerciseToDelete?.let { deletion ->
         AlertDialog(
-            onDismissRequest = { showDeleteExerciseDialog = null },
-            title = { Text(stringResource(Res.string.delete_routine)) },
-            text = { Text(stringResource(Res.string.delete_routine_message)) },
+            onDismissRequest = { exerciseToDelete = null },
+            title = { Text(stringResource(Res.string.workout_exercise_delete_title)) },
+            text = { Text(stringResource(Res.string.workout_exercise_delete_message, deletion.name)) },
             confirmButton = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.small),
                     modifier = Modifier.padding(bottom = Spacing.small)
                 ) {
                     GymButton(
-                        onClick = { showDeleteExerciseDialog = null },
+                        onClick = { exerciseToDelete = null },
                         containerColor = SurfaceContainerHigh,
                         contentColor = OnSurfaceVariant
                     ) {
-                        Text(stringResource(Res.string.cancel).uppercase(), fontWeight = FontWeight.ExtraBold)
+                        Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                     }
                     GymButton(
                         onClick = {
-                            showDeleteExerciseDialog?.let { viewModel.deleteExercise(it) }
-                            showDeleteExerciseDialog = null
+                            deletion.delete()
+                            exerciseToDelete = null
                         },
                         containerColor = Error.copy(alpha = 0.15f),
                         contentColor = Error
                     ) {
-                        Text(stringResource(Res.string.delete).uppercase())
+                        Text(stringResource(Res.string.delete).uppercaseUi())
                     }
                 }
             },
@@ -720,7 +730,7 @@ fun EditWorkoutContent(
                     containerColor = Error.copy(alpha = 0.1f),
                     contentColor = Error
                 ) {
-                    Text(stringResource(Res.string.delete).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -729,7 +739,7 @@ fun EditWorkoutContent(
                     containerColor = Color.Transparent,
                     contentColor = OnSurfaceVariant
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -808,7 +818,7 @@ fun EditExerciseCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = ExerciseTranslations.translateCategory(exerciseState.exercise.categoria, languageCode).uppercase(),
+                    text = ExerciseTranslations.translateCategory(exerciseState.exercise.categoria, languageCode).uppercaseUi(),
                     style = MaterialTheme.typography.labelSmall,
                     color = OnSurfaceVariant,
                     fontWeight = FontWeight.ExtraBold,
@@ -928,7 +938,7 @@ fun EditExerciseCard(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = stringResource(Res.string.superset).uppercase(),
+                                    text = stringResource(Res.string.superset).uppercaseUi(),
                                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.5.sp),
                                     color = Primary,
                                     fontWeight = FontWeight.ExtraBold,
@@ -957,7 +967,7 @@ fun EditExerciseCard(
                                 Text(
                                     text = stringResource(
                                         if (setKind == SetLogKind.TIME_AND_REPS) Res.string.time_and_reps_badge else Res.string.time_and_weight_badge
-                                    ).uppercase(),
+                                    ).uppercaseUi(),
                                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.5.sp),
                                     color = Primary,
                                     fontWeight = FontWeight.ExtraBold,
@@ -997,7 +1007,7 @@ fun EditExerciseCard(
                     }
                     if (headerText != null) {
                         Text(
-                            text = headerText.uppercase(),
+                            text = headerText.uppercaseUi(),
                             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
                             color = Primary,
                             fontWeight = FontWeight.Black,
@@ -1037,7 +1047,7 @@ fun EditExerciseCard(
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(Res.string.add).uppercase(), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(Res.string.add).uppercaseUi(), style = MaterialTheme.typography.labelLarge)
                 }
                 if (!isTimeAndWeight && advancedOn) {
                     GymButton(
@@ -1050,7 +1060,7 @@ fun EditExerciseCard(
                         Icon(Icons.Rounded.Percent, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            stringResource(Res.string.prescription).uppercase(),
+                            stringResource(Res.string.prescription).uppercaseUi(),
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1199,7 +1209,7 @@ fun CardioEditCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(Res.string.cardio_cat_label).uppercase(),
+                    text = stringResource(Res.string.cardio_cat_label).uppercaseUi(),
                     style = MaterialTheme.typography.labelSmall,
                     color = OnSurfaceVariant,
                     fontWeight = FontWeight.ExtraBold,
@@ -1276,7 +1286,7 @@ fun CardioEditCard(
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(Res.string.add).uppercase(), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(Res.string.add).uppercaseUi(), style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -1411,7 +1421,7 @@ fun WorkoutSessionHeaderCard(
                     val countLabel = if (exerciseCount == 1) {
                         stringResource(Res.string.exercise)
                     } else {
-                        stringResource(Res.string.share_exercises).lowercase()
+                        stringResource(Res.string.share_exercises).lowercaseUi()
                     }
                     Text(
                         text = "$exerciseCount $countLabel",
@@ -1446,6 +1456,8 @@ fun WorkoutSessionHeaderCard(
 @Composable
 fun EditWorkoutDetailsBottomSheet(
     currentName: String,
+    /** Shown in the empty name field: what the workout is called when it has no name of its own. */
+    namePlaceholder: String,
     currentTimestamp: Long,
     currentDurationMs: Long?,
     onDismiss: () -> Unit,
@@ -1453,7 +1465,7 @@ fun EditWorkoutDetailsBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var nameText by remember {
-        mutableStateOf(if (currentName == "Custom Workout" || currentName == "Cardio") "" else currentName)
+        mutableStateOf(currentName)
     }
     var selectedTimestamp by remember { mutableLongStateOf(currentTimestamp) }
 
@@ -1493,7 +1505,7 @@ fun EditWorkoutDetailsBottomSheet(
                     OutlinedTextField(
                         value = nameText,
                         onValueChange = { nameText = it },
-                        placeholder = { Text(text = stringResource(Res.string.custom_workout)) },
+                        placeholder = { Text(text = namePlaceholder) },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Rounded.FitnessCenter,
@@ -1604,7 +1616,7 @@ fun EditWorkoutDetailsBottomSheet(
                         contentColor = OnSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(stringResource(Res.string.cancel).uppercase(), fontWeight = FontWeight.Bold)
+                        Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.Bold)
                     }
 
                     GymButton(
@@ -1617,7 +1629,7 @@ fun EditWorkoutDetailsBottomSheet(
                         },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(stringResource(Res.string.save).uppercase(), fontWeight = FontWeight.ExtraBold)
+                        Text(stringResource(Res.string.save).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
@@ -1639,12 +1651,12 @@ fun EditWorkoutDetailsBottomSheet(
                         showDatePickerDialog = false
                     }
                 ) {
-                    Text(stringResource(Res.string.confirm).uppercase(), fontWeight = FontWeight.ExtraBold, color = Primary)
+                    Text(stringResource(Res.string.confirm).uppercaseUi(), fontWeight = FontWeight.ExtraBold, color = Primary)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePickerDialog = false }) {
-                    Text(stringResource(Res.string.cancel).uppercase(), color = OnSurfaceVariant)
+                    Text(stringResource(Res.string.cancel).uppercaseUi(), color = OnSurfaceVariant)
                 }
             },
             colors = androidx.compose.material3.DatePickerDefaults.colors(
@@ -1655,3 +1667,6 @@ fun EditWorkoutDetailsBottomSheet(
         }
     }
 }
+
+/** A whole exercise of the workout the user asked to delete: [name] as the card shows it, [delete] once confirmed. */
+private class ExerciseDeletion(val name: String, val delete: () -> Unit)

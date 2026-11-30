@@ -96,9 +96,15 @@ object BackupSettingsCodec {
         json.put("timer_show_time_buttons", prefs[UserPreferencesRepository.TIMER_SHOW_TIME_BUTTONS] ?: true)
         json.put("timer_show_skip_button", prefs[UserPreferencesRepository.TIMER_SHOW_SKIP_BUTTON] ?: true)
         prefs[UserPreferencesRepository.TIMER_SHOW_NEXT_SET_BUTTON]?.let { json.put("timer_show_next_set_button", it) }
+        prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD]?.let { json.put("workout_live_card", it) }
+        prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_SET_DONE]?.let { json.put("workout_live_card_set_done", it) }
+        prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_ALERT]?.let { json.put("workout_live_card_alert", it) }
         prefs[UserPreferencesRepository.DASHBOARD_WORKOUT_MODE]?.let { json.put("dashboard_workout_mode", it) }
         json.put("starting_weight_enabled", prefs[UserPreferencesRepository.STARTING_WEIGHT_ENABLED] ?: false)
         json.put("reps_from_last_workout", prefs[UserPreferencesRepository.REPS_FROM_LAST_WORKOUT] ?: true)
+        prefs[UserPreferencesRepository.DELOAD_WEIGHT_PERCENT]?.let { json.put("deload_weight_percent", it) }
+        json.put("deload_counts_for_goal", prefs[UserPreferencesRepository.DELOAD_COUNTS_FOR_GOAL] ?: true)
+        prefs[UserPreferencesRepository.WEEK_START_DAY]?.let { json.put("week_start_day", it) }
         json.put("show_workout_elapsed", prefs[UserPreferencesRepository.SHOW_WORKOUT_ELAPSED] ?: false)
         json.put("set_performance_enabled", prefs[UserPreferencesRepository.SET_PERFORMANCE_ENABLED] ?: false)
         json.put("plate_calculator_enabled", prefs[UserPreferencesRepository.PLATE_CALCULATOR_ENABLED] ?: false)
@@ -248,12 +254,26 @@ object BackupSettingsCodec {
             prefs[UserPreferencesRepository.TIMER_SHOW_SKIP_BUTTON] = jsonObject.getBoolean("timer_show_skip_button")
         if (jsonObject.has("timer_show_next_set_button"))
             prefs[UserPreferencesRepository.TIMER_SHOW_NEXT_SET_BUTTON] = jsonObject.getBoolean("timer_show_next_set_button")
+        if (jsonObject.has("workout_live_card"))
+            prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD] = jsonObject.getBoolean("workout_live_card")
+        if (jsonObject.has("workout_live_card_set_done"))
+            prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_SET_DONE] = jsonObject.getBoolean("workout_live_card_set_done")
+        if (jsonObject.has("workout_live_card_alert"))
+            prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_ALERT] = jsonObject.getBoolean("workout_live_card_alert")
         if (jsonObject.has("dashboard_workout_mode"))
             prefs[UserPreferencesRepository.DASHBOARD_WORKOUT_MODE] = jsonObject.getBoolean("dashboard_workout_mode")
         if (jsonObject.has("starting_weight_enabled"))
             prefs[UserPreferencesRepository.STARTING_WEIGHT_ENABLED] = jsonObject.getBoolean("starting_weight_enabled")
         if (jsonObject.has("reps_from_last_workout"))
             prefs[UserPreferencesRepository.REPS_FROM_LAST_WORKOUT] = jsonObject.getBoolean("reps_from_last_workout")
+        if (jsonObject.has("deload_weight_percent"))
+            prefs[UserPreferencesRepository.DELOAD_WEIGHT_PERCENT] = jsonObject.getInt("deload_weight_percent")
+        if (jsonObject.has("deload_counts_for_goal"))
+            prefs[UserPreferencesRepository.DELOAD_COUNTS_FOR_GOAL] = jsonObject.getBoolean("deload_counts_for_goal")
+        if (jsonObject.has("week_start_day")) {
+            val day = jsonObject.getInt("week_start_day")
+            if (day in 1..7) prefs[UserPreferencesRepository.WEEK_START_DAY] = day else prefs.remove(UserPreferencesRepository.WEEK_START_DAY)
+        }
         if (jsonObject.has("show_workout_elapsed"))
             prefs[UserPreferencesRepository.SHOW_WORKOUT_ELAPSED] = jsonObject.getBoolean("show_workout_elapsed")
         if (jsonObject.has("set_performance_enabled"))

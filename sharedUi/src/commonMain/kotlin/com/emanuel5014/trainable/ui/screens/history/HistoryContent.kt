@@ -1,5 +1,13 @@
 package com.emanuel5014.trainable.ui.screens.history
 
+import com.emanuel5014.trainable.domain.csvimport.HistoryCsvFileName
+import com.emanuel5014.trainable.ui.screens.history.export.HistoryCsvQuickExport
+import com.emanuel5014.trainable.sharedui.resources.remove_set_confirm
+import com.emanuel5014.trainable.sharedui.resources.cardio_remove_set
+import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDeleteDialog
+import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_message
+import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_title
+import org.jetbrains.compose.resources.pluralStringResource
 import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.util.WeightUnitConverter
@@ -42,6 +50,9 @@ import com.emanuel5014.trainable.sharedui.resources.weight_label_unit
 import com.emanuel5014.trainable.sharedui.resources.workout_logs
 import com.emanuel5014.trainable.ui.components.LocalHapticsSetting
 import com.emanuel5014.trainable.ui.components.LocalPrescriptionText
+import com.emanuel5014.trainable.ui.components.QuickSwipeBox
+import com.emanuel5014.trainable.ui.components.quickSwipeDanger
+import com.emanuel5014.trainable.ui.components.quickSwipePrimary
 import com.emanuel5014.trainable.ui.glass.GlassSource
 import com.emanuel5014.trainable.ui.util.PlatformBackHandler
 import androidx.compose.ui.semantics.Role
@@ -62,7 +73,6 @@ import com.emanuel5014.trainable.data.local.entity.TIME_AND_REPS
 import com.emanuel5014.trainable.data.local.entity.TIME_AND_WEIGHT
 import com.emanuel5014.trainable.data.local.entity.asKind
 import com.emanuel5014.trainable.data.local.entity.kind
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -134,7 +144,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
@@ -144,7 +153,6 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -218,6 +226,7 @@ import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 import com.emanuel5014.trainable.ui.screens.routines.routineRowCorners
 import com.emanuel5014.trainable.ui.screens.routines.toShape
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -227,7 +236,9 @@ fun HistoryContent(
     share: HistoryShareUi,
     onEditSession: (sessionId: Int) -> Unit,
     onCompareSessions: (sessionId1: Int, sessionId2: Int) -> Unit,
-    isVisible: Boolean = true
+    isVisible: Boolean = true,
+    /** Saves the workouts the filters show as a CSV (the filter sheet's button); null leaves the button out. */
+    csvExport: HistoryCsvQuickExport? = null
 ) {
     val uiState by state.uiState.collectAsState()
     val advancedProgramming = com.emanuel5014.trainable.ui.components.LocalAdvancedProgramming.current
@@ -300,6 +311,7 @@ fun HistoryContent(
     var showCardioDialog by remember { mutableStateOf(false) }
     var showAddWorkoutSheet by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
+    val noRoutineFileLabel = stringResource(Res.string.no_routine)
     var sessionToJournal by remember { mutableStateOf<SessionWithDetails?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
 
@@ -545,7 +557,7 @@ fun HistoryContent(
                             description = stringResource(Res.string.try_adjust_filters),
                             action = {
                                 GymButton(onClick = { state.setFilters(HistoryFilters()) }) {
-                                    Text(stringResource(Res.string.clear_filters).uppercase(), fontWeight = FontWeight.ExtraBold)
+                                    Text(stringResource(Res.string.clear_filters).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                                 }
                             }
                         )
@@ -567,72 +579,25 @@ fun HistoryContent(
 
                             itemsIndexed(month.sessions, key = { _, s -> s.session.id }, contentType = { _, _ -> "row" }) { index, sessionDetails ->
                                 val session = sessionDetails.session
-                                val planName = sessionName(sessionDetails.session.noteSessione, sessionDetails.plan.nome)
+                                // Named after what it holds when it has no routine and no name of its own (#75)
+                                val planName = sessionDetails.title.displayText()
                                 val rowShape = routineRowCorners(index, month.sessions.size).toShape()
                                 val summary = remember(sessionDetails) { historyRowSummary(sessionDetails) }
 
-                                val dismissState = rememberSwipeToDismissBoxState()
-
-                                LaunchedEffect(dismissState.targetValue) {
-                                    if (dismissState.targetValue != SwipeToDismissBoxValue.Settled) {
-                                        if (swipeActionsEnabled && !uiState.isSelectionMode) {
-                                            when (dismissState.targetValue) {
-                                                SwipeToDismissBoxValue.EndToStart -> {
-                                                    if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    sessionToDelete = session
-                                                }
-                                                SwipeToDismissBoxValue.StartToEnd -> {
-                                                    if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    sessionToEdit = sessionDetails
-                                                }
-                                                else -> {}
-                                            }
+                                // A fast flick changes tab; the actions need a real drag and fire when the finger is lifted
+                                val swipeOn = swipeActionsEnabled && !uiState.isSelectionMode
+                                QuickSwipeBox(
+                                    startToEnd = if (swipeOn) quickSwipePrimary(Icons.Rounded.Edit, stringResource(Res.string.edit)) else null,
+                                    endToStart = if (swipeOn) quickSwipeDanger(Icons.Rounded.DeleteSweep, stringResource(Res.string.delete)) else null,
+                                    onSwiped = { direction ->
+                                        if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        when (direction) {
+                                            SwipeToDismissBoxValue.EndToStart -> sessionToDelete = session
+                                            SwipeToDismissBoxValue.StartToEnd -> sessionToEdit = sessionDetails
+                                            SwipeToDismissBoxValue.Settled -> {}
                                         }
-                                        dismissState.snapTo(SwipeToDismissBoxValue.Settled)
-                                    }
-                                }
-
-                                SwipeToDismissBox(
-                                    state = dismissState,
-                                    enableDismissFromStartToEnd = swipeActionsEnabled && !uiState.isSelectionMode,
-                                    enableDismissFromEndToStart = swipeActionsEnabled && !uiState.isSelectionMode,
-                                    backgroundContent = {
-                                        val direction = dismissState.dismissDirection
-
-                                        val color by animateColorAsState(
-                                            when (direction) {
-                                                SwipeToDismissBoxValue.EndToStart -> Error.copy(alpha = 0.6f)
-                                                SwipeToDismissBoxValue.StartToEnd -> Primary.copy(alpha = 0.6f)
-                                                else -> Color.Transparent
-                                            },
-                                            label = "bg_color"
-                                        )
-
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .clip(rowShape)
-                                                .background(color)
-                                                .padding(horizontal = 28.dp),
-                                            contentAlignment = if (direction == SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd
-                                        ) {
-                                            if (direction == SwipeToDismissBoxValue.EndToStart) {
-                                                Icon(
-                                                    Icons.Rounded.DeleteSweep,
-                                                    contentDescription = "Delete",
-                                                    tint = Error,
-                                                    modifier = Modifier.size(28.dp)
-                                                )
-                                            } else if (direction == SwipeToDismissBoxValue.StartToEnd) {
-                                                Icon(
-                                                    Icons.Rounded.Edit,
-                                                    contentDescription = "Edit",
-                                                    tint = Color.White,
-                                                    modifier = Modifier.size(28.dp)
-                                                )
-                                            }
-                                        }
-                                    }
+                                    },
+                                    shape = rowShape
                                 ) {
                                     HistoryRow(
                                         sessionDetails = sessionDetails,
@@ -703,7 +668,7 @@ fun HistoryContent(
             if (uiState.isSelectionMode) openSessionId = null
         }
         if (openDetails != null) {
-            val openPlanName = sessionName(openDetails.session.noteSessione, openDetails.plan.nome)
+            val openPlanName = openDetails.title.displayText()
             val details = uiState.selectedSession?.takeIf { it.session.id == openSessionId }
             WorkoutDetailSheet(
                 sessionDetails = openDetails,
@@ -733,6 +698,18 @@ fun HistoryContent(
                 },
                 onRestoreExercise = state::restoreExercise,
                 onDismiss = { openSessionId = null },
+                // Only a finished workout: a running one is marked from its own screen
+                onSetDeload = if (openDetails.session.isFinished) { deload -> state.setDeload(openDetails.session.id, deload) } else null,
+                // A quick or custom workout can become a routine; one of a routine already is one
+                onSaveAsRoutine = if (!openDetails.plan.isSystemPlan || !openDetails.session.isFinished ||
+                    (openDetails.sets.isEmpty() && openDetails.cardio.isEmpty())) null else {
+                    {
+                        // Closed first: the routine sheet opens over the tabs
+                        val sessionId = openDetails.session.id
+                        openSessionId = null
+                        com.emanuel5014.trainable.ui.screens.routines.RoutineFromWorkoutRequests.save(sessionId)
+                    }
+                },
                 heartSection = {
                     HistoryHeartSection(
                         state = state,
@@ -748,8 +725,8 @@ fun HistoryContent(
         if (showBulkDeleteDialog) {
             AlertDialog(
                 onDismissRequest = { showBulkDeleteDialog = false },
-                title = { Text(stringResource(Res.string.delete_session)) },
-                text = { Text(stringResource(Res.string.delete_session_message)) },
+                title = { val n = uiState.selectedSessionIds.size; Text(pluralStringResource(Res.plurals.bulk_delete_sessions_title, n, n)) },
+                text = { val n = uiState.selectedSessionIds.size; Text(pluralStringResource(Res.plurals.bulk_delete_sessions_message, n, n)) },
                 confirmButton = {
                     GymButton(
                         onClick = {
@@ -759,7 +736,7 @@ fun HistoryContent(
                         containerColor = errorColor.copy(alpha = 0.1f),
                         contentColor = errorColor
                     ) {
-                        Text(stringResource(Res.string.delete).uppercase(), fontWeight = FontWeight.ExtraBold)
+                        Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                     }
                 },
                 dismissButton = {
@@ -768,7 +745,7 @@ fun HistoryContent(
                         containerColor = Color.Transparent,
                         contentColor = onSurfaceVariantColor
                     ) {
-                        Text(stringResource(Res.string.cancel).uppercase())
+                        Text(stringResource(Res.string.cancel).uppercaseUi())
                     }
                 },
                 containerColor = surfaceContainerHighColor,
@@ -791,7 +768,7 @@ fun HistoryContent(
                         containerColor = errorColor.copy(alpha = 0.1f),
                         contentColor = errorColor
                     ) {
-                        Text(stringResource(Res.string.delete).uppercase(), fontWeight = FontWeight.ExtraBold)
+                        Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                     }
                 },
                 dismissButton = {
@@ -800,7 +777,7 @@ fun HistoryContent(
                         containerColor = Color.Transparent,
                         contentColor = onSurfaceVariantColor
                     ) {
-                        Text(stringResource(Res.string.cancel).uppercase())
+                        Text(stringResource(Res.string.cancel).uppercaseUi())
                     }
                 },
                 containerColor = surfaceContainerHighColor,
@@ -826,7 +803,7 @@ fun HistoryContent(
                             containerColor = surfaceContainerHighColor,
                             contentColor = onSurfaceVariantColor
                         ) {
-                            Text(stringResource(Res.string.cancel).uppercase(), fontWeight = FontWeight.ExtraBold)
+                            Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                         }
                         GymButton(
                             onClick = {
@@ -840,7 +817,7 @@ fun HistoryContent(
                             containerColor = primaryColor.copy(alpha = 0.15f),
                             contentColor = primaryColor
                         ) {
-                            Text(stringResource(Res.string.edit).uppercase(), fontWeight = FontWeight.ExtraBold)
+                            Text(stringResource(Res.string.edit).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                         }
                     }
                 },
@@ -875,85 +852,32 @@ fun HistoryContent(
                 onDismiss = { showFilterSheet = false },
                 journalEnabled = uiState.journalEnabled,
                 ratingEnabled = uiState.journalRatingEnabled,
-                availableTags = uiState.availableTags
+                availableTags = uiState.availableTags,
+                onExportCsv = csvExport?.let { export ->
+                    {
+                        val filters = uiState.filters
+                        // The file is named after the routine or group picked and the days of its first and last workout
+                        val scope = listOfNotNull(
+                            filters.groupId?.let { id -> uiState.routineGroups.firstOrNull { it.id == id }?.name }
+                                ?: filters.planId?.let { id ->
+                                    if (id == NO_ROUTINE_PLAN_ID) noRoutineFileLabel else uiState.availablePlans.firstOrNull { it.id == id }?.nome
+                                }
+                        )
+                        val sessions = uiState.filteredSessions
+                        val span = HistoryCsvFileName.span(sessions)
+                        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+                        export.export(sessions, HistoryCsvFileName.of(scope, span?.first, span?.second, today))
+                    }
+                },
+                exportingCsv = csvExport?.exporting == true
             )
         }
         if (showDatePicker) {
-
-        val dateRangePickerState = rememberDateRangePickerState()
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        val start = dateRangePickerState.selectedStartDateMillis
-                        val end = dateRangePickerState.selectedEndDateMillis
-                        if (start != null && end != null) {
-                            val (from, to) = pickedDaysRange(start, end)
-                            state.setFilters(uiState.filters.copy(startDate = from, endDate = to))
-                        }
-                        showDatePicker = false
-                    },
-                    enabled = dateRangePickerState.selectedStartDateMillis != null && dateRangePickerState.selectedEndDateMillis != null
-                ) {
-                    Text(stringResource(Res.string.apply_filters).uppercase(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = { showDatePicker = false },
-                    containerColor = Color.Transparent,
-                    contentColor = onSurfaceVariantColor
-                ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
-                }
-            },
-            colors = DatePickerDefaults.colors(
-                containerColor = surfaceContainerHighColor
-            )
-        ) {
-            DateRangePicker(
-                state = dateRangePickerState,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 320.dp, max = 560.dp).fillMaxHeight(0.85f),
-                title = {
-                    Text(
-                        text = stringResource(Res.string.select_date_range),
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                },
-                headline = {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (dateRangePickerState.selectedStartDateMillis != null) {
-                                DateFormatter.formatShort(dateRangePickerState.selectedStartDateMillis!!)
-                            } else "Start",
-                            style = MaterialTheme.typography.headlineSmall
-                        )
-                        Text("-", style = MaterialTheme.typography.headlineSmall)
-                        Text(
-                            text = if (dateRangePickerState.selectedEndDateMillis != null) {
-                                DateFormatter.formatShort(dateRangePickerState.selectedEndDateMillis!!)
-                            } else "End",
-                            style = MaterialTheme.typography.headlineSmall
-                        )
-                    }
-                },
-                colors = DatePickerDefaults.colors(
-                    containerColor = surfaceContainerHighColor,
-                    selectedDayContainerColor = primaryColor,
-                    todayDateBorderColor = primaryColor,
-                    dayInSelectionRangeContainerColor = primaryColor.copy(alpha = 0.1f)
-                )
+            HistoryDateRangeDialog(
+                onDismiss = { showDatePicker = false },
+                onPicked = { from, to -> state.setFilters(uiState.filters.copy(startDate = from, endDate = to)) }
             )
         }
-    }
 
     if (showAddWorkoutSheet) {
         ModalBottomSheet(
@@ -1023,6 +947,19 @@ fun EditSetDialog(
     onConfirm: (SetLogEntity) -> Unit,
     onDelete: (SetLogEntity) -> Unit
 ) {
+    // Deleting a set asks first, as it does in the open workout
+    var confirmDelete by remember { mutableStateOf(false) }
+    if (confirmDelete) {
+        ConfirmDeleteDialog(
+            title = stringResource(Res.string.cardio_remove_set),
+            message = stringResource(Res.string.remove_set_confirm),
+            onConfirm = {
+                confirmDelete = false
+                onDelete(set)
+            },
+            onDismiss = { confirmDelete = false }
+        )
+    }
     var weight by remember {
         mutableStateOf(
             if (isNewSet) ""
@@ -1207,7 +1144,7 @@ fun EditSetDialog(
             ) {
                 if (!isNewSet) {
                     GymButton(
-                        onClick = { onDelete(set) },
+                        onClick = { confirmDelete = true },
                         containerColor = Error.copy(alpha = 0.15f),
                         contentColor = Error,
                         height = 48,
@@ -1225,7 +1162,7 @@ fun EditSetDialog(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        stringResource(Res.string.cancel).uppercase(),
+                        stringResource(Res.string.cancel).uppercaseUi(),
                         fontWeight = FontWeight.ExtraBold,
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
@@ -1265,7 +1202,7 @@ fun EditSetDialog(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        stringResource(Res.string.save).uppercase(),
+                        stringResource(Res.string.save).uppercaseUi(),
                         fontWeight = FontWeight.Black,
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,

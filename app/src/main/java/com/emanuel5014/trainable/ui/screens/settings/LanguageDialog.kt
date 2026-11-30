@@ -11,8 +11,9 @@ import com.emanuel5014.trainable.R
 import com.emanuel5014.trainable.ui.theme.OnSurface
 import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
-private val languageCodes = listOf("system", "en", "it", "es", "fr", "de", "pt")
+private val languageCodes = listOf("system", "en", "it", "es", "fr", "de", "pt", "tr")
 
 /** The name of a language code as the language picker shows it ("system" = follow the phone). */
 @Composable
@@ -23,6 +24,7 @@ fun languageName(code: String?): String = when (code) {
     "fr" -> stringResource(R.string.language_french)
     "de" -> stringResource(R.string.language_german)
     "pt" -> stringResource(R.string.language_portuguese)
+    "tr" -> stringResource(R.string.language_turkish)
     else -> stringResource(R.string.language_system_default)
 }
 
@@ -46,7 +48,7 @@ fun LanguageDialog(currentLanguage: String?, onPick: (String) -> Unit, onDismiss
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel).uppercase(), color = OnSurfaceVariant)
+                Text(stringResource(R.string.cancel).uppercaseUi(), color = OnSurfaceVariant)
             }
         }
     )

@@ -44,9 +44,13 @@ class GymTrackingApp : Application(), Configuration.Provider {
             GymMembershipWorker.schedule(this@GymTrackingApp)
             WidgetMidnightWorker.schedule(this@GymTrackingApp)
 
-            // The widgets follow the app's theme and weekly goal: redraw them when either changes
+            // The widgets follow the app's theme, weekly goal and first day of the week: redraw them when one changes
             launch {
-                combine(widgetThemeFlow(userPrefsRepository), userPrefsRepository.weeklyGoal) { theme, goal -> theme to goal }
+                combine(
+                    widgetThemeFlow(userPrefsRepository),
+                    userPrefsRepository.weeklyGoal,
+                    userPrefsRepository.weekStartDay
+                ) { theme, goal, weekStart -> Triple(theme, goal, weekStart) }
                     .distinctUntilChanged()
                     .drop(1)
                     .collect { WidgetUpdater.updateAll(this@GymTrackingApp) }

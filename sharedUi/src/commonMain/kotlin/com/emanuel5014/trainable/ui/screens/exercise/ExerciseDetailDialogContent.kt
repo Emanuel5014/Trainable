@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.exercise
 
+import androidx.compose.ui.draw.alpha
+import com.emanuel5014.trainable.sharedui.resources.deload_records_note
+import com.emanuel5014.trainable.ui.components.deload.DeloadBadge
 import androidx.compose.material3.TextButton
 import com.emanuel5014.trainable.ui.components.ExerciseSetupCard
 import com.emanuel5014.trainable.ui.components.ExerciseSetupSheet
@@ -151,9 +154,7 @@ import com.emanuel5014.trainable.ui.components.labelText
 import com.emanuel5014.trainable.ui.components.setValueText
 import com.emanuel5014.trainable.ui.components.analytics.AnalyticsLineChart
 import com.emanuel5014.trainable.ui.screens.analytics.AnalyticsChartPoint
-import com.emanuel5014.trainable.ui.screens.history.SessionTitle
 import com.emanuel5014.trainable.ui.screens.history.displayText
-import com.emanuel5014.trainable.ui.screens.history.sessionName
 import com.emanuel5014.trainable.ui.theme.OnSurface
 import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
 import com.emanuel5014.trainable.ui.theme.Primary
@@ -161,6 +162,7 @@ import com.emanuel5014.trainable.ui.theme.Surface
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.ui.util.DateFormatter
 import com.emanuel5014.trainable.util.WeightUnitConverter
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /**
  * Everything the app knows about one exercise: its media, records and every finished performance. A full-screen dialog
@@ -521,7 +523,7 @@ fun ExerciseDetailContent(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = ExerciseTranslations.translateCategory(exercise.categoria, state.languageCode).uppercase(),
+                        text = ExerciseTranslations.translateCategory(exercise.categoria, state.languageCode).uppercaseUi(),
                         style = MaterialTheme.typography.labelLarge,
                         color = if (exercise.isDeleted) OnSurfaceVariant.copy(alpha = 0.7f) else Primary,
                         fontWeight = FontWeight.ExtraBold
@@ -555,7 +557,7 @@ fun ExerciseDetailContent(
             }
         }
         if (cardio != null) {
-            item(key = "cardio_records") { CardioRecordsCard(records = cardio.records) }
+            item(key = "cardio_records") { CardioRecordsCard(records = cardio.records, hasDeload = cardio.performances.any { it.isDeload }) }
             item(key = "cardio_history_title") { SectionTitle(stringResource(Res.string.exercise_detail_history)) }
             items(cardio.performances, key = { "cardio_${it.sessionId}" }) { performance ->
                 CardioPerformanceCard(performance = performance)
@@ -658,7 +660,8 @@ private fun PerformanceCard(performance: ExercisePerformance, kind: ExerciseKind
             ?.let { stringResource(Res.string.compare_reps_value, it) }
         ExerciseKind.TIMED -> performance.longestHoldSeconds.takeIf { it > 0 }?.let { "${it}s" }
     }
-    GymCard(containerColor = SurfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    // A deload workout is listed, stepped back: its sets are not records
+    GymCard(containerColor = SurfaceContainerHigh, modifier = Modifier.fillMaxWidth().alpha(if (performance.isDeload) 0.7f else 1f)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -667,14 +670,18 @@ private fun PerformanceCard(performance: ExercisePerformance, kind: ExerciseKind
                     fontWeight = FontWeight.ExtraBold,
                     color = OnSurface
                 )
-                Text(
-                    text = SessionTitle.of(sessionName(performance.sessionNote, performance.planName)).displayText(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Primary,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = performance.title.displayText(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Primary,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (performance.isDeload) DeloadBadge()
+                }
             }
             summary?.let { PrescriptionPill(text = it, containerColor = Primary.copy(alpha = 0.12f), contentColor = Primary, emphasized = true) }
         }
@@ -732,7 +739,7 @@ private fun PerformanceSetRow(set: SetLogEntity, weightUnit: String) {
 @Composable
 private fun CardioPerformanceCard(performance: CardioPerformance) {
     val summary = performance.averageSpeedKmh?.let { cardioSpeedText(it) }
-    GymCard(containerColor = SurfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    GymCard(containerColor = SurfaceContainerHigh, modifier = Modifier.fillMaxWidth().alpha(if (performance.isDeload) 0.7f else 1f)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -741,14 +748,18 @@ private fun CardioPerformanceCard(performance: CardioPerformance) {
                     fontWeight = FontWeight.ExtraBold,
                     color = OnSurface
                 )
-                Text(
-                    text = SessionTitle.of(sessionName(performance.sessionNote, performance.planName)).displayText(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Primary,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = performance.title.displayText(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Primary,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (performance.isDeload) DeloadBadge()
+                }
             }
             summary?.let { PrescriptionPill(text = it, containerColor = Primary.copy(alpha = 0.12f), contentColor = Primary, emphasized = true) }
         }
@@ -802,7 +813,7 @@ private fun CardioSetRow(set: CardioLogEntity) {
 }
 
 @Composable
-private fun CardioRecordsCard(records: CardioRecords) {
+private fun CardioRecordsCard(records: CardioRecords, hasDeload: Boolean = false) {
     GymCard(containerColor = SurfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         SectionTitle(stringResource(Res.string.exercise_detail_records))
         records.longestSession?.let {
@@ -831,7 +842,19 @@ private fun CardioRecordsCard(records: CardioRecords) {
             color = OnSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp)
         )
+        if (hasDeload) DeloadRecordsNote()
     }
+}
+
+/** Under the records when the exercise has a deload workout: why it is not among them. */
+@Composable
+private fun DeloadRecordsNote() {
+    Text(
+        text = stringResource(Res.string.deload_records_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = OnSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp)
+    )
 }
 
 @Composable
@@ -869,6 +892,7 @@ private fun RecordsCard(history: ExerciseHistory, weightUnit: String) {
             color = OnSurfaceVariant,
             modifier = Modifier.padding(top = 12.dp)
         )
+        if (history.performances.any { it.isDeload }) DeloadRecordsNote()
     }
 }
 
@@ -881,7 +905,7 @@ private fun SetupCard(note: String?, onEdit: (() -> Unit)?) {
             if (onEdit != null) {
                 TextButton(onClick = onEdit) {
                     Text(
-                        stringResource(if (note != null) Res.string.edit else Res.string.add).uppercase(),
+                        stringResource(if (note != null) Res.string.edit else Res.string.add).uppercaseUi(),
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
@@ -902,7 +926,7 @@ private fun SetupCard(note: String?, onEdit: (() -> Unit)?) {
 @Composable
 private fun SectionTitle(text: String, modifier: Modifier = Modifier.padding(bottom = 8.dp)) {
     Text(
-        text = text.uppercase(),
+        text = text.uppercaseUi(),
         style = MaterialTheme.typography.labelMedium,
         color = OnSurfaceVariant,
         fontWeight = FontWeight.ExtraBold,

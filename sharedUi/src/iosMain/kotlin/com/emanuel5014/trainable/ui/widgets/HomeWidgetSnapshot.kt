@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.widgets
 
+import com.emanuel5014.trainable.domain.session.DeloadRules
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutSessionEntity
 import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
@@ -87,6 +88,8 @@ interface HomeWidgetTexts {
     val goalUnit: String
     val goalMet: String
     val openTrainable: String
+    /** The name of an open workout that has no routine and no name of its own. */
+    val quickWorkout: String
     fun startedAt(timestampMillis: Long): String
     fun dayLetter(day: DayOfWeek): String
     suspend fun exerciseCount(count: Int): String
@@ -122,17 +125,19 @@ suspend fun buildHomeWidgetSnapshot(
     firstDay: DayOfWeek,
     texts: HomeWidgetTexts,
     accent: HomeWidgetAccent,
-    dayCount: Int = 7
+    dayCount: Int = 7,
+    /** Deload workouts count for the weekly goal (setting, see DeloadRules). */
+    deloadCounts: Boolean = true
 ): HomeWidgetSnapshot {
     val thisWeek = weekStartDate(today, firstDay)
-    val timestamps = finished.map { it.timestamp }
+    val timestamps = finished.filter { DeloadRules.countsAsTrained(it, deloadCounts) }.map { it.timestamp }
     val counts = mutableMapOf<Int, Int?>()
     val days = (0 until dayCount).map { offset ->
         val date = today.plus(offset, DateTimeUnit.DAY)
         val suggestion = WorkoutSuggester.suggest(plans, finished, date, zone)
         val countedId = (suggestion.todayPlan ?: suggestion.suggestedPlan)?.id
         val count = countedId?.let { id -> counts.getOrPut(id) { exerciseCount(id) } }
-        val state = routineWidgetState(unfinished.firstOrNull(), suggestion.todayPlan, suggestion.suggestedPlan, count)
+        val state = routineWidgetState(unfinished.firstOrNull(), suggestion.todayPlan, suggestion.suggestedPlan, count, texts.quickWorkout)
         val cardio = if (weekStartDate(date, firstDay) == thisWeek) cardioThisWeek else 0
         val week = weekProgress(timestamps, goal, cardio, date, firstDay, zone)
         HomeWidgetDay(

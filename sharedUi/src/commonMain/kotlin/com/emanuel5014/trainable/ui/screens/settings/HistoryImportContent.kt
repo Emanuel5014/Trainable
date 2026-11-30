@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import com.emanuel5014.trainable.ui.screens.history.displayText
+import com.emanuel5014.trainable.domain.session.WorkoutTitle
 import com.emanuel5014.trainable.ui.util.bodyPadding
 import com.emanuel5014.trainable.ui.util.scrollEndInset
 import com.emanuel5014.trainable.ui.util.plusBottom
@@ -218,6 +220,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import com.emanuel5014.trainable.ui.util.PlatformBackHandler
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 private const val PAGE = 30
 
@@ -864,11 +867,12 @@ private fun WorkoutRow(
     val routineName = when (val target = workout.routine) {
         is RoutineTarget.Existing -> target.plan.nome
         is RoutineTarget.Create -> target.name
-        is RoutineTarget.System -> workout.sessionNote ?: when (target.kind) {
-            SystemPlanKind.QUICK -> stringResource(Res.string.quick_workout).lowercase().replaceFirstChar { it.uppercase() }
-            SystemPlanKind.CUSTOM -> stringResource(Res.string.custom_workout)
-            SystemPlanKind.CARDIO -> stringResource(Res.string.import_history_cardio_workouts)
-        }
+        // Named as the history will name it: after what it holds (#75)
+        is RoutineTarget.System -> WorkoutTitle.of(
+            workout.sessionNote, target.kind.planName, isSystemPlan = true,
+            hasStrength = workout.entries.any { it.kind != RowKind.CARDIO },
+            hasCardio = workout.entries.any { it.kind == RowKind.CARDIO }
+        ).displayText()
     }
     val alpha = if (skipped) 0.55f else 1f
     Column(
@@ -1060,7 +1064,7 @@ private fun DoneContent(done: HistoryImportState.Done, onUndo: () -> Unit, onFin
             },
             dismissButton = {
                 TextButton(onClick = { confirmUndo = false }) {
-                    Text(stringResource(Res.string.cancel).uppercase(), color = Primary)
+                    Text(stringResource(Res.string.cancel).uppercaseUi(), color = Primary)
                 }
             }
         )
@@ -1125,7 +1129,7 @@ private fun DoneContent(done: HistoryImportState.Done, onUndo: () -> Unit, onFin
         }
         Spacer(Modifier.height(32.dp))
         GymButton(onClick = onFinish, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(Res.string.done).uppercase(), fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(Res.string.done).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
         }
         if (!done.undone) {
             Spacer(Modifier.height(8.dp))

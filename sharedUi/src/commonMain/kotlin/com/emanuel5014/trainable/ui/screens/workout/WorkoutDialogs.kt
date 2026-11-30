@@ -19,6 +19,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import com.emanuel5014.trainable.ui.components.QuickAddPicker
+import com.emanuel5014.trainable.sharedui.resources.today
+import com.emanuel5014.trainable.sharedui.resources.yesterday
+import com.emanuel5014.trainable.sharedui.resources.days_ago
+import org.jetbrains.compose.resources.pluralStringResource
+import com.emanuel5014.trainable.ui.components.formatWeight
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -73,6 +80,7 @@ import com.emanuel5014.trainable.util.RestSeconds
 import com.emanuel5014.trainable.util.WeightUnitConverter
 import com.emanuel5014.trainable.domain.prescription.PrescriptionExpander
 import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /** The dialogs that can open before the workout has loaded (technique as done, media viewer, detail, rename, new 1RM, restore). */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -149,12 +157,12 @@ fun WorkoutEarlyDialogs(
                     viewModel.updateSessionName(ui.newSessionName)
                     ui.showRenameDialog = false
                 }) {
-                    Text(stringResource(Res.string.save).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.save).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { ui.showRenameDialog = false }) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -185,12 +193,12 @@ fun WorkoutEarlyDialogs(
                     contentColor = OnPrimary,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.save_new_one_rep_max).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.save_new_one_rep_max).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.resolveOneRepMaxSuggestion(accept = false) }) {
-                    Text(stringResource(Res.string.not_now).uppercase(), color = OnSurfaceVariant)
+                    Text(stringResource(Res.string.not_now).uppercaseUi(), color = OnSurfaceVariant)
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -265,12 +273,12 @@ fun WorkoutDialogs(
                     viewModel.startWarmupTimer(ui.warmupTimerDuration)
                     ui.showWarmupTimerDialog = false
                 }) {
-                    Text(stringResource(Res.string.start).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.start).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { ui.showWarmupTimerDialog = false }) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -424,47 +432,66 @@ fun WorkoutDialogs(
         }
     }
 
+    if (ui.showOrganizeSheet && state.allowsExerciseChanges) {
+        OrganizeExercisesSheet(
+            state = state,
+            languageCode = languageCode,
+            onReorder = viewModel::reorderExercises,
+            onRemove = viewModel::removeExercise,
+            onLinkWithNext = viewModel::linkExerciseWithNext,
+            onOpen = { index ->
+                viewModel.goToExercise(index)
+                ui.showOrganizeSheet = false
+            },
+            onAddExercise = {
+                ui.showOrganizeSheet = false
+                ui.showAddExerciseSheet = true
+            },
+            onDismiss = { ui.showOrganizeSheet = false }
+        )
+    }
+
     if (ui.showAddExerciseSheet) {
+        // The picker shows what each exercise was last done with, and can add it again just like that: in a quick
+        // workout and in a routine alike
+        val quickAdd = run {
+            LaunchedEffect(Unit) { viewModel.loadQuickWorkoutHistory() }
+            val lastTimes by viewModel.exerciseLastTimes.collectAsState()
+            val lastDone = remember(lastTimes) { lastTimes.mapValues { it.value.timestamp } }
+            QuickAddPicker(
+                lastDone = lastDone,
+                note = { id -> lastTimes[id]?.let { lastTimeNote(it, state.weightUnit) } },
+                onAdd = { exercises, typeFor, rest ->
+                    viewModel.quickAddExercises(exercises, typeFor, rest)
+                    ui.showAddExerciseSheet = false
+                }
+            )
+        }
         SwapExerciseBottomSheet(
+            quickAdd = quickAdd,
             currentSets = 3,
             currentReps = "8",
             availableExercises = availableExercises,
             languageCode = languageCode,
             onExerciseSelected = { exercise, sets, reps, rest, exerciseType, durataTargetSec ->
-                if (ui.isAddingAfterCurrent) {
-                    viewModel.addExerciseAfterCurrent(exercise, sets, reps.repsTarget, rest, exerciseType = exerciseType, durataTargetSecondi = durataTargetSec, repsMax = reps.repsMax)
-                } else {
-                    viewModel.addExerciseToActiveSession(exercise, sets, reps.repsTarget, rest, exerciseType = exerciseType, durataTargetSecondi = durataTargetSec, repsMax = reps.repsMax)
-                }
-                ui.isAddingAfterCurrent = false
+                viewModel.addExerciseToActiveSession(exercise, sets, reps.repsTarget, rest, exerciseType = exerciseType, durataTargetSecondi = durataTargetSec, repsMax = reps.repsMax)
                 ui.showAddExerciseSheet = false
             },
             onAddCustomExercise = { nome, categoria, onCreated ->
                 viewModel.addCustomExercise(nome, categoria, onCreated)
             },
             onDismiss = {
-                ui.isAddingAfterCurrent = false
                 ui.showAddExerciseSheet = false
             },
             isAdding = true,
             categories = categories,
             onCardioExerciseSelected = { exercise, durationMinutes, rest, sets ->
-                if (ui.isAddingAfterCurrent) {
-                    viewModel.addExerciseAfterCurrent(exercise, 1, "1", rest, durationMinutes, cardioSetsCount = sets)
-                } else {
-                    viewModel.addExerciseToActiveSession(exercise, 1, "1", rest, durationMinutes, cardioSetsCount = sets)
-                }
-                ui.isAddingAfterCurrent = false
+                viewModel.addExerciseToActiveSession(exercise, 1, "1", rest, durationMinutes, cardioSetsCount = sets)
                 ui.showAddExerciseSheet = false
             },
             onAdvancedExerciseSelected = { exercise, blocks, rest ->
                 val (sets, reps) = com.emanuel5014.trainable.domain.prescription.PrescriptionExpander.legacyTargets(blocks)
-                if (ui.isAddingAfterCurrent) {
-                    viewModel.addExerciseAfterCurrent(exercise, sets, reps, rest, blocks = blocks)
-                } else {
-                    viewModel.addExerciseToActiveSession(exercise, sets, reps, rest, blocks = blocks)
-                }
-                ui.isAddingAfterCurrent = false
+                viewModel.addExerciseToActiveSession(exercise, sets, reps, rest, blocks = blocks)
                 ui.showAddExerciseSheet = false
             }
         )
@@ -485,7 +512,7 @@ fun WorkoutDialogs(
                     contentColor = Error,
                     modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.delete).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -495,7 +522,7 @@ fun WorkoutDialogs(
                     contentColor = OnSurfaceVariant,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -540,7 +567,7 @@ fun WorkoutDialogs(
                     },
                     modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.finish_confirm).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.finish_confirm).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -550,12 +577,35 @@ fun WorkoutDialogs(
                     contentColor = OnSurfaceVariant,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
             titleContentColor = OnSurface,
             textContentColor = OnSurfaceVariant
         )
+    }
+}
+
+/** "100 kg × 5 · 4 days ago", "45 s · yesterday": the best set of the last time and how long ago it was. */
+@Composable
+internal fun lastTimeNote(last: ExerciseLastTime, weightUnit: String): String {
+    val load = when {
+        last.seconds != null && last.weightKg > 0f -> "${formatWeight(last.weightKg, weightUnit)} × ${last.seconds} s"
+        last.seconds != null -> "${last.seconds} s"
+        else -> "${formatWeight(last.weightKg, weightUnit)} × ${last.reps}"
+    }
+    return "$load · ${daysAgoText(last.timestamp)}"
+}
+
+/** "today", "yesterday", "4 days ago" (calendar days in the phone's time zone). */
+@Composable
+internal fun daysAgoText(timestamp: Long): String {
+    val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
+    val days = com.emanuel5014.trainable.ui.screens.physicalcheck.daysBetween(timestamp, kotlin.time.Clock.System.now().toEpochMilliseconds(), zone)
+    return when {
+        days <= 0 -> stringResource(Res.string.today)
+        days == 1 -> stringResource(Res.string.yesterday)
+        else -> pluralStringResource(Res.plurals.days_ago, days, days)
     }
 }

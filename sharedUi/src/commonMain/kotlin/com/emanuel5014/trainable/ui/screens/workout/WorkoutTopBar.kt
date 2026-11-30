@@ -1,5 +1,11 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.layout.BoxWithConstraints
+import com.emanuel5014.trainable.ui.screens.history.displayText
 import com.emanuel5014.trainable.ui.theme.OnSecondaryContainer
 import com.emanuel5014.trainable.ui.theme.SecondaryContainer
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,14 +36,8 @@ import com.emanuel5014.trainable.ui.components.rememberWorkoutElapsed
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.automirrored.rounded.ListAlt
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import com.emanuel5014.trainable.sharedui.resources.open_routine
-import com.emanuel5014.trainable.sharedui.resources.rename_workout
-import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
+import com.emanuel5014.trainable.sharedui.resources.deload_weights_at
+import com.emanuel5014.trainable.ui.components.deload.DeloadBadge
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,60 +67,56 @@ fun WorkoutTopBar(
     state: WorkoutState,
     ui: WorkoutScreenUiState,
     onClose: () -> Unit,
-    onNavigateToRoutine: (Int) -> Unit
+    onNavigateToRoutine: (Int) -> Unit,
+    onSetDeload: (Boolean) -> Unit = {},
+    onSelectExercise: (Int) -> Unit = {}
 ) {
     val fractions = remember(state.exercises) { ExerciseProgress.fractions(state.exercises) }
     Column {
     TopAppBar(
         title = { 
             Column {
-                // With inline changes on, a workout from a routine can be renamed or open its routine: ask which
+                // The title opens a menu: rename (quick workouts, or with inline changes on), open the routine, and
+                // mark the workout as a deload
                 var showTitleMenu by remember { mutableStateOf(false) }
                 val routineId = state.planId?.takeUnless { state.isQuickWorkout }
+                val canRename = state.allowsExerciseChanges
                 Box {
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .clickable {
-                            when {
-                                routineId != null && state.inlineExerciseModificationsEnabled -> showTitleMenu = true
-                                state.isQuickWorkout || state.inlineExerciseModificationsEnabled -> ui.showRenameDialog = true
-                                else -> routineId?.let { onNavigateToRoutine(it) }
-                            }
-                        },
-                    verticalAlignment = Alignment.CenterVertically
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { showTitleMenu = true },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = state.planName, 
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                    WorkoutTitleText(
+                        title = state.title.displayText(),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
                         modifier = Modifier.weight(1f, fill = false)
                     )
+                    if (state.isDeload) DeloadBadge(showIcon = false)
+                    TitleMenuChevron(open = showTitleMenu)
                 }
-                DropdownMenu(expanded = showTitleMenu, onDismissRequest = { showTitleMenu = false }) {
-                    LocalPlatformGlass.current.NotAnOverlay()
-                    DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.rename_workout)) },
-                        leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
-                        onClick = {
-                            showTitleMenu = false
-                            ui.showRenameDialog = true
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.open_routine)) },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ListAlt, contentDescription = null) },
-                        onClick = {
-                            showTitleMenu = false
-                            routineId?.let { onNavigateToRoutine(it) }
-                        }
-                    )
-                }
+                WorkoutTitleMenu(
+                    expanded = showTitleMenu,
+                    onDismiss = { showTitleMenu = false },
+                    canRename = canRename,
+                    canOpenRoutine = routineId != null,
+                    isDeload = state.isDeload,
+                    canOrganize = state.allowsExerciseChanges && state.exercises.isNotEmpty(),
+                    onOrganize = { ui.showOrganizeSheet = true },
+                    onRename = {
+                        ui.newSessionName = state.editableName
+                        ui.showRenameDialog = true
+                    },
+                    onOpenRoutine = { routineId?.let(onNavigateToRoutine) },
+                    onSetDeload = onSetDeload
+                )
                 }
                 val startedAt = state.sessionStartTime
-                if (state.showWorkoutElapsed && startedAt != null) {
+                if (state.isDeload) {
+                    DeloadSubtitle(state.deloadPercent, if (state.showWorkoutElapsed) startedAt else null)
+                } else if (state.showWorkoutElapsed && startedAt != null) {
                     SessionElapsedLabel(startedAt)
                 } else {
                     Text(
@@ -212,9 +208,38 @@ fun WorkoutTopBar(
     ExerciseProgressStrip(
         fractions = fractions,
         currentIndex = state.currentExerciseIndex,
-        completedCount = state.completedExercises
+        completedCount = state.completedExercises,
+        hapticEnabled = state.hapticEnabled,
+        // An EMOM running keeps its exercise, like the previous/next buttons
+        onSelect = onSelectExercise.takeIf { state.emomRun == null }
     )
     }
+}
+
+/** "WEIGHTS AT 60%", with the clock of the workout after it when that is on ("WEIGHTS AT 60% · 0:42:07"). */
+@Composable
+private fun DeloadSubtitle(percent: Int, startedAt: Long?) {
+    val label = stringResource(Res.string.deload_weights_at, "$percent%")
+    if (startedAt == null) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = OnSecondaryContainer,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1
+        )
+        return
+    }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val resumed by lifecycle.currentStateFlow.collectAsState()
+    val elapsed = rememberWorkoutElapsed(startedAt, isActive = resumed.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
+    Text(
+        text = "$label · $elapsed",
+        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+        color = OnSecondaryContainer,
+        fontWeight = FontWeight.ExtraBold,
+        maxLines = 1
+    )
 }
 
 /**
@@ -233,4 +258,38 @@ private fun SessionElapsedLabel(startedAt: Long) {
         fontWeight = FontWeight.ExtraBold,
         maxLines = 1
     )
+}
+
+/** The smallest share of its size the workout's name shrinks to before it takes a second line. */
+private const val TITLE_MIN_SCALE = 0.75f
+
+/**
+ * The workout's name on one line beside the top bar's buttons: it shrinks (down to [TITLE_MIN_SCALE]) rather than
+ * wrap, so "Quick Workout" or a long routine name does not push the progress strip down. A name too long even then
+ * goes back to the full size on two lines, ending in an ellipsis.
+ */
+@Composable
+private fun WorkoutTitleText(title: String, style: TextStyle, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier = modifier) {
+        val measurer = rememberTextMeasurer()
+        val maxWidthPx = constraints.maxWidth
+        // The system font size is part of the measure: a change of it must measure again
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val fitted = remember(title, style, maxWidthPx, density) {
+            if (maxWidthPx == Constraints.Infinity || maxWidthPx <= 0 || !style.fontSize.isSp) return@remember null
+            val base = style.fontSize.value
+            var size = base
+            while (size >= base * TITLE_MIN_SCALE) {
+                val candidate = style.copy(fontSize = size.sp)
+                if (measurer.measure(title, candidate, maxLines = 1, softWrap = false).size.width <= maxWidthPx) return@remember candidate
+                size -= 0.5f
+            }
+            null
+        }
+        if (fitted != null) {
+            Text(text = title, style = fitted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        } else {
+            Text(text = title, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }

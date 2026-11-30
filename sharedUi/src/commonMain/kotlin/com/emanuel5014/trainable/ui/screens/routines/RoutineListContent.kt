@@ -1,5 +1,21 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.sharedui.resources.routine_group_dissolve
+import com.emanuel5014.trainable.sharedui.resources.routine_group_restore
+import com.emanuel5014.trainable.sharedui.resources.routine_group_archive
+import com.emanuel5014.trainable.sharedui.resources.routine_group_dissolve_message
+import com.emanuel5014.trainable.sharedui.resources.routine_group_restore_hint
+import com.emanuel5014.trainable.sharedui.resources.routine_group_archive_hint
+import com.emanuel5014.trainable.sharedui.resources.routine_group_dissolve_confirm
+import com.emanuel5014.trainable.sharedui.resources.routine_group_restore_confirm
+import com.emanuel5014.trainable.sharedui.resources.routine_group_archive_confirm
+import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDialog
+import com.emanuel5014.trainable.sharedui.resources.bulk_unarchive_routines_message
+import com.emanuel5014.trainable.sharedui.resources.bulk_unarchive_routines_title
+import com.emanuel5014.trainable.sharedui.resources.bulk_archive_routines_message
+import com.emanuel5014.trainable.sharedui.resources.bulk_archive_routines_title
+import com.emanuel5014.trainable.sharedui.resources.bulk_delete_routines_message
+import com.emanuel5014.trainable.sharedui.resources.bulk_delete_routines_title
 import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
 import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.ui.glass.actionGlass
@@ -75,14 +91,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -173,6 +187,9 @@ import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.data.local.relation.PlanWithDetails
 import com.emanuel5014.trainable.data.model.NavBarStyle
 import com.emanuel5014.trainable.ui.components.EmptyState
+import com.emanuel5014.trainable.ui.components.QuickSwipeBox
+import com.emanuel5014.trainable.ui.components.quickSwipeDanger
+import com.emanuel5014.trainable.ui.components.quickSwipePrimary
 import com.emanuel5014.trainable.ui.components.GymButton
 import com.emanuel5014.trainable.ui.components.GymCard
 import com.emanuel5014.trainable.ui.components.GymIconButton
@@ -198,6 +215,7 @@ import com.emanuel5014.trainable.ui.theme.Shapes
 import com.emanuel5014.trainable.ui.theme.Surface
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import kotlinx.coroutines.launch
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -251,6 +269,8 @@ fun RoutineListContent(
     // The group whose ⋮ was tapped, and whether on the Archived tab
     var groupMenu by remember { mutableStateOf<Pair<RoutineGroupEntity, Boolean>?>(null) }
     var groupToRename by remember { mutableStateOf<RoutineGroupEntity?>(null) }
+    // Archive, restore or ungroup picked from the group menu, waiting for the user's OK (archiving one routine asks too)
+    var groupAction by remember { mutableStateOf<Pair<RoutineGroupEntity, GroupAction>?>(null) }
     var groupToRecolor by remember { mutableStateOf<RoutineGroupEntity?>(null) }
     var routineName by remember { mutableStateOf("") }
     var routineNote by remember { mutableStateOf("") }
@@ -304,7 +324,7 @@ fun RoutineListContent(
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = stringResource(Res.string.share))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(Res.string.share).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.share).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             } else if (showOwnFab) {
                 ExtendedFloatingActionButton(
@@ -517,7 +537,7 @@ fun RoutineListContent(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = title.uppercase(),
+                                text = title.uppercaseUi(),
                                 style = MaterialTheme.typography.labelLarge.copy(fontSize = ResponsiveSize.responsiveFontSize(MaterialTheme.typography.labelLarge.fontSize)),
                                 fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
                                 color = contentColor,
@@ -643,6 +663,39 @@ fun RoutineListContent(
         )
     }
 
+    groupAction?.let { (group, action) ->
+        val title = when (action) {
+            GroupAction.ARCHIVE -> Res.string.routine_group_archive_confirm
+            GroupAction.RESTORE -> Res.string.routine_group_restore_confirm
+            GroupAction.DISSOLVE -> Res.string.routine_group_dissolve_confirm
+        }
+        val message = when (action) {
+            GroupAction.ARCHIVE -> Res.string.routine_group_archive_hint
+            GroupAction.RESTORE -> Res.string.routine_group_restore_hint
+            GroupAction.DISSOLVE -> Res.string.routine_group_dissolve_message
+        }
+        val confirm = when (action) {
+            GroupAction.ARCHIVE -> Res.string.routine_group_archive
+            GroupAction.RESTORE -> Res.string.routine_group_restore
+            GroupAction.DISSOLVE -> Res.string.routine_group_dissolve
+        }
+        ConfirmDialog(
+            title = stringResource(title, group.name),
+            message = stringResource(message),
+            confirmLabel = stringResource(confirm),
+            destructive = action == GroupAction.DISSOLVE,
+            onConfirm = {
+                when (action) {
+                    GroupAction.ARCHIVE -> state.setGroupArchived(group, archived = true)
+                    GroupAction.RESTORE -> state.setGroupArchived(group, archived = false)
+                    GroupAction.DISSOLVE -> state.dissolveGroup(group)
+                }
+                groupAction = null
+            },
+            onDismiss = { groupAction = null }
+        )
+    }
+
     groupMenu?.let { (group, archivedTab) ->
         val all = uiState.plans + uiState.archivedPlans
         // Neighbours as this tab shows them, so "move up" never swaps with a group the tab does not show
@@ -668,11 +721,11 @@ fun RoutineListContent(
                 groupMenu = null
             },
             onArchive = {
-                state.setGroupArchived(group, archived = !archivedTab)
+                groupAction = group to if (archivedTab) GroupAction.RESTORE else GroupAction.ARCHIVE
                 groupMenu = null
             },
             onDissolve = {
-                state.dissolveGroup(group)
+                groupAction = group to GroupAction.DISSOLVE
                 groupMenu = null
             },
             onDismiss = { groupMenu = null }
@@ -704,8 +757,8 @@ fun RoutineListContent(
     if (showBulkDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showBulkDeleteDialog = false },
-            title = { Text(stringResource(Res.string.delete_routine)) },
-            text = { Text(stringResource(Res.string.delete_routine_message)) },
+            title = { val n = uiState.selectedPlanIds.size; Text(pluralStringResource(Res.plurals.bulk_delete_routines_title, n, n)) },
+            text = { val n = uiState.selectedPlanIds.size; Text(pluralStringResource(Res.plurals.bulk_delete_routines_message, n, n)) },
             confirmButton = {
                 GymButton(
                     onClick = {
@@ -716,7 +769,7 @@ fun RoutineListContent(
                     contentColor = Error,
                     modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.delete).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -726,7 +779,7 @@ fun RoutineListContent(
                     contentColor = OnSurfaceVariant,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -737,10 +790,11 @@ fun RoutineListContent(
 
     if (showBulkArchiveDialog) {
         val isArchiving = pagerState.currentPage == 0
+        val n = uiState.selectedPlanIds.size
         AlertDialog(
             onDismissRequest = { showBulkArchiveDialog = false },
-            title = { Text(stringResource(if (isArchiving) Res.string.archive_routine else Res.string.unarchive_routine)) },
-            text = { Text(stringResource(if (isArchiving) Res.string.archive_routine_message else Res.string.unarchive_routine_message)) },
+            title = { Text(pluralStringResource(if (isArchiving) Res.plurals.bulk_archive_routines_title else Res.plurals.bulk_unarchive_routines_title, n, n)) },
+            text = { Text(pluralStringResource(if (isArchiving) Res.plurals.bulk_archive_routines_message else Res.plurals.bulk_unarchive_routines_message, n, n)) },
             confirmButton = {
                 GymButton(
                     onClick = {
@@ -752,7 +806,7 @@ fun RoutineListContent(
                     contentColor = Primary,
                     modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
                 ) {
-                    Text(stringResource(if (isArchiving) Res.string.archive else Res.string.unarchive).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(if (isArchiving) Res.string.archive else Res.string.unarchive).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -762,7 +816,7 @@ fun RoutineListContent(
                     contentColor = OnSurfaceVariant,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -786,7 +840,7 @@ fun RoutineListContent(
                     contentColor = Error,
                     modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.delete).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -796,7 +850,7 @@ fun RoutineListContent(
                     contentColor = OnSurfaceVariant,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -821,7 +875,7 @@ fun RoutineListContent(
                     contentColor = Primary,
                     modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
                 ) {
-                    Text(stringResource(if (isArchiving) Res.string.archive else Res.string.unarchive).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(if (isArchiving) Res.string.archive else Res.string.unarchive).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -831,7 +885,7 @@ fun RoutineListContent(
                     contentColor = OnSurfaceVariant,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -874,6 +928,14 @@ fun RoutineListContent(
                             fontWeight = FontWeight.Black
                         )
                     }
+
+                    RoutineFromWorkoutOption(
+                        onClick = {
+                            // Closed first: the list of quick workouts opens over the tabs
+                            showSheet = false
+                            RoutineFromWorkoutRequests.pick()
+                        }
+                    )
 
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         GymInputField(
@@ -983,7 +1045,7 @@ fun RoutineListContent(
                             containerColor = SurfaceContainerHigh,
                             contentColor = OnSurfaceVariant
                         ) {
-                            Text(stringResource(Res.string.cancel).uppercase(), fontWeight = FontWeight.ExtraBold)
+                            Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                         }
                     
                         GymButton(
@@ -1006,7 +1068,7 @@ fun RoutineListContent(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                text = stringResource(Res.string.create).uppercase(),
+                                text = stringResource(Res.string.create).uppercaseUi(),
                                 fontWeight = FontWeight.Black
                             )
                         }
@@ -1031,7 +1093,7 @@ fun RoutineListContent(
                     containerColor = Color.Transparent,
                     contentColor = Primary
                 ) {
-                    Text(stringResource(Res.string.confirm).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.confirm).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -1040,7 +1102,7 @@ fun RoutineListContent(
                     containerColor = Color.Transparent,
                     contentColor = OnSurfaceVariant
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             }
         ) {
@@ -1060,7 +1122,7 @@ fun RoutineListContent(
                     containerColor = Color.Transparent,
                     contentColor = Primary
                 ) {
-                    Text(stringResource(Res.string.confirm).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.confirm).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -1072,7 +1134,7 @@ fun RoutineListContent(
                     containerColor = Color.Transparent,
                     contentColor = Error
                 ) {
-                    Text(stringResource(Res.string.reset).uppercase())
+                    Text(stringResource(Res.string.reset).uppercaseUi())
                 }
             }
         ) {
@@ -1129,7 +1191,7 @@ private fun ExportOptionsDialog(
                 onClick = { onConfirm(includeImages && prompt.hasImages, includeMaximums && prompt.hasMaximums) },
                 modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
             ) {
-                Text(stringResource(Res.string.share).uppercase(), fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(Res.string.share).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
             }
         },
         dismissButton = {
@@ -1139,7 +1201,7 @@ private fun ExportOptionsDialog(
                 contentColor = OnSurfaceVariant,
                 modifier = Modifier.height(48.dp)
             ) {
-                Text(stringResource(Res.string.cancel).uppercase())
+                Text(stringResource(Res.string.cancel).uppercaseUi())
             }
         },
         containerColor = SurfaceContainerHigh,
@@ -1345,68 +1407,25 @@ private fun RoutineListItem(
     val plan = planWithDetails.plan
     val haptic = LocalHapticFeedback.current
     val hapticEnabled by LocalHapticsSetting.current.collectAsState(initial = true)
-    val dismissState = rememberSwipeToDismissBoxState()
     val rowShape = routineRowCorners(position, count, hasHead).toShape()
 
-    LaunchedEffect(dismissState.targetValue) {
-        if (dismissState.targetValue != SwipeToDismissBoxValue.Settled) {
-            if (!isSelectionMode && swipeActionsEnabled) {
-                when (dismissState.targetValue) {
-                    SwipeToDismissBoxValue.EndToStart -> {
-                        if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onDelete(plan)
-                    }
-                    SwipeToDismissBoxValue.StartToEnd -> {
-                        if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onArchiveToggle(plan)
-                    }
-                    else -> {}
-                }
-            }
-            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
-        }
-    }
-
-    SwipeToDismissBox(
-        state = dismissState,
-        enableDismissFromStartToEnd = !isSelectionMode && swipeActionsEnabled,
-        enableDismissFromEndToStart = !isSelectionMode && swipeActionsEnabled,
-        backgroundContent = {
-            val progress = dismissState.progress
-
-            val color by animateColorAsState(
-                when {
-                    progress > 0f && dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart -> Error.copy(alpha = 0.6f)
-                    progress > 0f && dismissState.dismissDirection == SwipeToDismissBoxValue.StartToEnd -> Primary.copy(alpha = 0.6f)
-                    else -> Color.Transparent
-                }, label = "bg_color"
-            )
-
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(rowShape)
-                    .background(color)
-                    .padding(horizontal = 28.dp)
-            ) {
-                if (progress > 0f && dismissState.dismissDirection == SwipeToDismissBoxValue.StartToEnd) {
-                    Icon(
-                        if (isArchived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
-                        contentDescription = "Archive",
-                        tint = Primary,
-                        modifier = Modifier.align(Alignment.CenterStart).size(28.dp)
-                    )
-                }
-                if (progress > 0f && dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
-                    Icon(
-                        Icons.Rounded.DeleteSweep,
-                        contentDescription = "Delete",
-                        tint = Error,
-                        modifier = Modifier.align(Alignment.CenterEnd).size(28.dp)
-                    )
-                }
+    // A fast flick changes tab; the actions need a real drag and fire when the finger is lifted
+    val swipeOn = !isSelectionMode && swipeActionsEnabled
+    QuickSwipeBox(
+        startToEnd = if (swipeOn) quickSwipePrimary(
+            if (isArchived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
+            stringResource(if (isArchived) Res.string.unarchive else Res.string.archive)
+        ) else null,
+        endToStart = if (swipeOn) quickSwipeDanger(Icons.Rounded.DeleteSweep, stringResource(Res.string.delete)) else null,
+        onSwiped = { direction ->
+            if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            when (direction) {
+                SwipeToDismissBoxValue.EndToStart -> onDelete(plan)
+                SwipeToDismissBoxValue.StartToEnd -> onArchiveToggle(plan)
+                SwipeToDismissBoxValue.Settled -> {}
             }
         },
+        shape = rowShape,
         modifier = modifier
     ) {
         RoutineRow(
@@ -1437,3 +1456,6 @@ private fun RoutineListItem(
         )
     }
 }
+
+/** What the group menu asks to do to a whole group, confirmed by the user first. */
+private enum class GroupAction { ARCHIVE, RESTORE, DISSOLVE }

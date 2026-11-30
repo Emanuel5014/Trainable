@@ -1,5 +1,10 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.ui.screens.history.title
+import com.emanuel5014.trainable.ui.screens.history.displayText
+import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_message
+import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_title
+import org.jetbrains.compose.resources.pluralStringResource
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import androidx.compose.runtime.key
 import androidx.compose.foundation.verticalScroll
@@ -104,6 +109,7 @@ import com.emanuel5014.trainable.sharedui.resources.tap_to_set
 import com.emanuel5014.trainable.sharedui.resources.valid_thru
 import com.emanuel5014.trainable.sharedui.resources.week_short
 import com.emanuel5014.trainable.sharedui.resources.year_1
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /**
  * The Dashboard as both apps draw it. The platform owns the state and its changes ([uiState], [actions]); the
@@ -149,7 +155,7 @@ fun DashboardContent(
         AlertDialog(
             onDismissRequest = { existingSessionForPlan = null },
             title = { Text(stringResource(Res.string.resume_workout)) },
-            text = { Text(stringResource(Res.string.existing_workout_message, session.displayName)) },
+            text = { Text(stringResource(Res.string.existing_workout_message, session.title.displayText())) },
             confirmButton = {
                 GymButton(
                     onClick = {
@@ -172,7 +178,7 @@ fun DashboardContent(
                     contentColor = OnSurfaceVariant,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -205,7 +211,7 @@ fun DashboardContent(
                     },
                     modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.start).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.start).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -215,7 +221,7 @@ fun DashboardContent(
                     contentColor = OnSurfaceVariant,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -229,7 +235,7 @@ fun DashboardContent(
             onDismissRequest = { showMembershipDialog = false },
             title = {
                 Text(
-                    text = stringResource(Res.string.gym_membership).uppercase(),
+                    text = stringResource(Res.string.gym_membership).uppercaseUi(),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black,
                     color = OnSurface
@@ -257,7 +263,7 @@ fun DashboardContent(
                     }
                     
                     Text(
-                        text = stringResource(Res.string.quick_renewal).uppercase(),
+                        text = stringResource(Res.string.quick_renewal).uppercaseUi(),
                         style = MaterialTheme.typography.labelSmall,
                         color = Primary,
                         fontWeight = FontWeight.ExtraBold,
@@ -329,7 +335,7 @@ fun DashboardContent(
                             .height(48.dp)
                     ) {
                         Text(
-                            text = stringResource(Res.string.choose_custom_date).uppercase(),
+                            text = stringResource(Res.string.choose_custom_date).uppercaseUi(),
                             fontWeight = FontWeight.ExtraBold,
                             style = MaterialTheme.typography.labelLarge
                         )
@@ -354,7 +360,7 @@ fun DashboardContent(
                                 Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = stringResource(Res.string.remove_membership).uppercase(),
+                                    text = stringResource(Res.string.remove_membership).uppercaseUi(),
                                     fontWeight = FontWeight.ExtraBold
                                 )
                             }
@@ -365,7 +371,7 @@ fun DashboardContent(
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { showMembershipDialog = false }) {
-                    Text(stringResource(Res.string.cancel).uppercase(), fontWeight = FontWeight.Bold)
+                    Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.Bold)
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -415,7 +421,7 @@ fun DashboardContent(
                     contentColor = Error,
                     modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.delete).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -425,7 +431,7 @@ fun DashboardContent(
                     contentColor = OnSurfaceVariant,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -437,8 +443,8 @@ fun DashboardContent(
     if (showBulkDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showBulkDeleteDialog = false },
-            title = { Text(stringResource(Res.string.delete_session)) },
-            text = { Text(stringResource(Res.string.delete_session_message)) },
+            title = { val n = uiState.selectedSessionIds.size; Text(pluralStringResource(Res.plurals.bulk_delete_sessions_title, n, n)) },
+            text = { val n = uiState.selectedSessionIds.size; Text(pluralStringResource(Res.plurals.bulk_delete_sessions_message, n, n)) },
             confirmButton = {
                 GymButton(
                     onClick = {
@@ -449,7 +455,7 @@ fun DashboardContent(
                     contentColor = Error,
                     modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.delete).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -459,7 +465,7 @@ fun DashboardContent(
                     contentColor = OnSurfaceVariant,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text(stringResource(Res.string.cancel).uppercase())
+                    Text(stringResource(Res.string.cancel).uppercaseUi())
                 }
             },
             containerColor = SurfaceContainerHigh,

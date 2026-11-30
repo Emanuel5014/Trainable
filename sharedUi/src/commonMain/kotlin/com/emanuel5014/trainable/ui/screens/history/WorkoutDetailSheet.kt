@@ -1,5 +1,15 @@
 package com.emanuel5014.trainable.ui.screens.history
 
+import androidx.compose.foundation.layout.FlowRow
+import com.emanuel5014.trainable.ui.theme.OnSecondaryContainer
+import com.emanuel5014.trainable.ui.theme.SecondaryContainer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import com.emanuel5014.trainable.sharedui.resources.deload_sheet_desc
+import com.emanuel5014.trainable.sharedui.resources.deload_workout
+import com.emanuel5014.trainable.ui.screens.settings.SettingsSwitch
+import com.emanuel5014.trainable.ui.components.deload.DeloadBadge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +34,7 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,6 +72,8 @@ import com.emanuel5014.trainable.data.local.entity.groupedByExercise
 import com.emanuel5014.trainable.data.local.entity.isArchived
 import com.emanuel5014.trainable.data.local.relation.SessionWithDetails
 import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.ui.components.GymButton
+import com.emanuel5014.trainable.sharedui.resources.save_as_routine
 import com.emanuel5014.trainable.sharedui.resources.share
 import com.emanuel5014.trainable.sharedui.resources.edit
 import com.emanuel5014.trainable.sharedui.resources.cancel
@@ -99,6 +112,7 @@ import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerLow
 import com.emanuel5014.trainable.ui.util.fullDate
 import org.jetbrains.compose.resources.stringResource
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /** One run of an exercise in a workout: the same exercise done again later is a run of its own. */
 private data class ExerciseWithSets(
@@ -215,7 +229,11 @@ internal fun WorkoutDetailSheet(
     onRestoreExercise: (Int) -> Unit,
     onDismiss: () -> Unit,
     /** The heart-rate card, under the numbers; it adds its own bottom gap when it shows. */
-    heartSection: (@Composable () -> Unit)? = null
+    heartSection: (@Composable () -> Unit)? = null,
+    /** Saves the workout as a routine; null when it already belongs to one (only quick workouts offer it). */
+    onSaveAsRoutine: (() -> Unit)? = null,
+    /** Marks the workout as a deload or back; null hides the switch (a workout still running). */
+    onSetDeload: ((Boolean) -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val session = sessionDetails.session
@@ -254,6 +272,7 @@ internal fun WorkoutDetailSheet(
                     timestamp = session.timestamp,
                     programWeek = session.programWeek,
                     isPlanArchived = sessionDetails.plan.isArchived,
+                    isDeload = session.isDeload,
                     showEdit = showEdit,
                     onEdit = onEdit,
                     onShare = onShare,
@@ -275,6 +294,29 @@ internal fun WorkoutDetailSheet(
             if (tiles.isNotEmpty()) {
                 item(key = "stats") {
                     WorkoutStatTiles(tiles, Modifier.padding(bottom = 13.dp))
+                }
+            }
+
+            if (onSetDeload != null) {
+                item(key = "deload") {
+                    DeloadSwitchCard(
+                        checked = session.isDeload,
+                        onCheckedChange = onSetDeload,
+                        modifier = Modifier.padding(bottom = 13.dp)
+                    )
+                }
+            }
+
+            if (onSaveAsRoutine != null) {
+                item(key = "save_as_routine") {
+                    GymButton(
+                        onClick = onSaveAsRoutine,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 13.dp)
+                    ) {
+                        Icon(Icons.Rounded.LibraryAdd, contentDescription = null, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(stringResource(Res.string.save_as_routine), fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    }
                 }
             }
 
@@ -342,12 +384,14 @@ internal fun WorkoutDetailSheet(
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun WorkoutSheetHeader(
     planName: String,
     timestamp: Long,
     programWeek: Int?,
     isPlanArchived: Boolean,
+    isDeload: Boolean,
     showEdit: Boolean,
     onEdit: () -> Unit,
     onShare: (() -> Unit)?,
@@ -360,15 +404,19 @@ private fun WorkoutSheetHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The pills go under the name when they do not fit beside it, instead of squeezing it
+            FlowRow(
+                itemVerticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
-                    text = SessionTitle.of(planName).displayText(),
+                    text = planName,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = OnSurface,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (advancedProgramming && programWeek != null) {
                     PrescriptionPill(
@@ -380,6 +428,9 @@ private fun WorkoutSheetHeader(
                 }
                 if (isPlanArchived) {
                     ArchivedRoutineBadge()
+                }
+                if (isDeload) {
+                    DeloadBadge()
                 }
             }
             Text(
@@ -561,7 +612,7 @@ private fun HistoryExerciseGroup(
     Column(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = exerciseName.uppercase(),
+                text = exerciseName.uppercaseUi(),
                 style = MaterialTheme.typography.labelLarge,
                 // Deleted from the exercise list: still in the history, greyed out
                 color = if (isDeleted) OnSurfaceVariant.copy(alpha = 0.7f) else Primary,
@@ -773,7 +824,7 @@ private fun HistoryCardioBlock(
             Icon(cardioIcon(translatedTitle), contentDescription = null, tint = titleColor, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = translatedTitle.uppercase(),
+                text = translatedTitle.uppercaseUi(),
                 style = MaterialTheme.typography.labelLarge,
                 color = titleColor,
                 fontWeight = FontWeight.ExtraBold,
@@ -848,6 +899,45 @@ private fun CardioHistoryNote(note: String) {
     }
 }
 
+/**
+ * "Deload workout": the switch that takes a workout out of statistics, records and autofill (see DeloadRules), on the
+ * secondary container so it reads as a state of the workout, not an action.
+ */
+@Composable
+private fun DeloadSwitchCard(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(SecondaryContainer)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.TrendingDown,
+            contentDescription = null,
+            tint = OnSecondaryContainer,
+            modifier = Modifier.size(24.dp)
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(Res.string.deload_workout),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = OnSurface
+            )
+            Text(
+                text = stringResource(Res.string.deload_sheet_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = OnSecondaryContainer
+            )
+        }
+        SettingsSwitch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
 /** Marks a workout whose routine has been archived since. */
 @Composable
 internal fun ArchivedRoutineBadge(modifier: Modifier = Modifier) {
@@ -866,7 +956,7 @@ internal fun ArchivedRoutineBadge(modifier: Modifier = Modifier) {
             modifier = Modifier.size(12.dp)
         )
         Text(
-            text = stringResource(Res.string.routine_archived_badge).uppercase(),
+            text = stringResource(Res.string.routine_archived_badge).uppercaseUi(),
             style = MaterialTheme.typography.labelSmall,
             color = OnSurfaceVariant,
             fontWeight = FontWeight.ExtraBold,

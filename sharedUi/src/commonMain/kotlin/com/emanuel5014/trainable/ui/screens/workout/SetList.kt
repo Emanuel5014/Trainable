@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.util.WeightUnitConverter
+import com.emanuel5014.trainable.sharedui.resources.deload_last_normal
 import com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,10 +35,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.KeyboardDoubleArrowRight
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -66,6 +69,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.quick_add_set
+import com.emanuel5014.trainable.sharedui.resources.quick_add_exercise
+import com.emanuel5014.trainable.sharedui.resources.organize_exercises
 import com.emanuel5014.trainable.sharedui.resources.add_exercise
 import com.emanuel5014.trainable.sharedui.resources.add_extra_set
 import com.emanuel5014.trainable.sharedui.resources.add_set
@@ -96,6 +102,7 @@ import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import com.emanuel5014.trainable.domain.prescription.IntensityType
 import com.emanuel5014.trainable.domain.prescription.PrescriptionFormatter
 import com.emanuel5014.trainable.domain.prescription.RepMode
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /** The sets of a strength or timed exercise, grouped by block, with the large media card and the room for the hub below. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -173,12 +180,12 @@ fun ColumnScope.SetList(
                                 viewModel.removeSetFromExercise(targetIndex, index)
                                 showDeleteConfirm = false
                             }) {
-                                Text(stringResource(Res.string.delete).uppercase(), color = Error, fontWeight = FontWeight.ExtraBold)
+                                Text(stringResource(Res.string.delete).uppercaseUi(), color = Error, fontWeight = FontWeight.ExtraBold)
                             }
                         },
                         dismissButton = {
                             TextButton(onClick = { showDeleteConfirm = false }) {
-                                Text(stringResource(Res.string.cancel).uppercase())
+                                Text(stringResource(Res.string.cancel).uppercaseUi())
                             }
                         },
                         containerColor = SurfaceContainerHigh,
@@ -223,7 +230,7 @@ fun ColumnScope.SetList(
                                             Res.string.block_header, p.blockIndex + 1,
                                             (listOf(PrescriptionFormatter.headline(block, prescriptionLabels)) +
                                                 block.techniques.map { prescriptionText.technique(it) }).joinToString(" · ")
-                                        ).uppercase()
+                                        ).uppercaseUi()
                                         set.isExtra -> stringResource(Res.string.extra_badge)
                                         else -> ""
                                     },
@@ -282,6 +289,13 @@ fun ColumnScope.SetList(
                         setPrescription?.techniques?.forEach { add(prescriptionText.technique(it)) }
                         set.rpe?.let { add(prescriptionText.rpeBadge(it, state.rpeScale)) }
                         if (set.isExtra) add(stringResource(Res.string.extra_badge))
+                        // A deload set at its share of last time: what the last normal workout did, on the set to do now
+                        val normalKg = set.previousWeight
+                        if (state.isDeload && isActive && !set.isCompleted && normalKg != null && normalKg > 0f && normalKg != set.weight) {
+                            val reps = set.previousReps?.let { " × $it" }.orEmpty()
+                            val load = WeightUnitConverter.formatWithUnit(WeightUnitConverter.convertDisplay(normalKg, state.weightUnit), state.weightUnit)
+                            add(stringResource(Res.string.deload_last_normal, load + reps))
+                        }
                         // How the set really went: parts after short pauses, help, partials, technique as done
                         addAll(prescriptionText.performanceBadges(set.repParts, set.pauses, set.assistedReps, set.partialReps, set.performedTechniques))
                     },
@@ -507,11 +521,13 @@ fun ColumnScope.SetList(
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(Res.string.add_extra_set).uppercase(), fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(Res.string.add_extra_set).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                 }
             }
         }
-         if (state.isQuickWorkout || state.inlineExerciseModificationsEnabled) {
+        if (state.allowsExerciseChanges) {
+            // Short labels side by side, and the way to organise the exercises: the same in a quick workout and in a
+            // routine with inline changes on
             item {
                 Row(
                     modifier = Modifier
@@ -523,39 +539,34 @@ fun ColumnScope.SetList(
                         onClick = { viewModel.addSetToExercise(targetIndex) },
                         modifier = Modifier.weight(1f),
                         containerColor = SurfaceContainerHigh,
-                        contentColor = Primary
+                        contentColor = Primary,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(Res.string.add_set), fontWeight = FontWeight.ExtraBold)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(Res.string.quick_add_set).uppercaseUi(), fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     }
-                    if (!isExerciseCompleted) {
-                        val isLastExercise = targetIndex == state.exercises.size - 1
-                        GymButton(
-                            onClick = {
-                                ui.isAddingAfterCurrent = !state.isQuickWorkout
-                                ui.showAddExerciseSheet = true
-                            },
-                            modifier = Modifier.weight(1f),
-                            containerColor = SurfaceContainerHigh,
-                            contentColor = Primary
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.KeyboardDoubleArrowRight,
-                                contentDescription = null
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(
-                                    if (state.isQuickWorkout) {
-                                        if (isLastExercise) Res.string.add_exercise else Res.string.next_exercise_wrk
-                                    } else {
-                                        Res.string.add_exercise
-                                    }
-                                ).uppercase(),
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
+                    GymButton(
+                        onClick = {
+                            ui.showAddExerciseSheet = true
+                        },
+                        modifier = Modifier.weight(1f),
+                        containerColor = SurfaceContainerHigh,
+                        contentColor = Primary,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
+                    ) {
+                        // A dumbbell, so it never reads as the "+" of a set next to it
+                        Icon(Icons.Rounded.FitnessCenter, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(Res.string.quick_add_exercise).uppercaseUi(), fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    }
+                    GymButton(
+                        onClick = { ui.showOrganizeSheet = true },
+                        containerColor = SurfaceContainerHigh,
+                        contentColor = Primary,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)
+                    ) {
+                        Icon(Icons.Rounded.SwapVert, contentDescription = stringResource(Res.string.organize_exercises))
                     }
                 }
             }

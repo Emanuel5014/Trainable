@@ -33,6 +33,13 @@ class SettingsState(
         initialValue = 3
     )
 
+    /** 0 = the app language's first day, else the ISO day the user chose (see UserPreferencesRepository.WEEK_START_DAY). */
+    val weekStartDay = userPrefsRepository.weekStartDay.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = 0
+    )
+
     val hapticEnabled = userPrefsRepository.hapticEnabled.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -285,6 +292,24 @@ class SettingsState(
         initialValue = true
     )
 
+    val workoutLiveCard = userPrefsRepository.workoutLiveCard.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
+    val workoutLiveCardSetDone = userPrefsRepository.workoutLiveCardSetDone.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = true
+    )
+
+    val workoutLiveCardAlert = userPrefsRepository.workoutLiveCardAlert.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = true
+    )
+
     val dashboardWorkoutMode = userPrefsRepository.dashboardWorkoutMode.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -298,6 +323,18 @@ class SettingsState(
     )
 
     val repsFromLastWorkout = userPrefsRepository.repsFromLastWorkout.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = true
+    )
+
+    val deloadWeightPercent = userPrefsRepository.deloadWeightPercent.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = com.emanuel5014.trainable.domain.session.DeloadRules.DEFAULT_PERCENT
+    )
+
+    val deloadCountsForGoal = userPrefsRepository.deloadCountsForGoal.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = true
@@ -471,6 +508,24 @@ class SettingsState(
         }
     }
 
+    fun setWorkoutLiveCard(enabled: Boolean) {
+        scope.launch {
+            userPrefsRepository.setWorkoutLiveCard(enabled)
+        }
+    }
+
+    fun setWorkoutLiveCardAlert(enabled: Boolean) {
+        scope.launch {
+            userPrefsRepository.setWorkoutLiveCardAlert(enabled)
+        }
+    }
+
+    fun setWorkoutLiveCardSetDone(enabled: Boolean) {
+        scope.launch {
+            userPrefsRepository.setWorkoutLiveCardSetDone(enabled)
+        }
+    }
+
     fun setDashboardWorkoutMode(enabled: Boolean) {
         scope.launch {
             userPrefsRepository.setDashboardWorkoutMode(enabled)
@@ -487,6 +542,14 @@ class SettingsState(
         scope.launch {
             userPrefsRepository.setStartingWeightEnabled(enabled)
         }
+    }
+
+    fun setDeloadWeightPercent(percent: Int) {
+        scope.launch { userPrefsRepository.setDeloadWeightPercent(percent) }
+    }
+
+    fun setDeloadCountsForGoal(enabled: Boolean) {
+        scope.launch { userPrefsRepository.setDeloadCountsForGoal(enabled) }
     }
 
     fun setRepsFromLastWorkout(enabled: Boolean) {
@@ -558,6 +621,12 @@ class SettingsState(
     fun setWeeklyGoal(goal: Int) {
         scope.launch {
             userPrefsRepository.setWeeklyGoal(goal)
+        }
+    }
+
+    fun setWeekStartDay(day: Int) {
+        scope.launch {
+            userPrefsRepository.setWeekStartDay(day)
         }
     }
 

@@ -40,12 +40,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.KeyboardDoubleArrowRight
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -98,6 +98,7 @@ import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.ui.theme.Tertiary
 import com.emanuel5014.trainable.domain.prescription.PrescriptionFormatter
 import androidx.compose.foundation.layout.BoxScope
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /** The bottom hub of the workout: the card of the active set, its editor, the rest card and the way to the next exercise. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -205,7 +206,7 @@ fun BoxScope.WorkoutHub(
                             Column {
                                 HubSlot(expansion = expansion, from = 0.3f, to = 0.55f) {
                                     Text(
-                                        text = stringResource(Res.string.warmup_label).uppercase(),
+                                        text = stringResource(Res.string.warmup_label).uppercaseUi(),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = OnTertiary.copy(alpha = 0.7f),
                                         fontWeight = FontWeight.ExtraBold,
@@ -267,7 +268,6 @@ fun BoxScope.WorkoutHub(
                                 languageCode = languageCode,
                                 onFinishWorkout = { ui.showFinishDialog = true },
                                 onAddExercise = {
-                                    ui.isAddingAfterCurrent = false
                                     ui.showAddExerciseSheet = true
                                 },
                                 expansion = expansion
@@ -339,7 +339,10 @@ fun BoxScope.WorkoutHub(
                     }
                     HubMode.Completed -> {
                         val isLastExercise = state.currentExerciseIndex == state.exercises.size - 1
-                        val allowModify = state.isQuickWorkout || state.inlineExerciseModificationsEnabled
+                        val allowModify = state.allowsExerciseChanges
+                        // After the last exercise of a quick workout the next step is another exercise: adding is
+                        // the main action and finishing stays one quiet tap away
+                        val addFirst = state.isQuickWorkout && isLastExercise
                         // On the strip Add and the mini-set offer are gone
                         Column(modifier = Modifier.fillMaxWidth()) {
                             // The last set of the workout has no rest to offer it in
@@ -352,18 +355,17 @@ fun BoxScope.WorkoutHub(
                                 HubSlot(expansion = expansion, from = 0.55f, to = 0.8f, gapBelow = 8.dp) {
                                     GymButton(
                                         onClick = {
-                                            ui.isAddingAfterCurrent = false
                                             ui.showAddExerciseSheet = true
                                         },
                                         modifier = Modifier.fillMaxWidth(),
-                                        containerColor = SurfaceContainerHigh,
-                                        contentColor = Primary,
+                                        containerColor = if (addFirst) Primary else SurfaceContainerHigh,
+                                        contentColor = if (addFirst) OnPrimary else Primary,
                                         pressMorph = true
                                     ) {
-                                        Icon(Icons.Rounded.KeyboardDoubleArrowRight, contentDescription = null)
+                                        Icon(Icons.Rounded.FitnessCenter, contentDescription = null)
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = stringResource(Res.string.add_exercise).uppercase(),
+                                            text = stringResource(Res.string.add_exercise).uppercaseUi(),
                                             fontWeight = FontWeight.ExtraBold
                                         )
                                     }
@@ -371,7 +373,7 @@ fun BoxScope.WorkoutHub(
                             }
 
                             HubNav(
-                                emphasis = HubNavEmphasis.Filled,
+                                emphasis = if (addFirst) HubNavEmphasis.Tonal else HubNavEmphasis.Filled,
                                 previousName = if (state.currentExerciseIndex > 0) state.exercises[state.currentExerciseIndex - 1].exercise.nome else null,
                                 nextName = if (!isLastExercise) state.exercises[state.currentExerciseIndex + 1].exercise.nome else null,
                                 isLast = isLastExercise,
@@ -607,7 +609,7 @@ private fun SetPanel(
                                     Icon(Icons.Rounded.Check, contentDescription = null)
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        stringResource(Res.string.done).uppercase(),
+                                        stringResource(Res.string.done).uppercaseUi(),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.ExtraBold
                                     )

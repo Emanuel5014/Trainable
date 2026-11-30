@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.webserver
 
+import com.emanuel5014.trainable.domain.session.DeloadRules
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -41,6 +42,7 @@ import kotlinx.serialization.json.putJsonArray
 import java.util.concurrent.TimeUnit
 import java.io.InputStream
 import java.util.Locale
+import kotlinx.datetime.todayIn
 
 private const val TAG = "TrainableWebServer"
 
@@ -312,16 +314,17 @@ fun Application.configureServer(
                 try {
                     val weeklyGoal = userPrefsRepo.weeklyGoal.first()
 
-                    val cal = java.util.Calendar.getInstance()
-                    cal.set(java.util.Calendar.DAY_OF_WEEK, cal.firstDayOfWeek)
-                    cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
-                    cal.set(java.util.Calendar.MINUTE, 0)
-                    cal.set(java.util.Calendar.SECOND, 0)
-                    cal.set(java.util.Calendar.MILLISECOND, 0)
-                    val weekStartMillis = cal.timeInMillis
+                    // Same week as the dashboard and the widget
+                    val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
+                    val weekStartMillis = com.emanuel5014.trainable.domain.weekStartMillis(
+                        kotlin.time.Clock.System.todayIn(zone),
+                        com.emanuel5014.trainable.ui.screens.dashboard.firstDayOfWeek(userPrefsRepo.weekStartDay.first()),
+                        zone
+                    )
 
                     val allSessions = workoutDao.getAllSessions().first()
-                    val workoutsThisWeek = allSessions.count { it.timestamp >= weekStartMillis }
+                    val deloadCounts = userPrefsRepo.deloadCountsForGoal.first()
+                    val workoutsThisWeek = allSessions.count { it.timestamp >= weekStartMillis && DeloadRules.countsAsTrained(it, deloadCounts) }
                     val cardioCount = workoutDao.getCardioSessionCountSince(weekStartMillis).first()
 
                     call.respondText(json.encodeToString(successJson(buildJsonObject {
@@ -339,7 +342,7 @@ fun Application.configureServer(
                     val totalVolume = analyticsDao.getTotalVolume().first() ?: 0f
                     val sessions = workoutDao.getAllSessions().first()
                     val thirtyDaysAgo = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(30)
-                    val trainingDays = analyticsDao.getTrainingDays(thirtyDaysAgo, System.currentTimeMillis()).first()
+                    val trainingDays = analyticsDao.getTrainingDays(thirtyDaysAgo, System.currentTimeMillis(), userPrefsRepo.deloadCountsForGoal.first()).first()
                     val personalBests = analyticsDao.getAllPersonalBests().first().count { it.maxWeight > 0 }
 
                     call.respondText(json.encodeToString(successJson(

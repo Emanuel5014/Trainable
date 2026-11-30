@@ -27,6 +27,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
+import com.emanuel5014.trainable.data.report.HtmlReportFormatter
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,6 +49,7 @@ import com.emanuel5014.trainable.ui.theme.Shapes
 import com.emanuel5014.trainable.ui.theme.Spacing
 import com.emanuel5014.trainable.ui.theme.Surface
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /**
  * The report's preview with Save and Share. Writing the file, sharing it and showing the HTML ([preview]) are the
@@ -88,7 +91,7 @@ fun ReportContent(
                     ) {
                         Icon(Icons.Rounded.Download, contentDescription = stringResource(Res.string.save))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(Res.string.save).uppercase(), fontWeight = FontWeight.ExtraBold)
+                        Text(stringResource(Res.string.save).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                     }
 
                     Spacer(modifier = Modifier.width(Spacing.small))
@@ -103,7 +106,7 @@ fun ReportContent(
                     ) {
                         Icon(Icons.Rounded.Share, contentDescription = stringResource(Res.string.share))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(Res.string.share).uppercase(), fontWeight = FontWeight.ExtraBold)
+                        Text(stringResource(Res.string.share).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
@@ -120,7 +123,7 @@ fun ReportContent(
             Box(modifier = Modifier.actionGlassSource(actionGlass)) {
                 ScreenHeader(
                     title = stringResource(Res.string.report),
-                    subtitle = stringResource(Res.string.report_preview).uppercase(),
+                    subtitle = stringResource(Res.string.report_preview).uppercaseUi(),
                     navigationIcon = {
                         GymIconButton(
                             icon = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -152,7 +155,11 @@ fun ReportContent(
                     )
                 }
             } else if (uiState.html != null) {
-                preview(uiState.html!!, Modifier.fillMaxSize(), paddingValues.scrollEndInset())
+                // The preview follows the app's light or dark; the saved and shared file follows whoever opens it
+                val dark = androidx.compose.material3.MaterialTheme.colorScheme.surface.luminance() < 0.5f
+                val html = uiState.html!!
+                val previewHtml = androidx.compose.runtime.remember(html, dark) { HtmlReportFormatter.withScheme(html, dark) }
+                preview(previewHtml, Modifier.fillMaxSize(), paddingValues.scrollEndInset())
             }
         }
     }

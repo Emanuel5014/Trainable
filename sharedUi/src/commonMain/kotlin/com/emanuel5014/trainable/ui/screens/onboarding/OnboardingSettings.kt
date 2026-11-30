@@ -63,6 +63,9 @@ data class OnboardingSettings(
     val nextcloudWifiOnly: Boolean,
     val theme: ThemeChoice,
     val dashboardWorkoutMode: Boolean = false,
+    val workoutLiveCard: Boolean = false,
+    val workoutLiveCardSetDone: Boolean = true,
+    val workoutLiveCardAlert: Boolean = true,
     val repsFromLastWorkout: Boolean = true
 )
 
@@ -89,6 +92,9 @@ fun OnboardingChoices.toSettings(theme: ThemeChoice, aiModelVariant: String) = O
     timerSubtractSeconds = timerSubtractSeconds.intValue,
     timerShowNextSetButton = timerShowNextSetButton.value,
     dashboardWorkoutMode = dashboardWorkoutMode.value,
+    workoutLiveCard = workoutLiveCard.value,
+    workoutLiveCardSetDone = workoutLiveCardSetDone.value,
+    workoutLiveCardAlert = workoutLiveCardAlert.value,
     keepScreenOnSetTimer = keepScreenOnSetTimer.value,
     keepScreenOnCardioTimer = keepScreenOnCardioTimer.value,
     autoStopCardioAtTarget = autoStopCardioAtTarget.value,

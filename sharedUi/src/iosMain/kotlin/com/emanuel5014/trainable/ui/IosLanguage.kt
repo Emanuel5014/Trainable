@@ -38,6 +38,7 @@ import com.emanuel5014.trainable.sharedui.resources.language_french
 import com.emanuel5014.trainable.sharedui.resources.language_german
 import com.emanuel5014.trainable.sharedui.resources.language_italian
 import com.emanuel5014.trainable.sharedui.resources.language_portuguese
+import com.emanuel5014.trainable.sharedui.resources.language_turkish
 import com.emanuel5014.trainable.sharedui.resources.language_spanish
 import com.emanuel5014.trainable.sharedui.resources.language_system_default
 import com.emanuel5014.trainable.ui.screens.settings.LanguageOption
@@ -48,6 +49,7 @@ import com.emanuel5014.trainable.ui.theme.Surface
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 private const val LOADING = "\u0000loading"
 
@@ -113,7 +115,8 @@ internal fun iosLanguageOptions(): List<Pair<String, String>> = listOf(
     "es" to stringResource(Res.string.language_spanish),
     "fr" to stringResource(Res.string.language_french),
     "de" to stringResource(Res.string.language_german),
-    "pt" to stringResource(Res.string.language_portuguese)
+    "pt" to stringResource(Res.string.language_portuguese),
+    "tr" to stringResource(Res.string.language_turkish)
 )
 
 /** The language picker of Settings, shared with the onboarding Welcome step. */
@@ -132,7 +135,7 @@ internal fun IosLanguageDialog(selected: String, onPick: (String) -> Unit, onDis
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.cancel).uppercase(), color = OnSurfaceVariant)
+                Text(stringResource(Res.string.cancel).uppercaseUi(), color = OnSurfaceVariant)
             }
         }
     )

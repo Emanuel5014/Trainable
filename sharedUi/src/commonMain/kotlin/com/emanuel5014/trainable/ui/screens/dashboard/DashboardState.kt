@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.domain.session.DeloadRules
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutSessionEntity
 import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
@@ -36,8 +37,11 @@ interface DashboardData {
     suspend fun adjustRest(sessionId: Int, button: RestButton)
 }
 
-/** The day the user's week starts on, from the phone's region (Monday in Italy, Sunday in the US). */
+/** The day the week starts on for the app's language (Monday in Italy, Sunday in the US). */
 expect fun firstDayOfWeek(): DayOfWeek
+
+/** The week's first day for the weekly goal: the day the user chose ([setting] 1..7, ISO) or, with 0, the language's. */
+fun firstDayOfWeek(setting: Int): DayOfWeek = if (setting in 1..7) DayOfWeek(setting) else firstDayOfWeek()
 
 /**
  * The Dashboard's state, the same on every platform: each one gives it the data and its own lifetime ([scope]), plus
@@ -58,14 +62,18 @@ class DashboardState(
     private fun currentDay(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
     /** Every change in the data asks for this, and reading the time zone is slow on iOS: kept until the next [refreshToday]. */
-    private var weekStartOfDay: Pair<LocalDate, Long>? = null
+    private var weekStartOfDay: Triple<LocalDate, Int, Long>? = null
 
-    private fun weekStartMillis(day: LocalDate): Long {
-        weekStartOfDay?.takeIf { it.first == day }?.let { return it.second }
-        val millis = weekStartMillis(day, firstDayOfWeek(), TimeZone.currentSystemDefault())
-        weekStartOfDay = day to millis
+    /** Midnight of the first day of [day]'s week; [setting] is the week-start choice (0 = the language's day). */
+    private fun weekStartMillis(day: LocalDate, setting: Int): Long {
+        weekStartOfDay?.takeIf { it.first == day && it.second == setting }?.let { return it.third }
+        val millis = weekStartMillis(day, firstDayOfWeek(setting), TimeZone.currentSystemDefault())
+        weekStartOfDay = Triple(day, setting, millis)
         return millis
     }
+
+    /** The day the goal is counted for, with the week-start setting it is counted with. */
+    private val dayAndWeekStart = combine(today, userPrefsRepository.weekStartDay) { day, setting -> day to setting }
 
     fun refreshToday() {
         // Back in the app after a trip: the same day may start at another moment
@@ -79,7 +87,9 @@ class DashboardState(
         val dynamic: Boolean,
         val palette: Int,
         val swipe: Boolean,
-        val floating: Boolean
+        val floating: Boolean,
+        /** Deload workouts count for the weekly goal (setting, see DeloadRules). */
+        val deloadCounts: Boolean = true
     )
 
     private data class SessionData(
@@ -87,6 +97,8 @@ class DashboardState(
         val unfinished: List<SessionWithPlanName>,
         val cardioCount: Int,
         val day: LocalDate,
+        /** The week-start setting [cardioCount] was counted with: the workouts are counted from the same day. */
+        val weekStartSetting: Int,
         val live: LiveData
     )
 
@@ -139,31 +151,34 @@ class DashboardState(
             ) { goal, expiry, dynamic, palette, swipe ->
                 listOf(goal, expiry, dynamic, palette, swipe)
             },
-            userPrefsRepository.floatingNavBar
-        ) { prefsList, floating ->
+            userPrefsRepository.floatingNavBar,
+            userPrefsRepository.deloadCountsForGoal
+        ) { prefsList, floating, deloadCounts ->
             PreferencesData(
                 goal = prefsList[0] as Int,
                 expiry = prefsList[1] as Long?,
                 dynamic = prefsList[2] as Boolean,
                 palette = prefsList[3] as Int,
                 swipe = prefsList[4] as Boolean,
-                floating = floating
+                floating = floating,
+                deloadCounts = deloadCounts
             )
         },
         combine(
             data.allSessions(),
             data.unfinishedSessions(),
-            today.flatMapLatest { data.cardioSessionCountSince(weekStartMillis(it)) },
-            today,
+            dayAndWeekStart.flatMapLatest { (day, setting) ->
+                data.cardioSessionCountSince(weekStartMillis(day, setting)).map { count -> count to (day to setting) }
+            },
             liveData
-        ) { all, unf, cardioCount, day, live -> SessionData(all, unf, cardioCount, day, live) },
+        ) { all, unf, (cardioCount, dayAndSetting), live -> SessionData(all, unf, cardioCount, dayAndSetting.first, dayAndSetting.second, live) },
         _selectedSessionIds
     ) { planVolumePair, user, prefs, sessionData, selectedIds ->
         val (plans, volume) = planVolumePair
-        val (goal, membershipExpiry, dynamic, palette, swipe, floating) = prefs
-        val (allSessions, unfinished, cardioCount, day, live) = sessionData
-        val weekStart = weekStartMillis(day)
-        val numWorkoutsThisWeek = allSessions.count { it.timestamp >= weekStart }
+        val (goal, membershipExpiry, dynamic, palette, swipe, floating, deloadCounts) = prefs
+        val (allSessions, unfinished, cardioCount, day, weekStartSetting, live) = sessionData
+        val weekStart = weekStartMillis(day, weekStartSetting)
+        val numWorkoutsThisWeek = allSessions.count { it.timestamp >= weekStart && DeloadRules.countsAsTrained(it, deloadCounts) }
 
         // Which routine to offer: see WorkoutSuggester (the sequence of routines, the days only shape the card)
         val (todayPlan, suggestedPlan) = WorkoutSuggester.suggest(plans, allSessions, day)
