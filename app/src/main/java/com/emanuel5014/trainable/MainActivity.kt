@@ -67,6 +67,7 @@ import com.emanuel5014.trainable.ui.components.LocalNavBarStyle
 import com.emanuel5014.trainable.ui.navigation.MainNavGraph
 import com.emanuel5014.trainable.ui.navigation.MainTabs
 import com.emanuel5014.trainable.ui.navigation.WorkoutExecution
+import com.emanuel5014.trainable.ui.navigation.openWorkout
 import com.emanuel5014.trainable.ui.screens.onboarding.OnboardingScreen
 import com.emanuel5014.trainable.ui.theme.GymTrackingTheme
 import com.emanuel5014.trainable.ui.theme.SplashColors
@@ -347,7 +348,7 @@ class MainActivity : FragmentActivity() {
                             intent.removeExtra("workout_name")
                             workoutIntentState = null
 
-                            navController.navigate(WorkoutExecution(
+                            navController.openWorkout(WorkoutExecution(
                                 planId = planId,
                                 sessionId = sessionId,
                                 quickStart = quickStart,

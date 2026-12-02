@@ -141,7 +141,7 @@ fun MainNavGraph(
             RoutineDetailScreen(
                 onNavigateBack = { navController.popBackStack() },
                 onStartWorkout = { planId, sessionId, week ->
-                    navController.navigate(WorkoutExecution(planId = planId, sessionId = sessionId, programWeek = week))
+                    navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId, programWeek = week))
                 }
             )
         }
