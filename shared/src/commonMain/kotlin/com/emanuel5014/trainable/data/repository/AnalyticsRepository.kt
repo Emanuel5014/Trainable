@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.data.repository
 
+import com.emanuel5014.trainable.domain.exercise.EquipmentFilter
 import com.emanuel5014.trainable.data.local.dao.AnalyticsDao
 import com.emanuel5014.trainable.data.local.dao.CategoryVolumeRow
 import com.emanuel5014.trainable.data.local.dao.ConsistencyRow
@@ -42,8 +43,9 @@ class AnalyticsRepository(
     fun getPersonalBestForExercise(exerciseId: Int): Flow<Float?> = 
         analyticsDao.getPersonalBest(exerciseId)
 
-    fun getExerciseProgressHistory(exerciseId: Int, startDate: Long) =
-        analyticsDao.getExerciseProgressHistory(exerciseId, startDate)
+    fun getExerciseProgressHistory(exerciseId: Int, startDate: Long, equipment: EquipmentFilter = EquipmentFilter.All) =
+        if (equipment == EquipmentFilter.All) analyticsDao.getExerciseProgressHistory(exerciseId, startDate)
+        else analyticsDao.getExerciseProgressHistoryOn(exerciseId, startDate, equipment.sqlMode, equipment.sqlEquipmentId)
 
     fun getPeriodMetrics(startDate: Long, endDate: Long, includeDeload: Boolean = true): Flow<PeriodMetrics> =
         analyticsDao.getPeriodMetrics(startDate, endDate, includeDeload)

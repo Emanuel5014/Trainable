@@ -78,7 +78,9 @@ data class PlannedSet(
     val parts: List<Int>,
     val pauses: List<Int>,
     val assisted: Int,
-    val partials: Int
+    val partials: Int,
+    /** The name of the cable or machine of the set (a strength one), null for none. */
+    val equipment: String? = null
 )
 
 /** One exercise as done in one workout: its sets in order. */
@@ -370,7 +372,8 @@ object HistoryImportPlanner {
             parts = parts,
             pauses = pauses,
             assisted = if (kind == RowKind.STRENGTH) row.assisted else 0,
-            partials = if (kind == RowKind.STRENGTH) row.partials else 0
+            partials = if (kind == RowKind.STRENGTH) row.partials else 0,
+            equipment = row.equipment.takeIf { kind != RowKind.CARDIO }
         )
         return ValidRow(row, exercise, kind, set)
     }

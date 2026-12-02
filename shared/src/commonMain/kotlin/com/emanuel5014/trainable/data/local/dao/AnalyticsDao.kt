@@ -157,6 +157,35 @@ interface AnalyticsDao {
     """)
     fun getExerciseProgressHistory(exerciseId: Int, startDate: Long): Flow<List<DailyExerciseMax>>
 
+    /**
+     * As [getExerciseProgressHistory], only the sets on some equipment: [equipmentMode] 0 every set, 1 the sets on no
+     * specific equipment (or on a deleted one), 2 the sets on [equipmentId] (see EquipmentFilter.sqlMode).
+     */
+    @Query("""
+        SELECT 
+            MAX(CASE 
+                WHEN s.reps_effettive = 1 THEN s.peso_sollevato
+                ELSE s.peso_sollevato * (1.0 + s.reps_effettive / 30.0)
+            END) AS maxValue,
+            MIN(w.timestamp) AS timestamp
+        FROM set_logs s
+        INNER JOIN workout_sessions w ON s.session_id = w.id
+        WHERE s.exercise_id = :exerciseId
+            AND w.timestamp >= :startDate
+            AND w.is_finished = 1 AND w.is_deload = 0
+            AND s.reps_effettive > 0
+            AND s.is_warmup = 0
+            AND s.rep_parts IS NULL
+            AND (
+                :equipmentMode = 0
+                OR (:equipmentMode = 1 AND (s.equipment_id IS NULL OR s.equipment_id NOT IN (SELECT id FROM exercise_equipment)))
+                OR (:equipmentMode = 2 AND s.equipment_id = :equipmentId)
+            )
+        GROUP BY date(w.timestamp / 1000, 'unixepoch')
+        ORDER BY MIN(w.timestamp) ASC
+    """)
+    fun getExerciseProgressHistoryOn(exerciseId: Int, startDate: Long, equipmentMode: Int, equipmentId: Int): Flow<List<DailyExerciseMax>>
+
     @Query("""
         SELECT 
             COALESCE(SUM(s.peso_sollevato * s.reps_effettive), 0) AS volume,

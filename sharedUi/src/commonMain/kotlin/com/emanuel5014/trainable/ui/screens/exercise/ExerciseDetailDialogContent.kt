@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.exercise
 
+import com.emanuel5014.trainable.domain.exercise.EquipmentFilter
 import com.emanuel5014.trainable.sharedui.resources.equipment_without
 import com.emanuel5014.trainable.sharedui.resources.equipment_all
 import com.emanuel5014.trainable.sharedui.resources.equipment_label

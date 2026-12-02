@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.exercise
 
+import com.emanuel5014.trainable.domain.exercise.EquipmentFilter
 import com.emanuel5014.trainable.data.local.relation.ExerciseSetWithSession
 import com.emanuel5014.trainable.data.local.entity.ExerciseEquipmentEntity
 import com.emanuel5014.trainable.domain.exercise.CategoryChangeBlock
@@ -69,16 +70,6 @@ data class ExerciseDetailActions(
             )
         }
     }
-}
-
-/** Which sets the records, the chart and the history of the detail screen are made of. */
-sealed interface EquipmentFilter {
-    /** Every set, on whatever equipment. */
-    data object All : EquipmentFilter
-    /** The sets done on no specific equipment (also those of a deleted one). */
-    data object None : EquipmentFilter
-    /** The sets done on one piece of equipment. */
-    data class Item(val id: Int) : EquipmentFilter
 }
 
 /** Tells the screen what just happened, to show a short confirmation. */

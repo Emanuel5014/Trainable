@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.data.repository
 
+import com.emanuel5014.trainable.data.local.entity.ExerciseEquipmentEntity
 import com.emanuel5014.trainable.data.local.dao.ExerciseDao
 import com.emanuel5014.trainable.data.local.dao.UserDao
 import com.emanuel5014.trainable.data.local.dao.WorkoutDao
@@ -57,7 +58,9 @@ data class ImportResult(
     /** Exercises deleted from the exercise list that the file brought back, hidden again by [HistoryCsvImporter.undo]. */
     internal val revivedExerciseIds: List<Int> = emptyList(),
     /** Workout-journal tags this import made (not the ones it only found); [HistoryCsvImporter.undo] drops them if nothing else uses them. */
-    internal val tagIds: List<Int> = emptyList()
+    internal val tagIds: List<Int> = emptyList(),
+    /** Cables and machines this import made (not the ones it found by name); [HistoryCsvImporter.undo] drops them if no set is left on them. */
+    internal val equipmentIds: List<Int> = emptyList()
 )
 
 /**
@@ -221,6 +224,17 @@ class HistoryCsvImporter(
 
         var sets = 0
         val createdTagIds = mutableListOf<Int>()
+        // The cables and machines the file names, by exercise: an existing one of that name is used, a new one is made
+        val equipmentByName = exerciseDao.getAllEquipment().first()
+            .associateBy({ it.exerciseId to HistoryCsvColumns.fold(it.name) }, { it.id }).toMutableMap()
+        val createdEquipmentIds = mutableListOf<Int>()
+        val equipmentOf: suspend (Int, String) -> Int = { exerciseId, name ->
+            equipmentByName.getOrPut(exerciseId to HistoryCsvColumns.fold(name)) {
+                exerciseDao.insertEquipment(
+                    ExerciseEquipmentEntity(exerciseId = exerciseId, name = name, createdAt = workoutsStart(workouts))
+                ).toInt().also { createdEquipmentIds.add(it) }
+            }
+        }
         val sessionIds = workouts.map { workout ->
             val planId = when (val target = workout.routine) {
                 is RoutineTarget.Existing -> target.plan.id
@@ -228,7 +242,7 @@ class HistoryCsvImporter(
                 is RoutineTarget.System -> systemPlanIds.getValue(target.kind)
             }
             sets += workout.setCount
-            writeWorkout(workout, planId, ::exerciseOf, createdTagIds)
+            writeWorkout(workout, planId, ::exerciseOf, createdTagIds, equipmentOf)
         }
 
         revived.forEach { exerciseDao.setExerciseDeleted(it, false) }
@@ -246,15 +260,20 @@ class HistoryCsvImporter(
             exerciseIds = exerciseIds,
             categoryIds = categoryIds,
             revivedExerciseIds = revived.toList(),
-            tagIds = createdTagIds.toList()
+            tagIds = createdTagIds.toList(),
+            equipmentIds = createdEquipmentIds.toList()
         )
     }
+
+    /** When the equipment of an imported history was first used: the first of its workouts. */
+    private fun workoutsStart(workouts: List<PlannedWorkout>): Long = workouts.minOfOrNull { it.timestamp } ?: 0L
 
     private suspend fun writeWorkout(
         workout: PlannedWorkout,
         planId: Int,
         exerciseOf: (ResolvedExercise) -> ExerciseEntity,
-        createdTagIds: MutableList<Int>
+        createdTagIds: MutableList<Int>,
+        equipmentOf: suspend (exerciseId: Int, name: String) -> Int
     ): Int {
         val sessionId = workoutDao.insertSession(
             WorkoutSessionEntity(
@@ -318,7 +337,8 @@ class HistoryCsvImporter(
                             repParts = SetPerformance.encodeParts(set.parts),
                             intraRests = SetPerformance.encodePauses(set.pauses).takeIf { set.parts.size > 1 },
                             assistedReps = set.assisted,
-                            partialReps = set.partials
+                            partialReps = set.partials,
+                            equipmentId = set.equipment?.let { equipmentOf(exercise.id, it) }
                         )
                     )
                 }
@@ -342,6 +362,8 @@ class HistoryCsvImporter(
             result.exerciseIds.forEach { exerciseDao.removeFromLibrary(it) }
             result.revivedExerciseIds.forEach { exerciseDao.setExerciseDeleted(it, true) }
             result.categoryIds.chunked(CHUNK).forEach { exerciseDao.deleteCustomCategoriesByIds(it) }
+            // A cable or machine the import made goes with it, unless a set that was not part of it is on it
+            result.equipmentIds.filter { workoutDao.countSetsOnEquipment(it) == 0 }.forEach { exerciseDao.deleteEquipment(it) }
         }
         platform.onWorkoutsChanged()
     }

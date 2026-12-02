@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.domain.csvimport
 
+import com.emanuel5014.trainable.data.repository.EQUIPMENT_NAME_MAX
 import com.emanuel5014.trainable.domain.journal.JournalRating
 import com.emanuel5014.trainable.domain.journal.SessionJournal
 import kotlinx.datetime.DateTimeUnit
@@ -75,7 +76,9 @@ data class ParsedRow(
     /** The Superset cell: null when the exercise is not in a superset. */
     val superset: SupersetMark? = null,
     /** The Deload cell: the workout is a deload. */
-    val deload: Boolean = false
+    val deload: Boolean = false,
+    /** The Equipment cell: the cable or machine the set was done on, null when blank. */
+    val equipment: String? = null
 )
 
 enum class DateOrder { DAY_FIRST, MONTH_FIRST }
@@ -291,7 +294,8 @@ object HistoryCsvReader {
             tags = tags,
             journalNote = journalNote,
             superset = SupersetCsv.parse(text(CsvColumn.SUPERSET)),
-            deload = flag(text(CsvColumn.DELOAD))
+            deload = flag(text(CsvColumn.DELOAD)),
+            equipment = text(CsvColumn.EQUIPMENT).replace(whitespace, " ").trim().take(EQUIPMENT_NAME_MAX).ifBlank { null }
         )
     }
 

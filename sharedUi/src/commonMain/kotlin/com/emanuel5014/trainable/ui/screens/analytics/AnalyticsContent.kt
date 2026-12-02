@@ -1,5 +1,11 @@
 package com.emanuel5014.trainable.ui.screens.analytics
 
+import com.emanuel5014.trainable.sharedui.resources.equipment_without
+import com.emanuel5014.trainable.sharedui.resources.equipment_all
+import com.emanuel5014.trainable.ui.components.ExerciseFilterOption
+import com.emanuel5014.trainable.ui.components.ExerciseFilterBar
+import com.emanuel5014.trainable.data.local.entity.ExerciseEquipmentEntity
+import com.emanuel5014.trainable.domain.exercise.EquipmentFilter
 import com.emanuel5014.trainable.ui.components.pickerBottomInset
 import com.emanuel5014.trainable.ui.components.PickerSheetInsets
 import androidx.compose.ui.semantics.selected
@@ -362,7 +368,11 @@ fun AnalyticsContent(
                                 )
                             }
                             is AnalyticsWidget.Exercise -> {
+                                val allEquipment by state.equipment.collectAsState()
                                 ExerciseChartSection(
+                                    equipmentOptions = allEquipment.filter { it.exerciseId == widget.exerciseId },
+                                    equipment = widget.equipment,
+                                    onEquipmentChange = { state.updateExerciseChartEquipment(widget.id, it) },
                                     modifier = dragModifier,
                                     isDragging = isDragging,
                                     isRecentlyMoved = isRecentlyDropped,
@@ -953,7 +963,11 @@ fun ExerciseChartSection(
     history: List<AnalyticsChartPoint>,
     weightUnit: String,
     onRemove: (() -> Unit)? = null,
-    onPeriodChange: (AnalyticsTimeRange) -> Unit = {}
+    onPeriodChange: (AnalyticsTimeRange) -> Unit = {},
+    /** The cables or machines of the exercise: with any, the chart can show the sets on one of them. */
+    equipmentOptions: List<ExerciseEquipmentEntity> = emptyList(),
+    equipment: EquipmentFilter = EquipmentFilter.All,
+    onEquipmentChange: (EquipmentFilter) -> Unit = {}
 ) {
     val elevation by animateDpAsState(
         targetValue = if (isDragging) 14.dp else if (isRecentlyMoved) 8.dp else 2.dp,
@@ -993,6 +1007,19 @@ fun ExerciseChartSection(
                     modifier = Modifier.weight(1f)
                 )
                 WidgetHeaderActions(timeRange, onPeriodChange, widgetMenuActions(onEdit = null, onRemove = onRemove))
+            }
+
+            if (equipmentOptions.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(Spacing.small))
+                ExerciseFilterBar(
+                    options = buildList {
+                        add(ExerciseFilterOption(stringResource(Res.string.equipment_all), equipment == EquipmentFilter.All) { onEquipmentChange(EquipmentFilter.All) })
+                        equipmentOptions.forEach { item ->
+                            add(ExerciseFilterOption(item.name, (equipment as? EquipmentFilter.Item)?.id == item.id) { onEquipmentChange(EquipmentFilter.Item(item.id)) })
+                        }
+                        add(ExerciseFilterOption(stringResource(Res.string.equipment_without), equipment == EquipmentFilter.None) { onEquipmentChange(EquipmentFilter.None) })
+                    }
+                )
             }
 
             Spacer(modifier = Modifier.height(Spacing.medium))

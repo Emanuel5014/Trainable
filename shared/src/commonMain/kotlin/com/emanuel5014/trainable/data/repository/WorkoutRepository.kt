@@ -1035,10 +1035,13 @@ class WorkoutRepository(
         val supersetColumn = sessions.any { s -> SupersetCsv.numbering(s.sets.map { it.setLog }).isNotEmpty() }
         // And a Deload column only when the history has a deload workout
         val deloadColumn = sessions.any { it.session.isDeload }
+        // And an Equipment column only when a set was done on a specific cable or machine
+        val equipmentNames = exerciseDao.getAllEquipment().first().associate { it.id to it.name }
+        val equipmentColumn = sessions.any { s -> s.sets.any { it.setLog.equipmentId in equipmentNames } }
 
         val sb = StringBuilder()
         val exercisesById = getExercisesById().first()
-        sb.appendLine(HistoryCsvHeaders.full(languageCode, weightUnit, advanced, journalEnabled, rpeColumn, supersetColumn, deloadColumn))
+        sb.appendLine(HistoryCsvHeaders.full(languageCode, weightUnit, advanced, journalEnabled, rpeColumn, supersetColumn, deloadColumn, equipmentColumn))
 
         fun escapeCsv(value: String): String {
             var v = value.replace("\r", " ").replace("\n", " ")
@@ -1112,7 +1115,8 @@ class WorkoutRepository(
                 }.orEmpty()
                 val performanceColumns = ",${setLog.parts.joinToString("+")},${setLog.pauses.joinToString("/")},${setLog.assistedReps},${setLog.partialReps},${escapeCsv(performed)}"
                 val supersetCell = if (supersetColumn) "," + SupersetCsv.cell(setLog.supersetId?.let { supersetNumbers[it] }) else ""
-                sb.appendLine("$date,${session.session.id},$planName,$exerciseName,$category,$type,${setLog.numeroSerie},$weight,$reps,$duration,,$note$prescriptionColumns$performanceColumns$programEditColumns,$sessionMinutes$journalCells$supersetCell$deloadCell")
+                val equipmentCell = if (equipmentColumn) "," + escapeCsv(setLog.equipmentId?.let { equipmentNames[it] }.orEmpty()) else ""
+                sb.appendLine("$date,${session.session.id},$planName,$exerciseName,$category,$type,${setLog.numeroSerie},$weight,$reps,$duration,,$note$prescriptionColumns$performanceColumns$programEditColumns,$sessionMinutes$journalCells$supersetCell$deloadCell$equipmentCell")
             }
 
             is HistoryCsvRow.Cardio -> {
@@ -1127,7 +1131,7 @@ class WorkoutRepository(
                     else -> ""
                 }
                 val note = escapeCsv(cardio.note ?: "")
-                sb.appendLine("$date,${session.session.id},$planName,$exerciseName,$cardioCategory,cardio,${cardio.numeroSerie},,,${cardio.durataSecondi},${cardio.distanza},$note$prescriptionColumns,,,0,0,,,,$sessionMinutes$journalCells${if (supersetColumn) "," else ""}$deloadCell")
+                sb.appendLine("$date,${session.session.id},$planName,$exerciseName,$cardioCategory,cardio,${cardio.numeroSerie},,,${cardio.durataSecondi},${cardio.distanza},$note$prescriptionColumns,,,0,0,,,,$sessionMinutes$journalCells${if (supersetColumn) "," else ""}$deloadCell${if (equipmentColumn) "," else ""}")
             }
             } }
         }

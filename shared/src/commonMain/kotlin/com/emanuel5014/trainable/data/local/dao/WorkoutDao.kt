@@ -690,6 +690,9 @@ interface WorkoutDao {
     @Query("UPDATE set_logs SET equipment_id = :equipmentId WHERE session_id = :sessionId AND exercise_id = :exerciseId AND ordine_esercizio = :order")
     suspend fun setInstanceEquipment(sessionId: Int, exerciseId: Int, order: Int, equipmentId: Int?)
 
+    @Query("SELECT COUNT(*) FROM set_logs WHERE equipment_id = :equipmentId")
+    suspend fun countSetsOnEquipment(equipmentId: Int): Int
+
     /** The sets of a deleted piece of equipment go back to "no equipment". */
     @Query("UPDATE set_logs SET equipment_id = NULL WHERE equipment_id = :equipmentId")
     suspend fun clearEquipmentFromSets(equipmentId: Int)
