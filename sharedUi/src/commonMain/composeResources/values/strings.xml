@@ -196,6 +196,7 @@
     <string name="exercise_traits_muscles_count">%1$d/%2$d</string>
     <string name="exercise_traits_not_set">Not set</string>
     <string name="no_exercises_found">No exercises found</string>
+    <string name="create_named_exercise">Create “%1$s”</string>
     <string name="add_custom_exercise">Add Custom Exercise</string>
     <string name="all_categories">All</string>
     <string name="category">Category</string>

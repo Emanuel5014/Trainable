@@ -196,6 +196,7 @@
     <string name="exercise_traits_muscles_count">%1$d/%2$d</string>
     <string name="exercise_traits_not_set">Belirtilmedi</string>
     <string name="no_exercises_found">Egzersiz bulunamadı</string>
+    <string name="create_named_exercise">“%1$s” oluştur</string>
     <string name="add_custom_exercise">Özel Egzersiz Ekle</string>
     <string name="all_categories">Tümü</string>
     <string name="category">Kategori</string>

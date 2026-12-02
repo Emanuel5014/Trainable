@@ -107,6 +107,8 @@ fun ExercisePickerBottomSheet(
     var showOnlyFavorites by remember { mutableStateOf(false) }
     var traitFilter by remember { mutableStateOf(TraitFilter.NONE) }
     var showAddCustomDialog by remember { mutableStateOf(false) }
+    // What the create form starts with: the search that found nothing, or empty from the + button
+    var newExerciseName by remember { mutableStateOf("") }
     // The name refused by [refuseNewExercise] and why, while the form is open; checking blocks a second confirm meanwhile
     var refusedName by remember { mutableStateOf<Pair<String, String>?>(null) }
     var checkingNewName by remember { mutableStateOf(false) }
@@ -219,7 +221,7 @@ fun ExercisePickerBottomSheet(
             list = {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().closeKeyboardOnTap(),
                     verticalArrangement = Arrangement.spacedBy(PickerRowGap),
                     contentPadding = PaddingValues(top = PickerListTop, bottom = bottomInset + if (pickOnly) ResponsiveSize.cardPadding else PickerFabClearance)
                 ) {
@@ -261,7 +263,16 @@ fun ExercisePickerBottomSheet(
                         }
                     }
                     if (filteredExercises.isEmpty()) {
-                        item(key = "empty") { ExerciseEmptyState(onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null) }
+                        item(key = "empty") {
+                            ExerciseEmptyState(
+                                onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null,
+                                createName = searchQuery,
+                                onCreate = if (pickOnly) null else ({
+                                    newExerciseName = searchQuery.trim()
+                                    showAddCustomDialog = true
+                                })
+                            )
+                        }
                     }
                     pickerGroup(others, "all", { it.id }) { exercise, shape -> PickRow(exercise, shape) }
                 }
@@ -272,7 +283,10 @@ fun ExercisePickerBottomSheet(
             label = stringResource(if (locked) Res.string.create_cardio_exercise else Res.string.new_exercise),
             visible = !imeVisible && !pickOnly,
             expanded = fabExpanded,
-            onClick = { showAddCustomDialog = true },
+            onClick = {
+                newExerciseName = ""
+                showAddCustomDialog = true
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = ResponsiveSize.cardPadding, bottom = ResponsiveSize.cardPadding + bottomInset)
@@ -284,7 +298,7 @@ fun ExercisePickerBottomSheet(
         ExerciseFormDialog(
             title = stringResource(Res.string.new_exercise),
             categories = if (lockedCategory != null) listOf(lockedCategory) else categories,
-            initial = if (lockedCategory != null) ExerciseForm(category = lockedCategory) else ExerciseForm(),
+            initial = ExerciseForm(name = newExerciseName, category = lockedCategory ?: selectedCategory.orEmpty()),
             existingExercises = platformUi.namesInUse(),
             languageCode = languageCode,
             showDescription = false,

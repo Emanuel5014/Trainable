@@ -87,11 +87,13 @@ import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
 import com.emanuel5014.trainable.domain.exercise.ExerciseFilter
+import com.emanuel5014.trainable.domain.exercise.ExerciseForm
 import com.emanuel5014.trainable.domain.exercise.ExerciseListFilter
 import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.domain.exercise.TraitFilter
 import com.emanuel5014.trainable.ui.components.ExerciseFormDialog
 import com.emanuel5014.trainable.ui.components.ExerciseEmptyState
+import com.emanuel5014.trainable.ui.components.closeKeyboardOnTap
 import com.emanuel5014.trainable.ui.components.ExerciseFilterBar
 import com.emanuel5014.trainable.ui.components.ExerciseFilterOption
 import com.emanuel5014.trainable.ui.components.ExerciseSearchWithTraitFilter
@@ -135,6 +137,8 @@ fun ExercisesContent(
     var detailExerciseId by rememberSaveable { mutableStateOf<Int?>(null) }
     var showRemoveAll by remember { mutableStateOf(false) }
     var showNewExercise by remember { mutableStateOf(false) }
+    // What the create form starts with: the search that found nothing, or empty from the + button
+    var newExerciseName by remember { mutableStateOf("") }
     var showCategories by remember { mutableStateOf(false) }
     var showResetNames by remember { mutableStateOf(false) }
     val showMessage = com.emanuel5014.trainable.ui.components.LocalShowMessage.current
@@ -182,6 +186,7 @@ fun ExercisesContent(
         ExerciseFormDialog(
             title = stringResource(Res.string.new_exercise),
             categories = categories,
+            initial = ExerciseForm(name = newExerciseName),
             existingExercises = namesInUse,
             languageCode = languageCode,
             showTraits = true,
@@ -278,7 +283,10 @@ fun ExercisesContent(
         floatingActionButton = {
             // Not before the list is there: the name check of the form needs it
             if (all != null) ExtendedFloatingActionButton(
-                onClick = { showNewExercise = true },
+                onClick = {
+                    newExerciseName = ""
+                    showNewExercise = true
+                },
                 expanded = fabExpanded,
                 // Shrunk to its icon, the button still says what it does
                 icon = {
@@ -310,7 +318,8 @@ fun ExercisesContent(
             modifier = Modifier
                 .widthIn(max = 840.dp)
                 .fillMaxHeight()
-                .imePadding(),
+                .imePadding()
+                .closeKeyboardOnTap(),
             // Room at the bottom so the button never covers the last row
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 112.dp)
                 .plusBottom(paddingValues.scrollEndInset()),
@@ -388,7 +397,14 @@ fun ExercisesContent(
                 }
             } else if (groups.isEmpty()) {
                 item(key = "empty") {
-                    ExerciseEmptyState(onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null)
+                    ExerciseEmptyState(
+                        onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null,
+                        createName = query,
+                        onCreate = {
+                            newExerciseName = query.trim()
+                            showNewExercise = true
+                        }
+                    )
                 }
             }
 

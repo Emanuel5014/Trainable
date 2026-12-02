@@ -2,6 +2,7 @@ package com.emanuel5014.trainable.ui.components
 
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.close
+import com.emanuel5014.trainable.sharedui.resources.create_named_exercise
 import com.emanuel5014.trainable.sharedui.resources.exercise_filters_reset
 import com.emanuel5014.trainable.sharedui.resources.no_exercises_found
 import com.emanuel5014.trainable.sharedui.resources.search_exercises
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ButtonGroupDefaults
@@ -44,10 +46,15 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.draw.clip
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
@@ -139,7 +146,13 @@ fun ExerciseFilterBar(options: List<ExerciseFilterOption>, modifier: Modifier = 
 /** What a list of exercises says when the search and the filters leave nothing. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ExerciseEmptyState(modifier: Modifier = Modifier, onReset: (() -> Unit)? = null) {
+fun ExerciseEmptyState(
+    modifier: Modifier = Modifier,
+    onReset: (() -> Unit)? = null,
+    /** What was searched: with [onCreate] the list offers to make it a new exercise right here. */
+    createName: String? = null,
+    onCreate: (() -> Unit)? = null
+) {
     Column(
         modifier = modifier.fillMaxWidth().padding(vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -160,6 +173,19 @@ fun ExerciseEmptyState(modifier: Modifier = Modifier, onReset: (() -> Unit)? = n
             color = OnSurfaceVariant,
             textAlign = TextAlign.Center
         )
+        // Nothing matches what was typed: make it a new exercise from here, with the keyboard still up
+        if (onCreate != null && !createName.isNullOrBlank()) {
+            GymButton(onClick = onCreate) {
+                Icon(Icons.Rounded.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    stringResource(Res.string.create_named_exercise, createName.trim()),
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         // With the muscle and equipment filter on, the way out is one tap away instead of a dead end
         if (onReset != null) {
             TextButton(onClick = onReset) {
@@ -167,4 +193,13 @@ fun ExerciseEmptyState(modifier: Modifier = Modifier, onReset: (() -> Unit)? = n
             }
         }
     }
+}
+
+/**
+ * A tap on empty space of a list (not on a row, chip, button or field) closes the keyboard. iOS has no back key to
+ * close it, and while it is up it hides the button to create a new exercise.
+ */
+fun Modifier.closeKeyboardOnTap(): Modifier = composed {
+    val focusManager = LocalFocusManager.current
+    pointerInput(focusManager) { detectTapGestures(onTap = { focusManager.clearFocus() }) }
 }

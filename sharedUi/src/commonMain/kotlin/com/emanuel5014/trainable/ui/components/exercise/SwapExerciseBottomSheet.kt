@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.domain.exercise.ExerciseForm
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.runtime.derivedStateOf
@@ -169,6 +170,8 @@ fun SwapExerciseBottomSheet(
     var selectedCategory by remember { mutableStateOf<String?>(null) }
 
     var showAddCustomDialog by remember { mutableStateOf(false) }
+    // What the create form starts with: the search that found nothing, or empty from the + button
+    var newExerciseName by remember { mutableStateOf("") }
     var showOnlyCustom by remember { mutableStateOf(false) }
     var showOnlyFavorites by remember { mutableStateOf(false) }
     var traitFilter by remember { mutableStateOf(TraitFilter.NONE) }
@@ -343,7 +346,7 @@ fun SwapExerciseBottomSheet(
                     list = {
                         LazyColumn(
                             state = listState,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().closeKeyboardOnTap(),
                             verticalArrangement = Arrangement.spacedBy(PickerRowGap),
                             contentPadding = PaddingValues(top = PickerListTop, bottom = if (picked.isEmpty()) bottomInset + PickerFabClearance else 0.dp)
                         ) {
@@ -412,7 +415,16 @@ fun SwapExerciseBottomSheet(
                                 item(key = "all-header") { ExercisePickerSectionLabel(stringResource(Res.string.all_exercises_header)) }
                             }
                             if (filteredExercises.isEmpty()) {
-                                item(key = "empty") { ExerciseEmptyState(onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null) }
+                                item(key = "empty") {
+                                    ExerciseEmptyState(
+                                        onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null,
+                                        createName = searchQuery,
+                                        onCreate = {
+                                            newExerciseName = searchQuery.trim()
+                                            showAddCustomDialog = true
+                                        }
+                                    )
+                                }
                             }
                             // The exercise being replaced is already on top
                             val all = if (current == null) filteredExercises else filteredExercises.filter { it.id != current.id }
@@ -453,7 +465,10 @@ fun SwapExerciseBottomSheet(
                     // Picking several, the add button at the bottom takes its place
                     visible = !imeVisible && picked.isEmpty(),
                     expanded = fabExpanded,
-                    onClick = { showAddCustomDialog = true },
+                    onClick = {
+                        newExerciseName = ""
+                        showAddCustomDialog = true
+                    },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(end = ResponsiveSize.cardPadding, bottom = ResponsiveSize.cardPadding + bottomInset)
@@ -519,6 +534,7 @@ fun SwapExerciseBottomSheet(
         ExerciseFormDialog(
             title = stringResource(Res.string.new_exercise),
             categories = allCategories,
+            initial = ExerciseForm(name = newExerciseName, category = selectedCategory.orEmpty()),
             existingExercises = platformUi.namesInUse(),
             languageCode = languageCode,
             showDescription = false,
