@@ -1,5 +1,10 @@
 package com.emanuel5014.trainable.ui.screens.exercise
 
+import com.emanuel5014.trainable.sharedui.resources.equipment_without
+import com.emanuel5014.trainable.sharedui.resources.equipment_all
+import com.emanuel5014.trainable.sharedui.resources.equipment_label
+import com.emanuel5014.trainable.ui.components.ExerciseFilterOption
+import com.emanuel5014.trainable.ui.components.ExerciseFilterBar
 import androidx.compose.ui.draw.alpha
 import com.emanuel5014.trainable.sharedui.resources.deload_records_note
 import com.emanuel5014.trainable.ui.components.deload.DeloadBadge
@@ -262,7 +267,8 @@ fun ExerciseDetailDialogContent(
                         onOpenMedia = { mediaOpen = true },
                         onAddMedia = { pickMedia(exercise.id) },
                         onUndoMerge = controller::undoMerge,
-                        onEditSetup = { setupOpen = true }.takeIf { state.actions.canEditSetup }
+                        onEditSetup = { setupOpen = true }.takeIf { state.actions.canEditSetup },
+                        onEquipmentFilter = controller::setEquipmentFilter
                     )
                 } else if (!state.notFound) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -272,9 +278,10 @@ fun ExerciseDetailDialogContent(
     }
 
     if (setupOpen && exercise != null) {
+        val equipment = state.filteredEquipment
         ExerciseSetupSheet(
-            exerciseName = name,
-            initial = exercise.setupNote,
+            exerciseName = equipment?.let { "$name · ${it.name}" } ?: name,
+            initial = equipment?.setupNote?.takeIf { it.isNotBlank() } ?: exercise.setupNote,
             onSave = { text ->
                 controller.setSetupNote(text)
                 setupOpen = false
@@ -497,7 +504,8 @@ fun ExerciseDetailContent(
     onOpenMedia: () -> Unit,
     onAddMedia: () -> Unit,
     onUndoMerge: (Int) -> Unit,
-    onEditSetup: (() -> Unit)? = null
+    onEditSetup: (() -> Unit)? = null,
+    onEquipmentFilter: (EquipmentFilter) -> Unit = {}
 ) {
     val mediaUi = com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi.current
     val exercise = state.exercise ?: return
@@ -539,8 +547,29 @@ fun ExerciseDetailContent(
         if (state.merges.asWinner.isNotEmpty() || state.merges.asLoser != null) {
             item(key = "merges") { MergeRows(state = state.merges, languageCode = state.languageCode, onUndo = onUndoMerge) }
         }
-        // The machine setup (issue #67): shown when there is one, offered when it can be written
-        val setupNote = exercise.setupNote?.takeIf { it.isNotBlank() }
+        // The specific cables or machines: records, chart and history of the sets done on one of them
+        if (state.equipment.isNotEmpty()) {
+            item(key = "equipment_filter") {
+                val filter = state.equipmentFilter
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionTitle(stringResource(Res.string.equipment_label))
+                    ExerciseFilterBar(
+                        options = buildList {
+                            add(ExerciseFilterOption(stringResource(Res.string.equipment_all), filter == EquipmentFilter.All) { onEquipmentFilter(EquipmentFilter.All) })
+                            state.equipment.forEach { item ->
+                                add(ExerciseFilterOption(item.name, (filter as? EquipmentFilter.Item)?.id == item.id) { onEquipmentFilter(EquipmentFilter.Item(item.id)) })
+                            }
+                            if (state.hasSetsWithoutEquipment) {
+                                add(ExerciseFilterOption(stringResource(Res.string.equipment_without), filter == EquipmentFilter.None) { onEquipmentFilter(EquipmentFilter.None) })
+                            }
+                        }
+                    )
+                }
+            }
+        }
+        // The machine setup (issue #67): shown when there is one, offered when it can be written; with one piece of
+        // equipment shown, that one's (the exercise's until it has its own)
+        val setupNote = (state.filteredEquipment?.setupNote ?: exercise.setupNote)?.takeIf { it.isNotBlank() }
         if (setupNote != null || onEditSetup != null) {
             item(key = "setup") { SetupCard(note = setupNote, onEdit = onEditSetup) }
         }

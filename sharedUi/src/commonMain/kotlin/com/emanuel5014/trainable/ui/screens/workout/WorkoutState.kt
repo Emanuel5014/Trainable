@@ -265,7 +265,11 @@ data class WorkoutExerciseState(
     /** The lifter turned the suggestion down for this workout. */
     val progressionDismissed: Boolean = false,
     /** Changes made to this exercise's prescription during the workout, oldest first. */
-    val programEdits: List<SessionPrescriptionEditEntity> = emptyList()
+    val programEdits: List<SessionPrescriptionEditEntity> = emptyList(),
+    /** The specific cable or machine ([com.emanuel5014.trainable.data.local.entity.ExerciseEquipmentEntity]) it is done on; null for none. */
+    val equipmentId: Int? = null,
+    /** First time on [equipmentId]: what was last done on another one, to offer as a start (null otherwise). */
+    val equipmentStart: EquipmentStart? = null
 ) {
     val isAdvanced: Boolean get() = blocks.isNotEmpty()
 
@@ -484,3 +488,9 @@ data class NextSetInfo(
     /** Set that the finished-rest "Set done" button may log; null hides the button. */
     val key: NextSetKey? = null
 )
+
+/**
+ * The last working set of an exercise on another piece of equipment (or on none, [fromEquipmentId] null), offered as the
+ * starting weight the first time it is done on a new one.
+ */
+data class EquipmentStart(val fromEquipmentId: Int?, val weightKg: Float, val reps: Int)

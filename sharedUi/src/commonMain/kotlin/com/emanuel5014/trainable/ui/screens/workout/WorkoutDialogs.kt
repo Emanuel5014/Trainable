@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.data.local.entity.SetLogEntity
+import androidx.compose.runtime.produceState
 import com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi
 import com.emanuel5014.trainable.ui.components.journal.FinishWorkoutSheet
 import androidx.compose.foundation.layout.Column
@@ -126,11 +128,14 @@ fun WorkoutEarlyDialogs(
 
     ui.setupSheetFor?.let { (exerciseId, exerciseName) ->
         val setupNotes by viewModel.exerciseSetupNotes.collectAsState()
+        val allEquipment by viewModel.equipment.collectAsState()
+        // On a specific piece of equipment the setup is its own (it starts from the exercise's until it has one)
+        val equipment = allEquipment.firstOrNull { it.id == ui.setupSheetEquipment }
         ExerciseSetupSheet(
-            exerciseName = exerciseName,
-            initial = setupNotes[exerciseId],
+            exerciseName = equipment?.let { "$exerciseName · ${it.name}" } ?: exerciseName,
+            initial = equipment?.setupNote?.takeIf { it.isNotBlank() } ?: setupNotes[exerciseId],
             onSave = { text ->
-                viewModel.setExerciseSetup(exerciseId, text)
+                if (equipment != null) viewModel.setEquipmentSetup(equipment.id, text) else viewModel.setExerciseSetup(exerciseId, text)
                 ui.setupSheetFor = null
             },
             onDismiss = { ui.setupSheetFor = null }
@@ -234,6 +239,37 @@ fun WorkoutDialogs(
     categories: List<String>,
     safeNavigateBack: () -> Unit
 ) {
+    ui.equipmentSheetFor?.let { index ->
+        // The exercise may be gone (removed meanwhile): the sheet closes instead
+        val exState = state.exercises.getOrNull(index) ?: run {
+            LaunchedEffect(index) { ui.equipmentSheetFor = null }
+            return@let
+        }
+        val allEquipment by viewModel.equipment.collectAsState()
+        val items = allEquipment.filter { it.exerciseId == exState.exercise.id }
+        val lastSets by produceState(emptyMap<Int, SetLogEntity>(), exState.exercise.id, items.size) {
+            value = viewModel.lastSetsOnEquipment(exState.exercise.id)
+        }
+        EquipmentSheet(
+            exerciseName = ExerciseTranslations.translate(exState.exercise.nome, languageCode),
+            items = items,
+            chosenId = exState.equipmentId,
+            lastSets = lastSets,
+            weightUnit = state.weightUnit,
+            onChoose = { id ->
+                viewModel.chooseEquipment(index, id)
+                ui.equipmentSheetFor = null
+            },
+            onAdd = { name ->
+                viewModel.addEquipmentAndChoose(index, name)
+                ui.equipmentSheetFor = null
+            },
+            onRename = { id, name -> viewModel.renameEquipment(id, name) },
+            onDelete = { id -> viewModel.deleteEquipment(id) },
+            onDismiss = { ui.equipmentSheetFor = null }
+        )
+    }
+
     if (ui.showWarmupTimerDialog) {
         AlertDialog(
             onDismissRequest = { ui.showWarmupTimerDialog = false },

@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.data.repository
 
+import com.emanuel5014.trainable.domain.exercise.SetupNote
+import com.emanuel5014.trainable.data.local.entity.ExerciseEquipmentEntity
 import com.emanuel5014.trainable.data.local.entity.RecentCardio
 import com.emanuel5014.trainable.data.local.entity.RoutineGroupEntity
 import com.emanuel5014.trainable.data.local.entity.parts
@@ -638,7 +640,14 @@ class WorkoutRepository(
 
     suspend fun updateSetTimer(sessionId: Int, seconds: Int, running: Boolean, paused: Boolean, startedAt: Long?) = workoutDao.updateSetTimer(sessionId, seconds, running, paused, startedAt)
     
-    suspend fun logSet(set: SetLogEntity) = workoutDao.insertSet(set)
+    /**
+     * Writes a new row. Without an equipment of its own it takes the one the other rows of the same exercise of the
+     * session were moved to ([setInstanceEquipment]), so a row built without it never splits an exercise in two.
+     */
+    suspend fun logSet(set: SetLogEntity): Long = workoutDao.insertSet(
+        if (set.equipmentId != null) set
+        else set.copy(equipmentId = workoutDao.getEquipmentOfInstance(set.sessionId, set.exerciseId, set.ordineEsercizio))
+    )
     
     suspend fun saveCardioLog(cardio: CardioLogEntity): Long = workoutDao.insertCardioLog(cardio)
 
@@ -849,7 +858,56 @@ class WorkoutRepository(
         return sessionId
     }
 
-    suspend fun updateSet(set: SetLogEntity) = workoutDao.updateSet(set)
+    /** Rewrites a row; without an equipment it keeps the one the row has (the callers rebuild rows without it). */
+    suspend fun updateSet(set: SetLogEntity) = workoutDao.updateSet(
+        if (set.equipmentId != null || set.id == 0) set else set.copy(equipmentId = workoutDao.getEquipmentOfSet(set.id))
+    )
+
+    // ---- Equipment: the specific cable or machine an exercise is done on ----
+
+    /** Every piece of equipment of every exercise, oldest first. */
+    fun getAllEquipment(): Flow<List<ExerciseEquipmentEntity>> = exerciseDao.getAllEquipment()
+
+    fun getEquipmentFor(exerciseId: Int): Flow<List<ExerciseEquipmentEntity>> = exerciseDao.getEquipmentFor(exerciseId)
+
+    /** Adds a piece of equipment to the exercise; a name it already has (ignoring case) gives that one back. */
+    suspend fun addEquipment(exerciseId: Int, name: String): Int {
+        val clean = name.trim().take(EQUIPMENT_NAME_MAX)
+        exerciseDao.getEquipmentFor(exerciseId).first().firstOrNull { it.name.equals(clean, ignoreCase = true) }?.let { return it.id }
+        return exerciseDao.insertEquipment(
+            ExerciseEquipmentEntity(exerciseId = exerciseId, name = clean, createdAt = Clock.System.now().toEpochMilliseconds())
+        ).toInt()
+    }
+
+    suspend fun renameEquipment(id: Int, name: String) = exerciseDao.renameEquipment(id, name.trim().take(EQUIPMENT_NAME_MAX))
+
+    /** Saves the machine setup of one piece of equipment as typed (cleaned by [SetupNote.clean]); blank clears it. */
+    suspend fun setEquipmentSetupNote(id: Int, text: String?) = exerciseDao.setEquipmentSetupNote(id, SetupNote.clean(text))
+
+    /** Deletes a piece of equipment: the sets done on it are kept, as done on no equipment. */
+    suspend fun deleteEquipment(id: Int) {
+        workoutDao.clearEquipmentFromSets(id)
+        exerciseDao.deleteEquipment(id)
+    }
+
+    /** The equipment the exercise was last done on (null: none, or never done). */
+    suspend fun getLastEquipmentForExercise(exerciseId: Int): Int? = workoutDao.getLastEquipmentForExercise(exerciseId)
+
+    /** Moves every row of one exercise of the session to [equipmentId] (null: none). */
+    suspend fun setInstanceEquipment(sessionId: Int, exerciseId: Int, order: Int, equipmentId: Int?) =
+        workoutDao.setInstanceEquipment(sessionId, exerciseId, order, equipmentId)
+
+    /** The sets of the exercise in the routine's last finished workout on [equipmentId] since its start date. */
+    suspend fun getLastSessionSetsOnEquipment(planId: Int, exerciseId: Int, equipmentId: Int, limitSets: Int): List<SetLogEntity> =
+        workoutDao.getLastSessionSetsOnEquipment(planId, exerciseId, equipmentId, limitSets, historySince(planId))
+
+    /** The sets of the exercise in its last finished workout on [equipmentId], in any routine or quick workout. */
+    suspend fun getLastWorkoutSetsOnEquipment(exerciseId: Int, equipmentId: Int): List<SetLogEntity> =
+        workoutDao.getLastFinishedSetsOnEquipment(exerciseId, equipmentId)
+
+    /** The last working set of the exercise done on anything but [equipmentId]: a start to offer the first time on it. */
+    suspend fun getLastWorkingSetOffEquipment(exerciseId: Int, equipmentId: Int): SetLogEntity? =
+        workoutDao.getLastWorkingSetOffEquipment(exerciseId, equipmentId)
 
     suspend fun deleteSet(set: SetLogEntity) = workoutDao.deleteSet(set)
 
@@ -876,10 +934,11 @@ class WorkoutRepository(
      * The weight (kg) the sets of an exercise start from when its routine has no workout to copy them from:
      * the one set on the exercise, else the last one used for it in any routine. 0 with starting weights off.
      */
-    suspend fun startingWeightFor(planExercise: PlanExerciseEntity?, exerciseId: Int): Float {
+    suspend fun startingWeightFor(planExercise: PlanExerciseEntity?, exerciseId: Int, onEquipment: Boolean = false): Float {
         if (!userPreferencesRepository.startingWeightEnabled.first()) return 0f
         val preset = planExercise?.weightPreset
-        val lastUsed = if (preset != null && preset > 0f) null else workoutDao.getLastWorkingWeightForExercise(exerciseId)
+        // On a specific piece of equipment the weight used on another one is no start: the lifter chooses it
+        val lastUsed = if ((preset != null && preset > 0f) || onEquipment) null else workoutDao.getLastWorkingWeightForExercise(exerciseId)
         return StartingWeight.resolve(enabled = true, presetKg = preset, lastUsedKg = lastUsed)
     }
 
@@ -912,7 +971,10 @@ class WorkoutRepository(
     suspend fun deleteExerciseFromSession(sessionId: Int, exerciseId: Int) = 
         workoutDao.deleteExerciseFromSession(sessionId, exerciseId)
 
-    suspend fun updateSetOrders(sets: List<SetLogEntity>) = workoutDao.updateSetOrders(sets)
+    /** Rewrites the rows with their new order; rows built without an equipment keep the one they have. */
+    suspend fun updateSetOrders(sets: List<SetLogEntity>) = workoutDao.updateSetOrders(
+        sets.map { if (it.equipmentId != null || it.id == 0) it else it.copy(equipmentId = workoutDao.getEquipmentOfSet(it.id)) }
+    )
 
     suspend fun updateExerciseOrderInSession(sessionId: Int, exerciseId: Int, order: Int) = workoutDao.updateExerciseOrderInSession(sessionId, exerciseId, order)
 
@@ -1073,3 +1135,6 @@ class WorkoutRepository(
         return sb.toString()
     }
 }
+
+/** Longest name kept for a piece of equipment. */
+const val EQUIPMENT_NAME_MAX = 40

@@ -8,6 +8,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import com.emanuel5014.trainable.data.local.entity.CustomCategoryEntity
 import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
+import com.emanuel5014.trainable.data.local.entity.ExerciseEquipmentEntity
 import com.emanuel5014.trainable.data.local.entity.ExerciseMergeEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -195,4 +196,26 @@ interface ExerciseDao {
 
     @Query("DELETE FROM custom_categories WHERE id = :id")
     suspend fun deleteCustomCategoryById(id: Int)
+
+    /** Every piece of equipment of every exercise, oldest first (the workout and the exercise detail read them by exercise). */
+    @Query("SELECT * FROM exercise_equipment ORDER BY created_at ASC, id ASC")
+    fun getAllEquipment(): Flow<List<ExerciseEquipmentEntity>>
+
+    @Query("SELECT * FROM exercise_equipment WHERE exercise_id = :exerciseId ORDER BY created_at ASC, id ASC")
+    fun getEquipmentFor(exerciseId: Int): Flow<List<ExerciseEquipmentEntity>>
+
+    @Query("SELECT * FROM exercise_equipment WHERE id = :id")
+    suspend fun getEquipment(id: Int): ExerciseEquipmentEntity?
+
+    @Insert
+    suspend fun insertEquipment(equipment: ExerciseEquipmentEntity): Long
+
+    @Query("UPDATE exercise_equipment SET name = :name WHERE id = :id")
+    suspend fun renameEquipment(id: Int, name: String)
+
+    @Query("UPDATE exercise_equipment SET setup_note = :note WHERE id = :id")
+    suspend fun setEquipmentSetupNote(id: Int, note: String?)
+
+    @Query("DELETE FROM exercise_equipment WHERE id = :id")
+    suspend fun deleteEquipment(id: Int)
 }

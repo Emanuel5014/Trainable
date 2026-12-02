@@ -54,6 +54,12 @@ class WorkoutScreenUiState internal constructor(initialSessionName: String) {
 
     /** The exercise (id, name) whose machine setup is being edited. */
     var setupSheetFor by mutableStateOf<Pair<Int, String>?>(null)
+
+    /** The piece of equipment whose setup [setupSheetFor] edits; null edits the exercise's own. */
+    var setupSheetEquipment by mutableStateOf<Int?>(null)
+
+    /** The exercise (index in the workout) whose equipment is being chosen. */
+    var equipmentSheetFor by mutableStateOf<Int?>(null)
 }
 
 @Composable

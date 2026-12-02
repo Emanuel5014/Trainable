@@ -600,6 +600,100 @@ interface WorkoutDao {
     """)
     fun getLastSessionSetsForExercise(planId: Int, exerciseId: Int, limitSets: Int, since: Long): Flow<List<SetLogEntity>>
 
+    /** As [getLastSessionSetsForExercise], only the sets done on [equipmentId] (the last workout of the routine on it). */
+    @Query("""
+        SELECT sl.* FROM set_logs sl
+        INNER JOIN workout_sessions ws ON sl.session_id = ws.id
+        WHERE ws.plan_id = :planId
+        AND sl.exercise_id = :exerciseId
+        AND sl.equipment_id = :equipmentId
+        AND ws.is_finished = 1
+        AND ws.id = (
+            SELECT ws2.id FROM workout_sessions ws2
+            INNER JOIN set_logs sl2 ON sl2.session_id = ws2.id
+            WHERE ws2.plan_id = :planId
+            AND sl2.exercise_id = :exerciseId
+            AND sl2.equipment_id = :equipmentId
+            AND ws2.is_finished = 1
+            AND ws2.is_deload = 0
+            AND ws2.timestamp >= :since
+            ORDER BY ws2.timestamp DESC, ws2.id DESC
+            LIMIT 1
+        )
+        ORDER BY sl.numero_serie ASC
+        LIMIT :limitSets
+    """)
+    suspend fun getLastSessionSetsOnEquipment(planId: Int, exerciseId: Int, equipmentId: Int, limitSets: Int, since: Long): List<SetLogEntity>
+
+    /** As [getLastFinishedSetsForExercise], only the sets done on [equipmentId], in any routine or quick workout. */
+    @Query("""
+        SELECT sl.* FROM set_logs sl
+        INNER JOIN workout_sessions ws ON sl.session_id = ws.id
+        WHERE sl.exercise_id = :exerciseId
+        AND sl.equipment_id = :equipmentId
+        AND ws.is_finished = 1
+        AND ws.id = (
+            SELECT ws2.id FROM workout_sessions ws2
+            INNER JOIN set_logs sl2 ON sl2.session_id = ws2.id
+            WHERE sl2.exercise_id = :exerciseId
+            AND sl2.equipment_id = :equipmentId
+            AND ws2.is_finished = 1
+            AND ws2.is_deload = 0
+            ORDER BY ws2.timestamp DESC, ws2.id DESC
+            LIMIT 1
+        )
+        ORDER BY sl.numero_serie ASC
+    """)
+    suspend fun getLastFinishedSetsOnEquipment(exerciseId: Int, equipmentId: Int): List<SetLogEntity>
+
+    /**
+     * The last completed working set with a weight of the exercise on any equipment but [equipmentId] (or on none):
+     * what to offer as a start the first time it is done on [equipmentId].
+     */
+    @Query("""
+        SELECT sl.* FROM set_logs sl
+        INNER JOIN workout_sessions ws ON sl.session_id = ws.id
+        WHERE sl.exercise_id = :exerciseId
+        AND (sl.equipment_id IS NULL OR sl.equipment_id != :equipmentId)
+        AND ws.is_finished = 1
+        AND ws.is_deload = 0
+        AND sl.is_completed = 1
+        AND sl.is_warmup = 0
+        AND sl.peso_sollevato > 0
+        ORDER BY ws.timestamp DESC, ws.id DESC, sl.numero_serie ASC
+        LIMIT 1
+    """)
+    suspend fun getLastWorkingSetOffEquipment(exerciseId: Int, equipmentId: Int): SetLogEntity?
+
+    /** The equipment of the last set done of the exercise in a finished workout (null: none, or never done). */
+    @Query("""
+        SELECT sl.equipment_id FROM set_logs sl
+        INNER JOIN workout_sessions ws ON sl.session_id = ws.id
+        WHERE sl.exercise_id = :exerciseId AND ws.is_finished = 1 AND sl.is_completed = 1
+        ORDER BY ws.timestamp DESC, ws.id DESC, sl.numero_serie DESC
+        LIMIT 1
+    """)
+    suspend fun getLastEquipmentForExercise(exerciseId: Int): Int?
+
+    @Query("SELECT equipment_id FROM set_logs WHERE id = :setId")
+    suspend fun getEquipmentOfSet(setId: Int): Int?
+
+    /** The equipment the rows of one exercise of the session (identified by exercise and order) were done on. */
+    @Query("""
+        SELECT equipment_id FROM set_logs
+        WHERE session_id = :sessionId AND exercise_id = :exerciseId AND ordine_esercizio = :order AND equipment_id IS NOT NULL
+        LIMIT 1
+    """)
+    suspend fun getEquipmentOfInstance(sessionId: Int, exerciseId: Int, order: Int): Int?
+
+    /** Moves every row of one exercise of the session (identified by exercise and order) to [equipmentId] (null: none). */
+    @Query("UPDATE set_logs SET equipment_id = :equipmentId WHERE session_id = :sessionId AND exercise_id = :exerciseId AND ordine_esercizio = :order")
+    suspend fun setInstanceEquipment(sessionId: Int, exerciseId: Int, order: Int, equipmentId: Int?)
+
+    /** The sets of a deleted piece of equipment go back to "no equipment". */
+    @Query("UPDATE set_logs SET equipment_id = NULL WHERE equipment_id = :equipmentId")
+    suspend fun clearEquipmentFromSets(equipmentId: Int)
+
     @Update
     suspend fun updateSession(session: WorkoutSessionEntity)
 
