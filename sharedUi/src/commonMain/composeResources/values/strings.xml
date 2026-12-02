@@ -1928,6 +1928,8 @@
     <string name="workout_live_card_desc">One notification for the whole workout instead of the timer ones: exercise, sets, rest and total time</string>
     <string name="workout_live_card_set_done">Set done during the set too</string>
     <string name="workout_live_card_set_done_desc">The button also shows while you do the set; on a locked phone it asks you to unlock it</string>
+    <string name="workout_keep_awake">On-time notification with the phone locked</string>
+    <string name="workout_keep_awake_desc">Keeps Trainable running during the workout, so the notification changes the moment the rest ends. It uses a Health workout session (nothing is saved) and a little more battery</string>
     <string name="workout_live_card_alert">Separate alert at timer end</string>
     <string name="workout_live_card_alert_desc">Rest, warm-up and EMOM endings also arrive as a normal notification, so watches and bands get them; it goes away once you move on</string>
     <string name="live_card_set_title">%1$s · set %2$d of %3$d</string>

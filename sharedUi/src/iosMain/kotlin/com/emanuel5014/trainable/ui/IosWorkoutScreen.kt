@@ -12,6 +12,7 @@ import com.emanuel5014.trainable.ui.screens.workout.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import platform.Foundation.NSUserDefaults
 import platform.UIKit.UIApplication
@@ -47,6 +48,14 @@ private class IosWorkoutOwner(planId: Int?, sessionId: Int?, quickStart: Boolean
         viewModelScope.launch {
             model.state.map { timerContext() }.distinctUntilChanged().collect { timers.refreshControls() }
         }
+        // Only where the timers have cards and alerts to keep on time
+        viewModelScope.launch {
+            if (IosAppGraph.preferences.timerNotificationsEnabled.first()) IosWorkoutKeepAwakeBridge.prepare()
+        }
+        // A finished workout no longer needs the app awake (a deleted one is told by IosWorkoutSessionEnd)
+        viewModelScope.launch {
+            model.state.map { it.isFinished }.distinctUntilChanged().collect { if (it) IosWorkoutKeepAwakeBridge.end() }
+        }
     }
 
     private fun timerContext(): IosLiveTimerContext = model.state.value.let { state ->
@@ -57,7 +66,11 @@ private class IosWorkoutOwner(planId: Int?, sessionId: Int?, quickStart: Boolean
     }
 
     fun updateText(words: WorkoutText, language: String) { currentWords = words; languages.value = language }
-    override fun onCleared() { IosWorkoutTimerActions.unbind(model); model.close(); super.onCleared() }
+    override fun onCleared() {
+        // The screen closes right after "finish": the collector above may not have run
+        if (model.state.value.isFinished) IosWorkoutKeepAwakeBridge.end()
+        IosWorkoutTimerActions.unbind(model); model.close(); super.onCleared()
+    }
 }
 
 private object IosWorkoutScreenPlatform : WorkoutScreenPlatform {

@@ -304,6 +304,12 @@ class SettingsState(
         initialValue = true
     )
 
+    val workoutKeepAwake = userPrefsRepository.workoutKeepAwake.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = true
+    )
+
     val workoutLiveCardAlert = userPrefsRepository.workoutLiveCardAlert.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -523,6 +529,12 @@ class SettingsState(
     fun setWorkoutLiveCardSetDone(enabled: Boolean) {
         scope.launch {
             userPrefsRepository.setWorkoutLiveCardSetDone(enabled)
+        }
+    }
+
+    fun setWorkoutKeepAwake(enabled: Boolean) {
+        scope.launch {
+            userPrefsRepository.setWorkoutKeepAwake(enabled)
         }
     }
 

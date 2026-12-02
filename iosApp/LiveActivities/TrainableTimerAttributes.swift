@@ -49,6 +49,13 @@ struct TrainableTimerAttributes: ActivityAttributes {
         var timerKind: String = ""
         var timerInstanceID: String = ""
         var compactText: String = ""
+        /** Rest only: the workout said the rest is over, so the card shows it whatever the clock says. */
+        var finished: Bool = false
+        /** Live card on a timer: what it shows once that timer is gone and the app is not there to say it. */
+        var setValue: String = ""
+        var setTitle: String = ""
+        var setDetail: String = ""
+        var setCompact: String = ""
 
         enum CodingKeys: String, CodingKey {
             case instanceID, title, detail, startedAt, endsAt, sessionID, sessionStartedAtMillis
@@ -58,6 +65,7 @@ struct TrainableTimerAttributes: ActivityAttributes {
             case finishedActionKeys, finishedActionLabels, openAppText, needsApp, nextSetToken
             case liveMode, workoutName, liveValue, liveTitle, liveDetail, liveSide, segments, workoutStartedAt, liveUntil
             case timerKind, timerInstanceID, compactText
+            case finished, setValue, setTitle, setDetail, setCompact
         }
     }
     var kind: String
@@ -106,5 +114,10 @@ extension TrainableTimerAttributes.ContentState {
         timerKind = try c.decodeIfPresent(String.self, forKey: .timerKind) ?? ""
         timerInstanceID = try c.decodeIfPresent(String.self, forKey: .timerInstanceID) ?? ""
         compactText = try c.decodeIfPresent(String.self, forKey: .compactText) ?? ""
+        finished = try c.decodeIfPresent(Bool.self, forKey: .finished) ?? false
+        setValue = try c.decodeIfPresent(String.self, forKey: .setValue) ?? ""
+        setTitle = try c.decodeIfPresent(String.self, forKey: .setTitle) ?? ""
+        setDetail = try c.decodeIfPresent(String.self, forKey: .setDetail) ?? ""
+        setCompact = try c.decodeIfPresent(String.self, forKey: .setCompact) ?? ""
     }
 }

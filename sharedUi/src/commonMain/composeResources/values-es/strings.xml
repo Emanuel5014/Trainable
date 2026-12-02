@@ -1947,6 +1947,8 @@
     <string name="workout_live_card_desc">Una sola notificación para todo el entrenamiento en lugar de las de los temporizadores: ejercicio, series, descanso y tiempo total</string>
     <string name="workout_live_card_set_done">Serie hecha también durante la serie</string>
     <string name="workout_live_card_set_done_desc">El botón aparece también mientras haces la serie; con el teléfono bloqueado pide desbloquearlo</string>
+    <string name="workout_keep_awake">Notificación puntual con el teléfono bloqueado</string>
+    <string name="workout_keep_awake_desc">Mantiene Trainable activo durante el entrenamiento, así la notificación cambia en el instante en que termina el descanso. Usa una sesión de entrenamiento de Salud (no guarda nada) y algo más de batería</string>
     <string name="workout_live_card_alert">Aviso aparte al terminar el temporizador</string>
     <string name="workout_live_card_alert_desc">El fin del descanso, del calentamiento y del EMOM llega también como notificación normal, para que lo reciban relojes y pulseras; desaparece en cuanto sigues</string>
     <string name="live_card_set_title">%1$s · serie %2$d de %3$d</string>

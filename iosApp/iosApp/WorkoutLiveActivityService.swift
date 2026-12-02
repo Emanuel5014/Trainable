@@ -40,7 +40,9 @@ final class WorkoutLiveActivityService: NSObject, IosWorkoutLiveActivities {
             segments: Array(timer.segments.prefix(60)).map { Int(truncating: $0) },
             workoutStartedAt: timer.workoutStartedAtMillis > 0 ? Date(timeIntervalSince1970: Double(timer.workoutStartedAtMillis) / 1000) : nil,
             liveUntil: timer.liveUntilMillis > 0 ? Date(timeIntervalSince1970: Double(timer.liveUntilMillis) / 1000) : nil,
-            timerKind: timer.timerKind, timerInstanceID: timer.timerInstanceId, compactText: String(timer.compactText.prefix(12)))
+            timerKind: timer.timerKind, timerInstanceID: timer.timerInstanceId, compactText: String(timer.compactText.prefix(12)),
+            finished: timer.finished, setValue: String(timer.setValue.prefix(80)), setTitle: String(timer.setTitle.prefix(160)),
+            setDetail: String(timer.setDetail.prefix(200)), setCompact: String(timer.setCompact.prefix(12)))
         let kind = timer.kind
         DispatchQueue.main.async { TimerLiveActivityCoordinator.shared.set(kind: kind, state: state) }
     }
@@ -67,12 +69,19 @@ final class TimerLiveActivityCoordinator {
     typealias TimerActivity = Activity<TrainableTimerAttributes>
     typealias State = TrainableTimerAttributes.ContentState
     private let kinds: Set<String> = ["workout.rest", "workout.warmup", "workout.emom", "workout.live"]
+    private let liveKind = "workout.live"
     private var desired: [String: State] = [:]
     private var knownInstances: [String: String] = [:]
     private var dismissedInstances: [String: String] = [:]
+    /** The timer the live card showed when it was swiped away: it comes back with the next one. */
+    private var dismissedLiveTimer = ""
     private var revision = 0
     private var synchronization: Task<Void, Never>?
     private var expirations: [String: Task<Void, Never>] = [:]
+    /// Redraws a card that stays after its countdown (a finished rest, the live card) the moment the time is up.
+    private var deadlines: [String: Task<Void, Never>] = [:]
+    /** When each card was last drawn, to know one still shows a countdown that has since run out. */
+    private var drawnAt: [String: Date] = [:]
     private var observers: [NSObjectProtocol] = []
     /// A finished rest card with buttons stays at zero this long at most, then it ends.
     private let restFinishedKeepSeconds: TimeInterval = 1800
@@ -96,13 +105,31 @@ final class TimerLiveActivityCoordinator {
 
     func set(kind: String, state: State) {
         guard kinds.contains(kind), state.startedAt < state.endsAt else { return }
+        // Kotlin folds the timers into the live card while the workout is in memory. After iOS closed the app a
+        // button only brings the process back, not the workout: the timer's change then goes into the live card
+        // that shows it, instead of being lost or drawn as a second card.
+        if kind != liveKind, var card = desired[liveKind], card.timerKind == kind, card.sessionID == state.sessionID {
+            card.take(timer: state)
+            desired[liveKind] = card
+            changed()
+            return
+        }
         // Respect a user's dismissal until the next logical timer, rather than immediately recreating it.
-        guard dismissedInstances[kind] != state.instanceID else { return }
+        if dismissedInstances[kind] == state.instanceID {
+            // The live card is one for the whole workout: it comes back with the next timer, as a timer card would
+            guard kind == liveKind, !state.timerInstanceID.isEmpty, state.timerInstanceID != dismissedLiveTimer else { return }
+            dismissedInstances.removeValue(forKey: kind)
+        }
         desired[kind] = state
         changed()
     }
 
     func cancel(kind: String) {
+        // As in set(): the timer of a live card whose workout is not in memory ends inside that card
+        if kind != liveKind, var card = desired[liveKind], card.timerKind == kind {
+            card.dropTimer()
+            desired[liveKind] = card
+        }
         desired.removeValue(forKey: kind)
         dismissedInstances.removeValue(forKey: kind)
         changed()
@@ -156,11 +183,19 @@ final class TimerLiveActivityCoordinator {
             finishedActionKeys: state.finishedActionKeys, finishedActionLabels: state.finishedActionLabels,
             openAppText: state.openAppText, needsApp: state.needsApp, nextSetToken: state.nextSetToken,
             liveMode: "", workoutName: "", liveValue: "", liveTitle: "", liveDetail: "", liveSide: "", segments: [],
-            workoutStartedAtMillis: 0, liveUntilMillis: 0, timerKind: "", timerInstanceId: "", compactText: "")
-        _ = try? await IosWorkoutTimerActions.shared.perform(request: request, action: action)
+            workoutStartedAtMillis: 0, liveUntilMillis: 0, timerKind: "", timerInstanceId: "", compactText: "",
+            finished: state.finished, setValue: "", setTitle: "", setDetail: "", setCompact: "")
+        let handled = (try? await IosWorkoutTimerActions.shared.perform(request: request, action: action))?.boolValue ?? false
         // Kotlin forwards ActivityKit mutations through the serial main queue. Drain it before the intent exits.
         await withCheckedContinuation { continuation in
             DispatchQueue.main.async { continuation.resume() }
+        }
+        // "Set done" found no workout in memory and nothing to redraw the card: say to open the app, as the rest card does
+        if !handled, action == "live.next", var card = desired[liveKind], card.instanceID == instanceID, !card.needsApp {
+            card.needsApp = true
+            card.actionKeys = []
+            card.actionLabels = []
+            desired[liveKind] = card
         }
         refresh()
         while let pending = synchronization { await pending.value }
@@ -210,21 +245,34 @@ final class TimerLiveActivityCoordinator {
                 await duplicate.end(nil, dismissalPolicy: .immediate)
             }
             // An EMOM card turns stale when its minute ends without the app awake; it then shows the run's end.
-            let content = ActivityContent(state: state, staleDate: staleDate(kind: kind, state: state),
+            let stale = staleDate(kind: kind, state: state)
+            let content = ActivityContent(state: state, staleDate: stale,
                 relevanceScore: kind == "workout.warmup" ? 50 : 100)
             if let existing {
-                if existing.content.state != state { await existing.update(content) }
+                // A card drawn before its countdown ran out still shows 0:00 with the countdown's buttons. iOS draws
+                // it again by itself only for a suspended app, and late: while the app runs the same state is sent
+                // once more, so the card says "finished" at the deadline, on coming back and after a button.
+                // (A rest the workout already marked as finished is drawn that way whatever the clock says.)
+                let overdue = !state.finished && (stale.map { $0 <= Date() && (drawnAt[kind] ?? .distantPast) < $0 } ?? false)
+                if overdue || existing.content.state != state {
+                    await existing.update(content)
+                    drawnAt[kind] = Date()
+                }
                 knownInstances[kind] = state.instanceID
             } else if knownInstances[kind] == state.instanceID {
                 // The OS/user removed the activity while we were suspended.
                 dismissedInstances[kind] = state.instanceID
+                if kind == liveKind { dismissedLiveTimer = state.timerInstanceID }
                 desired.removeValue(forKey: kind)
                 knownInstances.removeValue(forKey: kind)
-            } else if UIApplication.shared.applicationState == .active {
+            } else if UIApplication.shared.applicationState != .background {
+                // Also while the app is only inactive (a system alert, the phone being locked right after a tap):
+                // waiting for "active" left that rest without its card
                 do {
                     _ = try TimerActivity.request(attributes: TrainableTimerAttributes(kind: kind),
                         content: content, pushType: nil)
                     knownInstances[kind] = state.instanceID
+                    drawnAt[kind] = Date()
                 } catch {
                     // Notification delivery remains available; no new alert, prompt, or workout behavior.
                     NSLog("Trainable: unable to start timer Live Activity")
@@ -246,7 +294,19 @@ final class TimerLiveActivityCoordinator {
     private func armExpirations() {
         expirations.values.forEach { $0.cancel() }
         expirations.removeAll()
+        deadlines.values.forEach { $0.cancel() }
+        deadlines.removeAll()
         for (kind, state) in desired {
+            if !state.finished, let stale = staleDate(kind: kind, state: state), stale > Date(), expiry(state) > stale {
+                let wait = min(stale.timeIntervalSinceNow, 86_400) + 0.2
+                deadlines[kind] = Task { [weak self] in
+                    do { try await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
+                    catch { return }
+                    guard let self, desired[kind] == state else { return }
+                    // Runs at the deadline only while the app runs; a suspended app gets here on coming back
+                    refresh()
+                }
+            }
             let delay = max(0, expiry(state).timeIntervalSinceNow)
             expirations[kind] = Task { [weak self] in
                 do { try await Task.sleep(nanoseconds: UInt64(min(delay, 86_400) * 1_000_000_000)) }
@@ -256,5 +316,42 @@ final class TimerLiveActivityCoordinator {
                 refresh()
             }
         }
+    }
+}
+
+private extension TrainableTimerAttributes.ContentState {
+    /// The live card keeps its workout part and takes the timer's clock, words and buttons.
+    mutating func take(timer: Self) {
+        title = timer.title; detail = timer.detail
+        startedAt = timer.startedAt; endsAt = timer.endsAt
+        addSeconds = timer.addSeconds; subtractSeconds = timer.subtractSeconds
+        showAdd = timer.showAdd; showSubtract = timer.showSubtract; showSkip = timer.showSkip
+        skipLabel = timer.skipLabel; finishedText = timer.finishedText
+        exercise = timer.exercise; setLine = timer.setLine
+        roundStartsAt = timer.roundStartsAt; roundEndsAt = timer.roundEndsAt; paused = timer.paused
+        actionKeys = timer.actionKeys; actionLabels = timer.actionLabels
+        finishedActionKeys = timer.finishedActionKeys; finishedActionLabels = timer.finishedActionLabels
+        openAppText = timer.openAppText; needsApp = timer.needsApp
+        nextSetToken = timer.nextSetToken; finished = timer.finished
+        timerInstanceID = timer.instanceID
+    }
+
+    /// The live card's timer is gone: back to the set it was waiting for, with no button (no workout to press it on).
+    mutating func dropTimer() {
+        if setTitle.isEmpty && setValue.isEmpty {
+            // A card drawn by an older version carries no set part: its small line is the set's value
+            liveValue = liveDetail; liveDetail = ""
+        } else {
+            liveValue = setValue; liveTitle = setTitle; liveDetail = setDetail
+        }
+        compactText = setCompact
+        liveMode = "set"
+        title = workoutName
+        timerKind = ""; timerInstanceID = ""
+        if let start = workoutStartedAt, let until = liveUntil, start < until { startedAt = start; endsAt = until }
+        showAdd = false; showSubtract = false; showSkip = false
+        actionKeys = []; actionLabels = []; finishedActionKeys = []; finishedActionLabels = []
+        needsApp = false; nextSetToken = ""; finished = false
+        roundStartsAt = nil; roundEndsAt = nil; paused = false
     }
 }

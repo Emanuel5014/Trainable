@@ -2617,6 +2617,9 @@ class WorkoutModel(
                     advanceProgramWeek()
                     stopRestTimer()
                     stopWarmupTimer()
+                    // The live card goes now: the screen closes right after, and its redraw (debounced) may never run
+                    liveCardClosed = true
+                    publishLiveCard(null)
                     cardioTimerJob?.cancel()
                     cardioTimerJob = null
                     clearCardioTimerInSession()

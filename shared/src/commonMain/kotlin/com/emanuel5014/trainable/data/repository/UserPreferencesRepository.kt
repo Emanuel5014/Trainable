@@ -207,6 +207,7 @@ class UserPreferencesRepository(
     val WORKOUT_LIVE_CARD = booleanPreferencesKey("workout_live_card")
     /** "Set done" on the live card during the set too, not only once a rest is over. On by default. */
     val WORKOUT_LIVE_CARD_SET_DONE = booleanPreferencesKey("workout_live_card_set_done")
+    val WORKOUT_KEEP_AWAKE = booleanPreferencesKey("workout_keep_awake")
     /** With the live card on, the end of a rest, warm-up or EMOM also posts a plain alert (watches skip ongoing ones). On by default. */
     val WORKOUT_LIVE_CARD_ALERT = booleanPreferencesKey("workout_live_card_alert")
     /** What the open workout last told the live card, so the card can be redrawn after the process was recreated. */
@@ -758,6 +759,16 @@ class UserPreferencesRepository(
     suspend fun setWorkoutLiveCardSetDone(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[WORKOUT_LIVE_CARD_SET_DONE] = enabled
+        }
+    }
+
+    /** iPhone only: the app stays awake during a workout, so the Lock Screen card changes the moment a countdown ends. */
+    val workoutKeepAwake: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[WORKOUT_KEEP_AWAKE] ?: true }
+
+    suspend fun setWorkoutKeepAwake(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[WORKOUT_KEEP_AWAKE] = enabled
         }
     }
 

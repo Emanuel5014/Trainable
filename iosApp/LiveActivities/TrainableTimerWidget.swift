@@ -284,7 +284,7 @@ extension TrainableTimerAttributes.ContentState {
     func isFinished(kind: String, isStale: Bool) -> Bool {
         if paused { return false }
         if kind == emomKind { return endsAt <= Date() }
-        return isStale || endsAt <= Date()
+        return finished || isStale || endsAt <= Date()
     }
 
     func showsRunEnd(kind: String, isStale: Bool) -> Bool {
@@ -521,7 +521,7 @@ extension TrainableTimerAttributes.ContentState {
     /// The countdown the live card shows is over (a rest or warm-up past its end, a timed set at its goal).
     func liveFinished(isStale: Bool) -> Bool {
         switch liveMode {
-        case "rest", "warmup", "clock": return isStale || endsAt <= Date()
+        case "rest", "warmup", "clock": return finished || isStale || endsAt <= Date()
         default: return false
         }
     }
@@ -562,9 +562,11 @@ private struct LiveHero: View {
 
     var body: some View {
         if state.liveFinished(isStale: isStale) {
-            Text(state.finishedText.isEmpty ? state.title : state.finishedText)
-                .font(.system(size: size * 0.55, weight: .bold, design: .rounded))
-                .lineLimit(1).minimumScaleFactor(0.6)
+            // A timed set at its goal has no "finished" words: the set stays on the card, not the workout's name
+            let timedSet = state.liveMode == "clock" && !state.liveValue.isEmpty
+            Text(timedSet ? state.liveValue : state.finishedText.isEmpty ? state.title : state.finishedText)
+                .font(.system(size: size * (timedSet ? 0.75 : 0.55), weight: timedSet ? .semibold : .bold, design: .rounded))
+                .lineLimit(1).minimumScaleFactor(timedSet ? 0.5 : 0.6)
         } else {
             switch state.liveMode {
             case "rest", "warmup", "clock":

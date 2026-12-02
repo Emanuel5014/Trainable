@@ -1947,6 +1947,8 @@
     <string name="workout_live_card_desc">Una sola notifica per tutto l'allenamento al posto di quelle dei timer: esercizio, serie, recupero e tempo totale</string>
     <string name="workout_live_card_set_done">Serie fatta anche durante la serie</string>
     <string name="workout_live_card_set_done_desc">Il pulsante compare anche mentre fai la serie; a telefono bloccato chiede di sbloccarlo</string>
+    <string name="workout_keep_awake">Notifica puntuale a telefono bloccato</string>
+    <string name="workout_keep_awake_desc">Tiene Trainable attivo durante l'allenamento, così la notifica cambia nell'istante in cui finisce il recupero. Usa una sessione di allenamento di Salute (non salva nulla) e un po' più di batteria</string>
     <string name="workout_live_card_alert">Avviso separato a fine timer</string>
     <string name="workout_live_card_alert_desc">Fine recupero, riscaldamento ed EMOM arrivano anche come notifica normale, così li ricevono orologi e band; sparisce appena vai avanti</string>
     <string name="live_card_set_title">%1$s · serie %2$d di %3$d</string>

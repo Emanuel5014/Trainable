@@ -2,6 +2,7 @@ package com.emanuel5014.trainable.util
 
 import com.emanuel5014.trainable.data.remote.ReleaseNoteItem
 import com.emanuel5014.trainable.data.remote.ReleaseNotes
+import com.emanuel5014.trainable.data.remote.forPlatform
 import com.emanuel5014.trainable.data.remote.localized
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -83,5 +84,26 @@ class ReleaseNotesTest {
         assertEquals("3.0.0 RC 1", releaseDisplayVersion("v3.0.0-rc1"))
         assertEquals("3.0.0", releaseDisplayVersion("v3.0.0"))
         assertEquals("ios-2.9.1", releaseDisplayVersion("ios-2.9.1"))
+    }
+
+    @Test
+    fun `items go only to their platforms`() {
+        val notes = Json { ignoreUnknownKeys = true }.decodeFromString<ReleaseNotes>(
+            """{"version":"3.1.0-beta1","items":[
+               {"type":"new","title":{"en":"Both"}},
+               {"type":"new","title":{"en":"Updater"},"platforms":["android"]},
+               {"type":"fixed","title":{"en":"Live Activity"},"platforms":["ios"]}]}"""
+        )
+        fun titles(platform: String) = notes.forPlatform(platform).items.map { it.title["en"] }
+        assertEquals(listOf("Both", "Updater"), titles(ReleaseNoteItem.PLATFORM_ANDROID))
+        assertEquals(listOf("Both", "Live Activity"), titles(ReleaseNoteItem.PLATFORM_IOS))
+    }
+
+    @Test
+    fun `core version matches the iOS short version`() {
+        assertEquals("3.1.0", releaseCoreVersion("3.1.0-beta1"))
+        assertEquals("3.1.0", releaseCoreVersion("v3.1.0"))
+        assertTrue(isPreReleaseVersion("3.1.0-beta1"))
+        assertTrue(!isPreReleaseVersion("3.1.0"))
     }
 }

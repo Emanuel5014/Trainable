@@ -1926,6 +1926,8 @@
     <string name="workout_live_card_desc">Sayaç bildirimleri yerine tüm antrenman için tek bildirim: egzersiz, setler, dinlenme ve toplam süre</string>
     <string name="workout_live_card_set_done">Set bitti düğmesi set sırasında da</string>
     <string name="workout_live_card_set_done_desc">Düğme sen seti yaparken de görünür; telefon kilitliyse kilidini açmanı ister</string>
+    <string name="workout_keep_awake">Telefon kilitliyken zamanında bildirim</string>
+    <string name="workout_keep_awake_desc">Antrenman boyunca Trainable'ı çalışır tutar; böylece bildirim, dinlenme bittiği anda değişir. Sağlık'ın antrenman oturumunu kullanır (hiçbir şey kaydedilmez) ve biraz daha fazla pil harcar</string>
     <string name="workout_live_card_alert">Sayaç bitince ayrı uyarı</string>
     <string name="workout_live_card_alert_desc">Dinlenme, ısınma ve EMOM bitişleri normal bir bildirim olarak da gelir, böylece saatler ve bileklikler de alır; sen devam edince kaybolur</string>
     <string name="live_card_set_title">%1$s · set %2$d / %3$d</string>

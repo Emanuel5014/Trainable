@@ -114,6 +114,11 @@ class IosLiveActivitiesTest {
         assertEquals("Squat", card.exercise); assertEquals("Set 3: 60 kg × 8", card.setLine)
         assertEquals("Open Trainable to continue", card.openAppText); assertFalse(card.needsApp)
         assertEquals(nextSet.key!!.token(), card.nextSetToken)
+        // Said by the workout, so the card does not wait for iOS to notice the time is up
+        assertTrue(card.finished)
+        // More rest from the finished card is a countdown again
+        t.cancelTimer(); rest(t, 30)
+        assertFalse(live.timers.getValue(REST_NOTICE).finished)
     }
 
     @Test fun restCountdownCardAlreadyCarriesTheFinishedButtonsAndTheShownSet() {
@@ -126,6 +131,31 @@ class IosLiveActivitiesTest {
         assertEquals(listOf("rest.more", "rest.next"), card.finishedActionKeys)
         assertEquals(key.token(), card.nextSetToken)
         assertEquals("Open Trainable to continue", card.openAppText)
+    }
+
+    @Test fun everyCardKeepsTheAppAwakeUntilItsCountdownEnds() {
+        val live = FakeLiveActivities(); val asked = mutableListOf<Long>()
+        val t = IosWorkoutTimers(IosNotificationScheduler(FakeNotificationDelivery()), { words }, { 1_000_000L }, { live }, inSession) { asked += it }
+        rest(t, 90)
+        assertEquals(listOf(1_090_000L), asked)
+        t.startOrUpdateWarmupTimerNotification(30, 30, true)
+        assertEquals(1_030_000L, asked.last())
+        // Without Live Activities there is no card to keep on time: the app is not kept awake for nothing
+        val off = FakeLiveActivities().apply { available = false }; val none = mutableListOf<Long>()
+        val t2 = IosWorkoutTimers(IosNotificationScheduler(FakeNotificationDelivery()), { words }, { 1_000_000L }, { off }, inSession) { none += it }
+        rest(t2, 90)
+        assertTrue(none.isEmpty())
+    }
+
+    @Test fun aDeletedWorkoutLetsTheAppGoOnlyIfItHadTheCards() {
+        val live = FakeLiveActivities(); var ended = 0
+        val t = IosWorkoutTimers(IosNotificationScheduler(FakeNotificationDelivery()), { words }, { 1_000_000L }, { live }, inSession) {}
+        rest(t, 90)
+        // An old workout deleted from History during this one
+        IosWorkoutSessionEnd.deleted(99, IosNotificationScheduler(FakeNotificationDelivery()), live) { ended++ }
+        assertEquals(0, ended)
+        IosWorkoutSessionEnd.deleted(1, IosNotificationScheduler(FakeNotificationDelivery()), live) { ended++ }
+        assertEquals(1, ended)
     }
 
     @Test fun finishedRestWithoutButtonsStillEndsTheCard() {

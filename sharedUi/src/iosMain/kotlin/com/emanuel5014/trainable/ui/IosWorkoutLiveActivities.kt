@@ -68,7 +68,20 @@ data class IosLiveTimer(
     val timerKind: String = "",
     val timerInstanceId: String = "",
     /** The set in the Dynamic Island ("3/4"). */
-    val compactText: String = ""
+    val compactText: String = "",
+    /**
+     * Rest only: the workout said the rest is over. The card then shows it at once, without waiting for iOS to notice
+     * that the time is up (it redraws a card by itself only late, and never while the app runs).
+     */
+    val finished: Boolean = false,
+    /**
+     * Live card on a timer: what it goes back to (big text, title, small line, Dynamic Island) once that timer is
+     * gone and the workout is not in memory to say it (a button pressed after iOS closed the app).
+     */
+    val setValue: String = "",
+    val setTitle: String = "",
+    val setDetail: String = "",
+    val setCompact: String = ""
 )
 
 /** Buttons of the finished rest card, as the Live Activity intent sends them. */

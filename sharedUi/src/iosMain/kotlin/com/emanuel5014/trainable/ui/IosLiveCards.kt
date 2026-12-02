@@ -122,6 +122,9 @@ internal class IosLiveCardComposer(
 
     val isLive: Boolean get() = base != null
 
+    /** The live card on screen is the one of workout [sessionId]. */
+    fun shows(sessionId: Int): Boolean = base?.sessionId == sessionId
+
     private fun publish() {
         val card = base ?: return
         val text = words() ?: IosLiveCardWords()
@@ -160,14 +163,17 @@ internal class IosLiveCardComposer(
             card.exerciseNumber > 0 -> text.fill(text.exerciseOf, card.exerciseNumber, card.exerciseCount)
             else -> ""
         }
+        // The set as the card shows it with no timer on
+        val inSet = Triple(card.value.orEmpty(), setTitle, listOfNotNull(
+            card.previousReps?.let { text.fill(text.lastTime, it) }, card.detail,
+            card.nextExerciseName?.let { text.fill(text.then, it) }).joinToString(" · "))
+        val setCompact = card.setNumber?.let { "$it/${card.setsInExercise}" }.orEmpty()
         val (liveValue, liveTitle, liveDetail) = when (mode) {
             LiveModes.REST, LiveModes.WARMUP -> Triple("", upcoming, card.value.orEmpty())
             LiveModes.DONE -> Triple(text.allDone, "${text.sets(card.doneSets)} · ${text.exercises(card.doneExercises)}",
                 card.volume?.let { text.fill(text.volume, it) }.orEmpty())
             LiveModes.EMOM -> Triple("", emom?.exercise?.ifEmpty { emom.title } ?: setTitle, emom?.setLine.orEmpty())
-            else -> Triple(card.value.orEmpty(), setTitle, listOfNotNull(
-                card.previousReps?.let { text.fill(text.lastTime, it) }, card.detail,
-                card.nextExerciseName?.let { text.fill(text.then, it) }).joinToString(" · "))
+            else -> inSet
         }
         val segments = card.segments.map { when (it) { LiveSegment.TODO -> 0; LiveSegment.CURRENT -> 1; LiveSegment.DONE -> 2 } }
         val workoutName = card.workoutName ?: if (card.cardioOnly) text.cardioWorkout else text.quickWorkout
@@ -176,7 +182,8 @@ internal class IosLiveCardComposer(
             return source.copy(kind = LIVE_NOTICE, instanceId = id, liveMode = mode, workoutName = workoutName,
                 liveValue = liveValue, liveTitle = liveTitle, liveDetail = liveDetail, liveSide = side, segments = segments,
                 workoutStartedAtMillis = card.startedAtMillis, liveUntilMillis = until, timerKind = source.kind,
-                timerInstanceId = source.instanceId, compactText = "")
+                timerInstanceId = source.instanceId, compactText = "",
+                setValue = inSet.first, setTitle = inSet.second, setDetail = inSet.third, setCompact = setCompact)
         }
         val start = when (mode) { LiveModes.CLOCK, LiveModes.STOPWATCH -> card.clockStartedAtMillis!!; else -> card.startedAtMillis }
         val end = if (mode == LiveModes.CLOCK) card.clockEndsAtMillis!! else until
@@ -191,7 +198,7 @@ internal class IosLiveCardComposer(
             nextSetToken = setDone.orEmpty(),
             liveMode = mode, workoutName = workoutName, liveValue = liveValue, liveTitle = liveTitle, liveDetail = liveDetail,
             liveSide = side, segments = segments, workoutStartedAtMillis = card.startedAtMillis, liveUntilMillis = until,
-            compactText = card.setNumber?.takeIf { mode == LiveModes.SET }?.let { "$it/${card.setsInExercise}" }.orEmpty())
+            compactText = setCompact.takeIf { mode == LiveModes.SET }.orEmpty())
     }
 
     private companion object {

@@ -1947,6 +1947,8 @@
     <string name="workout_live_card_desc">Une seule notification pour toute la séance à la place de celles des minuteurs : exercice, séries, repos et temps total</string>
     <string name="workout_live_card_set_done">Série faite aussi pendant la série</string>
     <string name="workout_live_card_set_done_desc">Le bouton apparaît aussi pendant la série ; téléphone verrouillé, il faut le déverrouiller</string>
+    <string name="workout_keep_awake">Notification à l'heure, téléphone verrouillé</string>
+    <string name="workout_keep_awake_desc">Garde Trainable actif pendant la séance : la notification change à l'instant où le repos se termine. Utilise une séance d'entraînement de Santé (rien n'est enregistré) et un peu plus de batterie</string>
     <string name="workout_live_card_alert">Alerte séparée en fin de minuteur</string>
     <string name="workout_live_card_alert_desc">La fin du repos, de l'échauffement et de l'EMOM arrive aussi en notification normale, pour les montres et bracelets ; elle disparaît dès que vous continuez</string>
     <string name="live_card_set_title">%1$s · série %2$d sur %3$d</string>

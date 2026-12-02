@@ -64,6 +64,9 @@ class IosLiveCardsTest {
         assertEquals("REST OVER", live.finishedText)
         assertEquals("Prossima: Panca · serie 3 di 4", live.liveTitle)
         assertTrue(live.actionKeys.isEmpty())
+        // The set travels with the timer: if iOS closes the app, a skipped rest still has a set to go back to
+        assertEquals("80 kg × 8", live.setValue); assertEquals("Panca · serie 3 di 4", live.setTitle)
+        assertEquals("poi Croci", live.setDetail); assertEquals("3/4", live.setCompact)
         // A rest that ends goes back to the set
         c.cancel(REST_NOTICE)
         assertEquals(LiveModes.SET, target.cards.getValue(LIVE_NOTICE).liveMode)

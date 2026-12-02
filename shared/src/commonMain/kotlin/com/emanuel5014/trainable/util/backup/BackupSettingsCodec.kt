@@ -98,6 +98,7 @@ object BackupSettingsCodec {
         prefs[UserPreferencesRepository.TIMER_SHOW_NEXT_SET_BUTTON]?.let { json.put("timer_show_next_set_button", it) }
         prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD]?.let { json.put("workout_live_card", it) }
         prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_SET_DONE]?.let { json.put("workout_live_card_set_done", it) }
+        prefs[UserPreferencesRepository.WORKOUT_KEEP_AWAKE]?.let { json.put("workout_keep_awake", it) }
         prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_ALERT]?.let { json.put("workout_live_card_alert", it) }
         prefs[UserPreferencesRepository.DASHBOARD_WORKOUT_MODE]?.let { json.put("dashboard_workout_mode", it) }
         json.put("starting_weight_enabled", prefs[UserPreferencesRepository.STARTING_WEIGHT_ENABLED] ?: false)
@@ -258,6 +259,8 @@ object BackupSettingsCodec {
             prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD] = jsonObject.getBoolean("workout_live_card")
         if (jsonObject.has("workout_live_card_set_done"))
             prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_SET_DONE] = jsonObject.getBoolean("workout_live_card_set_done")
+        if (jsonObject.has("workout_keep_awake"))
+            prefs[UserPreferencesRepository.WORKOUT_KEEP_AWAKE] = jsonObject.getBoolean("workout_keep_awake")
         if (jsonObject.has("workout_live_card_alert"))
             prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_ALERT] = jsonObject.getBoolean("workout_live_card_alert")
         if (jsonObject.has("dashboard_workout_mode"))

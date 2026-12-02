@@ -38,6 +38,8 @@ internal interface IosNotificationDelivery {
     fun authorize(prompt: Boolean, result: (Boolean) -> Unit)
     fun put(notice: IosNotice)
     fun remove(ids: List<String>, delivered: Boolean)
+    /** Returns once everything asked so far has reached iOS (or after a short while, when a prompt is open). */
+    suspend fun flush() {}
 }
 
 /** Invalidate pending permission callbacks when a timer is skipped, replaced, or notifications are disabled. */
@@ -56,6 +58,11 @@ internal class IosNotificationScheduler(private val delivery: IosNotificationDel
         ids.forEach(desired::remove)
         delivery.remove(ids, delivered)
     }
+    /**
+     * A button of a Live Activity runs with the app in the background, and iOS may suspend it the moment the button's
+     * action returns: the alert of the new deadline must be with iOS before that, or the rest ends in silence.
+     */
+    suspend fun flush() = delivery.flush()
 }
 
 private class AppleNotificationDelivery : IosNotificationDelivery {
@@ -67,6 +74,8 @@ private class AppleNotificationDelivery : IosNotificationDelivery {
     override val canAuthorize get() = status != UNAuthorizationStatusDenied
     private val waiting = mutableListOf<(Boolean) -> Unit>()
     private var requesting = false
+    /** Permission checks and requests to iOS still on their way; only touched on the main thread. */
+    private var busy = 0
     // UNUserNotificationCenter retains its delegate weakly; retain it for the process lifetime.
     private val delegate = object : NSObject(), UNUserNotificationCenterDelegateProtocol {
         override fun userNotificationCenter(center: UNUserNotificationCenter, willPresentNotification: UNNotification,
@@ -79,9 +88,14 @@ private class AppleNotificationDelivery : IosNotificationDelivery {
         scope.launch { for (operation in operations) operation() }
         authorize(false) {}
     }
+    override suspend fun flush() {
+        withTimeoutOrNull(1_500) { while (busy > 0) delay(10) }
+    }
     override fun authorize(prompt: Boolean, result: (Boolean) -> Unit) {
+        busy++
         center.getNotificationSettingsWithCompletionHandler { settings ->
             scope.launch {
+                busy--
                 status = settings!!.authorizationStatus
                 when (status) {
                     UNAuthorizationStatusAuthorized, UNAuthorizationStatusProvisional, UNAuthorizationStatusEphemeral -> result(true)
@@ -108,6 +122,7 @@ private class AppleNotificationDelivery : IosNotificationDelivery {
         val content = UNMutableNotificationContent().apply {
             setTitle(notice.title); setBody(notice.body); setSound(UNNotificationSound.defaultSound)
         }
+        busy++
         operations.trySend {
             // Build relative triggers when the request is actually enqueued with iOS, after earlier mutations.
             val trigger = if (notice.calendar && notice.at > nowMillis()) {
@@ -123,13 +138,16 @@ private class AppleNotificationDelivery : IosNotificationDelivery {
                     continuation.resume(error == null)
                 }
             }
+            busy--
             if (succeeded) notice.onScheduled()
         }
     }
     override fun remove(ids: List<String>, delivered: Boolean) {
+        busy++
         operations.trySend {
             center.removePendingNotificationRequestsWithIdentifiers(ids)
             if (delivered) center.removeDeliveredNotificationsWithIdentifiers(ids)
+            busy--
         }
     }
 }
@@ -186,6 +204,7 @@ internal object IosNotifications {
         scheduler.cancel(listOf(REST_NOTICE, WARMUP_NOTICE) + emomIds)
         IosLiveTimerSnapshots.clear()
         IosWorkoutLiveActivityBridge.service?.cancelAll()
+        IosWorkoutKeepAwakeBridge.end()
     }
     fun permissionFromSettings(enabled: Boolean, save: (Boolean) -> Unit) {
         if (!enabled) { save(false); return }
@@ -268,6 +287,12 @@ internal fun IosNotificationEffects(preferences: UserPreferencesRepository) {
         }
     }
     LaunchedEffect(Unit) {
+        preferences.workoutKeepAwake.collect { on ->
+            IosWorkoutKeepAwakeBridge.enabled = on
+            if (!on) IosWorkoutKeepAwakeBridge.end()
+        }
+    }
+    LaunchedEffect(Unit) {
         // EMOM sessions reopen paused; never leave a previous process's round cues running.
         IosNotifications.cancelEmom()
         preferences.timerNotificationsEnabled.collect { if (!it) IosNotifications.cancelTimers() }
@@ -288,5 +313,5 @@ internal fun IosNotificationSettings(state: SettingsState, onNavigateBack: () ->
             }
         }, onMembershipDaysBeforeChange = { days ->
             scope.launch { IosAppGraph.preferences.setGymMembershipExpiryNotificationDaysBefore(days) }
-        }, customVibrationAvailable = false)
+        }, customVibrationAvailable = false, keepAwakeAvailable = IosWorkoutKeepAwakeBridge.isSupported)
 }
