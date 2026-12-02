@@ -219,6 +219,7 @@ fun ScanReviewRow(
                 entry = entry,
                 number = number,
                 title = title,
+                category = ExerciseTranslations.translateCategory(entry.suggestedCategory, languageCode),
                 onUpdate = onUpdate,
                 onRemove = onRemove,
                 onChangeExercise = onChangeExercise
@@ -286,6 +287,8 @@ private fun ScanEntryEditor(
     entry: ScannedExerciseEntry,
     number: Int,
     title: String,
+    /** The exercise's muscle group in the app's language (stored as the English key). */
+    category: String,
     onUpdate: (ScannedExerciseEntry) -> Unit,
     onRemove: () -> Unit,
     onChangeExercise: () -> Unit
@@ -319,7 +322,7 @@ private fun ScanEntryEditor(
             subtitle = if (entry.exerciseId == null) {
                 stringResource(Res.string.ai_scan_new_will_be_created)
             } else {
-                entry.suggestedCategory
+                category
             },
             onClick = onChangeExercise
         )
