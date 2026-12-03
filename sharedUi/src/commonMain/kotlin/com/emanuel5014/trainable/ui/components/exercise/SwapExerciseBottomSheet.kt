@@ -58,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -113,16 +114,22 @@ import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /**
  * How the picker adds exercises to a quick workout: a tap opens the usual sets, reps and rest, the clock of a row done
- * before adds it at once with what it was done with last time, and a long press starts picking several (added together,
- * in the order tapped, each as last time). Cardio keeps its own step (minutes and intervals).
+ * before opens "Which time to repeat?" (its last times, each added with one tap), and a long press starts picking several
+ * (added together, in the order tapped, each as last time). Cardio keeps its own step (minutes and intervals).
  */
 class QuickAddPicker(
-    /** Exercise id -> when it was last done: the most recent ones are listed first. */
+    /** Exercise id -> when it was last done, cardio included: the most recent ones are listed first. */
     val lastDone: Map<Int, Long>,
-    /** The note under an exercise ("100 kg × 5 · 4 days ago"); null for one never done. */
+    /** The note under an exercise ("4 days ago"); null for one never done. */
     val note: @Composable (exerciseId: Int) -> String?,
     /** Adds the exercises in this order; [typeFor] is the type each was last added with, the rest the last confirmed one. */
-    val onAdd: (exercises: List<ExerciseEntity>, typeFor: (Int) -> String, restSeconds: Int?) -> Unit
+    val onAdd: (exercises: List<ExerciseEntity>, typeFor: (Int) -> String, restSeconds: Int?) -> Unit,
+    /** The last times the exercise was done, newest first (see [PastTime]). */
+    val pastTimes: suspend (ExerciseEntity) -> List<PastTime>,
+    /** Adds the exercise like [time]; [type] and [restSeconds] stand in for what its sets cannot tell. */
+    val onAddFrom: (exercise: ExerciseEntity, time: PastTime, type: String, restSeconds: Int?) -> Unit,
+    /** The unit the past sets are written in. */
+    val weightUnit: String
 )
 
 /** How many recently done exercises the quick workout picker lists on top. */
@@ -177,6 +184,8 @@ fun SwapExerciseBottomSheet(
     var traitFilter by remember { mutableStateOf(TraitFilter.NONE) }
     var exerciseMediaToView by remember { mutableStateOf<ExerciseEntity?>(null) }
     var detailExerciseId by rememberSaveable { mutableStateOf<Int?>(null) }
+    // The exercise whose "Which time to repeat?" is open
+    var pastTimesFor by remember { mutableStateOf<ExerciseEntity?>(null) }
 
     fun pick(exercise: ExerciseEntity) {
         if (onCardioPicked != null && exercise.categoria.equals("Cardio", ignoreCase = true)) {
@@ -375,9 +384,9 @@ fun SwapExerciseBottomSheet(
                                         showThumbnail = showThumbnails,
                                         onThumbnailClick = { exerciseMediaToView = exercise },
                                         onInfoClick = { detailExerciseId = exercise.id },
-                                        // Only one done before has a last time to repeat (cardio asks its minutes anyway)
-                                        onRepeatLastClick = if (picked.isEmpty() && exercise.id in quickAdd.lastDone && !exercise.isCardioExercise()) {
-                                            { addNow(listOf(exercise)) }
+                                        // Only one done before has past times to repeat
+                                        onPastTimesClick = if (picked.isEmpty() && exercise.id in quickAdd.lastDone) {
+                                            { pastTimesFor = exercise }
                                         } else null,
                                         note = quickAdd.note(exercise.id),
                                         shape = shape
@@ -529,6 +538,31 @@ fun SwapExerciseBottomSheet(
     val platformUi = LocalExercisePlatformUi.current
     platformUi.MediaPeek(exerciseMediaToView, languageCode) { exerciseMediaToView = null }
     detailExerciseId?.let { platformUi.ExerciseDetail(exerciseId = it, onDismiss = { detailExerciseId = null }) }
+
+    if (quickAdd != null) {
+        pastTimesFor?.let { exercise ->
+            val times by produceState<List<PastTime>?>(null, exercise.id) { value = quickAdd.pastTimes(exercise) }
+            PastTimeSheet(
+                exerciseName = ExerciseTranslations.translate(exercise.nome, languageCode),
+                times = times,
+                weightUnit = quickAdd.weightUnit,
+                onAdd = { time ->
+                    pastTimesFor = null
+                    quickAdd.onAddFrom(exercise, time, ExerciseTypeMemory.typeFor(rememberedTypes, exercise.id), rememberedRest)
+                    onDismiss()
+                },
+                onNewSets = {
+                    pastTimesFor = null
+                    pick(exercise)
+                },
+                onDetails = {
+                    pastTimesFor = null
+                    detailExerciseId = exercise.id
+                },
+                onDismiss = { pastTimesFor = null }
+            )
+        }
+    }
 
     if (showAddCustomDialog) {
         ExerciseFormDialog(

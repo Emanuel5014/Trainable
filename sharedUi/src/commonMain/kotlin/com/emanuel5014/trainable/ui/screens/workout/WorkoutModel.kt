@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.domain.exercise.CardioHistory
+import com.emanuel5014.trainable.domain.exercise.ExerciseHistory
+import com.emanuel5014.trainable.ui.components.PastTime
 import com.emanuel5014.trainable.domain.prescription.IntensityType
 import com.emanuel5014.trainable.data.local.entity.ExerciseEquipmentEntity
 import com.emanuel5014.trainable.domain.session.SessionName
@@ -362,11 +365,11 @@ class WorkoutModel(
     val categories: StateFlow<List<String>> = _categories.asStateFlow()
 
     /**
-     * Exercise id -> its best set the last time it was done, for the notes of the quick workout picker. Read once, on
-     * [loadQuickWorkoutHistory]: only finished workouts count, so nothing done during this one changes it.
+     * Exercise id -> when it was last done (cardio too), for the order and the notes of the quick workout picker. Read
+     * once, on [loadQuickWorkoutHistory]: only finished workouts count, so nothing done during this one changes it.
      */
-    private val _exerciseLastTimes = MutableStateFlow<Map<Int, ExerciseLastTime>>(emptyMap())
-    val exerciseLastTimes: StateFlow<Map<Int, ExerciseLastTime>> = _exerciseLastTimes.asStateFlow()
+    private val _exerciseLastDone = MutableStateFlow<Map<Int, Long>>(emptyMap())
+    val exerciseLastDone: StateFlow<Map<Int, Long>> = _exerciseLastDone.asStateFlow()
 
     /** The last finished workouts a quick workout can start from (its empty screen), read on [loadQuickWorkoutHistory]. */
     private val _repeatableWorkouts = MutableStateFlow<List<RepeatableWorkout>?>(null)
@@ -379,7 +382,7 @@ class WorkoutModel(
         if (quickHistoryLoaded) return
         quickHistoryLoaded = true
         modelScope.launch {
-            _exerciseLastTimes.value = ExerciseLastTime.of(workoutRepository.getExerciseLastSets().first())
+            _exerciseLastDone.value = workoutRepository.getExerciseLastDone().associate { it.exerciseId to it.timestamp }
         }
         modelScope.launch {
             val names = _allExercises.value.ifEmpty { exerciseRepository.getAllExercisesIncludingDeleted().first() }
@@ -3944,6 +3947,48 @@ class WorkoutModel(
         }
     }
 
+    /** The last times [exercise] was done, newest first, for the picker's "Which time to repeat?". */
+    suspend fun pastTimes(exercise: ExerciseEntity): List<PastTime> =
+        if (exercise.categoria.equals("Cardio", ignoreCase = true)) {
+            PastTime.ofCardio(CardioHistory.of(workoutRepository.getCardioHistoryForExercise(exercise.id).first()))
+        } else {
+            PastTime.ofStrength(ExerciseHistory.of(workoutRepository.getSetHistoryForExercise(exercise.id).first()))
+        }
+
+    /**
+     * Adds [exercise] like the past [time] it was done, as [repeatWorkout] copies a whole workout: its sets, reps, rest and
+     * weights (a cardio exercise its minutes and intervals). [fallbackType] and [fallbackRest] stand in for what the sets
+     * cannot tell. The workout moves to it.
+     */
+    fun addExerciseFrom(exercise: ExerciseEntity, time: PastTime, fallbackType: String, fallbackRest: Int?) {
+        modelScope.launch {
+            appendLock.withLock {
+                val index = when (time) {
+                    is PastTime.Strength -> {
+                        val sets = QuickAddPlan.workingSets(time.sets)
+                        val plan = QuickAddPlan.from(time.sets, fallbackType = fallbackType, fallbackRest = fallbackRest, advanced = advancedEnabled)
+                        appendExercise(
+                            exercise, targetSets = plan.sets, repsTarget = plan.repsTarget, restTimer = plan.restSeconds,
+                            exerciseType = plan.exerciseType, durataTargetSecondi = plan.seconds,
+                            blocks = plan.blocks.takeIf { it.isNotEmpty() },
+                            previousSetsOverride = sets
+                        )
+                    }
+                    is PastTime.Cardio -> {
+                        val head = time.sets.first()
+                        val seconds = head.durataTargetSecondi ?: head.durataSecondi
+                        appendExercise(
+                            exercise, targetSets = 1, repsTarget = "1", restTimer = fallbackRest,
+                            cardioDurationMinutes = ((seconds + 30) / 60).coerceAtLeast(1),
+                            exerciseType = "cardio", cardioSetsCount = time.sets.size
+                        )
+                    }
+                } ?: return@withLock
+                _state.update { it.copy(currentExerciseIndex = index) }
+            }
+        }
+    }
+
     /**
      * Copies the exercises of the finished workout [sessionId] into this one, in the order they were done, each with the
      * sets, reps, weights and rest done then; exercises done as a superset stay linked. The workout opens on the first.
@@ -4200,7 +4245,14 @@ class WorkoutModel(
         val executionOrder = nextPlaceholderOrder(currentState)
         val newOneRepMaxKg = if (advancedBlocks.isNotEmpty()) oneRepMaxRepository.currentOnce(exercise.id)?.weightKg else null
 
-        val equipmentId = if (isCardio) null else defaultEquipmentFor(exercise.id)
+        // Copied from a past time: on the equipment of that time (none, if it had none or it is gone), so weights and
+        // equipment agree; otherwise on the last one used
+        val equipmentId = when {
+            isCardio -> null
+            previousSetsOverride != null -> previousSetsOverride.firstNotNullOfOrNull { it.equipmentId }
+                ?.takeIf { id -> workoutRepository.getEquipmentFor(exercise.id).first().any { it.id == id } }
+            else -> defaultEquipmentFor(exercise.id)
+        }
         val previousSets = when {
             isCardio -> emptyList()
             previousSetsOverride != null -> previousSetsOverride

@@ -4,7 +4,7 @@ import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.current_badge
 import com.emanuel5014.trainable.sharedui.resources.custom
 import com.emanuel5014.trainable.sharedui.resources.exercise_picked_badge
-import com.emanuel5014.trainable.sharedui.resources.exercise_add_as_last_time
+import com.emanuel5014.trainable.sharedui.resources.past_time_title
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -140,8 +140,11 @@ fun ExercisePickRow(
     onLongClick: (() -> Unit)? = null,
     /** Place of the exercise among the ones picked together (1, 2, ...); null when it is not picked. */
     selectionNumber: Int? = null,
-    /** Adds the exercise at once with the sets, reps and weights of its last time (the quick workout picker). */
-    onRepeatLastClick: (() -> Unit)? = null,
+    /**
+     * Opens "Which time to repeat?" for an exercise done before (the quick workout picker). The row then has only this
+     * clock, so the name keeps the width: the exercise's page opens from that sheet.
+     */
+    onPastTimesClick: (() -> Unit)? = null,
     /** Its place in a joined group of the picker ([pickerRowShape]). */
     shape: Shape = Shapes.medium
 ) {
@@ -183,17 +186,16 @@ fun ExercisePickRow(
             }
             if (note != null) PrescriptionPill(text = note, containerColor = Surface)
         },
-        trailing = if (onInfoClick == null && onRepeatLastClick == null) null else {
-            {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    onRepeatLastClick?.let {
-                        IconButton(onClick = it) {
-                            Icon(Icons.Rounded.History, contentDescription = stringResource(Res.string.exercise_add_as_last_time), tint = Primary)
-                        }
+        trailing = when {
+            onPastTimesClick != null -> {
+                {
+                    IconButton(onClick = onPastTimesClick) {
+                        Icon(Icons.Rounded.History, contentDescription = stringResource(Res.string.past_time_title), tint = Primary)
                     }
-                    onInfoClick?.let { ExerciseInfoButton(onClick = it) }
                 }
             }
+            onInfoClick != null -> { { ExerciseInfoButton(onClick = onInfoClick) } }
+            else -> null
         }
     )
 }

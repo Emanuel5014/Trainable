@@ -488,19 +488,24 @@ fun WorkoutDialogs(
     }
 
     if (ui.showAddExerciseSheet) {
-        // The picker shows what each exercise was last done with, and can add it again just like that: in a quick
-        // workout and in a routine alike
+        // The picker shows how long ago each exercise was last done, and can add it again like any past time: in a
+        // quick workout and in a routine alike
         val quickAdd = run {
             LaunchedEffect(Unit) { viewModel.loadQuickWorkoutHistory() }
-            val lastTimes by viewModel.exerciseLastTimes.collectAsState()
-            val lastDone = remember(lastTimes) { lastTimes.mapValues { it.value.timestamp } }
+            val lastDone by viewModel.exerciseLastDone.collectAsState()
             QuickAddPicker(
                 lastDone = lastDone,
-                note = { id -> lastTimes[id]?.let { lastTimeNote(it, state.weightUnit) } },
+                note = { id -> lastDone[id]?.let { daysAgoText(it) } },
                 onAdd = { exercises, typeFor, rest ->
                     viewModel.quickAddExercises(exercises, typeFor, rest)
                     ui.showAddExerciseSheet = false
-                }
+                },
+                pastTimes = viewModel::pastTimes,
+                onAddFrom = { exercise, time, type, rest ->
+                    viewModel.addExerciseFrom(exercise, time, type, rest)
+                    ui.showAddExerciseSheet = false
+                },
+                weightUnit = state.weightUnit
             )
         }
         SwapExerciseBottomSheet(
@@ -621,17 +626,6 @@ fun WorkoutDialogs(
             textContentColor = OnSurfaceVariant
         )
     }
-}
-
-/** "100 kg × 5 · 4 days ago", "45 s · yesterday": the best set of the last time and how long ago it was. */
-@Composable
-internal fun lastTimeNote(last: ExerciseLastTime, weightUnit: String): String {
-    val load = when {
-        last.seconds != null && last.weightKg > 0f -> "${formatWeight(last.weightKg, weightUnit)} × ${last.seconds} s"
-        last.seconds != null -> "${last.seconds} s"
-        else -> "${formatWeight(last.weightKg, weightUnit)} × ${last.reps}"
-    }
-    return "$load · ${daysAgoText(last.timestamp)}"
 }
 
 /** "today", "yesterday", "4 days ago" (calendar days in the phone's time zone). */
