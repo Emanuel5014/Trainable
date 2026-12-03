@@ -554,6 +554,18 @@ fun SettingsScreen(
                                     color = OnSurfaceVariant
                                 )
                             }
+                            WebPairingCode(currentPin = viewModel::currentWebPin)
+                        }
+
+                        val webBrowsers by viewModel.webBrowsers.collectAsState()
+                        if (webServerState.isRunning || webBrowsers.isNotEmpty()) {
+                            HorizontalDivider(color = Surface.copy(alpha = 0.5f))
+                            WebPairedBrowsers(
+                                browsers = webBrowsers,
+                                onPermissions = viewModel::setWebBrowserPermissions,
+                                onRevoke = viewModel::revokeWebBrowser,
+                                onRevokeAll = viewModel::revokeAllWebBrowsers
+                            )
                         }
                     }
                 }

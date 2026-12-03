@@ -35,6 +35,8 @@ import kotlinx.coroutines.flow.map
 import com.emanuel5014.trainable.util.backup.AutoBackupWorker
 import com.emanuel5014.trainable.util.backup.BackupManager
 import com.emanuel5014.trainable.util.notification.GymMembershipWorker
+import com.emanuel5014.trainable.webserver.WebAccess
+import com.emanuel5014.trainable.webserver.WebPin
 import com.emanuel5014.trainable.webserver.WebServerManager
 import com.emanuel5014.trainable.webserver.WebServerState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -66,6 +68,7 @@ class SettingsViewModel @Inject constructor(
     private val nextcloudBackupService: NextcloudBackupService,
     private val updateManager: UpdateManager,
     private val webServerManager: WebServerManager,
+    private val webAccess: WebAccess,
     private val deviceCapabilityChecker: DeviceCapabilityChecker,
     private val modelFileManager: ModelFileManager,
     private val modelDownloadManager: ModelDownloadManager,
@@ -647,6 +650,19 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun updateUsername(newUsername: String) = state.updateUsername(newUsername)
+
+    /** Browsers paired with the web dashboard; they stay paired while the server is off. */
+    val webBrowsers = webAccess.browsers
+
+    /** The pairing code to show now (renewed when it expires); null while the server is off. */
+    fun currentWebPin(): WebPin? = webAccess.currentPin()
+
+    fun revokeWebBrowser(id: String) = webAccess.revoke(id)
+
+    fun revokeAllWebBrowsers() = webAccess.revokeAll()
+
+    fun setWebBrowserPermissions(id: String, canEdit: Boolean, canSeeBody: Boolean) =
+        webAccess.setPermissions(id, canEdit, canSeeBody)
 
     private var lastWebServerToggleMs = 0L
 

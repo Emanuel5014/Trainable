@@ -12,12 +12,11 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.emanuel5014.trainable.MainActivity
 import com.emanuel5014.trainable.R
-import com.emanuel5014.trainable.data.local.dao.AnalyticsDao
-import com.emanuel5014.trainable.data.local.dao.ExerciseDao
-import com.emanuel5014.trainable.data.local.dao.UserDao
-import com.emanuel5014.trainable.data.local.dao.WeightLogDao
-import com.emanuel5014.trainable.data.local.dao.WorkoutDao
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
+import com.emanuel5014.trainable.util.AppLocaleManager
 import dagger.hilt.android.AndroidEntryPoint
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
@@ -31,12 +30,9 @@ private const val NOTIFICATION_ID = 1003
 @AndroidEntryPoint
 class LocalWebServerService : Service() {
 
-    @Inject lateinit var workoutDao: WorkoutDao
-    @Inject lateinit var analyticsDao: AnalyticsDao
-    @Inject lateinit var exerciseDao: ExerciseDao
-    @Inject lateinit var userDao: UserDao
-    @Inject lateinit var weightLogDao: WeightLogDao
     @Inject lateinit var userPrefsRepo: UserPreferencesRepository
+    @Inject lateinit var localeManager: AppLocaleManager
+    @Inject lateinit var webAccess: WebAccess
     @Inject lateinit var webServerManager: WebServerManager
 
     private var engine: EmbeddedServer<*, *>? = null
@@ -91,9 +87,21 @@ class LocalWebServerService : Service() {
 
     private fun startServer() {
         try {
-            engine = embeddedServer(Netty, port = serverPort) {
-                configureServer(this@LocalWebServerService, workoutDao, analyticsDao, exerciseDao, userDao, weightLogDao, userPrefsRepo)
-            }.start(wait = false)
+            val context = applicationContext
+            val deps = WebServerDeps(
+                access = webAccess,
+                assets = AndroidWebAssets(context),
+                theme = { AndroidWebInfo.theme(context, userPrefsRepo) },
+                info = { AndroidWebInfo.info(userPrefsRepo, localeManager) },
+                onPaired = { browser ->
+                    Handler(Looper.getMainLooper()).post {
+                        Toast.makeText(context, getString(R.string.web_paired_toast, browser.name), Toast.LENGTH_LONG).show()
+                    }
+                },
+                logError = { message, e -> Log.e(TAG, message, e) }
+            )
+            webAccess.open()
+            engine = embeddedServer(Netty, port = serverPort) { trainableWeb(deps) }.start(wait = false)
             Log.i(TAG, "Ktor server started at $serverUrl")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start Ktor server", e)
@@ -103,6 +111,7 @@ class LocalWebServerService : Service() {
     }
 
     private fun stopServer() {
+        webAccess.close()
         try {
             engine?.stop(gracePeriodMillis = 100, timeoutMillis = 500)
             engine = null
