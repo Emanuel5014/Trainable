@@ -91,6 +91,7 @@ import com.emanuel5014.trainable.domain.exercise.ExerciseForm
 import com.emanuel5014.trainable.domain.exercise.ExerciseListFilter
 import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.domain.exercise.TraitFilter
+import com.emanuel5014.trainable.ui.components.exerciseRowEquipment
 import com.emanuel5014.trainable.ui.components.ExerciseFormDialog
 import com.emanuel5014.trainable.ui.components.ExerciseEmptyState
 import com.emanuel5014.trainable.ui.components.closeKeyboardOnTap
@@ -439,6 +440,7 @@ fun ExercisesContent(
                         // A hidden exercise is not for picking media: its detail is where it is restored
                         mediaAction = filter != ExerciseFilter.HIDDEN,
                         isFavorite = exercise.isFavorite,
+                        equipment = exerciseRowEquipment(exercise),
                         modifier = Modifier.animateItem()
                     )
                 }

@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
+import com.emanuel5014.trainable.ui.components.exerciseRowEquipment
 import com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi
 import androidx.compose.animation.animateContentSize
 import com.emanuel5014.trainable.ui.components.motion.WorkoutMotion
@@ -208,6 +211,20 @@ private fun ExpandedHeader(
             }
             val exerciseDisplayName = ExerciseTranslations.translate(targetExState.exercise.nome, languageCode)
             Spacer(modifier = Modifier.height(8.dp))
+            // The type of equipment (barbell, cable...) is a quiet line over the name: it never changes, unlike the
+            // specific cable or machine picked below. An exercise without a type has no line.
+            exerciseRowEquipment(targetExState.exercise)?.let { equipmentType ->
+                val category = ExerciseTranslations.translateCategory(targetExState.exercise.categoria, languageCode)
+                Text(
+                    text = "$category · $equipmentType".uppercaseUi(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = OnSurfaceVariant,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+            }
             if (state.exerciseMediaEnabled) {
                 // The thumbnail takes width from the name, so the name steps down one size
                 // to wrap onto the same number of lines it did at full width.
