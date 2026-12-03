@@ -33,6 +33,7 @@ class LocalWebServerService : Service() {
     @Inject lateinit var userPrefsRepo: UserPreferencesRepository
     @Inject lateinit var localeManager: AppLocaleManager
     @Inject lateinit var webAccess: WebAccess
+    @Inject lateinit var webData: AppWebData
     @Inject lateinit var webServerManager: WebServerManager
 
     private var engine: EmbeddedServer<*, *>? = null
@@ -90,6 +91,7 @@ class LocalWebServerService : Service() {
             val context = applicationContext
             val deps = WebServerDeps(
                 access = webAccess,
+                data = webData,
                 assets = AndroidWebAssets(context),
                 theme = { AndroidWebInfo.theme(context, userPrefsRepo) },
                 info = { AndroidWebInfo.info(userPrefsRepo, localeManager) },

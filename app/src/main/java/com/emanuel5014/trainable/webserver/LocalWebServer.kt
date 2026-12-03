@@ -52,6 +52,7 @@ data class WebAppInfo(val language: String, val weightUnit: String, val appVersi
 /** Everything the server reads from the app, passed in so tests can run it without Android. */
 class WebServerDeps(
     val access: WebAccess,
+    val data: WebDataSource,
     val assets: WebAssets,
     val theme: suspend () -> WebTheme,
     val info: suspend () -> WebAppInfo,
@@ -87,6 +88,8 @@ fun ApplicationCall.requireEdit() {
 fun ApplicationCall.requireBody() {
     if (!browser.canSeeBody) throw WebHttpException(HttpStatusCode.Forbidden, "no_body_access", "Body data is off for this browser")
 }
+
+private fun notFound() = WebHttpException(HttpStatusCode.NotFound, "not_found", "Not found")
 
 private fun WebBrowser.toJson() = WebBrowserJson(id, name, canEdit, canSeeBody)
 
@@ -183,6 +186,22 @@ fun Application.trainableWeb(deps: WebServerDeps) {
                     )
                     PairResult.NoPin -> call.respondError(HttpStatusCode.ServiceUnavailable, "no_pin", "The server is off")
                 }
+            }
+
+            get("/overview") { call.respondData(deps.data.overview()) }
+
+            get("/exercises") { call.respondData(deps.data.exercises()) }
+
+            get("/exercises/{id}") {
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                call.respondData(deps.data.exercise(id) ?: throw notFound())
+            }
+
+            get("/routines") { call.respondData(deps.data.routines()) }
+
+            get("/routines/{id}") {
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                call.respondData(deps.data.routine(id) ?: throw notFound())
             }
 
             post("/logout") {

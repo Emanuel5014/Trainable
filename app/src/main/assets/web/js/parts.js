@@ -1,0 +1,78 @@
+// Pieces the pages share: page header, loading and error states, workout titles, small chips.
+
+import { t } from './i18n.js';
+import { h, icon } from './ui.js';
+import * as f from './format.js';
+
+export function pageHead({ eyebrow, title, back, actions }) {
+  return h('header', { class: 'page-head' },
+    h('div', {},
+      back ? h('a', { class: 'back-link', href: back.href }, icon('arrow_back'), back.label) : null,
+      eyebrow ? h('p', { class: 'eyebrow' }, eyebrow) : null,
+      h('h1', { class: 'screen-title', tabindex: '-1' }, title),
+    ),
+    actions ? h('div', { class: 'head-actions' }, actions) : null,
+  );
+}
+
+export function loading() {
+  return h('div', { class: 'page-loading', role: 'status', 'aria-label': t('common.loading') }, h('span', { class: 'spinner', 'aria-hidden': 'true' }));
+}
+
+export function errorState(e, retry) {
+  const offline = e && (e.code === 'offline' || e.status === 0);
+  return h('section', { class: 'card empty', role: 'alert' },
+    icon('error_outline'),
+    h('h2', { class: 'title-l' }, t(offline ? 'error.title' : e && e.status === 404 ? 'error.notFound' : 'error.generic')),
+    h('p', {}, t(offline ? 'error.offline' : 'error.genericText')),
+    retry ? h('button', { type: 'button', class: 'btn btn-primary', onclick: retry }, icon('refresh'), t('error.retry')) : null,
+  );
+}
+
+export function emptyState(iconName, title, text) {
+  return h('section', { class: 'card empty' }, icon(iconName), h('h2', { class: 'title-l' }, title), text ? h('p', {}, text) : null);
+}
+
+/** What a workout is called: its own or its routine's name, else "Quick workout" / "Cardio". */
+export function titleText(title) {
+  if (!title) return '';
+  if (title.kind === 'quick') return t('title.quick');
+  if (title.kind === 'cardio') return t('title.cardio');
+  return title.name || '';
+}
+
+export function chip(text, kind = '') { return h('span', { class: 'chip ' + kind }, text); }
+
+/** The date tile of a workout row: day number over weekday. */
+export function dateTile(ts) {
+  return h('span', { class: 'date-tile', 'aria-hidden': 'true' }, h('strong', {}, f.dayNum(ts)), h('span', {}, f.weekdayShort(ts)));
+}
+
+/** One finished workout: date tile, name, sets · volume · time, deload / week chips. */
+export function sessionRow(s, { href } = {}) {
+  const meta = [];
+  if (s.durationMs) meta.push(f.duration(s.durationMs));
+  if (s.sets) meta.push(t('common.sets', { n: s.sets }));
+  if (s.volumeKg > 0) meta.push(f.volume(s.volumeKg));
+  if (s.cardioKm > 0) meta.push(f.km(s.cardioKm));
+  const tags = [];
+  if (s.isDeload) tags.push(chip(t('common.deload'), 'chip-quiet'));
+  if (s.week) tags.push(chip('W' + s.week, 'chip-tonal'));
+  if (s.rating) tags.push(h('span', { class: 'stars', 'aria-label': t('common.rating', { n: s.rating }) }, '★'.repeat(s.rating)));
+  const label = `${f.longDay(s.timestamp)}, ${titleText(s.title)}`;
+  return h(href ? 'a' : 'div', { class: 'list-row', href, 'aria-label': href ? label : null },
+    dateTile(s.timestamp),
+    h('span', { class: 'row-main' }, h('strong', {}, titleText(s.title)), h('span', { class: 'row-meta' }, meta.join(' · '))),
+    tags.length ? h('span', { class: 'row-tags' }, tags) : null,
+  );
+}
+
+/** Background colour of a routine group's covers: the theme role it picked or its own colour. */
+export function groupColor(group) {
+  if (!group) return 'var(--c-primary)';
+  if (group.customColor != null) return '#' + (group.customColor >>> 0).toString(16).padStart(8, '0').slice(2);
+  return ['var(--c-primary)', 'var(--c-secondary)', 'var(--c-tertiary)'][group.colorRole] || 'var(--c-primary)';
+}
+
+/** Equipment key → its name in the app's language. */
+export function equipmentName(key) { return key ? t('equipment.' + key) : null; }

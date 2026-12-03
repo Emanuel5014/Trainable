@@ -20,6 +20,8 @@ export async function initI18n(language) {
 
 /** The string for [key], with {name} placeholders filled from [vars]. */
 export function t(key, vars) {
+  // n = 1 takes the singular form when the language has one ("1 workout", not "1 workouts")
+  if (vars && vars.n === 1 && (strings[key + '_one'] ?? fallback[key + '_one'])) key += '_one';
   let s = strings[key] ?? fallback[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;

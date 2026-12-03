@@ -8,6 +8,10 @@ import { initRouter, resolve } from './router.js';
 import { h, icon } from './ui.js';
 import { renderPair } from './pages/pair.js';
 import { renderSoon } from './pages/soon.js';
+import { renderOverview } from './pages/overview.js';
+import { renderExercises, renderExercise } from './pages/exercises.js';
+import { renderRoutines, renderRoutine } from './pages/routines.js';
+import { setUnit } from './format.js';
 
 const app = document.getElementById('app');
 let session = null;
@@ -29,6 +33,7 @@ async function boot() {
     session = null;
   }
   await initI18n(session ? session.app.language : (navigator.language || 'en').slice(0, 2));
+  if (session) setUnit(session.app.weightUnit);
   document.querySelector('.skip-link').textContent = t('skip');
   await initTheme(api);
   app.removeAttribute('aria-busy');
@@ -124,21 +129,33 @@ function showShell() {
   );
   app.replaceChildren(h('div', { class: 'shell' }, nav, h('div', { class: 'content' }, topbar, main)));
 
+  const PAGES = {
+    overview: renderOverview,
+    exercises: renderExercises,
+    routines: renderRoutines,
+  };
   const routes = [
-    ...SECTIONS.map((s) => ({ path: s.path, section: s })),
+    ...SECTIONS.map((s) => ({ path: s.path, section: s, render: PAGES[s.key] })),
+    { path: '/exercises/:id', section: SECTIONS[2], render: renderExercise, detail: true },
+    { path: '/routines/:id', section: SECTIONS[3], render: renderRoutine, detail: true },
     { path: '/live', live: true },
     { path: '/pair', redirect: '/' },
-    { path: '.*', notFound: true, section: SECTIONS[0] },
+    { path: '.*', notFound: true, section: SECTIONS[0], render: renderOverview },
   ];
-  initRouter(routes, (route) => {
+  initRouter(routes, async (route, params) => {
     if (route.redirect) { history.replaceState(null, '', route.redirect); return resolve(); }
     const s = route.live ? { key: 'live', icon: 'tv', path: '/live' } : route.section;
     links.forEach((a) => { if (a.dataset.path === s.path) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = t('nav.' + s.key) + ' · Trainable';
-    renderSoon(main, { title: t('nav.' + s.key), eyebrow: t('eyebrow.' + s.key), iconName: s.icon });
-    const h1 = main.querySelector('h1');
-    if (h1 && document.activeElement !== document.body) h1.focus({ preventScroll: true });
+    // A fresh container per visit: a slow answer for the page left behind lands in a detached node.
+    const view = h('div', { class: 'view' });
+    main.replaceChildren(view);
     window.scrollTo(0, 0);
+    const moved = document.activeElement !== document.body;
+    if (route.render) await route.render(view, params);
+    else renderSoon(view, { title: t('nav.' + s.key), eyebrow: t('eyebrow.' + s.key), iconName: s.icon });
+    const h1 = view.querySelector('h1');
+    if (h1 && view.isConnected && moved) h1.focus({ preventScroll: true });
   });
   resolve();
 }
