@@ -40,9 +40,10 @@ import com.emanuel5014.trainable.data.local.entity.WeightLogEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanImageEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutSessionEntity
+import com.emanuel5014.trainable.data.local.entity.SessionSetCountEntity
 
 @Database(
-    entities = [ // 23 Entities
+    entities = [ // 24 Entities
         UserEntity::class,
         WeightLogEntity::class,
         ExerciseEntity::class,
@@ -65,9 +66,10 @@ import com.emanuel5014.trainable.data.local.entity.WorkoutSessionEntity
         SkippedPresetEntity::class,
         RoutineGroupEntity::class,
         SessionHeartDataEntity::class,
-        ExerciseEquipmentEntity::class
+        ExerciseEquipmentEntity::class,
+        SessionSetCountEntity::class
     ],
-    version = 49,
+    version = 50,
     exportSchema = false
 )
 @ConstructedBy(GymDatabaseConstructor::class)
@@ -619,6 +621,25 @@ abstract class GymDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_49_50 = object : Migration(49, 50) {
+            override fun migrate(connection: SQLiteConnection) {
+                // How many sets an exercise of the routine is left with after one was removed during the workout
+                connection.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `session_set_counts` (
+                        `session_id` INTEGER NOT NULL,
+                        `plan_exercise_id` INTEGER NOT NULL,
+                        `block_index` INTEGER NOT NULL,
+                        `set_count` INTEGER NOT NULL,
+                        PRIMARY KEY(`session_id`, `plan_exercise_id`, `block_index`),
+                        FOREIGN KEY(`session_id`) REFERENCES `workout_sessions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                connection.execSQL("CREATE INDEX IF NOT EXISTS `index_session_set_counts_session_id` ON `session_set_counts` (`session_id`)")
+            }
+        }
+
         const val DATABASE_NAME = "gym_tracking_database"
 
         val ALL_MIGRATIONS: Array<Migration> = arrayOf(
@@ -629,7 +650,8 @@ abstract class GymDatabase : RoomDatabase() {
             MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32,
             MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37, MIGRATION_37_38,
             MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41, MIGRATION_41_42, MIGRATION_42_43,
-            MIGRATION_43_44, MIGRATION_44_45, MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49
+            MIGRATION_43_44, MIGRATION_44_45, MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49,
+            MIGRATION_49_50
         )
     }
 }

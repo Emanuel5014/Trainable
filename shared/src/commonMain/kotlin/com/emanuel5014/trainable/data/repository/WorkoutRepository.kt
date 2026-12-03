@@ -27,6 +27,7 @@ import com.emanuel5014.trainable.data.local.entity.byWeek
 import com.emanuel5014.trainable.data.local.entity.withRepsRange
 import com.emanuel5014.trainable.data.local.entity.SessionExerciseSwapEntity
 import com.emanuel5014.trainable.data.local.entity.SessionPrescriptionEditEntity
+import com.emanuel5014.trainable.data.local.entity.SessionSetCountEntity
 import com.emanuel5014.trainable.data.local.entity.forExercise
 import com.emanuel5014.trainable.data.local.entity.SetLogEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
@@ -162,6 +163,14 @@ class WorkoutRepository(
             workoutDao.updatePlanExercise(planExercise.copy(serieTarget = sets, repsTarget = reps))
         }
     }
+
+    /** Remembers how many sets an exercise of the routine is left with in a running workout (see [SessionSetCountEntity]). */
+    suspend fun keepSetCount(count: SessionSetCountEntity) = workoutDao.upsertSetCount(count)
+
+    suspend fun getSetCountsForSession(sessionId: Int): List<SessionSetCountEntity> = workoutDao.getSetCountsForSession(sessionId)
+
+    /** Forgets the counts of an exercise of the routine whose sets were rebuilt (new prescription, swapped out). */
+    suspend fun clearSetCounts(sessionId: Int, planExerciseId: Int) = workoutDao.clearSetCounts(sessionId, planExerciseId)
 
     suspend fun recordPrescriptionEdit(edit: SessionPrescriptionEditEntity): Long = workoutDao.insertPrescriptionEdit(edit)
 

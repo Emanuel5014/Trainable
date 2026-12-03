@@ -17,6 +17,7 @@ import com.emanuel5014.trainable.data.local.entity.PlanExerciseEntity
 import com.emanuel5014.trainable.data.local.entity.RoutineGroupEntity
 import com.emanuel5014.trainable.data.local.entity.SessionExerciseSwapEntity
 import com.emanuel5014.trainable.data.local.entity.SessionPrescriptionEditEntity
+import com.emanuel5014.trainable.data.local.entity.SessionSetCountEntity
 import com.emanuel5014.trainable.data.local.entity.SetLogEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanImageEntity
@@ -736,6 +737,16 @@ interface WorkoutDao {
     suspend fun updateSetOrders(sets: List<SetLogEntity>) {
         sets.forEach { updateSet(it) }
     }
+
+    // --- Sets an exercise of the routine is left with after one was removed during a workout ---
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSetCount(count: SessionSetCountEntity)
+
+    @Query("SELECT * FROM session_set_counts WHERE session_id = :sessionId")
+    suspend fun getSetCountsForSession(sessionId: Int): List<SessionSetCountEntity>
+
+    @Query("DELETE FROM session_set_counts WHERE session_id = :sessionId AND plan_exercise_id = :planExerciseId")
+    suspend fun clearSetCounts(sessionId: Int, planExerciseId: Int)
 
     // --- Prescription edits made during a workout ---
     @Insert

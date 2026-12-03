@@ -21,6 +21,8 @@ import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
 import com.emanuel5014.trainable.data.local.entity.PlanExerciseEntity
 import com.emanuel5014.trainable.data.local.entity.SessionExerciseSwapEntity
 import com.emanuel5014.trainable.data.local.entity.SessionPrescriptionEditEntity
+import com.emanuel5014.trainable.data.local.entity.SessionSetCountEntity
+import com.emanuel5014.trainable.domain.session.SessionSetCounts
 import com.emanuel5014.trainable.data.local.entity.forExercise
 import com.emanuel5014.trainable.data.local.entity.forRun
 import com.emanuel5014.trainable.data.local.entity.SetLogEntity
@@ -757,6 +759,10 @@ class WorkoutModel(
         val swaps = workoutRepository.getSwapsForSession(sessionId).firstOrNull()
         // Changes made to the prescription of an exercise during this workout: the last one is what it follows now
         val prescriptionEdits = workoutRepository.getPrescriptionEditsForSession(sessionId)
+        // Sets removed from an exercise of the routine during the workout: the count it was left with, per block
+        val setCounts = workoutRepository.getSetCountsForSession(sessionId)
+        fun keptSets(planExerciseId: Int, blockIndex: Int): Int? =
+            setCounts.firstOrNull { it.planExerciseId == planExerciseId && it.blockIndex == blockIndex }?.setCount
         val swapMap = swaps?.associate { it.originalExerciseId to it.replacementExerciseId } ?: emptyMap()
         val reverseSwapMap = swaps?.associate { it.replacementExerciseId to it.originalExerciseId } ?: emptyMap()
 
@@ -888,7 +894,10 @@ class WorkoutModel(
                     exercise = exercise,
                     planDetails = planDetail,
                     executionOrder = executionOrder,
-                    sets = buildAdvancedSets(resolvedBlocks, loggedSets, previous, resumeOneRepMaxKg, resumeUnit, resumeIncrement),
+                    sets = buildAdvancedSets(
+                        resolvedBlocks, loggedSets, previous, resumeOneRepMaxKg, resumeUnit, resumeIncrement,
+                        keptInBlock = { block -> planDetail?.let { keptSets(it.id, block) } }
+                    ),
                     previousPerformance = previous.maxByOrNull { it.pesoSollevato }?.let { "Last: ${it.pesoSollevato}kg × ${it.repsEffettive}" },
                     supersetId = resumedSupersetId,
                     exerciseType = "strength",
@@ -927,10 +936,12 @@ class WorkoutModel(
             val prevPerfStr = previousPerformanceText(previousSets, setKind)
             
             // A swapped-in or added exercise has as many sets as it was given, not as many as the plan exercise it replaced
+            // An exercise of the routine that had sets removed has as many as it was left with
             val targetSets = if ((planDetail == null || isSwapped) && loggedSets.isNotEmpty()) {
                 loggedSets.size
             } else {
-                planDetail?.serieTarget ?: loggedSets.size.coerceAtLeast(3)
+                planDetail?.takeIf { !isSwapped }?.let { keptSets(it.id, SessionSetCountEntity.PLAIN) }
+                    ?: planDetail?.serieTarget ?: loggedSets.size.coerceAtLeast(3)
             }
             val defaultPrevWeight = if (isTimeAndReps) 0f else previousSets.firstOrNull()?.pesoSollevato ?: previousSets.lastOrNull()?.pesoSollevato
                 ?: if (planDetail != null && !isSwapped && !isCardio) workoutRepository.startingWeightFor(planDetail, exercise.id, onEquipment = equipmentId != null) else 0f
@@ -957,7 +968,7 @@ class WorkoutModel(
             // on resume the same rule is re-applied from the last logged set instead of falling back to 0.
             val carriesWeight = planDetail == null || isSwapped || prevPerfStr == null
             var carriedWeight: Float? = null
-            val sets = if (isCardio) emptyList() else (1..targetSets.coerceAtLeast(loggedSets.size)).map { num ->
+            val sets = if (isCardio) emptyList() else (1..SessionSetCounts.plainSets(targetSets, loggedSets.map { it.numeroSerie })).map { num ->
                 val loggedSet = loggedSets.find { it.numeroSerie == num }
                 val prevSet = previousSets.getOrNull(num - 1)
                 val setDuration = when {
@@ -1473,7 +1484,9 @@ class WorkoutModel(
         previous: List<SetLogEntity>,
         oneRepMaxKg: Float?,
         unit: String,
-        increment: Float
+        increment: Float,
+        /** The sets a block of the routine was left with after some were removed during the workout, null if none were. */
+        keptInBlock: (Int) -> Int? = { null }
     ): List<WorkoutSetState> {
         val planned = PrescriptionExpander.expand(blocks)
         val previousPlain = previous.filter { !it.isExtra }.sortedBy { it.numeroSerie }
@@ -1533,12 +1546,14 @@ class WorkoutModel(
             if (template.repMode == RepMode.TOTAL) {
                 val done = loggedInBlock.filter { it.isCompleted }.sumOf { it.repsEffettive }
                 val remaining = (template.totalReps ?: 0) - done
-                if (remaining > 0 && loggedInBlock.none { !it.isCompleted }) {
+                if (remaining > 0 && loggedInBlock.none { !it.isCompleted } &&
+                    SessionSetCounts.totalBlockContinues(keptInBlock(blockIndex), loggedInBlock.size)) {
                     val next = template.copy(indexInBlock = loggedInBlock.size, targetReps = remaining)
                     result += plannedState(next, lastWeight).copy(reps = if (loggedInBlock.isEmpty()) plannedState(next, lastWeight).reps else remaining)
                 }
             } else {
-                blockPlan.drop(loggedInBlock.size).forEach { p ->
+                val left = SessionSetCounts.plannedLeftInBlock(blockPlan.size, keptInBlock(blockIndex), loggedInBlock.size)
+                blockPlan.drop(loggedInBlock.size).take(left).forEach { p ->
                     val state = plannedState(p, lastWeight)
                     lastWeight = state.weight
                     result += state
@@ -1772,6 +1787,8 @@ class WorkoutModel(
                 updated.sets.filter { it.id != null && before[it.id] != it }.forEach { set ->
                     workoutRepository.updateSet(set.toLogEntity(sessionId, updated, updated.executionOrder))
                 }
+                // The sets still to do were made again from the prescription: a count kept from before no longer applies
+                updated.planDetails?.let { workoutRepository.clearSetCounts(sessionId, it.id) }
                 edit?.let { saved ->
                     val plan = updated.planDetails?.takeIf { updated.swappedExerciseId == null }
                     if (saved.editScope == ProgramEditScope.PLAN && plan != null) {
@@ -3546,6 +3563,8 @@ class WorkoutModel(
         modelScope.launch {
             // Delete any existing completed/saved sets of the old exercise from the database for this session
             removeExerciseRows(sessionId, exerciseIndex, exState)
+            // The replacement has a row for each of its sets: what the exercise swapped out was left with no longer applies
+            exState.planDetails?.let { workoutRepository.clearSetCounts(sessionId, it.id) }
 
             val advancedBlocks = blocks.orEmpty()
             val newOneRepMaxKg = if (advancedBlocks.isNotEmpty()) oneRepMaxRepository.currentOnce(newExerciseId)?.weightKg else null
@@ -4403,6 +4422,11 @@ class WorkoutModel(
                     )
                 )
             }
+            // A set of the routine still to do has no row to delete: the count the exercise is left with keeps it out
+            // when the workout is opened again
+            if (sessionId != null) {
+                setCountAfterRemoving(sessionId, exState, setIndex)?.let { workoutRepository.keepSetCount(it) }
+            }
             
             _state.update { curr ->
                 val mutableExercises = curr.exercises.toMutableList()
@@ -4446,6 +4470,19 @@ class WorkoutModel(
             }
         }
     }
+    /**
+     * What an exercise of the routine is left with once the set at [setIndex] is removed: all its sets for a plain one,
+     * the sets of that block for an advanced one. Null when its rows tell it all (swapped-in or added exercises, extra sets).
+     */
+    private fun setCountAfterRemoving(sessionId: Int, exState: WorkoutExerciseState, setIndex: Int): SessionSetCountEntity? {
+        val plan = exState.planDetails?.takeIf { exState.swappedExerciseId == null && !exState.isCardio } ?: return null
+        val removed = exState.sets.getOrNull(setIndex) ?: return null
+        val left = exState.sets.filterIndexed { index, _ -> index != setIndex }
+        if (!exState.isAdvanced) return SessionSetCountEntity(sessionId, plan.id, SessionSetCountEntity.PLAIN, left.size)
+        val block = removed.prescription?.blockIndex?.takeIf { !removed.isExtra } ?: return null
+        return SessionSetCountEntity(sessionId, plan.id, block, left.count { !it.isExtra && it.prescription?.blockIndex == block })
+    }
+
     fun updateSessionName(newName: String) {
         val sessionId = _state.value.sessionId ?: return
         modelScope.launch {
