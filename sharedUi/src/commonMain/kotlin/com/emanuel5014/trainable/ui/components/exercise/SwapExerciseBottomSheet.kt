@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.domain.exercise.ExerciseForm
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Shape
@@ -147,7 +148,7 @@ fun SwapExerciseBottomSheet(
     languageCode: String,
     /** Receives the exercise, the sets, the reps (fixed, a range or one per set), the rest, the type and the target seconds. */
     onExerciseSelected: (ExerciseEntity, Int, RepsTarget, Int?, String, Int?) -> Unit,
-    onAddCustomExercise: (String, String, (ExerciseEntity) -> Unit) -> Unit,
+    onAddCustomExercise: (String, String, ExerciseTraits, (ExerciseEntity) -> Unit) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     isAdding: Boolean = false,
@@ -572,8 +573,9 @@ fun SwapExerciseBottomSheet(
             existingExercises = platformUi.namesInUse(),
             languageCode = languageCode,
             showDescription = false,
+            showEquipment = true,
             onConfirm = { form ->
-                onAddCustomExercise(form.name, form.category) { createdExercise ->
+                onAddCustomExercise(form.name, form.category, ExerciseTraits(equipment = form.equipment)) { createdExercise ->
                     when {
                         quickAdd == null || createdExercise.isCardioExercise() -> pick(createdExercise)
                         picked.isNotEmpty() -> picked = picked + createdExercise

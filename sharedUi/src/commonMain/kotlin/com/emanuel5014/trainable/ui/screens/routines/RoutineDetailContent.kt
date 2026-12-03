@@ -1770,8 +1770,8 @@ fun RoutineDetailContent(
                 showExercisePicker = false
                 showExerciseSheet = true
             },
-            onAddCustomExercise = { nome, categoria, onCreated ->
-                state.addCustomExercise(nome, categoria, onCreated)
+            onAddCustomExercise = { nome, categoria, traits, onCreated ->
+                state.addCustomExercise(nome, categoria, traits, onCreated)
             },
             onDismiss = { showExercisePicker = false },
             languageCode = languageCode,

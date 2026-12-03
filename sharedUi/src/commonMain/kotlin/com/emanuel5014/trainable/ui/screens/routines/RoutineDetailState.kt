@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
 import com.emanuel5014.trainable.data.local.entity.PlanExerciseEntity
 import com.emanuel5014.trainable.data.local.entity.TIME_AND_REPS
@@ -219,10 +220,11 @@ class RoutineDetailState(
         }
     }
 
-    fun addCustomExercise(nome: String, categoria: String, onCreated: (ExerciseEntity) -> Unit = {}) {
+    fun addCustomExercise(nome: String, categoria: String, traits: ExerciseTraits = ExerciseTraits.EMPTY, onCreated: (ExerciseEntity) -> Unit = {}) {
         scope.launch {
-            val newId = exerciseRepository.addCustomExercise(nome, categoria)
-            onCreated(ExerciseEntity(id = newId, nome = nome, categoria = categoria))
+            val newId = exerciseRepository.addCustomExercise(nome, categoria, traits = traits)
+            // Read back: it carries the type of equipment chosen, and a hidden exercise of that name comes back as stored
+            onCreated(exerciseRepository.getExercise(newId) ?: ExerciseEntity(id = newId, nome = nome, categoria = categoria))
         }
     }
 

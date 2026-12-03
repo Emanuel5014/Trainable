@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.onerepmax
 
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
 import com.emanuel5014.trainable.data.local.entity.OneRepMaxEntity
 import com.emanuel5014.trainable.data.repository.ExerciseRepository
@@ -81,10 +82,11 @@ class OneRepMaxState(
         scope.launch { oneRepMaxRepository.delete(entry) }
     }
 
-    fun addCustomExercise(nome: String, categoria: String, onCreated: (ExerciseEntity) -> Unit) {
+    fun addCustomExercise(nome: String, categoria: String, traits: ExerciseTraits, onCreated: (ExerciseEntity) -> Unit) {
         scope.launch {
-            val id = exerciseRepository.addCustomExercise(nome, categoria)
-            onCreated(ExerciseEntity(id = id, nome = nome, categoria = categoria))
+            val id = exerciseRepository.addCustomExercise(nome, categoria, traits = traits)
+            // Read back: it carries the type of equipment chosen, and a hidden exercise of that name comes back as stored
+            onCreated(exerciseRepository.getExercise(id) ?: ExerciseEntity(id = id, nome = nome, categoria = categoria))
         }
     }
 }

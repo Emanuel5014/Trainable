@@ -448,8 +448,8 @@ fun WorkoutDialogs(
                     )
                     ui.showSwapExerciseSheet = false
                 },
-                onAddCustomExercise = { nome, categoria, onCreated ->
-                    viewModel.addCustomExercise(nome, categoria, onCreated)
+                onAddCustomExercise = { nome, categoria, traits, onCreated ->
+                    viewModel.addCustomExercise(nome, categoria, traits, onCreated)
                 },
                 onDismiss = { ui.showSwapExerciseSheet = false },
                 categories = categories,
@@ -518,8 +518,8 @@ fun WorkoutDialogs(
                 viewModel.addExerciseToActiveSession(exercise, sets, reps.repsTarget, rest, exerciseType = exerciseType, durataTargetSecondi = durataTargetSec, repsMax = reps.repsMax)
                 ui.showAddExerciseSheet = false
             },
-            onAddCustomExercise = { nome, categoria, onCreated ->
-                viewModel.addCustomExercise(nome, categoria, onCreated)
+            onAddCustomExercise = { nome, categoria, traits, onCreated ->
+                viewModel.addCustomExercise(nome, categoria, traits, onCreated)
             },
             onDismiss = {
                 ui.showAddExerciseSheet = false

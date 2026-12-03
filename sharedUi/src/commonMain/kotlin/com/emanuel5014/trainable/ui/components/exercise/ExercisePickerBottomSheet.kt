@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.all_exercises_header
 import com.emanuel5014.trainable.sharedui.resources.all_categories
@@ -80,7 +81,7 @@ fun ExercisePickerBottomSheet(
     exercises: List<ExerciseEntity>,
     categories: List<String>,
     onExerciseSelected: (ExerciseEntity) -> Unit,
-    onAddCustomExercise: (String, String, (ExerciseEntity) -> Unit) -> Unit = { _, _, _ -> },
+    onAddCustomExercise: (String, String, ExerciseTraits, (ExerciseEntity) -> Unit) -> Unit = { _, _, _, _ -> },
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     languageCode: String = "en",
@@ -302,10 +303,11 @@ fun ExercisePickerBottomSheet(
             existingExercises = platformUi.namesInUse(),
             languageCode = languageCode,
             showDescription = false,
+            showEquipment = true,
             nameRefusal = { typed -> refusedName?.takeIf { it.first == typed }?.second },
             onConfirm = { form ->
                 fun create() {
-                    onAddCustomExercise(form.name, form.category) { createdExercise ->
+                    onAddCustomExercise(form.name, form.category, ExerciseTraits(equipment = form.equipment)) { createdExercise ->
                         onExerciseSelected(createdExercise)
                         onDismiss()
                     }

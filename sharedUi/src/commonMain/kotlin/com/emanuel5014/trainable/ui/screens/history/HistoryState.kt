@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.history
 
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
 import com.emanuel5014.trainable.data.local.entity.SetLogEntity
 import kotlinx.coroutines.CoroutineScope
@@ -326,9 +327,9 @@ class HistoryState(
     suspend fun isNameOfHiddenNonCardio(name: String): Boolean = exerciseRepository.isNameOfHiddenNonCardio(name)
 
     /** A custom exercise made from the picker; [onCreated] gets it once it is in the library. */
-    fun addCustomExercise(name: String, category: String, onCreated: (ExerciseEntity) -> Unit) {
+    fun addCustomExercise(name: String, category: String, traits: ExerciseTraits, onCreated: (ExerciseEntity) -> Unit) {
         scope.launch {
-            val id = exerciseRepository.addCustomExercise(name, category)
+            val id = exerciseRepository.addCustomExercise(name, category, traits = traits)
             // A hidden exercise of that name comes back as it was stored, so it is read again
             onCreated(exerciseRepository.getExercise(id) ?: ExerciseEntity(id = id, nome = name, categoria = category))
         }

@@ -67,6 +67,7 @@ import com.emanuel5014.trainable.ui.util.uppercaseUi
  * own name. The category is picked among [categories] (new ones are made in the categories list of the exercises page).
  * [showDescription] is off where the caller has nowhere to keep a description. [showTraits] adds the equipment and the
  * muscles (up to [ExerciseTraits.MAX_MUSCLES]); it is off where the caller only asks for a name and a category.
+ * [showEquipment] asks for the type of equipment alone: the pickers, where the form has to stay short.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,6 +82,7 @@ fun ExerciseFormDialog(
     editingId: Int? = null,
     showDescription: Boolean = true,
     showTraits: Boolean = false,
+    showEquipment: Boolean = showTraits,
     /** Why the caller refuses the typed name (the trimmed name), shown under it like a taken name; null when it does not. */
     nameRefusal: (String) -> String? = { null }
 ) {
@@ -126,7 +128,7 @@ fun ExerciseFormDialog(
                         )
                     }
                 }
-                if (showTraits) {
+                if (showEquipment) {
                     FormDropdown(
                         label = stringResource(Res.string.exercise_traits_equipment),
                         value = stringResource(equipment?.labelText() ?: Res.string.exercise_traits_not_set)
@@ -148,6 +150,8 @@ fun ExerciseFormDialog(
                             )
                         }
                     }
+                }
+                if (showTraits) {
                     MusclePicker(
                         selected = muscles,
                         onToggle = { muscle -> muscles = if (muscle in muscles) muscles - muscle else muscles + muscle }
@@ -174,7 +178,7 @@ fun ExerciseFormDialog(
                                 category = category,
                                 description = description.trim(),
                                 muscles = if (showTraits) muscles else emptySet(),
-                                equipment = if (showTraits) equipment else null
+                                equipment = if (showEquipment) equipment else null
                             )
                         )
                     }

@@ -918,7 +918,7 @@ fun HistoryContent(
             exercises = uiState.exercises.values.toList(),
             languageCode = languageCode,
             loadSuggestions = { state.cardioSuggestions() },
-            onAddCustomExercise = { name, category, onCreated -> state.addCustomExercise(name, category, onCreated) },
+            onAddCustomExercise = { name, category, traits, onCreated -> state.addCustomExercise(name, category, traits, onCreated) },
             isNameOfHiddenNonCardio = { state.isNameOfHiddenNonCardio(it) },
             onSave = { exercise, entry ->
                 state.saveCardioWorkout(
