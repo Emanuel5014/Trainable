@@ -36,53 +36,30 @@ struct TrainableTimerWidget: Widget {
             let clock = state.clock(kind: kind, isStale: context.isStale)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    // The leading region is narrow: the title shrinks instead of being cut ("Timer Recupe…").
-                    HStack(spacing: 6) {
-                        AppMark().frame(width: 20, height: 20)
-                        Text(state.title)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.white.opacity(0.65))
-                            .lineLimit(1).minimumScaleFactor(0.6)
-                    }
-                    .padding(.leading, 6).padding(.top, 4)
+                    IslandHeaderLeading(label: done && !state.finishedText.isEmpty ? state.finishedText : state.title, accent: accent)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Group {
-                        if done { DoneBadge(accent: accent, lineWidth: 3) }
+                        if done { DoneBadge(accent: accent, lineWidth: 2.5) }
                         else { TimerRing(interval: clock, accent: accent) }
                     }
-                    .frame(width: 26, height: 26)
-                    .padding(.trailing, 6).padding(.top, 2)
+                    .frame(width: 20, height: 20)
+                    .frame(height: CardMetrics.islandHeader)
+                    .padding(.trailing, CardMetrics.islandInset)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    if done {
-                        VStack(alignment: .leading, spacing: 8) {
-                            FinishedText(state: state, compact: true, accent: accent)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            if state.hasFinishedRow(kind: kind) {
-                                FinishedActionRow(activityID: context.activityID, state: state, accent: accent,
-                                                  height: 30, plusWidth: 72)
-                            }
+                    VStack(alignment: .leading, spacing: CardMetrics.islandSpacing) {
+                        HeroRow(title: state.exercise.isEmpty ? state.detail : state.exercise,
+                                detail: state.exercise.isEmpty ? "" : state.setLine, height: CardMetrics.islandHeroRow) {
+                            TimerHero(kind: kind, state: state, isStale: context.isStale, accent: accent, size: CardMetrics.islandHero)
                         }
-                        .padding(.horizontal, 6)
-                    } else {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(alignment: .center, spacing: 12) {
-                                // A system timer text reserves extra width; a fixed box keeps the set text close.
-                                BigCountdown(interval: clock, size: 36)
-                                    .frame(width: 92, alignment: .leading)
-                                NextSetText(state: state, compact: true)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            ControlRow(kind: kind, activityID: context.activityID, state: state,
-                                       accent: accent, height: 30, isStale: context.isStale)
-                        }
-                        .padding(.horizontal, 6)
+                        TimerButtons(kind: kind, activityID: context.activityID, state: state, accent: accent, isStale: context.isStale)
                     }
+                    .padding(.horizontal, CardMetrics.islandInset)
                 }
             } compactLeading: {
                 AppMark()
-                    .frame(width: 20, height: 20)
+                    .frame(width: 18, height: 18)
                     .padding(.leading, 2)
             } compactTrailing: {
                 Group {
@@ -90,12 +67,7 @@ struct TrainableTimerWidget: Widget {
                         // Rest is over: time to lift.
                         Image(systemName: kind == emomKind ? "flag.checkered" : "figure.strengthtraining.traditional")
                     } else {
-                        HStack(spacing: 5) {
-                            TimerCountdown(interval: clock)
-                                .frame(width: 38, alignment: .trailing)
-                            TimerRing(interval: clock, accent: accent)
-                                .frame(width: 15, height: 15)
-                        }
+                        TimerCountdown(interval: clock).frame(width: 40, alignment: .trailing)
                     }
                 }
                 .font(.system(.footnote, design: .rounded, weight: .semibold))
@@ -112,68 +84,155 @@ struct TrainableTimerWidget: Widget {
     }
 }
 
-// MARK: - Lock Screen
+// MARK: - One grid for every card
+
+/// Every card and every state is drawn on the same lines, so nothing jumps when the state changes: a small header
+/// (what is on, where the workout stands), the big value with two lines of text beside it, the bar, the buttons.
+/// The Lock Screen cuts a Live Activity taller than 160 pt: the four rows take about 140.
+private enum CardMetrics {
+    static let spacing: CGFloat = 8
+    static let hero: CGFloat = 38
+    static let heroRow: CGFloat = 40
+    static let heroBox: CGFloat = 92
+    static let button: CGFloat = 30
+    static let timeButton: CGFloat = 66
+    static let barRow: CGFloat = 14
+    /// The expanded Dynamic Island is cut at about 160 pt with the camera's row in it: its rows are a little tighter.
+    static let islandSpacing: CGFloat = 6
+    static let islandHero: CGFloat = 34
+    static let islandHeroRow: CGFloat = 36
+    static let islandBarRow: CGFloat = 12
+    static let islandHeader: CGFloat = 24
+    static let islandInset: CGFloat = 10
+}
+
+/// "Rest · Exercise 2 of 6" on the left (the first word in the theme colour), something small on the right.
+private struct CardHeader<Trailing: View>: View {
+    let label: String
+    let side: String
+    let accent: Color
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            (Text(label).fontWeight(.semibold).foregroundStyle(accent)
+             + Text(label.isEmpty || side.isEmpty ? side : " · \(side)").foregroundStyle(.white.opacity(0.6)))
+                .lineLimit(1).minimumScaleFactor(0.75)
+            Spacer(minLength: 8)
+            trailing().foregroundStyle(.white.opacity(0.6))
+        }
+        .font(.caption)
+    }
+}
+
+/// The big value and, beside it, the exercise with its set under it. One height for every state.
+private struct HeroRow<Hero: View>: View {
+    let title: String
+    let detail: String
+    var height: CGFloat = CardMetrics.heroRow
+    @ViewBuilder var hero: () -> Hero
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            hero()
+            VStack(alignment: .leading, spacing: 1) {
+                if !title.isEmpty {
+                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                if !detail.isEmpty {
+                    Text(detail).font(.caption).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
+            .frame(minWidth: 110, maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(height: height)
+    }
+}
+
+/// The word of what is on, beside the camera of the expanded Dynamic Island. No mark here: that side is narrow,
+/// and with the mark a longer word ("Rest over") would shrink until it reads smaller than the rest of the card.
+private struct IslandHeaderLeading: View {
+    let label: String
+    let accent: Color
+
+    var body: some View {
+        Text(label).font(.caption.weight(.semibold)).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.8)
+            .frame(height: CardMetrics.islandHeader)
+            .padding(.leading, CardMetrics.islandInset)
+    }
+}
+
+// MARK: - Lock Screen, one timer (rest, warm-up or EMOM without the workout's card)
+
+/// The big value of a timer card: its countdown, then a check once it is over (never a frozen 0:00).
+private struct TimerHero: View {
+    let kind: String
+    let state: TrainableTimerAttributes.ContentState
+    let isStale: Bool
+    let accent: Color
+    let size: CGFloat
+    @Environment(\.isLuminanceReduced) private var luminanceReduced
+
+    var body: some View {
+        Group {
+            if state.isFinished(kind: kind, isStale: isStale) {
+                Image(systemName: "checkmark").font(.system(size: size * 0.7, weight: .bold)).foregroundStyle(accent)
+            } else {
+                BigCountdown(interval: state.clock(kind: kind, isStale: isStale), size: size, showsBell: luminanceReduced)
+            }
+        }
+        .frame(width: CardMetrics.heroBox + (luminanceReduced ? 24 : 0), alignment: .leading)
+    }
+}
 
 private struct LockScreenTimerView: View {
     let kind: String
     let activityID: String
     let state: TrainableTimerAttributes.ContentState
     let isStale: Bool
-    @Environment(\.isLuminanceReduced) private var luminanceReduced
 
-    // The Lock Screen cuts a Live Activity taller than 160 pt: big time + two lines + buttons only fit with the
-    // caption under the ring (not in a row of its own on top).
     var body: some View {
         let accent = TimerPalette.accent(state.accentARGB)
-        let clock = state.clock(kind: kind, isStale: isStale)
         let done = state.isFinished(kind: kind, isStale: isStale)
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 1) {
-                    if done {
-                        // The time ran out while the app could not end the card: say so instead of a frozen 0:00.
-                        FinishedText(state: state, compact: false, accent: accent)
-                    } else {
-                        BigCountdown(interval: clock, size: 46, showsBell: luminanceReduced)
-                        NextSetText(state: state, compact: false)
-                        if kind == emomKind, !state.paused, !state.showsRunEnd(kind: kind, isStale: isStale) {
-                            Label {
-                                TimerCountdown(interval: state.startedAt...state.endsAt)
-                            } icon: { Image(systemName: "flag.checkered") }
-                            .font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
-                            .labelStyle(.titleAndIcon).padding(.top, 2)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                VStack(spacing: 5) {
-                    ZStack {
-                        if done {
-                            DoneBadge(accent: accent, lineWidth: 5)
-                        } else {
-                            TimerRing(interval: clock, accent: accent)
-                            if state.showsRunEnd(kind: kind, isStale: isStale) {
-                                // The minute passed while the app slept: the ring now counts down to the end of the run.
-                                Image(systemName: "flag.checkered").font(.callout.weight(.semibold)).foregroundStyle(accent)
-                            } else {
-                                AppMark().frame(width: 22, height: 22)
-                            }
-                        }
-                    }
-                    .frame(width: 58, height: 58)
-                    TimerCaption(kind: kind, title: state.title, accent: accent, showsIcon: false)
-                        .frame(maxWidth: 84)
+        VStack(alignment: .leading, spacing: CardMetrics.spacing) {
+            CardHeader(label: done && !state.finishedText.isEmpty ? state.finishedText : state.title, side: "", accent: accent) {
+                if kind == emomKind, !done, !state.paused, !state.showsRunEnd(kind: kind, isStale: isStale) {
+                    // The minute is the big clock: the whole run counts down here
+                    Label { TimerCountdown(interval: state.startedAt...state.endsAt).multilineTextAlignment(.trailing) }
+                        icon: { Image(systemName: "flag.checkered") }
+                        .labelStyle(.titleAndIcon)
+                } else {
+                    AppMark().frame(width: 14, height: 14)
                 }
             }
-            if !done {
-                ControlRow(kind: kind, activityID: activityID, state: state, accent: accent, height: 32, isStale: isStale)
-            } else if state.hasFinishedRow(kind: kind) {
-                FinishedActionRow(activityID: activityID, state: state, accent: accent, height: 32, plusWidth: 84)
+            HeroRow(title: state.exercise.isEmpty ? state.detail : state.exercise,
+                    detail: state.exercise.isEmpty ? "" : state.setLine) {
+                TimerHero(kind: kind, state: state, isStale: isStale, accent: accent, size: CardMetrics.hero)
             }
+            TimerButtons(kind: kind, activityID: activityID, state: state, accent: accent, isStale: isStale)
         }
-        .padding(.horizontal, 16).padding(.vertical, 14)
+        .padding(.horizontal, 16).padding(.vertical, 12)
         .foregroundStyle(.white)
+    }
+}
+
+/// The buttons of a timer card: the countdown's, the finished rest's, the EMOM run's.
+private struct TimerButtons: View {
+    let kind: String
+    let activityID: String
+    let state: TrainableTimerAttributes.ContentState
+    let accent: Color
+    let isStale: Bool
+
+    var body: some View {
+        if kind == emomKind {
+            EmomButtons(activityID: activityID, state: state, accent: accent, height: CardMetrics.button)
+        } else if !state.isFinished(kind: kind, isStale: isStale) {
+            TimerControlButtons(activityID: activityID, state: state, accent: accent, height: CardMetrics.button)
+                .disabled(isStale)
+        } else if state.hasFinishedRow(kind: kind) {
+            FinishedActionRow(activityID: activityID, state: state, accent: accent, height: CardMetrics.button)
+        }
     }
 }
 
@@ -189,30 +248,6 @@ private struct DoneBadge: View {
             Circle().stroke(accent, lineWidth: lineWidth).padding(lineWidth / 2)
             Image(systemName: "checkmark").font(.system(size: lineWidth * 4, weight: .bold)).foregroundStyle(accent)
                 .minimumScaleFactor(0.3)
-        }
-    }
-}
-
-/// "REST TERMINATED" (in the app language) and, for a rest, what comes next.
-private struct FinishedText: View {
-    let state: TrainableTimerAttributes.ContentState
-    let compact: Bool
-    let accent: Color
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(state.finishedText.isEmpty ? state.title : state.finishedText)
-                .font(compact ? .subheadline.weight(.bold) : .headline.weight(.bold))
-                .lineLimit(1).minimumScaleFactor(0.7)
-            if !state.exercise.isEmpty {
-                Text(state.setLine.isEmpty ? state.exercise : "\(state.exercise) · \(state.setLine)")
-                    .font(compact ? .caption : .subheadline)
-                    .foregroundStyle(.white.opacity(0.75))
-                    .lineLimit(2)
-            } else if !state.detail.isEmpty {
-                Text(state.detail).font(compact ? .caption : .subheadline)
-                    .foregroundStyle(.white.opacity(0.75)).lineLimit(2)
-            }
         }
     }
 }
@@ -292,33 +327,6 @@ extension TrainableTimerAttributes.ContentState {
     }
 }
 
-private struct TimerCaption: View {
-    let kind: String
-    let title: String
-    let accent: Color
-    var showsIcon: Bool = true
-
-    var body: some View {
-        Label {
-            Text(title).lineLimit(1).minimumScaleFactor(0.75)
-        } icon: {
-            if showsIcon {
-                Image(systemName: kind == "workout.warmup" ? "flame.fill" : kind == emomKind ? "repeat" : "hourglass")
-            }
-        }
-        .labelStyle(showsIcon ? AnyLabelStyle(.titleAndIcon) : AnyLabelStyle(.titleOnly))
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(showsIcon ? accent : .white.opacity(0.65))
-    }
-}
-
-/// Type-erased label style, so the caption can drop its icon where the app mark already says what it is.
-private struct AnyLabelStyle: LabelStyle {
-    private let make: (Configuration) -> AnyView
-    init<S: LabelStyle>(_ style: S) { make = { AnyView(style.makeBody(configuration: $0)) } }
-    func makeBody(configuration: Configuration) -> some View { make(configuration) }
-}
-
 /// Trainable's TR mark (vector, from the Android launcher drawable), kept in its own gradient colours.
 private struct AppMark: View {
     var body: some View {
@@ -349,33 +357,7 @@ private struct BigCountdown: View {
     }
 }
 
-private struct NextSetText: View {
-    let state: TrainableTimerAttributes.ContentState
-    let compact: Bool
-
-    var body: some View {
-        if !state.exercise.isEmpty {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(state.exercise)
-                    .font(compact ? .subheadline.weight(.semibold) : .headline)
-                    .lineLimit(compact ? 1 : 2)
-                    .minimumScaleFactor(0.85)
-                if !state.setLine.isEmpty {
-                    Text(state.setLine)
-                        .font(compact ? .caption : .subheadline)
-                        .foregroundStyle(.white.opacity(0.7))
-                        .lineLimit(2)
-                }
-            }
-        } else if !state.detail.isEmpty {
-            Text(state.detail)
-                .font(compact ? .caption : .subheadline)
-                .foregroundStyle(.white.opacity(0.8))
-                .lineLimit(compact ? 2 : 3)
-        }
-    }
-}
-
+/// "−10s" and "+30s" narrow, the skip wide with its word: the one that ends the wait is the one that stands out.
 private struct TimerControlButtons: View {
     let activityID: String
     let state: TrainableTimerAttributes.ContentState
@@ -386,33 +368,52 @@ private struct TimerControlButtons: View {
         if state.showSubtract || state.showAdd || state.showSkip {
             HStack(spacing: 8) {
                 if state.showSubtract {
-                    control("subtract", fill: .white.opacity(0.14), text: .white) { Text("−\(state.subtractSeconds)s") }
+                    control("subtract", fill: .white.opacity(0.14), text: .white, wide: !state.showSkip) {
+                        Text("−\(state.subtractSeconds)s")
+                    }
                 }
                 if state.showAdd {
-                    control("add", fill: .white.opacity(0.14), text: .white) { Text("+\(state.addSeconds)s") }
+                    control("add", fill: .white.opacity(0.14), text: .white, wide: !state.showSkip) {
+                        Text("+\(state.addSeconds)s")
+                    }
                 }
                 if state.showSkip {
-                    control("skip", fill: accent, text: TimerPalette.onAccent(accent: state.accentARGB)) {
-                        Image(systemName: "forward.end.fill")
+                    control("skip", fill: accent, text: TimerPalette.onAccent(accent: state.accentARGB), wide: true) {
+                        Label { Text(state.skipLabel) } icon: { Image(systemName: "forward.end.fill") }
+                            .labelStyle(.titleAndIcon)
                     }
-                    .accessibilityLabel(Text(state.skipLabel))
                 }
             }
             .font(.subheadline.weight(.semibold))
         }
     }
 
-    private func control<Content: View>(_ action: String, fill: Color, text: Color,
+    private func control<Content: View>(_ action: String, fill: Color, text: Color, wide: Bool,
                                         @ViewBuilder content: () -> Content) -> some View {
         Button(intent: TimerControlIntent(activityID: activityID, instanceID: state.instanceID, action: action)) {
             content()
-                .lineLimit(1).minimumScaleFactor(0.8)
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .monospacedDigit()
                 .foregroundStyle(text)
-                .frame(maxWidth: .infinity, minHeight: height)
+                .frame(maxWidth: wide ? .infinity : CardMetrics.timeButton, minHeight: height)
                 .background(fill, in: Capsule())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The hint of a card whose button found no open workout. Not a button: a tap on the card opens the app.
+private struct OpenAppHint: View {
+    let text: String
+    let height: CGFloat
+
+    var body: some View {
+        Label { Text(text) } icon: { Image(systemName: "arrow.up.forward.app") }
+            .labelStyle(.titleAndIcon)
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity, minHeight: height)
+            .background(.white.opacity(0.14), in: Capsule())
     }
 }
 
@@ -422,15 +423,10 @@ private struct FinishedActionRow: View {
     let state: TrainableTimerAttributes.ContentState
     let accent: Color
     let height: CGFloat
-    let plusWidth: CGFloat
 
     var body: some View {
         if state.needsApp {
-            Text(state.openAppText)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.75))
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
+            OpenAppHint(text: state.openAppText, height: height)
         } else {
             let pairs = Array(zip(state.finishedActionKeys, state.finishedActionLabels))
             HStack(spacing: 8) {
@@ -446,32 +442,13 @@ private struct FinishedActionRow: View {
                         }
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .foregroundStyle(primary ? TimerPalette.onAccent(accent: state.accentARGB) : .white)
-                        .frame(maxWidth: primary || pairs.count == 1 ? .infinity : plusWidth, minHeight: height)
+                        .frame(maxWidth: primary || pairs.count == 1 ? .infinity : CardMetrics.timeButton, minHeight: height)
                         .background(primary ? accent : .white.opacity(0.14), in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
             }
             .font(.subheadline.weight(.semibold))
-        }
-    }
-}
-
-/// Rest/warmup buttons (disabled once stale) or the EMOM buttons (kept active: a tap catches the run up).
-private struct ControlRow: View {
-    let kind: String
-    let activityID: String
-    let state: TrainableTimerAttributes.ContentState
-    let accent: Color
-    let height: CGFloat
-    let isStale: Bool
-
-    var body: some View {
-        if kind == emomKind {
-            EmomButtons(activityID: activityID, state: state, accent: accent, height: height)
-        } else {
-            TimerControlButtons(activityID: activityID, state: state, accent: accent, height: height)
-                .disabled(isStale)
         }
     }
 }
@@ -536,92 +513,148 @@ extension TrainableTimerAttributes.ContentState {
     var fillsCurrentSet: Bool { liveMode == "rest" || liveMode == "warmup" }
 }
 
-/// The time since the workout started. On the dimmed Lock Screen per-second texts turn vague: the start time instead.
+/// The time since the workout started, right-aligned (a system timer text keeps room for more digits and would
+/// sit off the edge). On the dimmed Lock Screen nothing ticks: it is left out, the bell and the end time say enough.
 private struct LiveElapsed: View {
     let state: TrainableTimerAttributes.ContentState
     @Environment(\.isLuminanceReduced) private var luminanceReduced
 
     var body: some View {
-        if let interval = state.elapsedInterval {
-            if luminanceReduced {
-                Label { Text(interval.lowerBound, style: .time) } icon: { Image(systemName: "clock") }
-                    .labelStyle(.titleAndIcon)
-            } else {
-                Text(timerInterval: interval, countsDown: false, showsHours: true).monospacedDigit()
-            }
+        if let interval = state.elapsedInterval, !luminanceReduced {
+            Text(timerInterval: interval, countsDown: false, showsHours: true)
+                .monospacedDigit()
+                .multilineTextAlignment(.trailing)
+                .frame(width: 64, alignment: .trailing)
         }
     }
 }
 
-/// The big line: the countdown on, the set's value, or what the finished countdown says.
+extension TrainableTimerAttributes.ContentState {
+    /// The word of the header: what is on, or what a finished countdown says.
+    func liveHeader(isStale: Bool) -> String {
+        if liveFinished(isStale: isStale) {
+            if !liveDoneLabel.isEmpty { return liveDoneLabel }
+            if liveMode == "rest" || liveMode == "warmup", !finishedText.isEmpty { return finishedText }
+        }
+        return liveLabel
+    }
+}
+
+/// The big value: the countdown on, the set's value, or the word of a finished countdown ("Go").
 private struct LiveHero: View {
     let state: TrainableTimerAttributes.ContentState
     let isStale: Bool
     let size: CGFloat
+    let accent: Color
     @Environment(\.isLuminanceReduced) private var luminanceReduced
+
+    private var box: CGFloat { CardMetrics.heroBox + (luminanceReduced ? 24 : 0) }
 
     var body: some View {
         if state.liveFinished(isStale: isStale) {
-            // A timed set at its goal has no "finished" words: the set stays on the card, not the workout's name
-            let timedSet = state.liveMode == "clock" && !state.liveValue.isEmpty
-            Text(timedSet ? state.liveValue : state.finishedText.isEmpty ? state.title : state.finishedText)
-                .font(.system(size: size * (timedSet ? 0.75 : 0.55), weight: timedSet ? .semibold : .bold, design: .rounded))
-                .lineLimit(1).minimumScaleFactor(timedSet ? 0.5 : 0.6)
+            Group {
+                if state.liveMode == "clock" || state.liveGo.isEmpty {
+                    // A timed set at its goal, or a card drawn by an older version
+                    Image(systemName: "checkmark").font(.system(size: size * 0.7, weight: .bold))
+                } else {
+                    Text(state.liveGo).font(.system(size: size, weight: .semibold, design: .rounded))
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                }
+            }
+            .foregroundStyle(accent)
+            .frame(width: CardMetrics.heroBox, alignment: .leading)
         } else {
             switch state.liveMode {
             case "rest", "warmup", "clock":
                 BigCountdown(interval: state.startedAt...state.endsAt, size: size, showsBell: luminanceReduced)
+                    .frame(width: box, alignment: .leading)
             case "emom":
                 BigCountdown(interval: state.clock(kind: emomKind, isStale: isStale), size: size, showsBell: luminanceReduced)
+                    .frame(width: box, alignment: .leading)
             case "stopwatch":
                 Text(timerInterval: state.startedAt...state.endsAt, countsDown: false, showsHours: false)
                     .monospacedDigit()
                     .font(.system(size: size, weight: .semibold, design: .rounded))
                     .lineLimit(1).minimumScaleFactor(0.6)
-            default:
+                    .frame(width: CardMetrics.heroBox, alignment: .leading)
+            case "done":
                 Text(state.liveValue)
-                    .font(.system(size: size * 0.75, weight: .semibold, design: .rounded))
+                    .font(.system(size: size, weight: .semibold, design: .rounded)).foregroundStyle(accent)
                     .lineLimit(1).minimumScaleFactor(0.5)
+                    .frame(minWidth: CardMetrics.heroBox, alignment: .leading)
+            default:
+                if !state.liveValue.isEmpty {
+                    Text(state.liveValue)
+                        .font(.system(size: size * 0.74, weight: .semibold, design: .rounded))
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .layoutPriority(1)
+                }
             }
         }
     }
 }
 
-/// One piece per set: done full, the one to do half lit (filling up during a rest), the ones to come faint.
+/// One piece per set: done full, the one to do outlined (filling up during a rest), the ones to come faint.
+/// The set to do is never drawn full, not even once its rest is over: full means done.
 private struct LiveSegmentsBar: View {
     let state: TrainableTimerAttributes.ContentState
     let isStale: Bool
     let accent: Color
 
     var body: some View {
-        if !state.segments.isEmpty {
-            let finished = state.liveFinished(isStale: isStale)
-            HStack(spacing: 4) {
-                ForEach(Array(state.segments.enumerated()), id: \.offset) { _, value in
-                    Group {
-                        if value == 2 {
-                            Capsule().fill(accent)
-                        } else if value == 1 && state.fillsCurrentSet && !finished {
-                            // The system draws a thin track: stretched to the height of the other pieces
-                            ProgressView(timerInterval: state.startedAt...state.endsAt, countsDown: false) {
-                                EmptyView()
-                            } currentValueLabel: { EmptyView() }
-                                .progressViewStyle(.linear)
-                                .tint(accent)
-                                .scaleEffect(x: 1, y: 2.5, anchor: .center)
-                        } else if value == 1 {
-                            // Outlined, so it stands out whatever the theme colour is
-                            Capsule().fill(finished ? accent : accent.opacity(0.35))
-                                .overlay(Capsule().strokeBorder(accent, lineWidth: 1.5))
-                        } else {
-                            Capsule().fill(.white.opacity(0.14))
-                        }
+        let finished = state.liveFinished(isStale: isStale)
+        HStack(spacing: 4) {
+            ForEach(Array(state.segments.enumerated()), id: \.offset) { _, value in
+                Group {
+                    if value == 2 {
+                        Capsule().fill(accent)
+                    } else if value == 1 && state.fillsCurrentSet && !finished {
+                        // The system draws a thin track: stretched to the height of the other pieces
+                        ProgressView(timerInterval: state.startedAt...state.endsAt, countsDown: false) {
+                            EmptyView()
+                        } currentValueLabel: { EmptyView() }
+                            .progressViewStyle(.linear)
+                            .tint(accent)
+                            .scaleEffect(x: 1, y: 2.5, anchor: .center)
+                    } else if value == 1 {
+                        // Outlined, so it stands out whatever the theme colour is
+                        Capsule().fill(accent.opacity(0.35))
+                            .overlay(Capsule().strokeBorder(accent, lineWidth: 1.5))
+                    } else {
+                        Capsule().fill(.white.opacity(0.14))
                     }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 6)
-                    .clipShape(Capsule())
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 6)
+                .clipShape(Capsule())
+            }
+        }
+    }
+}
+
+/// The bar of the exercise and, on its last set, what comes after it: the next exercise or the end of the workout.
+private struct LiveBarRow: View {
+    let state: TrainableTimerAttributes.ContentState
+    let isStale: Bool
+    let accent: Color
+    var height: CGFloat = CardMetrics.barRow
+
+    var body: some View {
+        if !state.segments.isEmpty {
+            HStack(spacing: 8) {
+                LiveSegmentsBar(state: state, isStale: isStale, accent: accent)
+                    .frame(minWidth: 150, maxWidth: .infinity)
+                if !state.liveNext.isEmpty {
+                    Label { Text(state.liveNext) } icon: {
+                        Image(systemName: state.liveNextEnd ? "flag.checkered" : "arrow.right")
+                    }
+                    .labelStyle(.titleAndIcon)
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .lineLimit(1)
                 }
             }
+            .frame(height: height)
         }
     }
 }
@@ -631,17 +664,14 @@ private struct LiveButtons: View {
     let activityID: String
     let state: TrainableTimerAttributes.ContentState
     let accent: Color
-    let height: CGFloat
     let isStale: Bool
 
     var body: some View {
+        let height = CardMetrics.button
         switch state.liveMode {
         case "set":
             if state.needsApp {
-                Text(state.openAppText)
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                    .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
+                OpenAppHint(text: state.openAppText, height: height)
             } else if let index = state.actionKeys.firstIndex(of: "live.next") {
                 Button(intent: TimerControlIntent(activityID: activityID, instanceID: state.instanceID, action: "live.next")) {
                     Label { Text(state.actionLabels[safe: index] ?? "") } icon: { Image(systemName: "checkmark") }
@@ -657,7 +687,7 @@ private struct LiveButtons: View {
         case "rest", "warmup":
             if state.liveFinished(isStale: isStale) {
                 if state.hasFinishedRow(kind: "workout.rest") {
-                    FinishedActionRow(activityID: activityID, state: state, accent: accent, height: height, plusWidth: 84)
+                    FinishedActionRow(activityID: activityID, state: state, accent: accent, height: height)
                 }
             } else {
                 TimerControlButtons(activityID: activityID, state: state, accent: accent, height: height)
@@ -671,28 +701,6 @@ private struct LiveButtons: View {
     }
 }
 
-/// Workout's name, its clock and the exercise it is at, in a narrow column (the Lock Screen allows 160 pt of height).
-private struct LiveSide: View {
-    let state: TrainableTimerAttributes.ContentState
-
-    var body: some View {
-        VStack(alignment: .trailing, spacing: 2) {
-            HStack(spacing: 4) {
-                AppMark().frame(width: 14, height: 14)
-                Text(state.workoutName).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            .font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.65))
-            if state.liveMode != "done" {
-                LiveElapsed(state: state).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
-            }
-            if !state.liveSide.isEmpty {
-                Text(state.liveSide).font(.caption2).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.7)
-            }
-        }
-        .frame(maxWidth: 120, alignment: .trailing)
-    }
-}
-
 private struct LiveCardLockView: View {
     let activityID: String
     let state: TrainableTimerAttributes.ContentState
@@ -700,46 +708,48 @@ private struct LiveCardLockView: View {
 
     var body: some View {
         let accent = TimerPalette.accent(state.accentARGB)
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 1) {
-                    LiveHero(state: state, isStale: isStale, size: 40)
-                    if !state.liveTitle.isEmpty {
-                        Text(state.liveTitle).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                    if !state.liveDetail.isEmpty {
-                        Text(state.liveDetail).font(.caption).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                LiveSide(state: state)
+        VStack(alignment: .leading, spacing: CardMetrics.spacing) {
+            CardHeader(label: state.liveHeader(isStale: isStale), side: state.liveSide, accent: accent) {
+                LiveElapsed(state: state)
             }
-            LiveSegmentsBar(state: state, isStale: isStale, accent: accent)
-            LiveButtons(activityID: activityID, state: state, accent: accent, height: 30, isStale: isStale)
+            HeroRow(title: state.liveTitle, detail: state.liveDetail) {
+                LiveHero(state: state, isStale: isStale, size: CardMetrics.hero, accent: accent)
+            }
+            LiveBarRow(state: state, isStale: isStale, accent: accent)
+            LiveButtons(activityID: activityID, state: state, accent: accent, isStale: isStale)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
         .foregroundStyle(.white)
     }
 }
 
-/// The small clock of the Dynamic Island: the countdown on, else the workout's time.
+/// The small clock of the Dynamic Island: the countdown on, the word of a finished one, else the workout's time.
 private struct LiveCompactClock: View {
     let state: TrainableTimerAttributes.ContentState
     let isStale: Bool
 
     var body: some View {
         if state.liveFinished(isStale: isStale) {
-            Image(systemName: "figure.strengthtraining.traditional")
+            if state.liveMode == "clock" || state.liveGo.isEmpty {
+                Image(systemName: "checkmark")
+            } else {
+                Text(state.liveGo).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: 44, alignment: .trailing)
+            }
         } else {
             switch state.liveMode {
             case "rest", "warmup", "clock":
-                TimerCountdown(interval: state.startedAt...state.endsAt).frame(width: 40, alignment: .trailing)
+                TimerCountdown(interval: state.startedAt...state.endsAt)
+                    .multilineTextAlignment(.trailing).frame(width: 40, alignment: .trailing)
             case "emom":
-                TimerCountdown(interval: state.clock(kind: emomKind, isStale: isStale)).frame(width: 40, alignment: .trailing)
+                TimerCountdown(interval: state.clock(kind: emomKind, isStale: isStale))
+                    .multilineTextAlignment(.trailing).frame(width: 40, alignment: .trailing)
             case "done":
                 Image(systemName: "checkmark")
             default:
-                LiveElapsed(state: state).frame(width: 52, alignment: .trailing)
+                if let interval = state.elapsedInterval {
+                    Text(timerInterval: interval, countsDown: false, showsHours: true)
+                        .monospacedDigit().multilineTextAlignment(.trailing).frame(width: 52, alignment: .trailing)
+                }
             }
         }
     }
@@ -751,36 +761,23 @@ private func liveIsland(_ context: ActivityViewContext<TrainableTimerAttributes>
     let counting = ["rest", "warmup", "clock"].contains(state.liveMode) && !state.liveFinished(isStale: context.isStale)
     return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-            HStack(spacing: 6) {
-                AppMark().frame(width: 20, height: 20)
-                Text(state.workoutName)
-                    .font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.65))
-                    .lineLimit(1).minimumScaleFactor(0.6)
-            }
-            .padding(.leading, 6).padding(.top, 4)
+            IslandHeaderLeading(label: state.liveHeader(isStale: context.isStale), accent: accent)
         }
         DynamicIslandExpandedRegion(.trailing) {
             Text(state.liveSide)
-                .font(.caption2).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.trailing, 6).padding(.top, 6)
+                .font(.caption).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.6)
+                .frame(height: CardMetrics.islandHeader)
+                .padding(.trailing, CardMetrics.islandInset)
         }
         DynamicIslandExpandedRegion(.bottom) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .center, spacing: 12) {
-                    LiveHero(state: state, isStale: context.isStale, size: 32)
-                        .frame(maxWidth: 130, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(state.liveTitle).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                        if !state.liveDetail.isEmpty {
-                            Text(state.liveDetail).font(.caption).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: CardMetrics.islandSpacing) {
+                HeroRow(title: state.liveTitle, detail: state.liveDetail, height: CardMetrics.islandHeroRow) {
+                    LiveHero(state: state, isStale: context.isStale, size: CardMetrics.islandHero, accent: accent)
                 }
-                LiveSegmentsBar(state: state, isStale: context.isStale, accent: accent)
-                LiveButtons(activityID: context.activityID, state: state, accent: accent, height: 30, isStale: context.isStale)
+                LiveBarRow(state: state, isStale: context.isStale, accent: accent, height: CardMetrics.islandBarRow)
+                LiveButtons(activityID: context.activityID, state: state, accent: accent, isStale: context.isStale)
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, CardMetrics.islandInset)
         }
     } compactLeading: {
         HStack(spacing: 4) {

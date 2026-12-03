@@ -1945,6 +1945,11 @@
     <string name="live_card_done">Bitti</string>
     <string name="live_card_superset">Süper set</string>
     <string name="live_card_exercises_done">%1$d / %2$d egzersiz</string>
+    <string name="live_card_set_of">Set %1$d / %2$d</string>
+    <string name="live_card_last_set">Son set</string>
+    <string name="live_card_change_exercise">Egzersiz değişimi</string>
+    <string name="live_card_end">Bitiş</string>
+    <string name="live_card_workout_done">Antrenman bitti</string>
     <plurals name="live_card_sets">
         <item quantity="one">%d set</item>
         <item quantity="other">%d set</item>

@@ -22,13 +22,8 @@ internal object LiveModes {
 
 /** The live card's words in the app language, captured in composition like [IosNotificationWords]. */
 internal data class IosLiveCardWords(
-    val setTitle: String = "%1\$s · set %2\$d of %3\$d",
     val lastTime: String = "last time %1\$d",
     val exerciseOf: String = "Exercise %1\$d of %2\$d",
-    val then: String = "then %1\$s",
-    val next: String = "Next: %1\$s",
-    val nextExercise: String = "Next exercise: %1\$s",
-    val allDone: String = "All sets done",
     val volume: String = "Volume %1\$s",
     val superset: String = "Superset",
     val exercisesDone: String = "%1\$d of %2\$d exercises",
@@ -38,7 +33,18 @@ internal data class IosLiveCardWords(
     val exerciseMany: String = "%d exercises",
     val quickWorkout: String = "Quick Workout",
     val cardioWorkout: String = "Cardio Workout",
-    val setDone: String = "Set done"
+    val setDone: String = "Set done",
+    val setOf: String = "Set %1\$d of %2\$d",
+    val rest: String = "Rest",
+    val restFinished: String = "Rest over",
+    val go: String = "Go",
+    val warmup: String = "Warm-up",
+    val done: String = "Done",
+    val inProgress: String = "In progress",
+    val lastSet: String = "Last set",
+    val changeExercise: String = "Next exercise",
+    val end: String = "End",
+    val workoutDone: String = "Workout done"
 ) {
     fun fill(template: String, vararg args: Any): String =
         Regex("%(\\d+\\$)?[sd]").let { pattern ->
@@ -149,32 +155,41 @@ internal class IosLiveCardComposer(
         val id = "live-${card.sessionId}-${card.startedAtMillis}"
         // Live Activities end after 8 hours anyway; the card is wanted until the workout ends
         val until = maxOf(card.startedAtMillis + 12 * HOUR, now() + HOUR)
-        val setTitle = card.exerciseName?.let { name ->
-            val title = card.setNumber?.let { text.fill(text.setTitle, name, it, card.setsInExercise) } ?: name
-            if (card.inSuperset) "${text.superset} · $title" else title
-        }.orEmpty()
-        val upcoming = when {
-            card.exerciseName == null -> ""
-            card.startsExercise -> text.fill(text.nextExercise, card.exerciseName!!)
-            else -> text.fill(text.next, setTitle)
-        }
+        // The exercise and the set are two lines of the card: a long name is never cut by the set's number
+        val name = card.exerciseName?.let { if (card.inSuperset) "${text.superset} · $it" else it }.orEmpty()
+        val setLine = card.setNumber?.let { text.fill(text.setOf, it, card.setsInExercise) }
         val side = when {
             card.allDone -> text.fill(text.exercisesDone, card.doneExercises, card.exerciseCount)
             card.exerciseNumber > 0 -> text.fill(text.exerciseOf, card.exerciseNumber, card.exerciseCount)
             else -> ""
         }
-        // The set as the card shows it with no timer on
-        val inSet = Triple(card.value.orEmpty(), setTitle, listOfNotNull(
-            card.previousReps?.let { text.fill(text.lastTime, it) }, card.detail,
-            card.nextExerciseName?.let { text.fill(text.then, it) }).joinToString(" · "))
+        // The set to do is the last of its exercise (of its block, in a superset): the bar ends on what comes next
+        val lastSet = !card.allDone && card.exerciseName != null && card.segments.isNotEmpty() &&
+            card.segments.none { it == LiveSegment.TODO } && card.segments.any { it == LiveSegment.CURRENT }
+        val next = if (lastSet) card.nextExerciseName ?: text.end else ""
+        val nextEnd = lastSet && card.nextExerciseName == null
+        val extras = listOfNotNull(card.previousReps?.let { text.fill(text.lastTime, it) }, card.detail)
+        // The set as the card shows it with no timer on: its value big, its place in the exercise under the name
+        val inSet = Triple(card.value.orEmpty(), name, (listOfNotNull(setLine) + extras).joinToString(" · "))
+        val setLabel = if (lastSet) text.lastSet else text.inProgress
+        // With a clock as the big text the set's value moves next to its number
+        val withValue = (listOfNotNull(setLine, card.value) + extras).joinToString(" · ")
         val setCompact = card.setNumber?.let { "$it/${card.setsInExercise}" }.orEmpty()
         val (liveValue, liveTitle, liveDetail) = when (mode) {
-            LiveModes.REST, LiveModes.WARMUP -> Triple("", upcoming, card.value.orEmpty())
-            LiveModes.DONE -> Triple(text.allDone, "${text.sets(card.doneSets)} · ${text.exercises(card.doneExercises)}",
+            LiveModes.REST, LiveModes.WARMUP, LiveModes.CLOCK, LiveModes.STOPWATCH -> Triple("", name, withValue)
+            LiveModes.DONE -> Triple(text.done, "${text.sets(card.doneSets)} · ${text.exercises(card.doneExercises)}",
                 card.volume?.let { text.fill(text.volume, it) }.orEmpty())
-            LiveModes.EMOM -> Triple("", emom?.exercise?.ifEmpty { emom.title } ?: setTitle, emom?.setLine.orEmpty())
+            LiveModes.EMOM -> Triple("", emom?.exercise?.ifEmpty { emom.title } ?: name, emom?.setLine.orEmpty())
             else -> inSet
         }
+        val label = when (mode) {
+            LiveModes.REST -> if (card.startsExercise && card.exerciseNumber > 1) text.changeExercise else text.rest
+            LiveModes.WARMUP -> text.warmup
+            LiveModes.EMOM -> emom?.title.orEmpty()
+            LiveModes.DONE -> text.workoutDone
+            else -> setLabel
+        }
+        val doneLabel = when (mode) { LiveModes.REST -> text.restFinished; LiveModes.WARMUP -> text.warmup; else -> "" }
         val segments = card.segments.map { when (it) { LiveSegment.TODO -> 0; LiveSegment.CURRENT -> 1; LiveSegment.DONE -> 2 } }
         val workoutName = card.workoutName ?: if (card.cardioOnly) text.cardioWorkout else text.quickWorkout
         val source = when (mode) { LiveModes.EMOM -> emom; LiveModes.WARMUP -> warmup; LiveModes.REST -> rest; else -> null }
@@ -182,8 +197,10 @@ internal class IosLiveCardComposer(
             return source.copy(kind = LIVE_NOTICE, instanceId = id, liveMode = mode, workoutName = workoutName,
                 liveValue = liveValue, liveTitle = liveTitle, liveDetail = liveDetail, liveSide = side, segments = segments,
                 workoutStartedAtMillis = card.startedAtMillis, liveUntilMillis = until, timerKind = source.kind,
-                timerInstanceId = source.instanceId, compactText = "",
-                setValue = inSet.first, setTitle = inSet.second, setDetail = inSet.third, setCompact = setCompact)
+                timerInstanceId = source.instanceId, compactText = setCompact,
+                setValue = inSet.first, setTitle = inSet.second, setDetail = inSet.third, setCompact = setCompact,
+                liveLabel = label, liveDoneLabel = doneLabel, liveGo = text.go, setLabel = setLabel,
+                liveNext = next, liveNextEnd = nextEnd)
         }
         val start = when (mode) { LiveModes.CLOCK, LiveModes.STOPWATCH -> card.clockStartedAtMillis!!; else -> card.startedAtMillis }
         val end = if (mode == LiveModes.CLOCK) card.clockEndsAtMillis!! else until
@@ -198,7 +215,8 @@ internal class IosLiveCardComposer(
             nextSetToken = setDone.orEmpty(),
             liveMode = mode, workoutName = workoutName, liveValue = liveValue, liveTitle = liveTitle, liveDetail = liveDetail,
             liveSide = side, segments = segments, workoutStartedAtMillis = card.startedAtMillis, liveUntilMillis = until,
-            compactText = setCompact.takeIf { mode == LiveModes.SET }.orEmpty())
+            compactText = setCompact, liveLabel = label, liveGo = text.go, setLabel = setLabel,
+            liveNext = next, liveNextEnd = nextEnd)
     }
 
     private companion object {

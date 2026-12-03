@@ -81,7 +81,21 @@ data class IosLiveTimer(
     val setValue: String = "",
     val setTitle: String = "",
     val setDetail: String = "",
-    val setCompact: String = ""
+    val setCompact: String = "",
+    /**
+     * Live card only: the small word that says what is on ("Rest", "Last set", "Next exercise"), the one a finished
+     * countdown shows instead ("Rest over") with its big word ("Go"), and the one of the set the card goes back to.
+     */
+    val liveLabel: String = "",
+    val liveDoneLabel: String = "",
+    val liveGo: String = "",
+    val setLabel: String = "",
+    /**
+     * Live card only, on the last set of an exercise: what comes after it, at the end of the bar (the next
+     * exercise's name, or "End" with [liveNextEnd] on the last set of the workout). Empty on any other set.
+     */
+    val liveNext: String = "",
+    val liveNextEnd: Boolean = false
 )
 
 /** Buttons of the finished rest card, as the Live Activity intent sends them. */

@@ -1966,6 +1966,11 @@
     <string name="live_card_done">Hecho</string>
     <string name="live_card_superset">Superserie</string>
     <string name="live_card_exercises_done">%1$d de %2$d ejercicios</string>
+    <string name="live_card_set_of">Serie %1$d de %2$d</string>
+    <string name="live_card_last_set">Última serie</string>
+    <string name="live_card_change_exercise">Cambio de ejercicio</string>
+    <string name="live_card_end">Fin</string>
+    <string name="live_card_workout_done">Entrenamiento terminado</string>
     <plurals name="live_card_sets">
         <item quantity="one">%d serie</item>
         <item quantity="many">%d series</item>

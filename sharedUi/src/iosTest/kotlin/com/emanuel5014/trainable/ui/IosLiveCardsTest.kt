@@ -14,10 +14,11 @@ private class RecordingLiveActivities : IosWorkoutLiveActivities {
 }
 
 class IosLiveCardsTest {
-    private val words = IosLiveCardWords(setTitle = "%1\$s · serie %2\$d di %3\$d", next = "Prossima: %1\$s",
-        nextExercise = "Prossimo esercizio: %1\$s", exerciseOf = "Esercizio %1\$d di %2\$d", then = "poi %1\$s",
-        setOne = "%d serie", setMany = "%d serie", exerciseOne = "%d esercizio", exerciseMany = "%d esercizi",
-        setDone = "Serie fatta")
+    private val words = IosLiveCardWords(setOf = "Serie %1\$d di %2\$d", exerciseOf = "Esercizio %1\$d di %2\$d",
+        lastTime = "l'ultima volta %1\$d", setOne = "%d serie", setMany = "%d serie", exerciseOne = "%d esercizio",
+        exerciseMany = "%d esercizi", setDone = "Serie fatta", rest = "Recupero", restFinished = "Recupero terminato",
+        go = "Vai", done = "Fatto", inProgress = "In corso", lastSet = "Ultima serie",
+        changeExercise = "Cambio esercizio", end = "Fine", workoutDone = "Allenamento finito")
     private val card = WorkoutLiveCard(sessionId = 7, workoutName = "Push A", startedAtMillis = 1_000_000L,
         exerciseName = "Panca", exerciseNumber = 2, exerciseCount = 6, setNumber = 3, setsInExercise = 4,
         value = "80 kg × 8", nextExerciseName = "Croci", setDoneToken = "1001:3:80.0:8",
@@ -40,8 +41,11 @@ class IosLiveCardsTest {
         val live = target.cards.getValue(LIVE_NOTICE)
         assertEquals(LiveModes.SET, live.liveMode)
         assertEquals("80 kg × 8", live.liveValue)
-        assertEquals("Panca · serie 3 di 4", live.liveTitle)
-        assertEquals("poi Croci", live.liveDetail)
+        // The name and the set are two lines: a long name is not cut by the set's number
+        assertEquals("Panca", live.liveTitle)
+        assertEquals("Serie 3 di 4", live.liveDetail)
+        assertEquals("In corso", live.liveLabel)
+        assertEquals("", live.liveNext)
         assertEquals("Esercizio 2 di 6", live.liveSide)
         assertEquals("Push A", live.workoutName)
         assertEquals(listOf(2, 2, 1, 0), live.segments)
@@ -62,11 +66,15 @@ class IosLiveCardsTest {
         assertEquals(REST_NOTICE, live.timerKind); assertEquals("rest-1", live.timerInstanceId)
         assertEquals(1_090_000L, live.endsAtMillis); assertEquals(90, live.totalSeconds)
         assertEquals("REST OVER", live.finishedText)
-        assertEquals("Prossima: Panca · serie 3 di 4", live.liveTitle)
+        assertEquals("Recupero", live.liveLabel); assertEquals("Recupero terminato", live.liveDoneLabel)
+        assertEquals("Vai", live.liveGo)
+        assertEquals("Panca", live.liveTitle); assertEquals("Serie 3 di 4 · 80 kg × 8", live.liveDetail)
+        assertEquals("3/4", live.compactText)
         assertTrue(live.actionKeys.isEmpty())
         // The set travels with the timer: if iOS closes the app, a skipped rest still has a set to go back to
-        assertEquals("80 kg × 8", live.setValue); assertEquals("Panca · serie 3 di 4", live.setTitle)
-        assertEquals("poi Croci", live.setDetail); assertEquals("3/4", live.setCompact)
+        assertEquals("80 kg × 8", live.setValue); assertEquals("Panca", live.setTitle)
+        assertEquals("Serie 3 di 4", live.setDetail); assertEquals("3/4", live.setCompact)
+        assertEquals("In corso", live.setLabel)
         // A rest that ends goes back to the set
         c.cancel(REST_NOTICE)
         assertEquals(LiveModes.SET, target.cards.getValue(LIVE_NOTICE).liveMode)
@@ -75,9 +83,43 @@ class IosLiveCardsTest {
 
     @Test fun theFirstSetOfAnExerciseIsAnnouncedAsANewExercise() {
         val target = RecordingLiveActivities(); val c = composer(target)
-        c.showBase(card.copy(startsExercise = true, exerciseName = "Croci", setNumber = 1))
+        c.showBase(card.copy(startsExercise = true, exerciseName = "Croci", exerciseNumber = 3, setNumber = 1,
+            setsInExercise = 3, value = "14 kg × 12", nextExerciseName = "Dip",
+            segments = listOf(LiveSegment.CURRENT, LiveSegment.TODO, LiveSegment.TODO)))
         c.update(rest())
-        assertEquals("Prossimo esercizio: Croci", target.cards.getValue(LIVE_NOTICE).liveTitle)
+        val live = target.cards.getValue(LIVE_NOTICE)
+        assertEquals("Cambio esercizio", live.liveLabel)
+        assertEquals("Croci", live.liveTitle); assertEquals("Serie 1 di 3 · 14 kg × 12", live.liveDetail)
+        assertEquals("Esercizio 3 di 6", live.liveSide)
+        assertEquals("", live.liveNext)
+    }
+
+    @Test fun theVeryFirstRestOfTheWorkoutIsAPlainRest() {
+        val target = RecordingLiveActivities(); val c = composer(target)
+        c.showBase(card.copy(startsExercise = true, exerciseNumber = 1, setNumber = 1))
+        c.update(rest())
+        assertEquals("Recupero", target.cards.getValue(LIVE_NOTICE).liveLabel)
+    }
+
+    @Test fun theLastSetOfAnExerciseSaysWhatComesNext() {
+        val target = RecordingLiveActivities(); val c = composer(target)
+        val last = card.copy(setNumber = 4, previousReps = 7,
+            segments = listOf(LiveSegment.DONE, LiveSegment.DONE, LiveSegment.DONE, LiveSegment.CURRENT))
+        c.showBase(last)
+        var live = target.cards.getValue(LIVE_NOTICE)
+        assertEquals("Ultima serie", live.liveLabel)
+        assertEquals("Croci", live.liveNext); assertFalse(live.liveNextEnd)
+        assertEquals("Serie 4 di 4 · l'ultima volta 7", live.liveDetail)
+        // The rest before that set already shows it, and the set it goes back to keeps its word
+        c.update(rest())
+        live = target.cards.getValue(LIVE_NOTICE)
+        assertEquals("Recupero", live.liveLabel); assertEquals("Croci", live.liveNext)
+        assertEquals("Ultima serie", live.setLabel)
+        // With no exercise after it, the bar ends on the end of the workout
+        c.cancel(REST_NOTICE)
+        c.showBase(last.copy(exerciseNumber = 6, nextExerciseName = null))
+        live = target.cards.getValue(LIVE_NOTICE)
+        assertEquals("Fine", live.liveNext); assertTrue(live.liveNextEnd)
     }
 
     @Test fun endingTheLiveCardBringsTheTimerCardsBack() {
@@ -115,8 +157,10 @@ class IosLiveCardsTest {
         c.update(rest())
         val live = target.cards.getValue(LIVE_NOTICE)
         assertEquals(LiveModes.DONE, live.liveMode)
+        assertEquals("Allenamento finito", live.liveLabel); assertEquals("Fatto", live.liveValue)
         assertEquals("22 serie · 6 esercizi", live.liveTitle)
         assertTrue(live.liveDetail.contains("8420 kg"))
+        assertEquals("", live.liveNext)
     }
 
     @Test fun deletingTheWorkoutClearsItsLiveCard() {
@@ -128,7 +172,7 @@ class IosLiveCardsTest {
     }
 
     @Test fun wordsFillNumberedAndPlainPlaceholders() {
-        assertEquals("Panca · serie 3 di 4", words.fill(words.setTitle, "Panca", 3, 4))
+        assertEquals("Serie 3 di 4", words.fill(words.setOf, 3, 4))
         assertEquals("1 serie", words.sets(1)); assertEquals("2 esercizi", words.exercises(2))
     }
 }

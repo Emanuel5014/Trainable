@@ -1946,6 +1946,11 @@
     <string name="live_card_done">Fertig</string>
     <string name="live_card_superset">Supersatz</string>
     <string name="live_card_exercises_done">%1$d von %2$d Übungen</string>
+    <string name="live_card_set_of">Satz %1$d von %2$d</string>
+    <string name="live_card_last_set">Letzter Satz</string>
+    <string name="live_card_change_exercise">Übungswechsel</string>
+    <string name="live_card_end">Ende</string>
+    <string name="live_card_workout_done">Training beendet</string>
     <plurals name="live_card_sets">
         <item quantity="one">%d Satz</item>
         <item quantity="other">%d Sätze</item>

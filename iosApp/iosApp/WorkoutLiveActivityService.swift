@@ -42,7 +42,10 @@ final class WorkoutLiveActivityService: NSObject, IosWorkoutLiveActivities {
             liveUntil: timer.liveUntilMillis > 0 ? Date(timeIntervalSince1970: Double(timer.liveUntilMillis) / 1000) : nil,
             timerKind: timer.timerKind, timerInstanceID: timer.timerInstanceId, compactText: String(timer.compactText.prefix(12)),
             finished: timer.finished, setValue: String(timer.setValue.prefix(80)), setTitle: String(timer.setTitle.prefix(160)),
-            setDetail: String(timer.setDetail.prefix(200)), setCompact: String(timer.setCompact.prefix(12)))
+            setDetail: String(timer.setDetail.prefix(200)), setCompact: String(timer.setCompact.prefix(12)),
+            liveLabel: String(timer.liveLabel.prefix(40)), liveDoneLabel: String(timer.liveDoneLabel.prefix(40)),
+            liveGo: String(timer.liveGo.prefix(16)), setLabel: String(timer.setLabel.prefix(40)),
+            liveNext: String(timer.liveNext.prefix(80)), liveNextEnd: timer.liveNextEnd)
         let kind = timer.kind
         DispatchQueue.main.async { TimerLiveActivityCoordinator.shared.set(kind: kind, state: state) }
     }
@@ -184,7 +187,8 @@ final class TimerLiveActivityCoordinator {
             openAppText: state.openAppText, needsApp: state.needsApp, nextSetToken: state.nextSetToken,
             liveMode: "", workoutName: "", liveValue: "", liveTitle: "", liveDetail: "", liveSide: "", segments: [],
             workoutStartedAtMillis: 0, liveUntilMillis: 0, timerKind: "", timerInstanceId: "", compactText: "",
-            finished: state.finished, setValue: "", setTitle: "", setDetail: "", setCompact: "")
+            finished: state.finished, setValue: "", setTitle: "", setDetail: "", setCompact: "",
+            liveLabel: "", liveDoneLabel: "", liveGo: "", setLabel: "", liveNext: "", liveNextEnd: false)
         let handled = (try? await IosWorkoutTimerActions.shared.perform(request: request, action: action))?.boolValue ?? false
         // Kotlin forwards ActivityKit mutations through the serial main queue. Drain it before the intent exits.
         await withCheckedContinuation { continuation in
@@ -345,6 +349,7 @@ private extension TrainableTimerAttributes.ContentState {
             liveValue = setValue; liveTitle = setTitle; liveDetail = setDetail
         }
         compactText = setCompact
+        if !setLabel.isEmpty { liveLabel = setLabel }
         liveMode = "set"
         title = workoutName
         timerKind = ""; timerInstanceID = ""

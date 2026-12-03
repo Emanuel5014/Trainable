@@ -244,15 +244,18 @@ internal fun IosNotificationEffects(preferences: UserPreferencesRepository) {
         stringResource(Res.string.notification_next_set_text), stringResource(Res.string.notification_last_reps), stringResource(Res.string.skip_rest),
         stringResource(Res.string.next_set_done), stringResource(Res.string.open_app_to_continue))
     val liveWords = IosLiveCardWords(
-        stringResource(Res.string.live_card_set_title), stringResource(Res.string.live_card_last_time),
-        stringResource(Res.string.live_card_exercise_of), stringResource(Res.string.live_card_then),
-        stringResource(Res.string.live_card_next), stringResource(Res.string.live_card_next_exercise),
-        stringResource(Res.string.live_card_all_done), stringResource(Res.string.live_card_volume),
+        stringResource(Res.string.live_card_last_time), stringResource(Res.string.live_card_exercise_of),
+        stringResource(Res.string.live_card_volume),
         stringResource(Res.string.live_card_superset), stringResource(Res.string.live_card_exercises_done),
         pluralStringResource(Res.plurals.live_card_sets, 1), pluralStringResource(Res.plurals.live_card_sets, 2),
         pluralStringResource(Res.plurals.live_card_exercises, 1), pluralStringResource(Res.plurals.live_card_exercises, 2),
         stringResource(Res.string.workout_title_quick), stringResource(Res.string.workout_title_cardio),
-        stringResource(Res.string.next_set_done))
+        stringResource(Res.string.next_set_done), stringResource(Res.string.live_card_set_of),
+        stringResource(Res.string.live_card_rest), stringResource(Res.string.live_card_rest_finished),
+        stringResource(Res.string.live_card_go), stringResource(Res.string.live_card_warmup),
+        stringResource(Res.string.live_card_done), stringResource(Res.string.widget_label_in_progress),
+        stringResource(Res.string.live_card_last_set), stringResource(Res.string.live_card_change_exercise),
+        stringResource(Res.string.live_card_end), stringResource(Res.string.live_card_workout_done))
     SideEffect { IosNotifications.words = words; IosNotifications.liveWords = liveWords }
     var activation by remember { mutableIntStateOf(0) }
     DisposableEffect(Unit) {
