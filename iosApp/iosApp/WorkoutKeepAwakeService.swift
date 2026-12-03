@@ -40,26 +40,38 @@ final class WorkoutKeepAwakeService: NSObject, IosWorkoutKeepAwake {
     }
 
     func prepare() {
-        guard #available(iOS 26.0, *), isSupported() else { return }
-        let session = (holder as? WorkoutSessionHolder) ?? WorkoutSessionHolder(log: log)
-        holder = session
-        session.ask()
+        onMain { [self] in
+            guard #available(iOS 26.0, *), isSupported() else { return }
+            let session = (holder as? WorkoutSessionHolder) ?? WorkoutSessionHolder(log: log)
+            holder = session
+            session.ask()
+        }
     }
 
     func keepAwake(untilMillis: Int64) {
-        guard #available(iOS 26.0, *), isSupported() else { return }
-        wanted = true
-        let session = (holder as? WorkoutSessionHolder) ?? WorkoutSessionHolder(log: log)
-        holder = session
-        session.start()
-        let countdown = Double(untilMillis) / 1000 - Date().timeIntervalSince1970
-        armIdle(after: min(max(0, countdown), longestCountdown) + idleSeconds)
+        onMain { [self] in
+            guard #available(iOS 26.0, *), isSupported() else { return }
+            wanted = true
+            let session = (holder as? WorkoutSessionHolder) ?? WorkoutSessionHolder(log: log)
+            holder = session
+            session.start()
+            let countdown = Double(untilMillis) / 1000 - Date().timeIntervalSince1970
+            armIdle(after: min(max(0, countdown), longestCountdown) + idleSeconds)
+        }
     }
 
     func end() {
-        wanted = false
-        idle?.cancel(); idle = nil
-        if #available(iOS 26.0, *) { (holder as? WorkoutSessionHolder)?.stop() }
+        onMain { [self] in
+            wanted = false
+            idle?.cancel(); idle = nil
+            if #available(iOS 26.0, *) { (holder as? WorkoutSessionHolder)?.stop() }
+        }
+    }
+
+    /// The workout publishes its card from more than one thread, and two requests at once put the Health sheet
+    /// up twice: everything here runs on the main thread, at once when already there (the app closing).
+    private func onMain(_ work: @escaping () -> Void) {
+        if Thread.isMainThread { work() } else { DispatchQueue.main.async(execute: work) }
     }
 
     private func armIdle(after seconds: TimeInterval) {
@@ -67,7 +79,7 @@ final class WorkoutKeepAwakeService: NSObject, IosWorkoutKeepAwake {
         let timer = DispatchSource.makeTimerSource(queue: .main)
         timer.schedule(deadline: .now() + seconds)
         timer.setEventHandler { [weak self] in
-            self?.log.info("nothing from the workout for a while, ending the session")
+            self?.log.notice("nothing from the workout for a while, ending the session")
             self?.end()
         }
         idle = timer
@@ -99,13 +111,13 @@ private final class WorkoutSessionHolder: NSObject, HKWorkoutSessionDelegate {
                     if keep() || self.wantsStart {
                         recovered.delegate = self
                         self.session = recovered
-                        self.log.info("workout session recovered and kept")
+                        self.log.notice("workout session recovered and kept")
                     } else {
                         recovered.end()
-                        self.log.info("workout session left by a previous run, ended")
+                        self.log.notice("workout session left by a previous run, ended")
                     }
                 } else if let error {
-                    self.log.info("no workout session to recover: \(error.localizedDescription)")
+                    self.log.notice("no workout session to recover: \(error.localizedDescription)")
                 }
                 if self.wantsStart { self.wantsStart = false; self.start() }
             }
@@ -139,7 +151,7 @@ private final class WorkoutSessionHolder: NSObject, HKWorkoutSessionDelegate {
                 self.asking = false
                 self.wantsStart = false
                 guard done, self.store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else {
-                    self.log.info("Health permission not given: \(String(describing: error))")
+                    self.log.notice("Health permission not given: \(String(describing: error))")
                     return
                 }
                 if self.wanted { self.begin() }
@@ -157,7 +169,7 @@ private final class WorkoutSessionHolder: NSObject, HKWorkoutSessionDelegate {
             session.delegate = self
             self.session = session
             session.startActivity(with: Date())
-            log.info("workout session started")
+            log.notice("workout session started")
         } catch {
             log.error("workout session failed: \(error.localizedDescription)")
         }
@@ -169,12 +181,12 @@ private final class WorkoutSessionHolder: NSObject, HKWorkoutSessionDelegate {
         guard let session else { return }
         session.end()
         self.session = nil
-        log.info("workout session ended")
+        log.notice("workout session ended")
     }
 
     func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState,
                         from fromState: HKWorkoutSessionState, date: Date) {
-        log.info("workout session \(fromState.rawValue) -> \(toState.rawValue)")
+        log.notice("workout session \(fromState.rawValue) -> \(toState.rawValue)")
         if toState == .ended || toState == .stopped {
             DispatchQueue.main.async { if self.session === workoutSession { self.session = nil } }
         }
