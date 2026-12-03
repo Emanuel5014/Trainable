@@ -2684,7 +2684,7 @@ class WorkoutModel(
         val target = nextSetTarget()
         val key = target?.info?.key
         if (shown != null && key == shown && target.setIndex >= 0) {
-            toggleSetComplete(target.exerciseIndex, target.setIndex)
+            tickFromCard(target)
         } else if (_state.value.timerNotificationsEnabled && workoutTimers.hasNotificationPermission()) {
             publishRestFinished()
         }
@@ -2904,7 +2904,7 @@ class WorkoutModel(
         if (_state.value.restTimerEndTime != null) return workoutTimers.showLiveCard(shown)
         val target = nextSetTarget()
         if (target != null && shown.setDoneToken != null && target.info.key?.token() == shown.setDoneToken && target.setIndex >= 0) {
-            toggleSetComplete(target.exerciseIndex, target.setIndex)
+            tickFromCard(target)
         } else {
             workoutTimers.showLiveCard(shown)
         }
@@ -3011,6 +3011,15 @@ class WorkoutModel(
             clockStartedAtMillis = clockStart,
             clockEndsAtMillis = clockGoal?.takeIf { it > 0 }?.let { clockStart!! + it * 1000L }
         )
+    }
+
+    /**
+     * "Set done" pressed on a card. The card may announce the first set of the exercise after the one on screen:
+     * the workout then moves to that exercise first, so the screen is where the lifter is and not one exercise behind.
+     */
+    private fun tickFromCard(target: NextSetTarget) {
+        if (target.exerciseIndex != _state.value.currentExerciseIndex) goToExercise(target.exerciseIndex)
+        toggleSetComplete(target.exerciseIndex, target.setIndex)
     }
 
     /** Where the announced next set lives, so a button on the card can tick exactly that set. */
