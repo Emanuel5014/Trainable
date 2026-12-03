@@ -806,4 +806,12 @@
         <item quantity="other">%d exercises</item>
     </plurals>
     <string name="workout_title_cardio">Cardio Workout</string>
+    <!-- Developer tool: copy the stable app's data into the debug app (DebugTransfer); English fallback elsewhere -->
+    <string name="debug_transfer_button">COPY DATA FROM THE STABLE APP</string>
+    <string name="debug_transfer_missing">The stable app is not installed or is too old to share its data</string>
+    <string name="debug_transfer_title">Replace the debug app\'s data with this app\'s?</string>
+    <string name="debug_transfer_include_images">Include images</string>
+    <string name="debug_transfer_copy">Copy</string>
+    <string name="debug_transfer_preparing">Preparing the backup…</string>
+    <string name="debug_transfer_failed">The backup could not be made</string>
 </resources>

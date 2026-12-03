@@ -808,4 +808,12 @@
         <item quantity="other">%d esercizi</item>
     </plurals>
     <string name="workout_title_cardio">Allenamento Cardio</string>
+    <!-- Developer tool: copy the stable app's data into the debug app (DebugTransfer); English fallback elsewhere -->
+    <string name="debug_transfer_button">COPIA DATI DALL\'APP STABILE</string>
+    <string name="debug_transfer_missing">L\'app stabile non è installata o è troppo vecchia per passare i dati</string>
+    <string name="debug_transfer_title">Sostituire i dati dell\'app debug con questi?</string>
+    <string name="debug_transfer_include_images">Includi immagini</string>
+    <string name="debug_transfer_copy">Copia</string>
+    <string name="debug_transfer_preparing">Preparo il backup…</string>
+    <string name="debug_transfer_failed">Non è stato possibile fare il backup</string>
 </resources>
