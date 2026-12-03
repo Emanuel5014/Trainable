@@ -2049,4 +2049,24 @@
     <string name="equipment_all">All</string>
     <string name="equipment_without">No equipment</string>
     <string name="equipment_filter_cd">Show progress on: %1$s</string>
+    <string name="exercise_detail_tab_summary">Summary</string>
+    <string name="exercise_detail_last_time">Last time</string>
+    <string name="exercise_history_with_notes">With notes</string>
+    <string name="exercise_history_pr">PR</string>
+    <string name="exercise_history_show_sets">Show the sets</string>
+    <string name="exercise_history_trend_up">Up from the time before</string>
+    <string name="exercise_history_trend_down">Down from the time before</string>
+    <string name="exercise_progress_title">Progress</string>
+    <string name="exercise_progress_metric_1rm">1RM</string>
+    <string name="exercise_progress_metric_max">Max</string>
+    <string name="exercise_progress_period_3m">3M</string>
+    <string name="exercise_progress_period_6m">6M</string>
+    <string name="exercise_progress_period_1y">1Y</string>
+    <string name="exercise_progress_period_all">All</string>
+    <string name="exercise_record_short_heaviest">Heaviest</string>
+    <string name="exercise_record_short_reps_set">Reps in a set</string>
+    <string name="exercise_record_short_reps_session">Reps in a workout</string>
+    <string name="exercise_record_short_cardio_longest">Longest</string>
+    <string name="exercise_record_short_cardio_farthest">Farthest</string>
+    <string name="exercise_record_short_cardio_speed">Avg speed</string>
 </resources>

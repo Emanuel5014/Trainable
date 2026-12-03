@@ -2075,4 +2075,24 @@
     <string name="equipment_all">Tous</string>
     <string name="equipment_without">Sans appareil</string>
     <string name="equipment_filter_cd">Voir la progression sur : %1$s</string>
+    <string name="exercise_detail_tab_summary">Résumé</string>
+    <string name="exercise_detail_last_time">Dernière fois</string>
+    <string name="exercise_history_with_notes">Avec notes</string>
+    <string name="exercise_history_pr">PR</string>
+    <string name="exercise_history_show_sets">Afficher les séries</string>
+    <string name="exercise_history_trend_up">En hausse par rapport à la fois précédente</string>
+    <string name="exercise_history_trend_down">En baisse par rapport à la fois précédente</string>
+    <string name="exercise_progress_title">Progression</string>
+    <string name="exercise_progress_metric_1rm">1RM</string>
+    <string name="exercise_progress_metric_max">Max</string>
+    <string name="exercise_progress_period_3m">3M</string>
+    <string name="exercise_progress_period_6m">6M</string>
+    <string name="exercise_progress_period_1y">1A</string>
+    <string name="exercise_progress_period_all">Tout</string>
+    <string name="exercise_record_short_heaviest">Plus lourde</string>
+    <string name="exercise_record_short_reps_set">Rép. en une série</string>
+    <string name="exercise_record_short_reps_session">Rép. en une séance</string>
+    <string name="exercise_record_short_cardio_longest">Plus long</string>
+    <string name="exercise_record_short_cardio_farthest">Plus loin</string>
+    <string name="exercise_record_short_cardio_speed">Vitesse moy.</string>
 </resources>

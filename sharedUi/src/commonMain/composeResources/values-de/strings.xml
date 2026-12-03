@@ -2048,4 +2048,24 @@
     <string name="equipment_all">Alle</string>
     <string name="equipment_without">Ohne Gerät</string>
     <string name="equipment_filter_cd">Fortschritt zeigen auf: %1$s</string>
+    <string name="exercise_detail_tab_summary">Übersicht</string>
+    <string name="exercise_detail_last_time">Letztes Mal</string>
+    <string name="exercise_history_with_notes">Mit Notizen</string>
+    <string name="exercise_history_pr">PR</string>
+    <string name="exercise_history_show_sets">Sätze anzeigen</string>
+    <string name="exercise_history_trend_up">Mehr als beim letzten Mal</string>
+    <string name="exercise_history_trend_down">Weniger als beim letzten Mal</string>
+    <string name="exercise_progress_title">Fortschritt</string>
+    <string name="exercise_progress_metric_1rm">1RM</string>
+    <string name="exercise_progress_metric_max">Max</string>
+    <string name="exercise_progress_period_3m">3M</string>
+    <string name="exercise_progress_period_6m">6M</string>
+    <string name="exercise_progress_period_1y">1J</string>
+    <string name="exercise_progress_period_all">Alles</string>
+    <string name="exercise_record_short_heaviest">Schwerster Satz</string>
+    <string name="exercise_record_short_reps_set">Wdh. pro Satz</string>
+    <string name="exercise_record_short_reps_session">Wdh. pro Training</string>
+    <string name="exercise_record_short_cardio_longest">Längstes</string>
+    <string name="exercise_record_short_cardio_farthest">Weiteste</string>
+    <string name="exercise_record_short_cardio_speed">Ø Tempo</string>
 </resources>

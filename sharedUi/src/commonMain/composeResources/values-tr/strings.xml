@@ -2047,4 +2047,24 @@
     <string name="equipment_all">Tümü</string>
     <string name="equipment_without">Ekipmansız</string>
     <string name="equipment_filter_cd">İlerlemeyi göster: %1$s</string>
+    <string name="exercise_detail_tab_summary">Özet</string>
+    <string name="exercise_detail_last_time">Son sefer</string>
+    <string name="exercise_history_with_notes">Notlu</string>
+    <string name="exercise_history_pr">PR</string>
+    <string name="exercise_history_show_sets">Setleri göster</string>
+    <string name="exercise_history_trend_up">Önceki seferden yüksek</string>
+    <string name="exercise_history_trend_down">Önceki seferden düşük</string>
+    <string name="exercise_progress_title">İlerleme</string>
+    <string name="exercise_progress_metric_1rm">1RM</string>
+    <string name="exercise_progress_metric_max">Maks</string>
+    <string name="exercise_progress_period_3m">3A</string>
+    <string name="exercise_progress_period_6m">6A</string>
+    <string name="exercise_progress_period_1y">1Y</string>
+    <string name="exercise_progress_period_all">Tümü</string>
+    <string name="exercise_record_short_heaviest">En ağır</string>
+    <string name="exercise_record_short_reps_set">Bir sette tekrar</string>
+    <string name="exercise_record_short_reps_session">Bir antrenmanda tekrar</string>
+    <string name="exercise_record_short_cardio_longest">En uzun</string>
+    <string name="exercise_record_short_cardio_farthest">En uzak</string>
+    <string name="exercise_record_short_cardio_speed">Ort. hız</string>
 </resources>
