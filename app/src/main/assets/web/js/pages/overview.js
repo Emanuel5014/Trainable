@@ -20,7 +20,7 @@ export async function renderOverview(main) {
   main.replaceChildren(h('div', { class: 'page' },
     head,
     data.live ? liveBanner(data.live) : null,
-    h('div', { class: 'grid-3 rise' }, membership(data), weeklyGoal(data.week), thisWeek(data.week)),
+    h('div', { class: 'overview-top rise' }, h('div', { class: 'overview-side' }, membership(data), thisWeek(data.week)), weeklyGoal(data.week)),
     h('div', { class: 'grid-2 rise' }, calendar(data.calendar), records(data.records)),
     h('div', { class: 'grid-2 rise' }, recent(data.recent), categories(data.categories)),
   ));
@@ -91,41 +91,81 @@ function tilt(card) {
   card.addEventListener('pointerleave', () => { card.style.removeProperty('--tilt-x'); card.style.removeProperty('--tilt-y'); });
 }
 
-// The app's weekly goal card: the wave fills the card as far as the week has got; under it the seven days, the
-// trained ones as cookies.
+// The app's weekly goal card (WeeklyGoalCard): the label, "done / goal", what is left in the primary colour and the
+// cardio count, over a wave that fills the card as far as the week has got and keeps flowing. The web has room for
+// more under it: the seven days (trained ones turn into cookies), the weeks in a row with the goal met, how many
+// days are left and the last eight weeks against the goal.
 function weeklyGoal(week) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const progress = week.goal > 0 ? Math.min(1, week.done / week.goal) : 0;
   const met = progress >= 1;
-  const left = week.goal - week.done;
+  const left = Math.max(0, week.goal - week.done);
   const fill = h('span', { class: 'goal-fill' + (met ? ' full' : ''), hidden: progress === 0, 'aria-hidden': 'true' });
   const days = week.days.map((d) => {
     const state = d.workouts ? (d.deload ? 'deload' : 'done') : 'rest';
     const shape = h('m3e-shape', { name: 'circle', 'aria-hidden': 'true' });
-    const li = h('li', { class: `week-day ${state}${d.date === today.getTime() ? ' today' : ''}` },
+    const li = h('li', { class: `week-day ${state}${d.date === today.getTime() ? ' today' : ''}${d.date > today.getTime() ? ' future' : ''}` },
       shape,
       h('span', { class: 'label', 'aria-hidden': 'true' }, f.weekdayNarrow(d.date)),
       h('span', { class: 'visually-hidden' }, `${f.date(d.date, { weekday: 'long' })}: ${t('overview.day_' + state)}`),
     );
     return { li, shape, state };
   });
+  // Days left in the week, today included
+  const daysLeft = week.days.filter((d) => d.date >= today.getTime()).length;
+  let pace = null;
+  if (!met && left > 0 && daysLeft > 0) {
+    pace = left > daysLeft ? t('overview.paceTight', { n: daysLeft })
+      : left === daysLeft ? t('overview.paceDaily', { n: daysLeft })
+        : t('overview.pace', { n: left, days: daysLeft });
+  }
   // Once on screen the wave runs to its place and the trained days turn from dots into cookies, one after the other
   requestAnimationFrame(() => requestAnimationFrame(() => {
     fill.style.setProperty('--progress', progress);
     days.filter((d) => d.state !== 'rest').forEach((d, i) => setTimeout(() => d.shape.setAttribute('name', d.state === 'deload' ? '4-sided-cookie' : 'sunny'), 250 + i * 90));
   }));
-  return h('section', { class: 'card stack goal' + (met ? ' met' : ''), 'aria-labelledby': 'goal-title' },
+  const history = week.history || [];
+  const top = Math.max(week.goal, week.done, ...history, 1);
+  const avg = history.length ? history.reduce((a, b) => a + b, 0) / history.length : 0;
+  const bars = [...history.map((n, i) => ({ n, start: week.start - (history.length - i) * 7 * 86400000, now: false })), { n: week.done, start: week.start, now: true }];
+  return h('section', { class: 'card goal' + (met ? ' met' : ''), 'aria-labelledby': 'goal-title' },
     fill,
-    h('div', { class: 'card-head' },
-      h('h2', { id: 'goal-title', class: 'card-eyebrow' }, t('overview.weeklyGoal')),
-      met ? icon('check', t('overview.goalMet')) : null,
-    ),
-    h('p', { class: 'big-number' }, `${week.done} / ${week.goal}`, h('small', {}, ' ' + t('overview.workouts'))),
-    h('p', { class: 'goal-status' },
-      h('strong', {}, met ? t('overview.goalMet') : t('overview.remaining', { n: left })),
-      week.cardio ? h('span', {}, ' • ' + t('overview.cardioCount', { n: week.cardio })) : null,
+    h('div', { class: 'goal-grid' },
+    h('div', { class: 'goal-main' },
+      h('div', { class: 'goal-head' },
+        h('h2', { id: 'goal-title', class: 'goal-label' }, t('overview.weeklyGoal')),
+        met ? h('span', { class: 'goal-check' }, icon('check', t('overview.goalMet'))) : null,
+      ),
+      h('p', { class: 'goal-count' }, h('span', {}, String(week.done)), h('span', {}, ' / ' + week.goal)),
+      h('p', { class: 'goal-status' },
+        h('strong', {}, met ? t('overview.goalMet') : t('overview.remaining', { n: left })),
+        week.cardio ? h('span', {}, `• ${week.cardio} CARDIO`) : null,
+      ),
     ),
     h('ol', { class: 'week-days', 'aria-label': t('overview.weekDays') }, days.map((d) => d.li)),
+    h('div', { class: 'goal-facts' },
+      h('div', { class: 'goal-fact' + (week.streak ? ' hot' : '') },
+        h('m3e-shape', { name: week.streak ? 'soft-burst' : 'circle', 'aria-hidden': 'true' }, icon('local_fire_department')),
+        h('span', {}, h('strong', {}, week.streak ? t('overview.streak', { n: week.streak }) : t('overview.streakNone')), h('small', {}, t('overview.streakHint'))),
+      ),
+      h('div', { class: 'goal-fact' },
+        h('m3e-shape', { name: '4-leaf-clover', 'aria-hidden': 'true' }, icon('calendar_month')),
+        h('span', {}, h('strong', {}, met ? t('overview.metEarly') : t('overview.daysLeft', { n: daysLeft })), pace ? h('small', {}, pace) : null),
+      ),
+    ),
+    history.length ? h('div', { class: 'goal-history' },
+      h('div', { class: 'goal-history-head' },
+        h('span', { class: 'goal-label' }, t('overview.lastWeeks', { n: history.length })),
+        h('span', { class: 'body-s' }, t('overview.avgPerWeek', { n: f.num(avg, 1) })),
+      ),
+      h('ol', { class: 'goal-bars', style: `--goal:${week.goal / top}` },
+        bars.map((b, i) => h('li', {
+          class: (b.n >= week.goal && week.goal > 0 ? 'met' : '') + (b.now ? ' now' : ''),
+          style: `--h:${b.n / top};--i:${i}`,
+          title: t('overview.weekBar', { date: f.date(b.start, { day: 'numeric', month: 'short' }), n: b.n }),
+        }, h('span', { class: 'visually-hidden' }, t('overview.weekBar', { date: f.date(b.start, { day: 'numeric', month: 'short' }), n: b.n }))))),
+    ) : null,
+    ),
   );
 }
 

@@ -4,10 +4,15 @@ import { api } from '../api.js';
 import { t } from '../i18n.js';
 import { h, icon } from '../ui.js';
 import * as f from '../format.js';
-import { pageHead, loading, errorState, emptyState, sessionRow, groupColor, chip, equipmentName } from '../parts.js';
+import { pageHead, loading, errorState, emptyState, sessionRow, groupColor, groupInk, positionCover, chip, equipmentName } from '../parts.js';
+import { openViewer } from '../viewer.js';
 import { canEdit } from '../session.js';
 import { newRoutine } from './editor.js';
 import { confirmDialog, showMessage } from '../dialog.js';
+
+const TAB_KEY = 'trainable.routinesTab';
+const FOLD_KEY = 'trainable.routinesFolded';
+export const routinePhotoUrl = (id, index) => `/api/v2/routines/${id}/photos/${index}`;
 
 export async function renderRoutines(main) {
   const head = pageHead({
@@ -27,47 +32,119 @@ export async function renderRoutines(main) {
     main.replaceChildren(h('div', { class: 'page' }, head, emptyState('notes', t('routines.emptyTitle'), t('routines.emptyText'))));
     return;
   }
+
+  let tab = sessionStorage.getItem(TAB_KEY) === 'archived' && data.archived.length ? 'archived' : 'active';
+  if (!data.routines.length) tab = 'archived';
+  const body = h('div', { class: 'routine-groups' });
+  const tabs = ['active', 'archived'].map((key) => h('button', {
+    type: 'button', dataset: { tab: key },
+    disabled: key === 'archived' ? !data.archived.length : !data.routines.length,
+    onclick: () => { tab = key; sessionStorage.setItem(TAB_KEY, key); draw(); },
+  }, t(key === 'active' ? 'routines.tabActive' : 'routines.tabArchived', { n: (key === 'active' ? data.routines : data.archived).length })));
+
+  function draw() {
+    tabs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+    const archived = tab === 'archived';
+    body.replaceChildren(...routineSections(data, archived ? data.archived : data.routines, archived));
+  }
+
+  main.replaceChildren(h('div', { class: 'page' },
+    head,
+    data.archived.length ? h('div', { class: 'segmented routine-tabs', role: 'group', 'aria-label': t('nav.routines') }, tabs) : null,
+    body,
+  ));
+  draw();
+}
+
+/** The routines of one tab as the app lists them: one section per group in the group order, then the ungrouped. */
+function routineSections(data, list, archived) {
+  const grouped = data.groups.length > 0;
+  if (!grouped) return [h('section', { class: 'routine-section' }, routineList(list, null, false))];
   const byGroup = new Map();
-  for (const r of data.routines) {
-    const key = r.groupId ?? 'none';
+  for (const r of list) {
+    const key = data.groups.some((g) => g.id === r.groupId) ? r.groupId : 'none';
     if (!byGroup.has(key)) byGroup.set(key, []);
     byGroup.get(key).push(r);
   }
+  const folded = new Set(JSON.parse(sessionStorage.getItem(FOLD_KEY + (archived ? '.a' : '')) || 'null') ?? (archived ? data.groups.map((g) => g.id).concat('none') : []));
+  const remember = () => sessionStorage.setItem(FOLD_KEY + (archived ? '.a' : ''), JSON.stringify([...folded]));
   const sections = [];
-  for (const g of data.groups) {
-    const list = byGroup.get(g.id);
-    if (list && list.length) sections.push(groupSection(g, list));
+  for (const g of [...data.groups, null]) {
+    const plans = byGroup.get(g ? g.id : 'none');
+    if (!plans || !plans.length) continue;
+    const key = g ? g.id : 'none';
+    sections.push(groupSection(g, plans, archived, !folded.has(key), (open) => {
+      if (open) folded.delete(key); else folded.add(key);
+      remember();
+    }));
   }
-  if (byGroup.get('none')) sections.push(groupSection(null, byGroup.get('none')));
-  main.replaceChildren(h('div', { class: 'page' },
-    head,
-    h('div', { class: 'routine-groups' }, sections),
-    data.archived.length ? h('details', { class: 'card archived' },
-      h('summary', {}, t('routines.archived', { n: data.archived.length })),
-      h('ul', { class: 'plain-list' }, data.archived.map((r, i) => h('li', {}, routineRow(r, i, null)))),
-    ) : null,
-  ));
+  return sections;
 }
 
-function groupSection(group, list) {
-  return h('section', { class: 'card group-card', 'aria-label': group ? group.name : t('routines.noGroup') },
-    group ? h('div', { class: 'group-head' },
-      h('span', { class: 'group-dot', style: `background:${groupColor(group)}`, 'aria-hidden': 'true' }),
-      h('h2', { class: 'group-name' }, group.name),
-    ) : (list.length ? null : null),
-    h('ul', { class: 'plain-list' }, list.map((r, i) => h('li', {}, routineRow(r, i, group)))),
+function groupSection(group, plans, archived, open, onToggle) {
+  const count = t('routines.groupCount', { n: plans.length });
+  let subtitle = count;
+  if (group) {
+    const start = Math.min(...plans.map((p) => p.startDate || Date.now()));
+    if (archived) {
+      const end = Math.max(start, ...plans.map((p) => p.lastDone || 0));
+      subtitle = monthRange(start, end) + ' · ' + count;
+    } else {
+      subtitle = count + ' · ' + t('routines.groupSince', { when: monthYear(start) });
+    }
+  }
+  const title = group ? group.name : t('routines.noGroup');
+  const details = h('details', { class: 'routine-group' + (group ? '' : ' no-group'), open, style: `--cover:${group ? groupColor(group) : 'var(--c-surface-container-highest)'};--cover-ink:${group ? groupInk(group) : 'var(--c-on-surface-variant)'}` },
+    h('summary', { class: 'group-head' },
+      h('span', { class: 'group-swatch' + (group ? '' : ' none'), 'aria-hidden': 'true' }),
+      h('span', { class: 'group-text' },
+        h('strong', { class: 'group-name' }, title),
+        h('span', { class: 'group-sub' }, subtitle),
+        h('span', { class: 'group-names' }, plans.map((p) => p.name).join(' · ')),
+      ),
+      h('span', { class: 'group-stack', 'aria-hidden': 'true' }, plans.slice(0, 3).map((p, i) => h('span', {}, String(i + 1)))),
+      h('span', { class: 'group-fold', 'aria-hidden': 'true' }, icon('expand_more')),
+    ),
+    routineList(plans, group, true),
   );
+  details.addEventListener('toggle', () => onToggle(details.open));
+  return h('section', { class: 'routine-section', 'aria-label': title }, details);
 }
 
-function routineRow(r, index, group) {
+function routineList(plans, group, grouped) {
+  return h('ul', { class: 'routine-rows' }, plans.map((r, i) => h('li', {}, routineRow(r, i, group, grouped))));
+}
+
+function routineRow(r, index, group, grouped) {
   const meta = [t('routines.exercisesN', { n: r.exerciseCount })];
   if (r.weeksCount > 1) meta.push(`W${r.currentWeek}/${r.weeksCount}`);
   meta.push(r.lastDone ? t('routines.lastDone', { when: f.relativeDays(r.lastDone) }) : t('routines.never'));
-  return h('a', { class: 'list-row', href: `/routines/${r.id}` },
-    h('span', { class: 'cover', style: `background:${groupColor(group)}`, 'aria-hidden': 'true' }, String(index + 1)),
-    h('span', { class: 'row-main' }, h('strong', {}, r.name), h('span', { class: 'row-meta' }, meta.join(' · '))),
+  const [bg, ink] = grouped ? [group ? groupColor(group) : 'var(--c-surface-container-highest)', group ? groupInk(group) : 'var(--c-on-surface-variant)'] : positionCover(index);
+  return h('a', { class: 'routine-row', href: `/routines/${r.id}` },
+    h('span', { class: 'routine-cover', style: `background:${bg};color:${ink}`, 'aria-hidden': 'true' },
+      h('span', { class: 'cover-shape' }),
+      h('span', { class: 'cover-num' }, String(index + 1)),
+      r.photos ? h('img', { src: routinePhotoUrl(r.id, 0), alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.target.remove() }) : null,
+    ),
+    h('span', { class: 'row-main' },
+      h('strong', {}, r.name),
+      h('span', { class: 'row-meta' }, meta.join(' · ')),
+      r.photos ? h('span', { class: 'row-meta photo-count' }, icon('image'), t('body.photosN', { n: r.photos })) : null,
+    ),
     icon('chevron_right'),
   );
+}
+
+const monthYear = (ms) => new Intl.DateTimeFormat(document.documentElement.lang || undefined, { month: 'short', year: 'numeric' }).format(ms);
+
+/** "nov 2026", "apr – giu 2026" or "nov 2025 – mar 2026", as the app's formatMonthRange. */
+function monthRange(start, end) {
+  const a = new Date(start), b = new Date(end);
+  const lang = document.documentElement.lang || undefined;
+  const month = (d) => new Intl.DateTimeFormat(lang, { month: 'short' }).format(d);
+  if (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) return monthYear(start);
+  if (a.getFullYear() === b.getFullYear()) return `${month(a)} – ${month(b)} ${b.getFullYear()}`;
+  return `${monthYear(start)} – ${monthYear(end)}`;
 }
 
 export async function renderRoutine(main, { id }) {
@@ -97,7 +174,7 @@ export async function renderRoutine(main, { id }) {
   const tile = (label, value) => h('div', { class: 'tile' }, h('span', { class: 'tile-label' }, label), h('strong', {}, value));
   main.replaceChildren(h('div', { class: 'page' },
     pageHead({
-      eyebrow: d.group ? d.group.name : t('eyebrow.routines'),
+      eyebrow: d.group ? h('span', { class: 'group-eyebrow' }, h('span', { class: 'group-swatch', style: `--cover:${groupColor(d.group)}`, 'aria-hidden': 'true' }), d.group.name) : t('eyebrow.routines'),
       title: r.name,
       back,
       actions: canEdit() ? [
@@ -115,6 +192,7 @@ export async function renderRoutine(main, { id }) {
       ] : null,
     }),
     r.note ? h('p', { class: 'card note pre' }, r.note) : null,
+    r.photos ? photosCard(r) : null,
     h('div', { class: 'tiles' },
       tile(t('routines.exercises'), String(d.exercises.length)),
       tile(t('routines.estimatedTime'), d.estimatedMinutes ? f.duration(d.estimatedMinutes * 60000) : '—'),
@@ -161,4 +239,20 @@ function exerciseTable(exercises, week) {
       excluded ? chip(t('routines.excluded'), 'chip-quiet') : h('span', { class: 'facts' }, facts),
     );
   }));
+}
+
+/** The routine's photos (a sheet from the gym, a scan...): thumbnails that open the viewer. */
+function photosCard(r) {
+  const urls = Array.from({ length: r.photos }, (_, i) => routinePhotoUrl(r.id, i));
+  const alt = (i) => t('routines.photoAlt', { n: i + 1, name: r.name });
+  return h('section', { class: 'card stack', 'aria-labelledby': 'rp-title' },
+    h('div', { class: 'card-head' },
+      h('h2', { id: 'rp-title', class: 'card-eyebrow' }, t('routines.photos')),
+      h('span', { class: 'body-s' }, t('body.photosN', { n: r.photos })),
+    ),
+    h('div', { class: 'routine-photos' }, urls.map((u, i) => h('button', {
+      type: 'button', class: 'routine-photo', 'aria-label': t('routines.openPhoto', { n: i + 1 }),
+      onclick: () => openViewer(urls, i, { title: r.name, alt }),
+    }, h('img', { src: u, alt: alt(i), loading: 'lazy', decoding: 'async', onerror: (e) => e.target.parentElement.classList.add('broken') })))),
+  );
 }

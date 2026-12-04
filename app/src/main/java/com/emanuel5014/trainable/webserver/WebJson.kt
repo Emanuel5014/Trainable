@@ -49,7 +49,11 @@ data class WebWeek(
     val volumeKg: Float,
     val previousVolumeKg: Float,
     val sets: Int,
-    val durationMs: Long
+    val durationMs: Long,
+    /** Workouts counted for the goal in each of the 8 weeks before this one, oldest first. */
+    val history: List<Int> = emptyList(),
+    /** Weeks in a row with the goal met, ending with this week if met, else with the last one. */
+    val streak: Int = 0
 )
 
 @Serializable
@@ -185,7 +189,11 @@ data class WebRoutineSummary(
     val exerciseCount: Int,
     val weeksCount: Int,
     val currentWeek: Int,
-    val lastDone: Long? = null
+    val lastDone: Long? = null,
+    /** When the routine starts (its "from" date in the app), for a group's "since" and period lines. */
+    val startDate: Long = 0,
+    /** How many photos the routine has (sheet scans, gym program...), asked one by one by index. */
+    val photos: Int = 0
 )
 
 @Serializable
@@ -368,7 +376,16 @@ data class WebVolumeBucket(
 )
 
 @Serializable
-data class WebRoutineTonnage(val id: Int, val name: String, val points: List<WebPoint>)
+data class WebRoutineTonnage(
+    val id: Int,
+    val name: String,
+    val points: List<WebPoint>,
+    /** The routine's group (null: none), so routines with the same name in different groups read apart. */
+    val groupId: Int? = null,
+    /** Archived now (not in the active list on the phone). */
+    val archived: Boolean = false,
+    val weeksCount: Int = 1
+)
 
 @Serializable
 data class WebPeriodMetrics(
@@ -381,7 +398,16 @@ data class WebPeriodMetrics(
 )
 
 @Serializable
-data class WebExerciseCompare(val name: String, val e1rmKg: Float, val previousE1rmKg: Float? = null)
+data class WebExerciseCompare(
+    val name: String,
+    val e1rmKg: Float,
+    val previousE1rmKg: Float? = null,
+    val id: Int = 0,
+    /** The best estimated 1RM of each workout in the period, oldest first. */
+    val points: List<WebPoint> = emptyList(),
+    /** Working sets done in the period. */
+    val sets: Int = 0
+)
 
 @Serializable
 data class WebAnalytics(
@@ -407,7 +433,9 @@ data class WebAnalytics(
     val routines: List<WebRoutineTonnage>,
     val exercises: List<WebExerciseCompare>,
     /** Body weight in the period; null when this browser may not see body data. */
-    val bodyWeight: List<WebPoint>? = null
+    val bodyWeight: List<WebPoint>? = null,
+    /** The routine groups in the app's order, for [routines]. */
+    val groups: List<WebGroup> = emptyList()
 )
 
 // endregion

@@ -455,6 +455,13 @@ fun Application.trainableWeb(deps: WebServerDeps) {
                 call.respondData(deps.data.routine(id) ?: throw notFound())
             }
 
+            get("/routines/{id}/photos/{index}") {
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                val index = call.parameters["index"]?.toIntOrNull()?.takeIf { it >= 0 } ?: throw notFound()
+                val bytes = deps.data.routinePhoto(id, index) ?: throw notFound()
+                call.respondBytes(bytes, imageType(bytes))
+            }
+
             get("/workouts") {
                 call.respondData(deps.data.workouts(call.workoutQuery()))
             }

@@ -68,10 +68,38 @@ export function sessionRow(s, { href } = {}) {
 }
 
 /** Background colour of a routine group's covers: the theme role it picked or its own colour. */
+/** A routine group's colour, as the app's routineGroupColors: its own colour, else a role of the theme. */
 export function groupColor(group) {
-  if (!group) return 'var(--c-primary)';
-  if (group.customColor != null) return '#' + (group.customColor >>> 0).toString(16).padStart(8, '0').slice(2);
-  return ['var(--c-primary)', 'var(--c-secondary)', 'var(--c-tertiary)'][group.colorRole] || 'var(--c-primary)';
+  if (!group) return 'var(--c-primary-container)';
+  if (group.customColor != null) return argbHex(group.customColor);
+  return ['var(--c-primary-container)', 'var(--c-secondary)', 'var(--c-tertiary-container)'][group.colorRole] || 'var(--c-primary-container)';
+}
+
+/** The ink written on [groupColor]: the theme's "on" role, or white / dark for an own colour, whichever reads better. */
+export function groupInk(group) {
+  if (!group) return 'var(--c-on-primary-container)';
+  if (group.customColor != null) {
+    const hex = argbHex(group.customColor);
+    return contrastRatio('#ffffff', hex) >= contrastRatio('#1a1a1a', hex) ? '#ffffff' : '#1a1a1a';
+  }
+  return ['var(--c-on-primary-container)', 'var(--c-on-secondary)', 'var(--c-on-tertiary-container)'][group.colorRole] || 'var(--c-on-primary-container)';
+}
+
+/** Cover colours of a routine with no groups in the list: by its place, as the app (primary, secondary, tertiary). */
+export function positionCover(index) {
+  const role = ['primary', 'secondary', 'tertiary'][index % 3];
+  return [`var(--c-${role}-container)`, `var(--c-on-${role}-container)`];
+}
+
+const argbHex = (argb) => '#' + (argb >>> 0).toString(16).padStart(8, '0').slice(2);
+
+function contrastRatio(a, b) {
+  const lum = (hex) => {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
 }
 
 /** Equipment key → its name in the app's language. */

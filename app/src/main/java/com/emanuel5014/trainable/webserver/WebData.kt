@@ -62,6 +62,9 @@ import com.emanuel5014.trainable.util.AppLocaleManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.emanuel5014.trainable.util.UriMigrationHelper
+import java.io.File
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -69,6 +72,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withTimeout
 import kotlin.time.Clock
 import kotlinx.datetime.DateTimeUnit
+import com.emanuel5014.trainable.domain.session.DeloadRules
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
@@ -97,6 +101,9 @@ interface WebDataSource {
 
     /** The [index]-th photo of a check; null when there is none or the checks are protected on the phone. */
     suspend fun bodyPhoto(checkId: Int, index: Int): ByteArray?
+
+    /** The [index]-th photo of a routine, in the app's order; null when there is none or its file is gone. */
+    suspend fun routinePhoto(planId: Int, index: Int): ByteArray? = null
 }
 
 /**
@@ -157,6 +164,7 @@ class AppWebData @Inject constructor(
         val weekStart = weekStartMillis(today, firstDayOfWeek(prefs.weekStartDay.first()), zone)
         val previousWeekStart = weekStart - 7 * DAY_MS
         val finished = workoutRepository.getAllSessionsWithDetails().first().filter { it.session.isFinished }
+        val deloadCounts = prefs.deloadCountsForGoal.first()
 
         val thisWeek = finished.filter { it.session.timestamp >= weekStart }
         val summaries = thisWeek.map { historyRowSummary(it) }
@@ -171,7 +179,9 @@ class AppWebData @Inject constructor(
                 .filter { it.session.timestamp in previousWeekStart until weekStart && !it.session.isDeload }
                 .sumOf { historyRowSummary(it).volumeKg.toDouble() }.toFloat(),
             sets = summaries.sumOf { it.sets },
-            durationMs = summaries.sumOf { it.durationMs ?: 0L }
+            durationMs = summaries.sumOf { it.durationMs ?: 0L },
+            history = (8 downTo 1).map { back -> goalWeek(finished, weekStart, back, deloadCounts) },
+            streak = goalStreak(finished, weekStart, dashboard.weeklyGoal, dashboard.workoutsThisWeek, deloadCounts)
         )
 
         WebOverview(
@@ -187,6 +197,33 @@ class AppWebData @Inject constructor(
                 .sortedByDescending { it.volume }
                 .map { WebCategoryVolume(ExerciseTranslations.translateCategory(it.category, lang), it.volume.roundToInt()) }
         )
+    }
+
+    /**
+     * The workouts counted for the goal (as the app counts this week's) in the week [back] weeks before the one
+     * starting at [weekStart]. Weeks are counted from the week-start day on the calendar, so a summer-time change
+     * does not shift them.
+     */
+    private fun goalWeek(sessions: List<SessionWithDetails>, weekStart: Long, back: Int, deloadCounts: Boolean): Int {
+        val start = LocalDateFromMillis(weekStart).minus(back * 7, DateTimeUnit.DAY).atStartOfDayIn(zone).toEpochMilliseconds()
+        val end = LocalDateFromMillis(weekStart).minus((back - 1) * 7, DateTimeUnit.DAY).atStartOfDayIn(zone).toEpochMilliseconds()
+        return sessions.count { it.session.timestamp in start until end && DeloadRules.countsAsTrained(it.session, deloadCounts) }
+    }
+
+    /** Weeks in a row with the goal met (today's goal: the app keeps no history of it), this week included if met. */
+    private fun goalStreak(sessions: List<SessionWithDetails>, weekStart: Long, goal: Int, doneNow: Int, deloadCounts: Boolean): Int {
+        if (goal <= 0) return 0
+        val first = sessions.minOfOrNull { it.session.timestamp } ?: return if (doneNow >= goal) 1 else 0
+        var streak = if (doneNow >= goal) 1 else 0
+        var back = 1
+        while (back <= 520) {
+            val start = LocalDateFromMillis(weekStart).minus(back * 7, DateTimeUnit.DAY).atStartOfDayIn(zone).toEpochMilliseconds()
+            if (start + 7 * DAY_MS <= first) break
+            if (goalWeek(sessions, weekStart, back, deloadCounts) < goal) break
+            streak++
+            back++
+        }
+        return streak
     }
 
     @Suppress("FunctionName")
@@ -402,8 +439,27 @@ class AppWebData @Inject constructor(
         exerciseCount = exercises.size,
         weeksCount = plan.weeksCount,
         currentWeek = plan.currentWeek,
-        lastDone = lastDone
+        lastDone = lastDone,
+        startDate = plan.dataInizio,
+        photos = photoUris().size
     )
+
+    /** The routine's photos as the app lists them: the images in their order, else the old single image. */
+    private fun PlanWithDetails.photoUris(): List<String> =
+        images.sortedBy { it.ordine }.map { it.imageUri }.ifEmpty { listOfNotNull(plan.imageUri) }
+
+    override suspend fun routinePhoto(planId: Int, index: Int): ByteArray? = withContext(Dispatchers.IO) {
+        val details = workoutRepository.getPlanWithDetailsOnce(planId) ?: return@withContext null
+        val uri = details.photoUris().getOrNull(index) ?: return@withContext null
+        val fixed = UriMigrationHelper.fixPath(uri, context) ?: return@withContext null
+        runCatching {
+            if (fixed.startsWith("content://")) {
+                context.contentResolver.openInputStream(android.net.Uri.parse(fixed))?.use { it.readBytes() }
+            } else {
+                File(fixed.removePrefix("file://")).takeIf { it.isFile }?.readBytes()
+            }
+        }.getOrNull()
+    }
 
     override suspend fun routines(): WebRoutines = withRequestScope { scope ->
         val state = RoutinesState(planRepository, prefs, scope).uiState.first { !it.isLoading }
@@ -712,16 +768,29 @@ class AppWebData @Inject constructor(
             .groupBy { it.exercise.id }
         val exercises = setsByExercise.entries.sortedByDescending { it.value.size }.take(6).mapNotNull { (id, sets) ->
             val value = currentBest[id] ?: return@mapNotNull null
-            WebExerciseCompare(ExerciseTranslations.translate(sets.first().exercise.nome, lang), value, previousBest[id])
+            val points = current.filter { !it.session.isDeload }.mapNotNull { s ->
+                s.sets.filter { it.exercise.id == id }.mapNotNull { e1rm(it.setLog) }.maxOrNull()?.let { WebPoint(s.session.timestamp, it) }
+            }
+            WebExerciseCompare(ExerciseTranslations.translate(sets.first().exercise.nome, lang), value, previousBest[id], id, points, sets.size)
         }
 
-        // Tonnage of each routine trained in the period, workout by workout; the most recently trained first
+        // Tonnage of each routine trained in the period, workout by workout; the page shows them by group
         val routines = current.filter { !it.session.isDeload && !it.plan.isSystemPlan }
             .groupBy { it.plan.id }
             .values
             .sortedByDescending { list -> list.maxOf { it.session.timestamp } }
-            .take(6)
-            .map { list -> WebRoutineTonnage(list.first().plan.id, list.first().plan.nome, list.map { WebPoint(it.session.timestamp, historyRowSummary(it).volumeKg) }) }
+            .map { list ->
+                val plan = list.first().plan
+                WebRoutineTonnage(
+                    id = plan.id,
+                    name = plan.nome,
+                    points = list.map { WebPoint(it.session.timestamp, historyRowSummary(it).volumeKg) },
+                    groupId = plan.groupId,
+                    archived = !plan.isActive,
+                    weeksCount = plan.weeksCount
+                )
+            }
+        val groups = planRepository.getRoutineGroups().first().map { WebGroup(it.id, it.name, it.colorRole, it.customColor) }
 
         val weeks = ((now - from).toFloat() / (7 * DAY_MS)).coerceAtLeast(1f)
         return WebAnalytics(
@@ -743,6 +812,7 @@ class AppWebData @Inject constructor(
                 .sortedByDescending { it.volume }
                 .map { WebCategoryVolume(ExerciseTranslations.translateCategory(it.category, lang), it.volume.roundToInt()) },
             routines = routines,
+            groups = groups,
             exercises = exercises,
             bodyWeight = if (withBody) analyticsRepository.getWeightHistory(from).first().sortedBy { it.timestamp }.map { WebPoint(it.timestamp, it.pesoCorporeo) } else null
         )
