@@ -115,6 +115,9 @@ class WorkoutRepository(
     fun getPlanWithDetails(planId: Int): Flow<PlanWithDetails?> = workoutDao.getPlanWithDetails(planId)
 
     suspend fun getPlanOnce(planId: Int): WorkoutPlanEntity? = workoutDao.getPlanOnce(planId)
+
+    /** The routine with its exercises and blocks as it is now, read once (in one transaction). */
+    suspend fun getPlanWithDetailsOnce(planId: Int): PlanWithDetails? = workoutDao.getPlansWithDetails(listOf(planId)).firstOrNull()
     
     suspend fun savePlan(plan: WorkoutPlanEntity): Long {
         return workoutDao.insertPlan(plan)

@@ -16,6 +16,8 @@ import { renderAnalytics } from './pages/analytics.js';
 import { renderBody } from './pages/body.js';
 import { renderData } from './pages/data.js';
 import { setUnit } from './format.js';
+import { setSession } from './session.js';
+import { renderRoutineEditor } from './pages/editor.js';
 
 const app = document.getElementById('app');
 let session = null;
@@ -38,6 +40,7 @@ async function boot() {
   }
   await initI18n(session ? session.app.language : (navigator.language || 'en').slice(0, 2));
   if (session) setUnit(session.app.weightUnit);
+  setSession(session);
   document.querySelector('.skip-link').textContent = t('skip');
   await initTheme(api);
   app.removeAttribute('aria-busy');
@@ -65,6 +68,7 @@ function showPair() {
   renderPair(app, {
     onPaired: async () => {
       session = await api('/session');
+      setSession(session);
       if (location.pathname === '/pair') history.replaceState(null, '', '/');
       showShell();
     },
@@ -146,6 +150,7 @@ function showShell() {
     ...SECTIONS.map((s) => ({ path: s.path, section: s, render: PAGES[s.key] })),
     { path: '/workouts/:id', section: SECTIONS[1], render: renderWorkouts, detail: true },
     { path: '/exercises/:id', section: SECTIONS[2], render: renderExercise, detail: true },
+    { path: '/routines/:id/edit', section: SECTIONS[3], render: renderRoutineEditor, detail: true },
     { path: '/routines/:id', section: SECTIONS[3], render: renderRoutine, detail: true },
     { path: '/live', live: true },
     { path: '/pair', redirect: '/' },

@@ -28,6 +28,8 @@ export async function api(path, { method = 'GET', body, raw, headers = {} } = {}
   if (!res.ok) {
     const e = (json && json.error) || {};
     const err = new ApiError(res.status, e.code || 'http_' + res.status, e.message || res.statusText, e.detail);
+    // Some answers say what happened in data even when they are not 2xx (a save refused with 409 or 422)
+    if (json && json.data !== undefined) err.data = json.data;
     if (res.status === 401 && err.code === 'not_paired') window.dispatchEvent(new CustomEvent('trainable:unpaired'));
     throw err;
   }

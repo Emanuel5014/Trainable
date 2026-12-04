@@ -25,6 +25,7 @@ import io.ktor.server.request.receiveStream
 import io.ktor.server.request.receiveText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import io.ktor.util.AttributeKey
@@ -66,6 +67,7 @@ class WebServerDeps(
     val access: WebAccess,
     val data: WebDataSource,
     val dataOps: WebDataOps,
+    val edits: WebEditOps,
     val assets: WebAssets,
     val theme: suspend () -> WebTheme,
     val info: suspend () -> WebAppInfo,
@@ -306,8 +308,22 @@ private fun imageType(bytes: ByteArray): ContentType = when {
 
 private fun WebBrowser.toJson() = WebBrowserJson(id, name, canEdit, canSeeBody)
 
-private suspend inline fun <reified T> ApplicationCall.respondData(value: T) {
-    respond(TextContent(json.encodeToString(buildJsonObject { put("data", json.encodeToJsonElement(value)) }), ContentType.Application.Json))
+private suspend inline fun <reified T> ApplicationCall.respondData(value: T, status: HttpStatusCode = HttpStatusCode.OK) {
+    respond(status, TextContent(json.encodeToString(buildJsonObject { put("data", json.encodeToJsonElement(value)) }), ContentType.Application.Json))
+}
+
+@Serializable
+private data class NewRoutine(val name: String)
+
+@Serializable
+private data class ArchiveRequest(val archived: Boolean)
+
+/** The status a save answers with; the body always says what happened. */
+private fun WebSaveResult.status(): HttpStatusCode = when (state) {
+    "saved" -> HttpStatusCode.OK
+    "conflict", "running" -> HttpStatusCode.Conflict
+    "invalid" -> HttpStatusCode.UnprocessableEntity
+    else -> HttpStatusCode.NotFound
 }
 
 private suspend fun ApplicationCall.respondError(status: HttpStatusCode, code: String, message: String, extra: JsonElement? = null) {
@@ -446,6 +462,42 @@ fun Application.trainableWeb(deps: WebServerDeps) {
             }
 
             route("/data") { dataRoutes(deps.dataOps) }
+
+            // The routine editor: reading for it needs pairing, every write a browser that can edit
+            post("/routines") {
+                call.requireEdit()
+                val body = runCatching { call.receive<NewRoutine>() }.getOrNull()?.takeIf { it.name.isNotBlank() }
+                    ?: throw bad("bad_request", "A routine needs a name")
+                call.respondData(deps.edits.create(body.name))
+            }
+
+            get("/routines/{id}/edit") {
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                call.respondData(deps.edits.routine(id) ?: throw notFound())
+            }
+
+            put("/routines/{id}") {
+                call.requireEdit()
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                val body = runCatching { call.receive<WebRoutineSave>() }.getOrNull() ?: throw bad("bad_request", "Bad routine")
+                val result = deps.edits.save(id, body)
+                call.respondData(result, result.status())
+            }
+
+            post("/routines/{id}/undo") {
+                call.requireEdit()
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                val result = deps.edits.undo(id)
+                call.respondData(result, result.status())
+            }
+
+            post("/routines/{id}/archive") {
+                call.requireEdit()
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                val body = runCatching { call.receive<ArchiveRequest>() }.getOrNull() ?: throw bad("bad_request", "Bad request")
+                if (!deps.edits.setArchived(id, body.archived)) throw notFound()
+                call.respondData(true)
+            }
 
             post("/logout") {
                 deps.access.revoke(call.browser.id)

@@ -5,9 +5,15 @@ import { t } from '../i18n.js';
 import { h, icon } from '../ui.js';
 import * as f from '../format.js';
 import { pageHead, loading, errorState, emptyState, sessionRow, groupColor, chip, equipmentName } from '../parts.js';
+import { canEdit } from '../session.js';
+import { newRoutine } from './editor.js';
 
 export async function renderRoutines(main) {
-  const head = pageHead({ eyebrow: t('eyebrow.routines'), title: t('nav.routines') });
+  const head = pageHead({
+    eyebrow: t('eyebrow.routines'),
+    title: t('nav.routines'),
+    actions: canEdit() ? h('button', { type: 'button', class: 'btn btn-primary', onclick: () => newRoutine().catch(() => window.alert(t('error.genericText'))) }, icon('add'), t('editor.newRoutine')) : null,
+  });
   main.replaceChildren(h('div', { class: 'page' }, head, loading()));
   let data;
   try {
@@ -89,7 +95,24 @@ export async function renderRoutine(main, { id }) {
 
   const tile = (label, value) => h('div', { class: 'tile' }, h('span', { class: 'tile-label' }, label), h('strong', {}, value));
   main.replaceChildren(h('div', { class: 'page' },
-    pageHead({ eyebrow: d.group ? d.group.name : t('eyebrow.routines'), title: r.name, back }),
+    pageHead({
+      eyebrow: d.group ? d.group.name : t('eyebrow.routines'),
+      title: r.name,
+      back,
+      actions: canEdit() ? [
+        h('a', { class: 'btn btn-primary', href: `/routines/${r.id}/edit` }, icon('edit'), t('editor.edit')),
+        h('button', {
+          type: 'button', class: 'btn',
+          onclick: async () => {
+            if (r.isActive && !window.confirm(t('editor.archiveConfirm', { name: r.name }))) return;
+            try {
+              await api(`/routines/${r.id}/archive`, { method: 'POST', body: { archived: r.isActive } });
+              renderRoutine(main, { id });
+            } catch { window.alert(t('error.genericText')); }
+          },
+        }, t(r.isActive ? 'editor.archive' : 'editor.unarchive')),
+      ] : null,
+    }),
     r.note ? h('p', { class: 'card note pre' }, r.note) : null,
     h('div', { class: 'tiles' },
       tile(t('routines.exercises'), String(d.exercises.length)),

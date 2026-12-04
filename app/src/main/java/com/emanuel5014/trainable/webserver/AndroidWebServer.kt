@@ -44,6 +44,16 @@ object WebAccessModule {
     @Provides
     @Singleton
     fun provideWebAccess(@ApplicationContext context: Context): WebAccess = WebAccess(SharedPrefsWebBrowserStore(context))
+
+    /** Saves whole routines for the web editor (one transaction, only over the routine it read). */
+    @Provides
+    @Singleton
+    fun provideRoutineEditor(
+        workoutRepository: com.emanuel5014.trainable.data.repository.WorkoutRepository,
+        preferences: UserPreferencesRepository,
+        transactions: com.emanuel5014.trainable.data.repository.TransactionRunner
+    ): com.emanuel5014.trainable.data.repository.RoutineEditor =
+        com.emanuel5014.trainable.data.repository.RoutineEditor(workoutRepository, preferences, transactions)
 }
 
 /** Reads the page's files from `assets/web/`; `fonts/app.woff2` is the app font the HTML report uses too. */
