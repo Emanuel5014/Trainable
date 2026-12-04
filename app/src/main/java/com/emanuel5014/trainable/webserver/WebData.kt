@@ -19,8 +19,26 @@ import com.emanuel5014.trainable.data.repository.PlanRepository
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import com.emanuel5014.trainable.data.repository.UserRepository
 import com.emanuel5014.trainable.data.repository.WorkoutRepository
+import com.emanuel5014.trainable.data.repository.HeartRateRepository
+import com.emanuel5014.trainable.data.repository.JournalRepository
+import com.emanuel5014.trainable.data.repository.PhysicalCheckRepository
+import com.emanuel5014.trainable.data.local.entity.SessionPrescriptionEditEntity
+import com.emanuel5014.trainable.data.local.entity.SetLogEntity
+import com.emanuel5014.trainable.data.local.entity.forRun
+import com.emanuel5014.trainable.data.local.entity.groupedByExercise
+import com.emanuel5014.trainable.data.local.entity.isArchived
+import com.emanuel5014.trainable.data.local.relation.SetWithExercise
+import com.emanuel5014.trainable.di.AndroidReportText
+import com.emanuel5014.trainable.domain.exercise.CardioNames
+import com.emanuel5014.trainable.domain.journal.JournalFilters
+import com.emanuel5014.trainable.domain.journal.RatingBucket
+import com.emanuel5014.trainable.ui.screens.history.HistoryFilters
+import com.emanuel5014.trainable.ui.screens.history.historyFilterCounts
+import com.emanuel5014.trainable.ui.screens.history.historyMonths
+import com.emanuel5014.trainable.ui.screens.history.routinePickerBlocks
 import com.emanuel5014.trainable.domain.exercise.ExerciseHistory
 import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
+import com.emanuel5014.trainable.domain.exercise.estimatedOneRepMaxKg
 import com.emanuel5014.trainable.domain.exercise.ProgressMetric
 import com.emanuel5014.trainable.domain.exercise.RecordValue
 import com.emanuel5014.trainable.domain.compare.Trend
@@ -51,6 +69,7 @@ import kotlinx.coroutines.withTimeout
 import kotlin.time.Clock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
@@ -58,6 +77,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import javax.inject.Inject
+import kotlin.math.roundToInt
 import javax.inject.Singleton
 
 /** What the pages read. An interface so the routes are tested with fake data. Null: no such item. */
@@ -67,6 +87,15 @@ interface WebDataSource {
     suspend fun exercise(id: Int): WebExerciseDetail?
     suspend fun routines(): WebRoutines
     suspend fun routine(id: Int): WebRoutineDetail?
+    suspend fun workouts(query: WebWorkoutQuery): WebWorkouts
+    suspend fun workout(id: Int): WebWorkoutDetail?
+
+    /** [period]: 1m, 3m, 6m, 1y or all. [withBody]: the body weight is sent too (the browser may see body data). */
+    suspend fun analytics(period: String, withBody: Boolean): WebAnalytics
+    suspend fun body(): WebBody
+
+    /** The [index]-th photo of a check; null when there is none or the checks are protected on the phone. */
+    suspend fun bodyPhoto(checkId: Int, index: Int): ByteArray?
 }
 
 /**
@@ -84,7 +113,10 @@ class AppWebData @Inject constructor(
     private val planRepository: PlanRepository,
     private val oneRepMaxRepository: OneRepMaxRepository,
     private val prefs: UserPreferencesRepository,
-    private val locale: AppLocaleManager
+    private val locale: AppLocaleManager,
+    private val journalRepository: JournalRepository,
+    private val heartRateRepository: HeartRateRepository,
+    private val physicalCheckRepository: PhysicalCheckRepository
 ) : WebDataSource {
 
     private val zone get() = TimeZone.currentSystemDefault()
@@ -152,7 +184,7 @@ class AppWebData @Inject constructor(
             categories = analyticsRepository.getVolumeByCategory(weekStart).first()
                 .filter { it.volume > 0f }
                 .sortedByDescending { it.volume }
-                .map { WebCategoryVolume(ExerciseTranslations.translateCategory(it.category, lang), it.volume) }
+                .map { WebCategoryVolume(ExerciseTranslations.translateCategory(it.category, lang), it.volume.roundToInt()) }
         )
     }
 
@@ -415,6 +447,328 @@ class AppWebData @Inject constructor(
             recent = groups.filter { it.session.planId == id && it.session.isFinished }
                 .sortedByDescending { it.session.timestamp }.take(6).map { summary(it) }
         )
+    }
+
+    // endregion
+
+    // region Workouts
+
+
+    private fun WebWorkoutQuery.toFilters() = HistoryFilters(
+        planId = planId,
+        groupId = groupId.takeIf { planId == null },
+        startDate = from,
+        endDate = to,
+        journal = JournalFilters(
+            tagIds = tagIds,
+            matchAllTags = matchAllTags,
+            ratingBuckets = ratings.mapNotNull { r -> RatingBucket.entries.firstOrNull { it.name == r } }.toSet(),
+            onlyWithNote = onlyWithNote
+        )
+    )
+
+    /** Every finished workout, newest first, as the app's history lists them. */
+    private suspend fun finishedSessions(): List<SessionWithDetails> =
+        workoutRepository.getAllSessionsWithDetails().first()
+            .filter { it.session.isFinished }
+            .sortedByDescending { it.session.timestamp }
+
+    override suspend fun workouts(query: WebWorkoutQuery): WebWorkouts {
+        val journal = prefs.journalEnabled.first()
+        val all = finishedSessions()
+        val filters = query.toFilters()
+        val counts = historyFilterCounts(all, filters, journal, zone)
+        val shown = filters.apply(all, journal)
+        val blocks = routinePickerBlocks(workoutRepository.getAllPlans().first(), planRepository.getRoutineGroups().first(), counts)
+            .map { block ->
+                WebRoutineBlock(
+                    group = block.group?.let { WebGroup(it.id, it.name, it.colorRole, it.customColor) },
+                    archived = block.archived,
+                    routines = block.routines.map {
+                        WebRoutineOption(
+                            it.plan.id, it.plan.nome, it.plan.isArchived, it.workouts,
+                            from = it.period?.first?.takeIf { _ -> it.showPeriod },
+                            to = it.period?.second?.takeIf { _ -> it.showPeriod }
+                        )
+                    }
+                )
+            }
+        return WebWorkouts(
+            total = counts.total,
+            shown = counts.shown,
+            journalEnabled = journal,
+            ratingEnabled = prefs.journalRatingEnabled.first(),
+            routineBlocks = blocks,
+            noRoutine = counts.noRoutine,
+            tags = if (journal) journalRepository.tags.first().map { WebTagOption(it.id, it.name, it.colorIndex, it.customColor, it.uses) } else emptyList(),
+            firstYear = counts.firstYear,
+            months = historyMonths(shown, zone).map { m -> WebMonth(m.year, m.month, m.volumeKg, m.sessions.map { summary(it) }) }
+        )
+    }
+
+    override suspend fun workout(id: Int): WebWorkoutDetail? {
+        val details = workoutRepository.getSessionWithDetails(id).first() ?: return null
+        if (!details.session.isFinished) return null
+        val lang = lang()
+        val journal = prefs.journalEnabled.first()
+        val unit = prefs.weightUnit.first()
+        val text = AndroidReportText(locale.localizedContext())
+        val exercisesById = workoutRepository.getExercisesById().first()
+
+        fun edit(e: SessionPrescriptionEditEntity): WebProgramEdit {
+            val lines = text.programChangeLines(unit, e.before, e.after)
+            return WebProgramEdit(
+                kind = e.kind,
+                scope = e.scope,
+                week = e.programWeek,
+                at = e.createdAt,
+                lines = lines,
+                after = if (lines.isEmpty() && e.after.isNotEmpty()) PrescriptionFormatter.summary(e.after, text.labels(unit)) else null
+            )
+        }
+
+        fun loggedSet(s: SetLogEntity) = WebLoggedSet(
+            number = s.numeroSerie,
+            weightKg = s.pesoSollevato,
+            reps = s.repsEffettive,
+            durationSeconds = s.durataSecondi,
+            isWarmup = s.isWarmup,
+            rpe = s.rpe,
+            note = s.note?.takeIf { it.isNotBlank() },
+            badges = text.setPrescriptionBadges(s) + text.setPerformanceBadges(s)
+        )
+
+        // As the app's workout sheet: sets → runs of an exercise (the same exercise done again later is a run of its
+        // own) → superset blocks → sorted together with the cardio activities
+        val sorted = details.sets.sortedWith(compareBy({ it.setLog.ordineEsercizio }, { it.setLog.numeroSerie }))
+        val runs: List<List<SetWithExercise>> = sorted.groupBy { it.exercise.id to it.setLog.ordineEsercizio }.values.toList()
+        fun runExercise(run: List<SetWithExercise>): WebWorkoutExercise {
+            val exercise = run.first().exercise
+            val order = run.first().setLog.ordineEsercizio
+            val runOrders = runs.filter { it.first().exercise.id == exercise.id }.map { it.first().setLog.ordineEsercizio }
+            return WebWorkoutExercise(
+                exerciseId = exercise.id,
+                name = ExerciseTranslations.translate(exercise.nome, lang),
+                isHidden = exercise.isDeleted,
+                edits = details.prescriptionEdits.forRun(exercise.id, order, runOrders).map(::edit),
+                sets = run.sortedBy { it.setLog.numeroSerie }.map { loggedSet(it.setLog) }
+            )
+        }
+        val items = mutableListOf<Pair<Int, WebWorkoutItem>>()
+        var block = mutableListOf<List<SetWithExercise>>()
+        var blockSuperset: String? = null
+        fun closeBlock() {
+            if (block.isEmpty()) return
+            items += block.first().first().setLog.ordineEsercizio to WebWorkoutItem("strength", blockSuperset, block.map(::runExercise))
+            block = mutableListOf()
+        }
+        for (run in runs) {
+            val sid = run.first().setLog.supersetId
+            if (sid == null || sid != blockSuperset) closeBlock()
+            blockSuperset = sid
+            block += run
+            if (sid == null) closeBlock()
+        }
+        closeBlock()
+        details.cardio.groupedByExercise().forEach { c ->
+            items += c.order to WebWorkoutItem(
+                kind = "cardio",
+                cardioName = CardioNames.of(c.exerciseId, c.categoria, exercisesById, lang),
+                cardioExerciseId = c.exerciseId,
+                cardio = c.sets.map { WebCardioSet(it.distanza, it.durataSecondi, it.rpe, it.note?.takeIf { n -> n.isNotBlank() }) }
+            )
+        }
+
+        // Heart rate saved for the workout, shown as the app does: only with the heart-rate switch on
+        val heart = if (prefs.heartRateEnabled.first()) {
+            heartRateRepository.saved(id)
+                ?.takeIf { it.avgBpm != null || it.activeKcal != null || it.totalKcal != null }
+                ?.let { WebHeart(it.avgBpm, it.minBpm, it.maxBpm, it.activeKcal, it.totalKcal) }
+        } else null
+
+        return WebWorkoutDetail(
+            summary = summary(details),
+            routineId = details.plan.id.takeIf { !details.plan.isSystemPlan },
+            note = details.session.journalNote?.takeIf { journal && it.isNotBlank() },
+            journalEnabled = journal,
+            heart = heart,
+            items = items.sortedBy { it.first }.map { it.second }
+        )
+    }
+
+    // endregion
+
+    // region Analytics
+
+    private fun startOfDay(date: LocalDate) = date.atStartOfDayIn(zone).toEpochMilliseconds()
+
+    /** The estimated 1RM of a working set the way Analytics computes it; null for a set that says nothing of it. */
+    private fun e1rm(s: SetLogEntity): Float? {
+        if (s.pesoSollevato <= 0f) return null
+        return s.estimatedOneRepMaxKg().takeIf { it > 0f }
+    }
+
+    override suspend fun analytics(period: String, withBody: Boolean): WebAnalytics {
+        val now = Clock.System.now().toEpochMilliseconds()
+        val today = Clock.System.todayIn(zone)
+        val lang = lang()
+        val deloadCounts = prefs.deloadCountsForGoal.first()
+        val goal = prefs.weeklyGoal.first()
+        val sessions = finishedSessions().reversed() // oldest first
+        val days = when (period) {
+            "1m" -> 30
+            "3m" -> 91
+            "6m" -> 182
+            "1y" -> 365
+            else -> null
+        }
+        val from = days?.let { startOfDay(today.minus(it - 1, DateTimeUnit.DAY)) }
+            ?: sessions.firstOrNull()?.let { startOfDay(LocalDateFromMillis(it.session.timestamp)) }
+            ?: startOfDay(today)
+        val previousFrom = days?.let { startOfDay(today.minus(2 * it - 1, DateTimeUnit.DAY)) }
+
+        fun inRange(s: SessionWithDetails, a: Long, b: Long) = s.session.timestamp in a..b
+        val current = sessions.filter { inRange(it, from, now) }
+        val previous = previousFrom?.let { pf -> sessions.filter { inRange(it, pf, from - 1) } }
+
+        // As the app's period comparison: volume and sets of the workouts that count (deload ones never do), workouts
+        // and days trained with the deload ones only when they count for the weekly goal
+        fun metrics(list: List<SessionWithDetails>): WebPeriodMetrics {
+            val counted = list.filter { deloadCounts || !it.session.isDeload }
+            val real = list.filter { !it.session.isDeload }
+            val rows = real.map { historyRowSummary(it) }
+            val durations = rows.mapNotNull { it.durationMs }
+            return WebPeriodMetrics(
+                workouts = counted.size,
+                volumeKg = rows.sumOf { it.volumeKg.toDouble() }.toFloat(),
+                sets = rows.sumOf { it.sets },
+                trainingDays = counted.map { LocalDateFromMillis(it.session.timestamp) }.distinct().size,
+                avgDurationMs = if (durations.isEmpty()) null else durations.sum() / durations.size
+            )
+        }
+
+        // Bars: weeks up to six months, months for longer
+        val byMonth = days == null || days > 182
+        val firstDay = firstDayOfWeek(prefs.weekStartDay.first())
+        val starts = mutableListOf<LocalDate>()
+        var cursor = if (byMonth) LocalDateFromMillis(from).let { LocalDate(it.year, it.month, 1) }
+        else LocalDateFromMillis(weekStartMillis(LocalDateFromMillis(from), firstDay, zone))
+        while (startOfDay(cursor) <= now) {
+            starts += cursor
+            cursor = if (byMonth) cursor.plus(DatePeriod(months = 1)) else cursor.plus(7, DateTimeUnit.DAY)
+        }
+        val buckets = starts.mapIndexed { i, start ->
+            val a = startOfDay(start)
+            val b = starts.getOrNull(i + 1)?.let { startOfDay(it) - 1 } ?: now
+            val list = current.filter { inRange(it, a, b) }
+            WebVolumeBucket(
+                start = a,
+                volumeKg = list.filter { !it.session.isDeload }.sumOf { historyRowSummary(it).volumeKg.toDouble() }.toFloat(),
+                workouts = list.size,
+                deload = list.isNotEmpty() && list.all { it.session.isDeload }
+            )
+        }
+
+        // New records: a workout beating the best estimated 1RM the exercise had before it (the first time does not count)
+        val best = mutableMapOf<Int, Float>()
+        var newRecords = 0
+        val recordExercises = mutableSetOf<Int>()
+        for (s in sessions) {
+            if (s.session.isDeload) continue
+            val top = s.sets.mapNotNull { set -> e1rm(set.setLog)?.let { set.exercise.id to it } }
+                .groupBy({ it.first }, { it.second }).mapValues { it.value.max() }
+            for ((exerciseId, value) in top) {
+                val before = best[exerciseId]
+                if (before != null && value > before + 0.01f && s.session.timestamp >= from) {
+                    newRecords++
+                    recordExercises += exerciseId
+                }
+                if (before == null || value > before) best[exerciseId] = value
+            }
+        }
+
+        // The exercises trained most in the period, with their best estimated 1RM against the period before
+        fun bestE1rm(list: List<SessionWithDetails>): Map<Int, Float> = list.filter { !it.session.isDeload }
+            .flatMap { s -> s.sets.mapNotNull { set -> e1rm(set.setLog)?.let { set.exercise.id to it } } }
+            .groupBy({ it.first }, { it.second }).mapValues { it.value.max() }
+        val currentBest = bestE1rm(current)
+        val previousBest = previous?.let { bestE1rm(it) }.orEmpty()
+        val setsByExercise = current.filter { !it.session.isDeload }.flatMap { s -> s.sets.filter { e1rm(it.setLog) != null } }
+            .groupBy { it.exercise.id }
+        val exercises = setsByExercise.entries.sortedByDescending { it.value.size }.take(6).mapNotNull { (id, sets) ->
+            val value = currentBest[id] ?: return@mapNotNull null
+            WebExerciseCompare(ExerciseTranslations.translate(sets.first().exercise.nome, lang), value, previousBest[id])
+        }
+
+        // Tonnage of each routine trained in the period, workout by workout; the most recently trained first
+        val routines = current.filter { !it.session.isDeload && !it.plan.isSystemPlan }
+            .groupBy { it.plan.id }
+            .values
+            .sortedByDescending { list -> list.maxOf { it.session.timestamp } }
+            .take(6)
+            .map { list -> WebRoutineTonnage(list.first().plan.id, list.first().plan.nome, list.map { WebPoint(it.session.timestamp, historyRowSummary(it).volumeKg) }) }
+
+        val weeks = ((now - from).toFloat() / (7 * DAY_MS)).coerceAtLeast(1f)
+        return WebAnalytics(
+            period = period,
+            from = from,
+            to = now,
+            bucket = if (byMonth) "month" else "week",
+            current = metrics(current),
+            previous = previous?.let { metrics(it) },
+            deloadWorkouts = current.count { it.session.isDeload },
+            weeklyGoal = goal,
+            goalExpected = (goal * weeks).roundToInt().coerceAtLeast(1),
+            goalDone = current.count { deloadCounts || !it.session.isDeload },
+            newRecords = newRecords,
+            newRecordExercises = recordExercises.size,
+            buckets = buckets,
+            categories = analyticsRepository.getVolumeByCategory(from).first()
+                .filter { it.volume > 0f }
+                .sortedByDescending { it.volume }
+                .map { WebCategoryVolume(ExerciseTranslations.translateCategory(it.category, lang), it.volume.roundToInt()) },
+            routines = routines,
+            exercises = exercises,
+            bodyWeight = if (withBody) analyticsRepository.getWeightHistory(from).first().sortedBy { it.timestamp }.map { WebPoint(it.timestamp, it.pesoCorporeo) } else null
+        )
+    }
+
+    // endregion
+
+    // region Body
+
+    /** Why the checks stay closed here: the vault, or the fingerprint/PIN lock the web cannot ask for. */
+    private suspend fun bodyLock(): String? = when {
+        prefs.physicalCheckEncryptionEnabled.first() -> "vault"
+        prefs.physicalCheckBiometricEnabled.first() -> "lock"
+        else -> null
+    }
+
+    override suspend fun body(): WebBody {
+        val locked = bodyLock()
+        val checks = if (locked == null) physicalCheckRepository.getAllPhysicalChecks().first() else emptyList()
+        return WebBody(
+            locked = locked,
+            weights = analyticsRepository.getWeightHistory(0L).first().sortedBy { it.timestamp }.map { WebPoint(it.timestamp, it.pesoCorporeo) },
+            checks = checks.sortedByDescending { it.timestamp }.map { c ->
+                WebCheck(
+                    id = c.id,
+                    timestamp = c.timestamp,
+                    weightKg = c.peso,
+                    note = c.note?.takeIf { it.isNotBlank() },
+                    photos = photoNames(c.fotoFilenames).size
+                )
+            }
+        )
+    }
+
+    private fun photoNames(names: String) = names.split(",").filter { it.isNotBlank() }
+
+    override suspend fun bodyPhoto(checkId: Int, index: Int): ByteArray? {
+        if (bodyLock() != null) return null
+        val check = physicalCheckRepository.getPhysicalCheckById(checkId) ?: return null
+        val name = photoNames(check.fotoFilenames).getOrNull(index) ?: return null
+        return physicalCheckRepository.getPhotoBytes(name)
     }
 
     // endregion

@@ -212,7 +212,7 @@ function performance(p, kind) {
   if (p.records.length) chips.push(chip(t('exercise.record'), 'chip-tonal'));
   const head = h('div', { class: 'perf-head' },
     dateTile(p.timestamp),
-    h('span', { class: 'row-main' }, h('strong', {}, titleText(p.title)), h('span', { class: 'row-meta' }, f.date(p.timestamp, { weekday: 'long', day: 'numeric', month: 'long' }))),
+    h('span', { class: 'row-main' }, h('a', { class: 'ex-name', href: `/workouts/${p.sessionId}` }, titleText(p.title)), h('span', { class: 'row-meta' }, f.date(p.timestamp, { weekday: 'long', day: 'numeric', month: 'long' }))),
     chips.length ? h('span', { class: 'row-tags' }, chips) : null,
   );
   if (kind === 'CARDIO') {

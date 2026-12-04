@@ -76,3 +76,18 @@ export function groupColor(group) {
 
 /** Equipment key → its name in the app's language. */
 export function equipmentName(key) { return key ? t('equipment.' + key) : null; }
+
+/** A journal tag's colour: its own when the lifter picked one, else its slot of the palette in theme colours (as the app). */
+export function tagColor(tag) {
+  if (tag.customColor != null) return '#' + (tag.customColor >>> 0).toString(16).padStart(8, '0').slice(2);
+  return ['var(--c-primary-text)', 'var(--c-tertiary)', 'var(--c-error)', 'var(--c-on-secondary-container)', 'var(--c-on-surface-variant)', 'var(--c-on-tertiary-container)'][
+    Math.min(5, Math.max(0, tag.colorIndex || 0))];
+}
+
+/** A journal tag: a dot of its colour and its name. */
+export function tagChip(tag) {
+  return h('span', { class: 'chip tag-chip' }, h('span', { class: 'tag-dot', style: `background:${tagColor(tag)}`, 'aria-hidden': 'true' }), tag.name);
+}
+
+/** "★★★★☆" */
+export function starsText(rating) { return '★'.repeat(rating) + '☆'.repeat(Math.max(0, 5 - rating)); }

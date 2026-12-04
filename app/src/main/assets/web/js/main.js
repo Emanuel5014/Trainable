@@ -11,6 +11,9 @@ import { renderSoon } from './pages/soon.js';
 import { renderOverview } from './pages/overview.js';
 import { renderExercises, renderExercise } from './pages/exercises.js';
 import { renderRoutines, renderRoutine } from './pages/routines.js';
+import { renderWorkouts } from './pages/workouts.js';
+import { renderAnalytics } from './pages/analytics.js';
+import { renderBody } from './pages/body.js';
 import { setUnit } from './format.js';
 
 const app = document.getElementById('app');
@@ -131,11 +134,15 @@ function showShell() {
 
   const PAGES = {
     overview: renderOverview,
+    workouts: renderWorkouts,
     exercises: renderExercises,
     routines: renderRoutines,
+    analytics: renderAnalytics,
+    body: renderBody,
   };
   const routes = [
     ...SECTIONS.map((s) => ({ path: s.path, section: s, render: PAGES[s.key] })),
+    { path: '/workouts/:id', section: SECTIONS[1], render: renderWorkouts, detail: true },
     { path: '/exercises/:id', section: SECTIONS[2], render: renderExercise, detail: true },
     { path: '/routines/:id', section: SECTIONS[3], render: renderRoutine, detail: true },
     { path: '/live', live: true },

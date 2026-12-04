@@ -73,8 +73,9 @@ data class WebLive(
 @Serializable
 data class WebRecordSnapshot(val exerciseName: String, val weightKg: Float, val trendingUp: Boolean)
 
+/** Working sets done for a muscle group: what the app calls the group's volume ("sets per muscle"). */
 @Serializable
-data class WebCategoryVolume(val category: String, val volumeKg: Float)
+data class WebCategoryVolume(val category: String, val sets: Int)
 
 @Serializable
 data class WebOverview(
@@ -207,3 +208,209 @@ data class WebRoutineDetail(
     val estimatedVolumeKg: Float,
     val recent: List<WebSessionSummary>
 )
+
+// region Workouts (Storico)
+
+/** What the history list is narrowed to; every field null or empty means "any", as the app's filter sheet. */
+data class WebWorkoutQuery(
+    /** A routine id, or -1 for the workouts of no routine. */
+    val planId: Int? = null,
+    /** Every routine of this group; ignored when [planId] is set. */
+    val groupId: Int? = null,
+    /** Inclusive, epoch ms. */
+    val from: Long? = null,
+    /** Inclusive, epoch ms. */
+    val to: Long? = null,
+    val tagIds: Set<Int> = emptySet(),
+    val matchAllTags: Boolean = false,
+    /** LOW, MID, HIGH, UNRATED. */
+    val ratings: Set<String> = emptySet(),
+    val onlyWithNote: Boolean = false
+)
+
+@Serializable
+data class WebTagOption(val id: Int, val name: String, val colorIndex: Int, val customColor: Int? = null, val uses: Int)
+
+@Serializable
+data class WebRoutineOption(
+    val id: Int,
+    val name: String,
+    val archived: Boolean,
+    val workouts: Int,
+    /** First and last workout, sent only when another routine of the block has the same name: they tell them apart. */
+    val from: Long? = null,
+    val to: Long? = null
+)
+
+/** A block of the routine filter: a group of routines, or the routines in no group ([group] null). */
+@Serializable
+data class WebRoutineBlock(val group: WebGroup? = null, val archived: Boolean = false, val routines: List<WebRoutineOption>)
+
+@Serializable
+data class WebMonth(val year: Int, val month: Int, val volumeKg: Float, val workouts: List<WebSessionSummary>)
+
+@Serializable
+data class WebWorkouts(
+    /** Every finished workout. */
+    val total: Int,
+    /** The workouts the filters keep. */
+    val shown: Int,
+    /** The journal is on: its rating, tags and notes show and filter. */
+    val journalEnabled: Boolean,
+    val ratingEnabled: Boolean,
+    val routineBlocks: List<WebRoutineBlock>,
+    /** Workouts of no routine (quick, cardio, deleted routines) within the other filters. */
+    val noRoutine: Int,
+    val tags: List<WebTagOption>,
+    /** The year of the first workout, null with none. */
+    val firstYear: Int? = null,
+    /** Newest first. */
+    val months: List<WebMonth>
+)
+
+@Serializable
+data class WebProgramEdit(
+    /** "load" or "program". */
+    val kind: String,
+    /** "plan" (the routine was changed too) or "workout" (this workout only). */
+    val scope: String,
+    val week: Int? = null,
+    val at: Long,
+    /** One line per block that changed, in the app's words. */
+    val lines: List<String>,
+    /** The whole prescription after the change, when no single block can be told apart. */
+    val after: String? = null
+)
+
+@Serializable
+data class WebWorkoutExercise(
+    val exerciseId: Int,
+    val name: String,
+    /** Hidden from the exercise list (deleted): still in the history. */
+    val isHidden: Boolean = false,
+    val edits: List<WebProgramEdit> = emptyList(),
+    val sets: List<WebLoggedSet>
+)
+
+@Serializable
+data class WebLoggedSet(
+    val number: Int,
+    val weightKg: Float,
+    val reps: Int,
+    val durationSeconds: Int? = null,
+    val isWarmup: Boolean = false,
+    val rpe: Float? = null,
+    val note: String? = null,
+    /** What the set was done against and how it really went, in the app's words ("75%", "Mini-set 3+2+2"). */
+    val badges: List<String> = emptyList()
+)
+
+@Serializable
+data class WebCardioSet(val km: Float, val seconds: Int, val rpe: Float? = null, val note: String? = null)
+
+/** One item of a workout in the order it was done: "strength" (one exercise, or a superset) or "cardio". */
+@Serializable
+data class WebWorkoutItem(
+    val kind: String,
+    val supersetId: String? = null,
+    val exercises: List<WebWorkoutExercise> = emptyList(),
+    val cardioName: String? = null,
+    val cardioExerciseId: Int? = null,
+    val cardio: List<WebCardioSet> = emptyList()
+)
+
+@Serializable
+data class WebHeart(
+    val avgBpm: Int? = null,
+    val minBpm: Int? = null,
+    val maxBpm: Int? = null,
+    val activeKcal: Double? = null,
+    val totalKcal: Double? = null
+)
+
+@Serializable
+data class WebWorkoutDetail(
+    val summary: WebSessionSummary,
+    val routineId: Int? = null,
+    /** Shown only with the journal on. */
+    val note: String? = null,
+    val journalEnabled: Boolean,
+    val heart: WebHeart? = null,
+    val items: List<WebWorkoutItem>
+)
+
+// endregion
+
+// region Analytics (Statistiche)
+
+/** One bar of the volume chart: a week, or a month for a year and longer. */
+@Serializable
+data class WebVolumeBucket(
+    val start: Long,
+    val volumeKg: Float,
+    val workouts: Int,
+    /** Only deload workouts in it: drawn apart and out of the averages. */
+    val deload: Boolean = false
+)
+
+@Serializable
+data class WebRoutineTonnage(val id: Int, val name: String, val points: List<WebPoint>)
+
+@Serializable
+data class WebPeriodMetrics(
+    val workouts: Int,
+    val volumeKg: Float,
+    val sets: Int,
+    val trainingDays: Int,
+    /** Average of the workouts with a duration. */
+    val avgDurationMs: Long? = null
+)
+
+@Serializable
+data class WebExerciseCompare(val name: String, val e1rmKg: Float, val previousE1rmKg: Float? = null)
+
+@Serializable
+data class WebAnalytics(
+    /** 1m, 3m, 6m, 1y or all. */
+    val period: String,
+    val from: Long,
+    val to: Long,
+    /** "week" or "month". */
+    val bucket: String,
+    val current: WebPeriodMetrics,
+    /** The period of the same length just before; null for "all". */
+    val previous: WebPeriodMetrics? = null,
+    val deloadWorkouts: Int,
+    val weeklyGoal: Int,
+    /** Workouts the weekly goal asked for over the period, and those done (deload ones only if they count for it). */
+    val goalExpected: Int,
+    val goalDone: Int,
+    /** Workouts in the period that beat the exercise's best estimated 1RM so far, and in how many exercises. */
+    val newRecords: Int,
+    val newRecordExercises: Int,
+    val buckets: List<WebVolumeBucket>,
+    val categories: List<WebCategoryVolume>,
+    val routines: List<WebRoutineTonnage>,
+    val exercises: List<WebExerciseCompare>,
+    /** Body weight in the period; null when this browser may not see body data. */
+    val bodyWeight: List<WebPoint>? = null
+)
+
+// endregion
+
+// region Body (Corpo)
+
+@Serializable
+data class WebCheck(val id: Int, val timestamp: Long, val weightKg: Float? = null, val note: String? = null, val photos: Int)
+
+@Serializable
+data class WebBody(
+    /** "vault" or "lock": the checks are protected on the phone and stay closed here. Null when open. */
+    val locked: String? = null,
+    /** Weight logs and the weights of the checks, oldest first. */
+    val weights: List<WebPoint>,
+    /** Newest first; empty while [locked]. */
+    val checks: List<WebCheck>
+)
+
+// endregion

@@ -145,19 +145,19 @@ function records(list) {
 function recent(list) {
   return h('section', { class: 'card stack', 'aria-labelledby': 'recent-title' },
     h('h2', { id: 'recent-title', class: 'card-eyebrow' }, t('overview.recent')),
-    list.length ? h('div', { class: 'plain-list' }, list.map((s) => sessionRow(s))) : h('p', { class: 'body-s' }, t('overview.noWorkouts')),
+    list.length ? h('div', { class: 'plain-list' }, list.map((s) => sessionRow(s, { href: `/workouts/${s.id}` }))) : h('p', { class: 'body-s' }, t('overview.noWorkouts')),
   );
 }
 
 function categories(list) {
-  const max = Math.max(1, ...list.map((c) => c.volumeKg));
+  const max = Math.max(1, ...list.map((c) => c.sets));
   return h('section', { class: 'card stack', 'aria-labelledby': 'cat-title' },
     h('h2', { id: 'cat-title', class: 'card-eyebrow' }, t('overview.categories')),
     list.length
       ? h('ul', { class: 'bar-list' }, list.map((c) => h('li', {},
         h('span', { class: 'bar-label' }, c.category),
-        h('span', { class: 'bar-track', 'aria-hidden': 'true' }, h('span', { class: 'bar-fill', style: `width:${(c.volumeKg / max) * 100}%` })),
-        h('span', { class: 'bar-value' }, f.volume(c.volumeKg)),
+        h('span', { class: 'bar-track', 'aria-hidden': 'true' }, h('span', { class: 'bar-fill', style: `width:${(c.sets / max) * 100}%` })),
+        h('span', { class: 'bar-value' }, t('common.sets', { n: c.sets })),
       )))
       : h('p', { class: 'body-s' }, t('overview.noVolume')),
   );

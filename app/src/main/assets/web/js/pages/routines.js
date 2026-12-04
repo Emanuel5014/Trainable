@@ -104,7 +104,7 @@ export async function renderRoutine(main, { id }) {
     h('section', { class: 'card list-card', 'aria-label': t('routines.exercises') }, table),
     d.recent.length ? h('section', { class: 'card stack', 'aria-labelledby': 'rr-title' },
       h('h2', { id: 'rr-title', class: 'card-eyebrow' }, t('routines.recent')),
-      h('div', { class: 'plain-list' }, d.recent.map((s) => sessionRow(s))),
+      h('div', { class: 'plain-list' }, d.recent.map((s) => sessionRow(s, { href: `/workouts/${s.id}` }))),
     ) : null,
   ));
   draw();

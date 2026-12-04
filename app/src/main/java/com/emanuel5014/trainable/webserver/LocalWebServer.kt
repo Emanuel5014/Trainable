@@ -91,6 +91,31 @@ fun ApplicationCall.requireBody() {
 
 private fun notFound() = WebHttpException(HttpStatusCode.NotFound, "not_found", "Not found")
 
+private val PERIODS = setOf("1m", "3m", "6m", "1y", "all")
+
+/** The history filters of the query: `plan`, `group`, `from`, `to`, `tags` (ids, comma separated), `allTags`, `ratings`, `note`. */
+private fun ApplicationCall.workoutQuery(): WebWorkoutQuery {
+    val q = request.queryParameters
+    fun ids(name: String) = q[name].orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }.toSet()
+    return WebWorkoutQuery(
+        planId = q["plan"]?.toIntOrNull(),
+        groupId = q["group"]?.toIntOrNull(),
+        from = q["from"]?.toLongOrNull(),
+        to = q["to"]?.toLongOrNull(),
+        tagIds = ids("tags"),
+        matchAllTags = q["allTags"] == "1",
+        ratings = q["ratings"].orEmpty().split(',').map { it.trim().uppercase() }.filter { it.isNotEmpty() }.toSet(),
+        onlyWithNote = q["note"] == "1"
+    )
+}
+
+/** The type of a photo by its first bytes; the app stores JPEG, older photos may be PNG or WebP. */
+private fun imageType(bytes: ByteArray): ContentType = when {
+    bytes.size > 3 && bytes[0] == 0x89.toByte() && bytes[1] == 'P'.code.toByte() -> ContentType.Image.PNG
+    bytes.size > 11 && bytes[8] == 'W'.code.toByte() && bytes[9] == 'E'.code.toByte() -> ContentType("image", "webp")
+    else -> ContentType.Image.JPEG
+}
+
 private fun WebBrowser.toJson() = WebBrowserJson(id, name, canEdit, canSeeBody)
 
 private suspend inline fun <reified T> ApplicationCall.respondData(value: T) {
@@ -126,13 +151,14 @@ fun Application.trainableWeb(deps: WebServerDeps) {
         call.response.header("X-Content-Type-Options", "nosniff")
         call.response.header("Referrer-Policy", "no-referrer")
         call.response.header("X-Frame-Options", "DENY")
-        call.response.header(HttpHeaders.CacheControl, "no-cache")
+        val path = request.path()
+        // The phone's data (body photos included) is never kept by the browser or anything in between
+        call.response.header(HttpHeaders.CacheControl, if (path.startsWith("/api/")) "no-store" else "no-cache")
 
         if (!WebRules.isAllowedHost(request.headers[HttpHeaders.Host])) {
             call.respondError(HttpStatusCode.Forbidden, "bad_host", "Open the dashboard with the phone's IP address")
             return@intercept finish()
         }
-        val path = request.path()
         if (!path.startsWith("/api/")) return@intercept
 
         if (WebRules.isWrite(request.httpMethod.value) &&
@@ -202,6 +228,33 @@ fun Application.trainableWeb(deps: WebServerDeps) {
             get("/routines/{id}") {
                 val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
                 call.respondData(deps.data.routine(id) ?: throw notFound())
+            }
+
+            get("/workouts") {
+                call.respondData(deps.data.workouts(call.workoutQuery()))
+            }
+
+            get("/workouts/{id}") {
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                call.respondData(deps.data.workout(id) ?: throw notFound())
+            }
+
+            get("/analytics") {
+                val period = call.request.queryParameters["period"]?.takeIf { it in PERIODS } ?: "3m"
+                call.respondData(deps.data.analytics(period, withBody = call.browser.canSeeBody))
+            }
+
+            get("/body") {
+                call.requireBody()
+                call.respondData(deps.data.body())
+            }
+
+            get("/body/checks/{id}/photos/{index}") {
+                call.requireBody()
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                val index = call.parameters["index"]?.toIntOrNull()?.takeIf { it >= 0 } ?: throw notFound()
+                val bytes = deps.data.bodyPhoto(id, index) ?: throw notFound()
+                call.respondBytes(bytes, imageType(bytes))
             }
 
             post("/logout") {
