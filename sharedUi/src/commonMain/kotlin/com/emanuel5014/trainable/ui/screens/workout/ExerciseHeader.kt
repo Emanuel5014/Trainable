@@ -292,8 +292,8 @@ private fun ExpandedHeader(
             }
         }
 
-        // A deload workout does not progress: its weights are the deload share of the last normal ones
-        targetExState.progressionToShow?.takeUnless { state.isDeload }?.let { suggestion ->
+        // Only with the switch in Workout settings; a deload workout does not progress: its weights are the deload share of the last normal ones
+        targetExState.progressionToShow?.takeIf { state.progressionSuggestionEnabled && !state.isDeload }?.let { suggestion ->
             ProgressionSuggestionCard(
                 suggestion = suggestion,
                 weightUnit = state.weightUnit,

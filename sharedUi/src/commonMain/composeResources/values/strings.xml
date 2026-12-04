@@ -1068,6 +1068,8 @@
     <string name="progression_dismiss">Keep the current weight</string>
     <string name="progression_hit_max">%1$d reps on every set last time</string>
     <string name="progression_try_weight">Try %1$s</string>
+    <string name="progression_suggestion_setting">Suggest a heavier weight</string>
+    <string name="progression_suggestion_setting_desc">When every set of the last workout reached the top of the rep range, the exercise offers a heavier weight before you start it.</string>
     <string name="cancel_workout">Cancel Workout</string>
     <string name="cardio_add_set">Add set</string>
     <string name="cardio_badge">CARDIO</string>

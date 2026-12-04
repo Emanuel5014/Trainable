@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import kotlin.math.roundToInt
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material3.Slider
 import com.emanuel5014.trainable.domain.session.DeloadRules
 import com.emanuel5014.trainable.ui.util.bodyPadding
@@ -23,6 +24,8 @@ import org.jetbrains.compose.resources.stringResource
 import com.emanuel5014.trainable.sharedui.resources.advanced_programming
 import com.emanuel5014.trainable.sharedui.resources.starting_reps
 import com.emanuel5014.trainable.sharedui.resources.starting_reps_desc
+import com.emanuel5014.trainable.sharedui.resources.progression_suggestion_setting
+import com.emanuel5014.trainable.sharedui.resources.progression_suggestion_setting_desc
 import com.emanuel5014.trainable.sharedui.resources.starting_reps_routine
 import com.emanuel5014.trainable.sharedui.resources.starting_reps_last_workout
 import com.emanuel5014.trainable.sharedui.resources.advanced_programming_desc
@@ -556,6 +559,7 @@ private fun RoutinesAndExercisesCard(
     val weightUnit by state.weightUnit.collectAsState()
     val startingWeightEnabled by state.startingWeightEnabled.collectAsState()
     val repsFromLastWorkout by state.repsFromLastWorkout.collectAsState()
+    val progressionSuggestion by state.progressionSuggestionEnabled.collectAsState()
     val advancedProgramming by state.advancedProgrammingEnabled.collectAsState()
     val loadRoundingIncrement by state.loadRoundingIncrement.collectAsState()
 
@@ -583,6 +587,17 @@ private fun RoutinesAndExercisesCard(
                     onSelect = { state.setRepsFromLastWorkout(it == 1) }
                 )
             }
+
+            SettingDivider()
+
+            // Double progression: "Try 42.5 kg" once every set of the last workout reached the top of the rep range
+            SettingSwitchRow(
+                icon = Icons.AutoMirrored.Rounded.TrendingUp,
+                title = stringResource(Res.string.progression_suggestion_setting),
+                description = stringResource(Res.string.progression_suggestion_setting_desc),
+                checked = progressionSuggestion,
+                onCheckedChange = { state.setProgressionSuggestionEnabled(it) }
+            )
 
             SettingDivider()
 

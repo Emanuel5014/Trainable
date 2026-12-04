@@ -1068,6 +1068,8 @@
     <string name="progression_dismiss">Aktuelles Gewicht behalten</string>
     <string name="progression_hit_max">%1$d Wdh. in jedem Satz beim letzten Mal</string>
     <string name="progression_try_weight">Probiere %1$s</string>
+    <string name="progression_suggestion_setting">Mehr Gewicht vorschlagen</string>
+    <string name="progression_suggestion_setting_desc">Wenn du beim letzten Training in jedem Satz das obere Ende des Wiederholungsbereichs erreicht hast, schlägt die Übung vor dem Start mehr Gewicht vor.</string>
     <string name="cancel_workout">Training abbrechen</string>
     <string name="cardio_add_set">Satz hinzufügen</string>
     <string name="cardio_badge">CARDIO</string>

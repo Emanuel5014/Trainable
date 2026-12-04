@@ -152,6 +152,8 @@ class UserPreferencesRepository(
     val EXERCISE_MEDIA_LARGE = booleanPreferencesKey("exercise_media_large")
     /** Shows the machine setup of each exercise above its sets, or a chip to add one (issue #67). On by default. */
     val EXERCISE_SETUP_VISIBLE = booleanPreferencesKey("exercise_setup_visible")
+    /** Offers a heavier weight once every set of the last workout reached the top of the rep range. Off by default. */
+    val PROGRESSION_SUGGESTION_ENABLED = booleanPreferencesKey("progression_suggestion_enabled")
     /** Master switch for the plate calculator (which plates go on each side of the bar). Off by default. */
     val PLATE_CALCULATOR_ENABLED = booleanPreferencesKey("plate_calculator_enabled")
     /**
@@ -609,6 +611,15 @@ class UserPreferencesRepository(
     suspend fun setExerciseSetupVisible(visible: Boolean) {
         dataStore.edit { preferences ->
             preferences[EXERCISE_SETUP_VISIBLE] = visible
+        }
+    }
+
+    val progressionSuggestionEnabled: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[PROGRESSION_SUGGESTION_ENABLED] ?: false }
+
+    suspend fun setProgressionSuggestionEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PROGRESSION_SUGGESTION_ENABLED] = enabled
         }
     }
 

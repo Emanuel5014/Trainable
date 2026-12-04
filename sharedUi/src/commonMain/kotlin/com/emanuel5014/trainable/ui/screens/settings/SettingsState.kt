@@ -448,6 +448,12 @@ class SettingsState(
         initialValue = true
     )
 
+    val progressionSuggestionEnabled = userPrefsRepository.progressionSuggestionEnabled.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
     val keepScreenOnCardioTimer = userPrefsRepository.keepScreenOnCardioTimer.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -786,6 +792,12 @@ class SettingsState(
     fun setExerciseSetupVisible(visible: Boolean) {
         scope.launch {
             userPrefsRepository.setExerciseSetupVisible(visible)
+        }
+    }
+
+    fun setProgressionSuggestionEnabled(enabled: Boolean) {
+        scope.launch {
+            userPrefsRepository.setProgressionSuggestionEnabled(enabled)
         }
     }
 

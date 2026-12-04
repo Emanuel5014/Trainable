@@ -533,6 +533,12 @@ class WorkoutModel(
         }
 
         modelScope.launch {
+            userPreferencesRepository.progressionSuggestionEnabled.collect { enabled ->
+                _state.update { it.copy(progressionSuggestionEnabled = enabled) }
+            }
+        }
+
+        modelScope.launch {
             userPreferencesRepository.exerciseMediaLarge.collect { large ->
                 _state.update { it.copy(exerciseMediaLarge = large) }
             }

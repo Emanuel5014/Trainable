@@ -1068,6 +1068,8 @@
     <string name="progression_dismiss">Mevcut ağırlıkta kal</string>
     <string name="progression_hit_max">Geçen sefer her sette %1$d tekrar</string>
     <string name="progression_try_weight">%1$s dene</string>
+    <string name="progression_suggestion_setting">Daha ağır ağırlık öner</string>
+    <string name="progression_suggestion_setting_desc">Son antrenmanda her sette tekrar aralığının üst sınırına ulaştıysan, egzersize başlamadan önce daha ağır bir ağırlık önerir.</string>
     <string name="cancel_workout">Antrenmanı İptal Et</string>
     <string name="cardio_add_set">Set ekle</string>
     <string name="cardio_badge">KARDİYO</string>

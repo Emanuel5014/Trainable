@@ -1071,6 +1071,8 @@
     <string name="progression_dismiss">Tieni il peso attuale</string>
     <string name="progression_hit_max">%1$d rip. su ogni serie l'ultima volta</string>
     <string name="progression_try_weight">Prova %1$s</string>
+    <string name="progression_suggestion_setting">Suggerisci un peso maggiore</string>
+    <string name="progression_suggestion_setting_desc">Quando in ogni serie dell'ultimo allenamento hai raggiunto il massimo del range di ripetizioni, prima di iniziare l'esercizio ti propone un peso maggiore.</string>
     <string name="cancel_workout">Annulla Allenamento</string>
     <string name="cardio_add_set">Aggiungi serie</string>
     <string name="cardio_badge">CARDIO</string>
