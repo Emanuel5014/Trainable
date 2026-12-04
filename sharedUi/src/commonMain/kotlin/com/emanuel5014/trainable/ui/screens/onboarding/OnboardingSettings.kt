@@ -66,7 +66,9 @@ data class OnboardingSettings(
     val workoutLiveCard: Boolean = false,
     val workoutLiveCardSetDone: Boolean = true,
     val workoutLiveCardAlert: Boolean = true,
-    val repsFromLastWorkout: Boolean = true
+    val repsFromLastWorkout: Boolean = true,
+    /** The answer to the question after the last step: the "first steps" card and the tips on each screen. */
+    val guide: Boolean = false
 )
 
 fun OnboardingChoices.toSettings(theme: ThemeChoice, aiModelVariant: String) = OnboardingSettings(

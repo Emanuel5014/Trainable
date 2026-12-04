@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.analytics
 
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.sharedui.resources.equipment_without
 import com.emanuel5014.trainable.sharedui.resources.equipment_all
 import com.emanuel5014.trainable.ui.components.ExerciseFilterOption
@@ -296,7 +298,9 @@ fun AnalyticsContent(
                         }
                         AddWidgetHeaderButton(
                             onClick = { showGallery = true },
-                            modifier = Modifier.padding(end = ResponsiveSize.cardPadding, top = Spacing.small)
+                            modifier = Modifier
+                                .padding(end = ResponsiveSize.cardPadding, top = Spacing.small)
+                                .guideAnchor(GuideTip.AnalyticsReorder)
                         )
                     }
                 }

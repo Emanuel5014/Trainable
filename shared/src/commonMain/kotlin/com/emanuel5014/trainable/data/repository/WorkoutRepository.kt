@@ -91,6 +91,13 @@ class WorkoutRepository(
     /** The routine-list operations, shared with the iOS app. */
     private val planRepository = PlanRepository(workoutDao, userDao, oneRepMaxDao)
 
+    /** What the newcomer's guide follows to tick its first steps. */
+    val guideFacts: Flow<com.emanuel5014.trainable.domain.guide.GuideFacts> = kotlinx.coroutines.flow.combine(
+        workoutDao.hasAnyPlan(), workoutDao.hasAnySession(), workoutDao.hasAnyLoggedSet(), workoutDao.hasAnyFinishedSession()
+    ) { routine, workout, set, finished ->
+        com.emanuel5014.trainable.domain.guide.GuideFacts(routine, workout, set, finished)
+    }
+
     private val _deletedSessions = MutableSharedFlow<Int>(extraBufferCapacity = 16)
 
     /**

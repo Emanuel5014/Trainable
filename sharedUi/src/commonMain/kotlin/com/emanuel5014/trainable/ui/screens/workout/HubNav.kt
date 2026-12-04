@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -78,7 +80,7 @@ fun HubNav(
     )
     val drawFill: (DrawScope.() -> Unit)? = fill?.let { f -> { f.draw(this) } }
     Row(
-        modifier = modifier.fillMaxWidth().holdForExerciseOverview(),
+        modifier = modifier.fillMaxWidth().holdForExerciseOverview().guideAnchor(GuideTip.WorkoutNav, enabled = previousName != null || nextName != null),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (previousName != null) {

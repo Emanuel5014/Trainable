@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable.ui.screens.history
 
+import com.emanuel5014.trainable.domain.guide.FirstStep
+import com.emanuel5014.trainable.ui.guide.LocalGuide
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.domain.csvimport.HistoryCsvFileName
 import com.emanuel5014.trainable.ui.screens.history.export.HistoryCsvQuickExport
 import com.emanuel5014.trainable.sharedui.resources.remove_set_confirm
@@ -359,9 +363,17 @@ fun HistoryContent(
             items = listOf(
                 NavBarMenuItem(Icons.AutoMirrored.Rounded.DirectionsRun, addCardioLabel) { showCardioDialog = true },
                 NavBarMenuItem(Icons.AutoMirrored.Rounded.Assignment, addWorkoutLabel) { showAddWorkoutSheet = true }
-            )
+            ),
+            tip = GuideTip.HistoryAdd
         )
     )
+
+    // The newcomer's "look at it in the History" step: done once a workout is there to see
+    val guide = LocalGuide.current
+    val hasWorkouts = uiState.sessions.isNotEmpty()
+    LaunchedEffect(guide, isVisible, hasWorkouts) {
+        if (isVisible && hasWorkouts) guide?.markStep(FirstStep.History)
+    }
 
     val actionGlass = rememberActionGlassSource()
     Box(modifier = Modifier.fillMaxSize()) {
@@ -370,7 +382,8 @@ fun HistoryContent(
             floatingActionButton = {
                 if (showOwnFab && !uiState.isSelectionMode) {
                     FloatingActionButtonMenu(
-                        modifier = Modifier.padding(bottom = 60.dp + floatingNavFabLift()).offset(x = 12.dp).zIndex(10f),
+                        modifier = Modifier.padding(bottom = 60.dp + floatingNavFabLift()).offset(x = 12.dp).zIndex(10f)
+                            .guideAnchor(GuideTip.HistoryAdd, enabled = !fabMenuExpanded),
                         expanded = fabMenuExpanded,
                         button = {
                             TooltipBox(
@@ -597,7 +610,13 @@ fun HistoryContent(
                                             SwipeToDismissBoxValue.Settled -> {}
                                         }
                                     },
-                                    shape = rowShape
+                                    shape = rowShape,
+                                    // The newest workout stands for all of them in the guide
+                                    modifier = if (monthIndex == 0 && index == 0) {
+                                        Modifier
+                                            .guideAnchor(GuideTip.HistoryRowSwipe, enabled = swipeOn)
+                                            .guideAnchor(GuideTip.HistoryCompare, enabled = !uiState.isSelectionMode && uiState.sessions.size > 1)
+                                    } else Modifier
                                 ) {
                                     HistoryRow(
                                         sessionDetails = sessionDetails,

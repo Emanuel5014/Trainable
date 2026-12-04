@@ -2,6 +2,8 @@
 
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.screens.history.title
 import com.emanuel5014.trainable.ui.screens.history.displayText
 import com.emanuel5014.trainable.sharedui.resources.routine_exercise_remove_message
@@ -741,7 +743,9 @@ fun RoutineDetailContent(
                         contentColor = OnPrimary,
                         shape = RoundedCornerShape(20.dp),
                         elevation = actionGlassElevation(actionGlass),
-                        modifier = Modifier.actionGlass(actionGlass, Primary, cornerRadius = 20.dp)
+                        modifier = Modifier
+                            .guideAnchor(GuideTip.DetailStart)
+                            .actionGlass(actionGlass, Primary, cornerRadius = 20.dp)
                     )
                 }
             }
@@ -898,6 +902,7 @@ fun RoutineDetailContent(
                                 weeksCount = details.plan.weeksCount,
                                 selectedWeek = viewWeek,
                                 onWeekSelected = { viewWeek = it },
+                                modifier = Modifier.guideAnchor(GuideTip.DetailWeek, enabled = details.plan.weeksCount > 1),
                                 currentWeek = details.plan.currentWeek,
                                 hapticEnabled = hapticEnabled,
                                 containerColor = SurfaceContainerHighest
@@ -1155,6 +1160,7 @@ fun RoutineDetailContent(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = sidePadding)
+                                    .guideAnchor(GuideTip.DetailReorder, enabled = index == 0 && draggedItemIndex == null)
                                     .graphicsLayer {
                                         translationY = if (isDragging) dragOffsetY else 0f
                                     }

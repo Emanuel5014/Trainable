@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
 import com.emanuel5014.trainable.ui.components.exerciseRowEquipment
@@ -506,6 +508,7 @@ fun ExerciseTools(
     val neutral = if (glass) OnSurface else OnSecondaryContainer
     Row(
         modifier = Modifier
+            .guideAnchor(GuideTip.WorkoutTools, enabled = targetIndex == state.currentExerciseIndex)
             .then(
                 if (glass) Modifier.headerGroupGlass()
                 else Modifier.clip(RoundedCornerShape(16.dp)).background(SecondaryContainer)

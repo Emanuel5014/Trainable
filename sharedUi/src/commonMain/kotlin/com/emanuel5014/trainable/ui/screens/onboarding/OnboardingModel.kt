@@ -135,6 +135,8 @@ class OnboardingModel(
             userPrefsRepository.setNextcloudWifiOnly(nextcloudWifiOnly)
             userPrefsRepository.setNextcloudAutoBackupEnabled(nextcloudAutoBackupEnabled)
         }
+        userPrefsRepository.setGuideTipsEnabled(guide)
+        userPrefsRepository.setGuideFirstStepsEnabled(guide)
         userPrefsRepository.setOnboardingCompleted(true)
 
         // One job serves both destinations (local folder and Nextcloud)

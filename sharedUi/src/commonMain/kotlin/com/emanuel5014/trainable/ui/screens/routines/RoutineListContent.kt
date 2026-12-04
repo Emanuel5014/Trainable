@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.sharedui.resources.routine_group_dissolve
 import com.emanuel5014.trainable.sharedui.resources.routine_group_restore
 import com.emanuel5014.trainable.sharedui.resources.routine_group_archive
@@ -298,7 +300,7 @@ fun RoutineListContent(
         action = if (uiState.isSelectionMode) {
             NavBarAction.Click(Icons.Rounded.Share, shareLabel) { state.shareSelectedPlans(sharePlans) }
         } else {
-            NavBarAction.Click(Icons.Default.Add, createLabel) { openCreateSheet() }
+            NavBarAction.Click(Icons.Default.Add, createLabel, GuideTip.RoutinesCreate) { openCreateSheet() }
         }
     )
 
@@ -339,6 +341,7 @@ fun RoutineListContent(
                     modifier = Modifier
                         .padding(end = fabPadding)
                         .padding(bottom = 80.dp + floatingNavFabLift())
+                        .guideAnchor(GuideTip.RoutinesCreate)
                         .actionGlass(actionGlass, Primary)
                 )
             }
@@ -1372,7 +1375,14 @@ private fun RoutineListPage(
                             onMoveDown = sectionPlans.getOrNull(index + 1)?.let { next ->
                                 { onSwap(planWithDetails.plan.id, next.plan.id) }
                             },
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier.animateItem().then(
+                                // The first routine of the list stands for all of them in the guide
+                                if (sectionIndex == 0 && index == 0 && !isArchived && !isSelectionMode) {
+                                    Modifier
+                                        .guideAnchor(GuideTip.RoutinesRowHold)
+                                        .guideAnchor(GuideTip.RoutinesRowSwipe, enabled = swipeActionsEnabled)
+                                } else Modifier
+                            )
                         )
                     }
                 }

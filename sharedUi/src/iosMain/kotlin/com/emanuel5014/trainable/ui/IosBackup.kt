@@ -207,6 +207,8 @@ internal fun IosBackupButtons() {
                 val preferences = IosAppGraph.settingsStore.data.first()
                 val path = withContext(Dispatchers.IO) { IosBackups.manager.exportBackup(images, preferences) }
                 exported = path
+                // The newcomer's "keep your data safe" step is done with a backup made by hand too
+                IosAppGraph.preferences.markGuideStepDone(com.emanuel5014.trainable.domain.guide.FirstStep.Backup.id)
                 val picker = UIDocumentPickerViewController(forExportingURLs = listOf(NSURL.fileURLWithPath(path)), asCopy = true)
                 picker.delegate = saveDelegate
                 topBackupController(presenter).presentViewController(picker, true, null)

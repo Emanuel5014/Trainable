@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.util.bodyRunsToBottomEdge
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.asPaddingValues
@@ -422,6 +424,7 @@ private fun HubGrabber(sheet: HubSheetState, hapticEnabled: Boolean, onDismiss: 
         modifier = Modifier
             .fillMaxWidth()
             .height(GRABBER_HEIGHT)
+            .guideAnchor(GuideTip.WorkoutHubPill, enabled = !sheet.locked)
             .draggable(
                 state = dragState,
                 orientation = Orientation.Vertical,

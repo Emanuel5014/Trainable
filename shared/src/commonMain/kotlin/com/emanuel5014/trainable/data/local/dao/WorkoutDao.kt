@@ -281,6 +281,19 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout_sessions WHERE is_finished = 1 ORDER BY timestamp DESC")
     fun getAllSessions(): Flow<List<WorkoutSessionEntity>>
 
+    // What the newcomer's guide follows: a routine, a workout begun, a set logged, a workout finished
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_plans)")
+    fun hasAnyPlan(): Flow<Boolean>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_sessions)")
+    fun hasAnySession(): Flow<Boolean>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM set_logs WHERE is_completed = 1) OR EXISTS(SELECT 1 FROM cardio_logs)")
+    fun hasAnyLoggedSet(): Flow<Boolean>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_sessions WHERE is_finished = 1)")
+    fun hasAnyFinishedSession(): Flow<Boolean>
+
     @Query("SELECT COUNT(DISTINCT ws.id) FROM workout_sessions ws INNER JOIN cardio_logs cl ON ws.id = cl.session_id WHERE ws.is_finished = 1 AND ws.timestamp >= :sinceTimestamp")
     fun getCardioSessionCountSince(sinceTimestamp: Long): Flow<Int>
 

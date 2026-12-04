@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -84,6 +86,7 @@ fun WorkoutTopBar(
                 Box {
                 Row(
                     modifier = Modifier
+                        .guideAnchor(GuideTip.WorkoutTitle)
                         .clip(RoundedCornerShape(8.dp))
                         .clickable { showTitleMenu = true },
                     verticalAlignment = Alignment.CenterVertically,
@@ -209,6 +212,7 @@ fun WorkoutTopBar(
         fractions = fractions,
         currentIndex = state.currentExerciseIndex,
         completedCount = state.completedExercises,
+        modifier = Modifier.guideAnchor(GuideTip.WorkoutStrip, enabled = fractions.size > 1),
         hapticEnabled = state.hapticEnabled,
         // An EMOM running keeps its exercise, like the previous/next buttons
         onSelect = onSelectExercise.takeIf { state.emomRun == null }

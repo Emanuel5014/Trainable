@@ -172,6 +172,13 @@ class UserPreferencesRepository(
     val DELOAD_COUNTS_FOR_GOAL = booleanPreferencesKey("deload_counts_for_goal")
     /** The workout screen shows how long the workout has run (h:mm:ss) under its name. Off by default; the dashboard always does. */
     val SHOW_WORKOUT_ELAPSED = booleanPreferencesKey("show_workout_elapsed")
+    /** The guide for newcomers: tips the first time a screen opens. Off unless the user asked for it after the setup. */
+    val GUIDE_TIPS_ENABLED = booleanPreferencesKey("guide_tips_enabled")
+    /** The "first steps" card on the Dashboard. */
+    val GUIDE_FIRST_STEPS_ENABLED = booleanPreferencesKey("guide_first_steps_enabled")
+    /** Ids of the tips already read and of the first steps already done, comma separated. */
+    val GUIDE_SEEN_TIPS = stringPreferencesKey("guide_seen_tips")
+    val GUIDE_DONE_STEPS = stringPreferencesKey("guide_done_steps")
     /** The top of the routine screen (photos, note, muscle groups, big day pills) is open. Compact by default. */
     val ROUTINE_HEADER_EXPANDED = booleanPreferencesKey("routine_header_expanded")
     /**
@@ -872,6 +879,53 @@ class UserPreferencesRepository(
             preferences[SHOW_WORKOUT_ELAPSED] = enabled
         }
     }
+
+    // The guide for newcomers. Not part of a backup: whoever restores one already knows the app.
+    val guideTipsEnabled: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[GUIDE_TIPS_ENABLED] ?: false }.distinctUntilChanged()
+
+    val guideFirstStepsEnabled: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[GUIDE_FIRST_STEPS_ENABLED] ?: false }.distinctUntilChanged()
+
+    val guideSeenTips: Flow<Set<String>> = dataStore.data
+        .map { preferences -> preferences[GUIDE_SEEN_TIPS].toIdSet() }.distinctUntilChanged()
+
+    val guideDoneSteps: Flow<Set<String>> = dataStore.data
+        .map { preferences -> preferences[GUIDE_DONE_STEPS].toIdSet() }.distinctUntilChanged()
+
+    suspend fun setGuideTipsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[GUIDE_TIPS_ENABLED] = enabled }
+    }
+
+    suspend fun setGuideFirstStepsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[GUIDE_FIRST_STEPS_ENABLED] = enabled }
+    }
+
+    suspend fun markGuideTipSeen(id: String) {
+        dataStore.edit { preferences ->
+            preferences[GUIDE_SEEN_TIPS] = (preferences[GUIDE_SEEN_TIPS].toIdSet() + id).joinToString(",")
+        }
+    }
+
+    suspend fun markGuideStepDone(id: String) {
+        dataStore.edit { preferences ->
+            val done = preferences[GUIDE_DONE_STEPS].toIdSet()
+            if (id !in done) preferences[GUIDE_DONE_STEPS] = (done + id).joinToString(",")
+        }
+    }
+
+    /** Both parts of the guide on, with every tip and step to do again. */
+    suspend fun restartGuide() {
+        dataStore.edit { preferences ->
+            preferences[GUIDE_TIPS_ENABLED] = true
+            preferences[GUIDE_FIRST_STEPS_ENABLED] = true
+            preferences.remove(GUIDE_SEEN_TIPS)
+            preferences.remove(GUIDE_DONE_STEPS)
+        }
+    }
+
+    private fun String?.toIdSet(): Set<String> =
+        this?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
 
     val setPerformanceEnabled: Flow<Boolean> = dataStore.data
         .map { preferences -> preferences[SET_PERFORMANCE_ENABLED] ?: false }

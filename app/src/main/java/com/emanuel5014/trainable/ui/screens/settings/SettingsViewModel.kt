@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import com.emanuel5014.trainable.domain.guide.FirstStep
 import android.app.WallpaperManager
 import android.content.Context
 import android.net.Uri
@@ -459,6 +460,7 @@ class SettingsViewModel @Inject constructor(
             _isNextcloudBackingUp.value = false
             if (result.isSuccess) {
                 _backupStatus.value = "Backup uploaded to Nextcloud successfully!"
+                userPrefsRepository.markGuideStepDone(FirstStep.Backup.id)
                 loadNextcloudBackups()
             } else {
                 _backupStatus.value = "Nextcloud backup failed: ${result.exceptionOrNull()?.localizedMessage}"
@@ -533,6 +535,8 @@ class SettingsViewModel @Inject constructor(
             _backupStatus.value = "Exporting..."
             val success = backupManager.exportDatabaseZip(uri, includeImages)
             _backupStatus.value = if (success) "Export successful" else "Export failed"
+            // The newcomer's "keep your data safe" step is done with a backup made by hand too
+            if (success) userPrefsRepository.markGuideStepDone(FirstStep.Backup.id)
         }
     }
 

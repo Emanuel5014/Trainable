@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
@@ -64,9 +65,13 @@ sealed interface NavBarAction {
     val icon: ImageVector
     val label: String
 
+    /** What the newcomer's guide says about this button, if anything. */
+    val tip: GuideTip?
+
     data class Click(
         override val icon: ImageVector,
         override val label: String,
+        override val tip: GuideTip? = null,
         val onClick: () -> Unit
     ) : NavBarAction
 
@@ -74,7 +79,8 @@ sealed interface NavBarAction {
     data class Menu(
         override val icon: ImageVector,
         override val label: String,
-        val items: List<NavBarMenuItem>
+        val items: List<NavBarMenuItem>,
+        override val tip: GuideTip? = null
     ) : NavBarAction
 }
 

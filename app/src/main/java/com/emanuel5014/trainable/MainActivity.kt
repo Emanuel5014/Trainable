@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable
 
+import com.emanuel5014.trainable.ui.guide.guideCover
+import com.emanuel5014.trainable.ui.guide.LocalGuide
+import com.emanuel5014.trainable.ui.guide.GuideLayer
+import com.emanuel5014.trainable.ui.guide.GuideController
 import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
 import android.content.res.ColorStateList
@@ -302,8 +306,14 @@ class MainActivity : FragmentActivity() {
             val glassNavAction = navBarStyle == NavBarStyle.Expressive && glassSettings.isOn(GlassPart.ActionButtons)
             val recordScreens = glassNavBar || glassNavAction
 
+            // The newcomer's guide: one for the whole app, alive as long as the activity
+            val guide = remember {
+                GuideController(userPreferencesRepository, workoutRepository.guideFacts, lifecycleScope)
+            }
+
             GymTrackingTheme(theme = themeSettings, darkTheme = isDark) {
               CompositionLocalProvider(
+                  LocalGuide provides guide,
                   LocalAdvancedProgramming provides advancedProgramming,
                   LocalRpeSettings provides rpeSettings,
                   LocalExerciseMediaEnabled provides exerciseMediaEnabled,
@@ -406,7 +416,7 @@ class MainActivity : FragmentActivity() {
 
                         AnimatedVisibility(
                             visible = showBottomBar,
-                            modifier = Modifier.align(Alignment.BottomCenter),
+                            modifier = Modifier.align(Alignment.BottomCenter).guideCover("navbar"),
                             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
                         ) {
@@ -441,6 +451,13 @@ class MainActivity : FragmentActivity() {
                                 )
                             }
                         }
+
+                        // Over the screens and the bar, under sheets and dialogs
+                        GuideLayer(
+                            guide = guide,
+                            pagerState = pagerState,
+                            onOpenSettings = { navController.navigate(com.emanuel5014.trainable.ui.navigation.Settings) }
+                        )
                     } else {
                         OnboardingScreen(
                             onFinished = {

@@ -5,6 +5,10 @@ import com.emanuel5014.trainable.ui.screens.settings.PALETTE_NAMES
 import com.emanuel5014.trainable.ui.screens.settings.label
 import kotlinx.coroutines.flow.first
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,6 +84,8 @@ fun OnboardingContent(
     val scope = rememberCoroutineScope()
     val showMessage = LocalShowMessage.current
     var completing by remember { mutableStateOf(false) }
+    // After the last step: the question about the guide, over the pages; its answer finishes the setup
+    var askingGuide by remember { mutableStateOf(false) }
 
     val themeSettings by model.themeSettings.collectAsState(initial = null)
     val themeMode by model.themeMode.collectAsState(initial = 0)
@@ -92,7 +98,9 @@ fun OnboardingContent(
     val back: () -> Unit = { scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) } }
 
     // Back goes to the previous step instead of leaving the app
-    PlatformBackHandler(enabled = pagerState.currentPage > 0) { back() }
+    PlatformBackHandler(enabled = pagerState.currentPage > 0 || askingGuide) {
+        if (askingGuide) askingGuide = false else back()
+    }
 
     // Moving forward from Alerts, by the button or by a swipe: tracked by step, since the AI step can come and go
     val notificationsPageLeft by rememberUpdatedState(onNotificationsPageLeft)
@@ -108,7 +116,7 @@ fun OnboardingContent(
         }
     }
 
-    val finish: () -> Unit = {
+    val finish: (Boolean) -> Unit = { guide ->
         scope.launch {
             if (completing) return@launch
             completing = true
@@ -116,6 +124,7 @@ fun OnboardingContent(
                 prepareCompletion(choices)
                 model.completeOnboarding(
                     choices.toSettings(ThemeChoice(model.themeSettings.first(), themeMode), selectedAiModelVariant)
+                        .copy(guide = guide)
                 )
                 onFinished()
             } catch (error: CancellationException) {
@@ -207,7 +216,7 @@ fun OnboardingContent(
                     isLast = currentStep == OnboardingStep.Ready,
                     enabled = !completing,
                     onClick = {
-                        if (currentStep == OnboardingStep.Ready) finish()
+                        if (currentStep == OnboardingStep.Ready) askingGuide = true
                         else scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
                     },
                     modifier = Modifier
@@ -216,6 +225,14 @@ fun OnboardingContent(
                         .padding(horizontal = OnboardingMetrics.horizontalPadding, vertical = 16.dp)
                 )
             }
+        }
+
+        AnimatedVisibility(
+            visible = askingGuide,
+            enter = fadeIn() + slideInVertically { it / 6 },
+            exit = fadeOut() + slideOutVertically { it / 6 }
+        ) {
+            GuideQuestion(enabled = !completing, onYes = { finish(true) }, onNo = { finish(false) })
         }
     }
 }

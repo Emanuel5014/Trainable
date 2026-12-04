@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui
 
+import com.emanuel5014.trainable.ui.guide.guideCover
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -334,7 +335,7 @@ internal fun IosNavGraph(
 
         AnimatedVisibility(
             visible = navBackStackEntry?.destination?.hasRoute(MainTabs::class) == true && BottomBarManager.isVisibleOverride,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter).guideCover("navbar"),
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
         ) {
@@ -356,6 +357,13 @@ internal fun IosNavGraph(
                 else -> BottomNavBar(navController, pagerState)
             }
         }
+
+        // Over the screens and the bar, under sheets and dialogs
+        com.emanuel5014.trainable.ui.guide.GuideLayer(
+            guide = IosAppGraph.guide,
+            pagerState = pagerState,
+            onOpenSettings = { navController.navigate(Settings) }
+        )
     }
 }
 
