@@ -226,6 +226,16 @@
     <string name="web_revoke_all_text">Chaque navigateur devra saisir un nouveau code pour ouvrir le tableau de bord.</string>
     <string name="web_perm_edit">Peut modifier</string>
     <string name="web_perm_body">Photos du corps</string>
+    <string name="web_restore_channel">Restauration depuis le tableau web</string>
+    <string name="web_restore_notification_title">Restaurer une sauvegarde ?</string>
+    <string name="web_restore_notification_text">%1$s a envoyé une sauvegarde. Ouvre Trainable pour confirmer ou annuler : rien ne change avant.</string>
+    <string name="web_restore_title">Restauration depuis le navigateur</string>
+    <string name="web_restore_text">%1$s veut remplacer toutes les données de ce téléphone par la sauvegarde envoyée.</string>
+    <string name="web_restore_backup_of">Sauvegarde du %1$s</string>
+    <string name="web_restore_with_photos">avec photos</string>
+    <string name="web_restore_copy_note">D\'abord une copie complète des données actuelles est enregistrée dans le dossier des sauvegardes automatiques (ou dans Download/Trainable), puis l\'app redémarre.</string>
+    <string name="web_restore_working">Copie en cours et restauration…</string>
+    <string name="web_restore_confirm">Restaurer</string>
     <string name="web_http_note">La connexion n\'est pas chiffrée : utilise le tableau de bord uniquement sur des réseaux Wi-Fi de confiance.</string>
     <string name="web_paired_toast">%1$s est maintenant connecté au tableau de bord web</string>
     <string name="language">Langue</string>

@@ -226,6 +226,16 @@
     <string name="web_revoke_all_text">Cada navegador tendrá que escribir un código nuevo para abrir el panel.</string>
     <string name="web_perm_edit">Puede editar</string>
     <string name="web_perm_body">Fotos del cuerpo</string>
+    <string name="web_restore_channel">Restauración desde el panel web</string>
+    <string name="web_restore_notification_title">¿Restaurar una copia?</string>
+    <string name="web_restore_notification_text">%1$s ha enviado una copia. Abre Trainable para confirmar o cancelar: hasta entonces no cambia nada.</string>
+    <string name="web_restore_title">Restaurar desde el navegador</string>
+    <string name="web_restore_text">%1$s quiere sustituir todos los datos de este teléfono por la copia que ha enviado.</string>
+    <string name="web_restore_backup_of">Copia del %1$s</string>
+    <string name="web_restore_with_photos">con fotos</string>
+    <string name="web_restore_copy_note">Primero se guarda una copia completa de los datos actuales en la carpeta de copias automáticas (o en Download/Trainable) y luego la app se reinicia.</string>
+    <string name="web_restore_working">Guardando una copia y restaurando…</string>
+    <string name="web_restore_confirm">Restaurar</string>
     <string name="web_http_note">La conexión no está cifrada: usa el panel solo en redes Wi-Fi de confianza.</string>
     <string name="web_paired_toast">%1$s ya está conectado al panel web</string>
     <string name="language">Idioma</string>

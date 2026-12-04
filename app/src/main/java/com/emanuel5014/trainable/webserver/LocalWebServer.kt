@@ -19,6 +19,10 @@ import io.ktor.server.request.receive
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
+import io.ktor.server.response.respondFile
+import io.ktor.server.response.respondText
+import io.ktor.server.request.receiveStream
+import io.ktor.server.request.receiveText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
@@ -30,6 +34,14 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.InputStream
+import java.net.URLDecoder
+import java.net.URLEncoder
+import java.security.MessageDigest
+import java.util.Base64
 
 /** Files of the web page: `web/` in the app's assets, plus the app font. Null when there is no such file. */
 fun interface WebAssets {
@@ -53,6 +65,7 @@ data class WebAppInfo(val language: String, val weightUnit: String, val appVersi
 class WebServerDeps(
     val access: WebAccess,
     val data: WebDataSource,
+    val dataOps: WebDataOps,
     val assets: WebAssets,
     val theme: suspend () -> WebTheme,
     val info: suspend () -> WebAppInfo,
@@ -92,6 +105,181 @@ fun ApplicationCall.requireBody() {
 private fun notFound() = WebHttpException(HttpStatusCode.NotFound, "not_found", "Not found")
 
 private val PERIODS = setOf("1m", "3m", "6m", "1y", "all")
+
+/** The largest CSV the import reads, as the app's own import. */
+private const val MAX_CSV_BYTES = 20L * 1024 * 1024
+
+/** The largest backup a browser may upload (photos included). */
+private const val MAX_BACKUP_BYTES = 2L * 1024 * 1024 * 1024
+
+private fun bad(code: String, message: String) = WebHttpException(HttpStatusCode.BadRequest, code, message)
+
+private fun io.ktor.http.Parameters.ids(name: String): List<Int> =
+    get(name).orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }.distinct()
+
+/** `attachment` with the name in ASCII and in UTF-8, so every browser saves it with its name. */
+private fun ApplicationCall.attachment(fileName: String) {
+    val ascii = fileName.replace(Regex("[^A-Za-z0-9._ -]"), "_")
+    val utf8 = URLEncoder.encode(fileName, "UTF-8").replace("+", "%20")
+    response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"$ascii\"; filename*=UTF-8''$utf8")
+}
+
+private suspend fun ApplicationCall.download(file: WebDownload) {
+    attachment(file.fileName)
+    respondBytes(file.bytes, ContentType.parse(file.contentType))
+}
+
+/** Copies the request body to [target], refusing it past [limit] bytes. */
+private suspend fun ApplicationCall.receiveTo(target: File, limit: Long) = withContext(Dispatchers.IO) {
+    receiveStream().use { input -> copyLimited(input, target, limit) }
+}
+
+private fun copyLimited(input: InputStream, target: File, limit: Long) {
+    var total = 0L
+    target.outputStream().use { out ->
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) break
+            total += n
+            if (total > limit) {
+                out.close()
+                target.delete()
+                throw WebHttpException(HttpStatusCode.PayloadTooLarge, "too_large", "File too large")
+            }
+            out.write(buffer, 0, n)
+        }
+    }
+}
+
+private suspend fun ApplicationCall.receiveBytes(limit: Long): ByteArray = withContext(Dispatchers.IO) {
+    receiveStream().use { input ->
+        val bytes = input.readNBytes((limit + 1).toInt())
+        if (bytes.size > limit) throw WebHttpException(HttpStatusCode.PayloadTooLarge, "too_large", "File too large")
+        bytes
+    }
+}
+
+private fun ApplicationCall.csvSelection(): WebCsvSelection {
+    val q = request.queryParameters
+    return WebCsvSelection(
+        planIds = q.ids("plans").toSet(),
+        groupIds = q.ids("groups").toSet(),
+        noRoutine = q["noRoutine"] == "1",
+        from = q["from"]?.toLongOrNull(),
+        to = q["to"]?.toLongOrNull(),
+        kinds = q["kinds"]?.uppercase()?.takeIf { it in setOf("ALL", "STRENGTH", "CARDIO") } ?: "ALL",
+        exerciseIds = q.ids("exercises").toSet(),
+        includeWarmup = q["warmup"] != "0",
+        includeDeload = q["deload"] != "0"
+    )
+}
+
+/**
+ * The report's own policy: nothing from outside, its styles and fonts inline, and of scripts only the ones it was
+ * generated with (by their SHA-256), so a name in it can never run code with the dashboard's cookie.
+ */
+fun reportCsp(html: String): String {
+    val hashes = Regex("<script>(.*?)</script>", RegexOption.DOT_MATCHES_ALL).findAll(html).map { match ->
+        val digest = MessageDigest.getInstance("SHA-256").digest(match.groupValues[1].toByteArray(Charsets.UTF_8))
+        "'sha256-${Base64.getEncoder().encodeToString(digest)}'"
+    }.toList()
+    val scripts = if (hashes.isEmpty()) "'none'" else hashes.joinToString(" ")
+    return "default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src $scripts; " +
+        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+}
+
+/** The Dati page: downloads for every paired browser (the full backup only with the body permission), writes with edit. */
+private fun io.ktor.server.routing.Route.dataRoutes(ops: WebDataOps) {
+    get { call.respondData(ops.summary()) }
+
+    get("/backup") {
+        call.requireBody()
+        val file = ops.backup(includeImages = call.request.queryParameters["images"] == "1")
+            ?: throw WebHttpException(HttpStatusCode.InternalServerError, "backup_failed", "The backup could not be made")
+        try {
+            call.attachment(ops.backupName())
+            call.respondFile(file)
+        } finally {
+            withContext(Dispatchers.IO) { file.delete() }
+        }
+    }
+
+    get("/csv/preview") { call.respondData(ops.csvPreview(call.csvSelection())) }
+
+    get("/csv") { call.download(ops.csv(call.csvSelection())) }
+
+    get("/report") {
+        val html = ops.report(call.request.queryParameters.ids("plans")) ?: throw notFound()
+        call.response.header("Content-Security-Policy", reportCsp(html))
+        call.respondText(html, ContentType.Text.Html.withParameter("charset", "utf-8"))
+    }
+
+    get("/routines/export") {
+        val q = call.request.queryParameters
+        call.download(ops.exportRoutines(q.ids("plans"), q["images"] == "1", q["maxes"] == "1") ?: throw notFound())
+    }
+
+    post("/routines/import") {
+        call.requireEdit()
+        val text = call.receiveText()
+        val names = try {
+            ops.importRoutines(text)
+        } catch (e: IllegalArgumentException) {
+            throw bad("bad_file", "Not a routines file")
+        }
+        call.respondData(names)
+    }
+
+    route("/csv/import") {
+        get { call.respondData(ops.csvImport(call.browser.id)) }
+        post {
+            call.requireEdit()
+            val name = call.request.headers["X-File-Name"]?.let { URLDecoder.decode(it, "UTF-8") }?.take(200) ?: "history.csv"
+            val bytes = call.receiveBytes(MAX_CSV_BYTES)
+            call.respondData(ops.csvImportLoad(call.browser.id, name, bytes))
+        }
+        post("/options") {
+            call.requireEdit()
+            val options = runCatching { call.receive<WebImportOptions>() }.getOrNull() ?: throw bad("bad_request", "Bad options")
+            call.respondData(ops.csvImportOptions(call.browser.id, options))
+        }
+        post("/apply") {
+            call.requireEdit()
+            call.respondData(ops.csvImportApply(call.browser.id))
+        }
+        post("/undo") {
+            call.requireEdit()
+            call.respondData(ops.csvImportUndo(call.browser.id))
+        }
+        post("/reset") {
+            call.requireEdit()
+            ops.csvImportReset(call.browser.id)
+            call.respondData(ops.csvImport(call.browser.id))
+        }
+    }
+
+    route("/restore") {
+        get { call.respondData(ops.restoreStatus()) }
+        post {
+            call.requireEdit()
+            val file = ops.uploadFile()
+            call.receiveTo(file, MAX_BACKUP_BYTES)
+            val status = try {
+                ops.restoreRequest(call.browser, file)
+            } catch (e: IllegalArgumentException) {
+                withContext(Dispatchers.IO) { file.delete() }
+                throw bad("not_a_backup", "Not a Trainable backup")
+            }
+            call.respondData(status)
+        }
+        post("/cancel") {
+            call.requireEdit()
+            ops.restoreCancel()
+            call.respondData(ops.restoreStatus())
+        }
+    }
+}
 
 /** The history filters of the query: `plan`, `group`, `from`, `to`, `tags` (ids, comma separated), `allTags`, `ratings`, `note`. */
 private fun ApplicationCall.workoutQuery(): WebWorkoutQuery {
@@ -256,6 +444,8 @@ fun Application.trainableWeb(deps: WebServerDeps) {
                 val bytes = deps.data.bodyPhoto(id, index) ?: throw notFound()
                 call.respondBytes(bytes, imageType(bytes))
             }
+
+            route("/data") { dataRoutes(deps.dataOps) }
 
             post("/logout") {
                 deps.access.revoke(call.browser.id)

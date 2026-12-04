@@ -14,6 +14,7 @@ import { renderRoutines, renderRoutine } from './pages/routines.js';
 import { renderWorkouts } from './pages/workouts.js';
 import { renderAnalytics } from './pages/analytics.js';
 import { renderBody } from './pages/body.js';
+import { renderData } from './pages/data.js';
 import { setUnit } from './format.js';
 
 const app = document.getElementById('app');
@@ -139,6 +140,7 @@ function showShell() {
     routines: renderRoutines,
     analytics: renderAnalytics,
     body: renderBody,
+    data: renderData,
   };
   const routes = [
     ...SECTIONS.map((s) => ({ path: s.path, section: s, render: PAGES[s.key] })),

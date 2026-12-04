@@ -37,4 +37,11 @@ export function icon(name, label) {
   return svg;
 }
 
+/** Replaces [el]'s children: lists are flattened, null, undefined and false left out (replaceChildren would write them). */
+export function fill(el, ...children) {
+  el.replaceChildren();
+  append(el, children);
+  return el;
+}
+
 export function clear(el) { while (el.firstChild) el.firstChild.remove(); return el; }

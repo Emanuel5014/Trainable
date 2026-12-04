@@ -239,7 +239,8 @@ data class WebRoutineOption(
     val workouts: Int,
     /** First and last workout, sent only when another routine of the block has the same name: they tell them apart. */
     val from: Long? = null,
-    val to: Long? = null
+    val to: Long? = null,
+    val groupId: Int? = null
 )
 
 /** A block of the routine filter: a group of routines, or the routines in no group ([group] null). */

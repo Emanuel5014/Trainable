@@ -125,6 +125,9 @@ class MainActivity : FragmentActivity() {
     @Inject
     lateinit var timerNotificationHelper: TimerNotificationHelper
 
+    @Inject
+    lateinit var webRestoreCoordinator: com.emanuel5014.trainable.webserver.WebRestoreCoordinator
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // The system splash screen is drawn before any of the app runs, so it can only use the system's own
         // colours. The colours of the app theme are resolved off the main thread meanwhile and the splash screen
@@ -197,6 +200,8 @@ class MainActivity : FragmentActivity() {
             }
         }
         super.onCreate(savedInstanceState)
+        // A restore asked from the web dashboard just ran: the browser hears how it went
+        webRestoreCoordinator.resumeAfterRestart()
         workoutIntentState = intent
         if (intent?.action == UpdateNotifications.ACTION_SHOW_UPDATE) updateManager.openDialog()
 
@@ -458,6 +463,9 @@ class MainActivity : FragmentActivity() {
                             onDismiss = updateManager::dismissDialog
                         )
                     }
+
+                    // A browser asked to restore a backup: the yes or no is given here, over any screen
+                    com.emanuel5014.trainable.webserver.WebRestoreDialog(webRestoreCoordinator)
 
                     if (plansToImport != null) {
                         ImportConfirmationDialog(

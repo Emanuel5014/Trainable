@@ -226,6 +226,16 @@
     <string name="web_revoke_all_text">Jeder Browser muss einen neuen Code eingeben, um das Dashboard zu öffnen.</string>
     <string name="web_perm_edit">Darf bearbeiten</string>
     <string name="web_perm_body">Körperfotos</string>
+    <string name="web_restore_channel">Wiederherstellung über das Web-Dashboard</string>
+    <string name="web_restore_notification_title">Backup wiederherstellen?</string>
+    <string name="web_restore_notification_text">%1$s hat ein Backup gesendet. Öffne Trainable zum Bestätigen oder Abbrechen: Bis dahin ändert sich nichts.</string>
+    <string name="web_restore_title">Wiederherstellung aus dem Browser</string>
+    <string name="web_restore_text">%1$s möchte alle Daten auf diesem Handy durch das gesendete Backup ersetzen.</string>
+    <string name="web_restore_backup_of">Backup vom %1$s</string>
+    <string name="web_restore_with_photos">mit Fotos</string>
+    <string name="web_restore_copy_note">Zuerst wird eine vollständige Kopie der aktuellen Daten im Ordner der automatischen Backups (oder in Download/Trainable) gespeichert, dann startet die App neu.</string>
+    <string name="web_restore_working">Kopie wird gespeichert und wiederhergestellt…</string>
+    <string name="web_restore_confirm">Wiederherstellen</string>
     <string name="web_http_note">Die Verbindung ist nicht verschlüsselt: Nutze das Dashboard nur in WLANs, denen du vertraust.</string>
     <string name="web_paired_toast">%1$s ist jetzt mit dem Web-Dashboard verbunden</string>
     <string name="language">Sprache</string>
