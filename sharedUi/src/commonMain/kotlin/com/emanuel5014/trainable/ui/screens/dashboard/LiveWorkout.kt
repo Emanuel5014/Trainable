@@ -40,7 +40,27 @@ data class LiveExercise(
     val done: Int,
     val total: Int,
     /** What its next set asks ("50 kg × 8", "20 min"); null once it is done. */
-    val detail: String? = null
+    val detail: String? = null,
+    val exerciseId: Int? = null,
+    /** Neighbours with the same id are a superset. */
+    val supersetId: String? = null,
+    val isCardio: Boolean = false,
+    /** Its sets in order, done or still to do (the web dashboard's live screen lists them). */
+    val sets: List<LiveSet> = emptyList()
+)
+
+/** One set of a live exercise: what was done, or what is planned while it is not done yet. Weight in kg. */
+@Serializable
+data class LiveSet(
+    val weightKg: Float = 0f,
+    val reps: Int = 0,
+    /** The rep range of a plain set not done yet ("6–8"). */
+    val repsRange: String? = null,
+    val seconds: Int? = null,
+    val km: Float? = null,
+    val rpe: Float? = null,
+    val done: Boolean = false,
+    val warmup: Boolean = false
 )
 
 /** The next set, with what the rest notification needs to be drawn again (weight in kg, as the notification takes it). */

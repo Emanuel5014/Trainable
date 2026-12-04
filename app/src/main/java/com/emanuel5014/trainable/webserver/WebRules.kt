@@ -49,6 +49,19 @@ object WebRules {
 
     const val INVALID = "\u0000"
 
+    /**
+     * The bytes a `Range: bytes=a-b` header asks of a file of [size] (Safari asks videos in parts), or null when there
+     * is no such header or it cannot be served (the whole file goes then).
+     */
+    fun range(header: String?, size: Int): IntRange? {
+        val m = header?.let { Regex("""^bytes=(\d*)-(\d*)$""").matchEntire(it.trim()) } ?: return null
+        val (a, b) = m.destructured
+        if (size == 0 || (a.isEmpty() && b.isEmpty())) return null
+        val range = if (a.isEmpty()) (size - b.toInt().coerceAtMost(size))..(size - 1)
+        else a.toLong().takeIf { it < size }?.toInt()?.let { start -> start..(b.toLongOrNull()?.coerceAtMost(size - 1L)?.toInt() ?: (size - 1)) }
+        return range?.takeIf { !it.isEmpty() }
+    }
+
     fun contentType(file: String): String = when (file.substringAfterLast('.').lowercase()) {
         "html" -> "text/html; charset=utf-8"
         "js", "mjs" -> "text/javascript; charset=utf-8"
@@ -58,6 +71,7 @@ object WebRules {
         "png" -> "image/png"
         "ico" -> "image/x-icon"
         "woff2" -> "font/woff2"
+        "mp4" -> "video/mp4"
         "webmanifest" -> "application/manifest+json"
         else -> "application/octet-stream"
     }

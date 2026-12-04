@@ -5,6 +5,7 @@ const KEY = 'trainable.scheme';
 let theme = null;
 const media = window.matchMedia('(prefers-color-scheme: dark)');
 const listeners = new Set();
+let forced = null;
 
 export async function initTheme(api) {
   try { theme = await api('/theme'); } catch { theme = null; }
@@ -29,11 +30,18 @@ export function nextChoice() {
   return order[(order.indexOf(choice()) + 1) % order.length];
 }
 
+/** Shows [scheme] whatever the choice (the live screen is always dark); null goes back to the choice. */
+export function forceScheme(scheme) {
+  if (forced === scheme) return;
+  forced = scheme;
+  apply();
+}
+
 export function onThemeChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 function apply() {
   const c = choice();
-  const scheme = c === 'auto' ? (media.matches ? 'dark' : 'light') : c;
+  const scheme = forced || (c === 'auto' ? (media.matches ? 'dark' : 'light') : c);
   const root = document.documentElement;
   root.dataset.scheme = scheme;
   const roles = theme && theme[scheme];

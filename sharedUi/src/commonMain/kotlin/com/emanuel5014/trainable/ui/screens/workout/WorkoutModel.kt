@@ -109,6 +109,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import com.emanuel5014.trainable.ui.screens.dashboard.LiveExercise
+import com.emanuel5014.trainable.ui.screens.dashboard.LiveSet
 import com.emanuel5014.trainable.ui.screens.dashboard.LiveNextSet
 import com.emanuel5014.trainable.ui.screens.dashboard.LiveWorkoutSnapshot
 import com.emanuel5014.trainable.ui.screens.dashboard.SetKind
@@ -2846,8 +2847,28 @@ class WorkoutModel(
                 info.text ?: (WeightUnitConverter.formatWithUnit(WeightUnitConverter.convertDisplay(info.weight, info.weightUnit), info.weightUnit) +
                     " × " + (info.repsLabel ?: info.reps.toString()))
             }
-            if (ex.isCardio) LiveExercise(name, ex.cardioSets.count { it.isCompleted }, ex.cardioSets.size.coerceAtLeast(1), detail)
-            else LiveExercise(name, ex.sets.count { it.isCompleted }, ex.sets.size, detail)
+            if (ex.isCardio) LiveExercise(
+                name, ex.cardioSets.count { it.isCompleted }, ex.cardioSets.size.coerceAtLeast(1), detail,
+                exerciseId = ex.exercise.id, supersetId = ex.supersetId, isCardio = true,
+                sets = ex.cardioSets.map { s ->
+                    LiveSet(
+                        seconds = if (s.isCompleted) s.elapsedSeconds else ex.cardioDurataTargetSeconds ?: s.elapsedSeconds,
+                        km = if (s.isCompleted) s.distanceKm else ex.cardioDistanzaTargetKm ?: s.distanceKm,
+                        rpe = s.rpe, done = s.isCompleted
+                    )
+                }
+            )
+            else LiveExercise(
+                name, ex.sets.count { it.isCompleted }, ex.sets.size, detail,
+                exerciseId = ex.exercise.id, supersetId = ex.supersetId,
+                sets = ex.sets.map { s ->
+                    LiveSet(
+                        weightKg = s.weight, reps = s.reps,
+                        repsRange = s.repsRange?.text?.takeIf { !s.isCompleted },
+                        seconds = s.timeSeconds, rpe = s.rpe, done = s.isCompleted, warmup = s.isWarmup
+                    )
+                }
+            )
         }
         val target = nextSetTarget()
         val next = target?.let { t ->

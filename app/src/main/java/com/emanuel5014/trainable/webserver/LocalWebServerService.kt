@@ -38,6 +38,7 @@ class LocalWebServerService : Service() {
     @Inject lateinit var webEditOps: AndroidWebEditOps
     @Inject lateinit var webWorkoutEdits: AndroidWebWorkoutEdits
     @Inject lateinit var webExerciseEdits: AndroidWebExerciseEdits
+    @Inject lateinit var webLive: AndroidWebLive
     @Inject lateinit var webServerManager: WebServerManager
 
     private var engine: EmbeddedServer<*, *>? = null
@@ -100,6 +101,7 @@ class LocalWebServerService : Service() {
                 edits = webEditOps,
                 workoutEdits = webWorkoutEdits,
                 exerciseEdits = webExerciseEdits,
+                live = webLive,
                 assets = AndroidWebAssets(context),
                 theme = { AndroidWebInfo.theme(context, userPrefsRepo) },
                 info = { AndroidWebInfo.info(userPrefsRepo, localeManager) },

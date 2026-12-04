@@ -3,7 +3,7 @@
 
 import { api } from './api.js';
 import { initI18n, t } from './i18n.js';
-import { initTheme, choice, nextChoice, setChoice, onThemeChange } from './theme.js';
+import { initTheme, choice, nextChoice, setChoice, onThemeChange, forceScheme } from './theme.js';
 import { initRouter, resolve } from './router.js';
 import { h, icon } from './ui.js';
 import { renderPair } from './pages/pair.js';
@@ -19,6 +19,7 @@ import { setUnit } from './format.js';
 import { setSession } from './session.js';
 import { renderRoutineEditor } from './pages/editor.js';
 import { renderWorkoutEditor } from './pages/workout-editor.js';
+import { renderLive, stopLive } from './pages/live.js';
 
 const app = document.getElementById('app');
 let session = null;
@@ -154,13 +155,17 @@ function showShell() {
     { path: '/exercises/:id', section: SECTIONS[2], render: renderExercise, detail: true },
     { path: '/routines/:id/edit', section: SECTIONS[3], render: renderRoutineEditor, detail: true },
     { path: '/routines/:id', section: SECTIONS[3], render: renderRoutine, detail: true },
-    { path: '/live', live: true },
+    { path: '/live', live: true, render: renderLive },
     { path: '/pair', redirect: '/' },
     { path: '.*', notFound: true, section: SECTIONS[0], render: renderOverview },
   ];
   initRouter(routes, async (route, params) => {
     if (route.redirect) { history.replaceState(null, '', route.redirect); return resolve(); }
     const s = route.live ? { key: 'live', icon: 'tv', path: '/live' } : route.section;
+    // The live screen takes the whole window, always dark; leaving it stops its stream
+    if (!route.live) stopLive();
+    document.body.classList.toggle('live-mode', !!route.live);
+    forceScheme(route.live ? 'dark' : null);
     links.forEach((a) => { if (a.dataset.path === s.path) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = t('nav.' + s.key) + ' · Trainable';
     // A fresh container per visit: a slow answer for the page left behind lands in a detached node.

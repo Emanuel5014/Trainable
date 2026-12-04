@@ -19,6 +19,8 @@ import io.ktor.server.request.receive
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
+import io.ktor.server.response.respondBytesWriter
+import io.ktor.utils.io.writeStringUtf8
 import io.ktor.server.response.respondFile
 import io.ktor.server.response.respondText
 import io.ktor.server.request.receiveStream
@@ -37,6 +39,11 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import java.io.File
 import java.io.InputStream
 import java.net.URLDecoder
@@ -70,6 +77,7 @@ class WebServerDeps(
     val edits: WebEditOps,
     val workoutEdits: WebWorkoutEdits,
     val exerciseEdits: WebExerciseEdits,
+    val live: WebLiveSource,
     val assets: WebAssets,
     val theme: suspend () -> WebTheme,
     val info: suspend () -> WebAppInfo,
@@ -91,6 +99,8 @@ data class WebBrowserJson(val id: String, val name: String, val canEdit: Boolean
 private data class SessionJson(val paired: Boolean, val browser: WebBrowserJson? = null, val app: WebAppInfo)
 
 private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+private const val LIVE_PING_MS = 15_000L
 
 private val BrowserKey = AttributeKey<WebBrowser>("trainable.browser")
 
@@ -566,6 +576,25 @@ fun Application.trainableWeb(deps: WebServerDeps) {
                 call.respondData(result, result.status())
             }
 
+            // The live screen: the state now, and a stream of Server-Sent Events with each change and a comment every
+            // 15 s, so a connection that died is noticed (the page counts the timers down itself from serverNow)
+            get("/live") { call.respondData(deps.live.states().first().copy(serverNow = System.currentTimeMillis())) }
+
+            get("/live/stream") {
+                call.response.header("X-Accel-Buffering", "no")
+                call.respondBytesWriter(contentType = ContentType.Text.EventStream) {
+                    writeStringUtf8("retry: 3000\n\n")
+                    flush()
+                    merge(
+                        deps.live.states().map { "data: " + json.encodeToString(WebLiveScreen.serializer(), it.copy(serverNow = System.currentTimeMillis())) + "\n\n" },
+                        flow { while (true) { delay(LIVE_PING_MS); emit(": ping\n\n") } }
+                    ).collect { event ->
+                        writeStringUtf8(event)
+                        flush()
+                    }
+                }
+            }
+
             post("/logout") {
                 deps.access.revoke(call.browser.id)
                 call.response.cookies.append(Cookie(WebRules.COOKIE, "", maxAge = 0, path = "/", httpOnly = true, extensions = mapOf("SameSite" to "Strict")))
@@ -584,7 +613,14 @@ fun Application.trainableWeb(deps: WebServerDeps) {
             val file = asset ?: "index.html"
             val bytes = deps.assets.read(file) ?: throw WebHttpException(HttpStatusCode.NotFound, "not_found", "Not found")
             if (file.endsWith(".html")) call.response.header("Content-Security-Policy", WebRules.CSP)
-            call.respondBytes(bytes, ContentType.parse(WebRules.contentType(file)))
+            call.response.header(HttpHeaders.AcceptRanges, "bytes")
+            val part = WebRules.range(call.request.headers[HttpHeaders.Range], bytes.size)
+            if (part != null) {
+                call.response.header(HttpHeaders.ContentRange, "bytes ${part.first}-${part.last}/${bytes.size}")
+                call.respondBytes(bytes.copyOfRange(part.first, part.last + 1), ContentType.parse(WebRules.contentType(file)), HttpStatusCode.PartialContent)
+            } else {
+                call.respondBytes(bytes, ContentType.parse(WebRules.contentType(file)))
+            }
         }
     }
 }

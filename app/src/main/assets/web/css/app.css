@@ -660,6 +660,73 @@ dialog.small-dialog { width: min(480px, calc(100vw - 32px)); }
 .check-chip:has(input:disabled) { opacity: 0.45; cursor: default; }
 .check-chip input { width: 16px; height: 16px; accent-color: var(--c-primary); margin: 0; }
 
+/* Live screen: the whole window, always dark (the page forces the dark scheme), for a tablet or a TV */
+body.live-mode .nav, body.live-mode .topbar { display: none; }
+body.live-mode .shell { display: block; }
+body.live-mode .content { min-height: 100vh; }
+.live-screen { min-height: 100vh; box-sizing: border-box; padding: clamp(16px, 2.5vw, 40px); display: flex; flex-direction: column; gap: clamp(16px, 2vw, 24px); background: var(--c-surface); color: var(--c-on-surface); }
+.live-head { display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap; }
+.live-head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.live-eyebrow { font-size: clamp(13px, 1.2vw, 16px); font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: var(--c-primary-text); }
+.live-eyebrow.muted { color: var(--c-on-surface-variant); }
+.live-status { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--c-on-surface-variant); }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-tertiary); flex: none; }
+.live-dot.off { background: var(--c-error); }
+.live-warn { color: var(--c-amber); }
+.live-strip { flex: 1 1 240px; display: flex; gap: 8px; align-items: center; min-width: 160px; }
+.live-bar { flex: 1; height: 8px; border-radius: 9999px; background: var(--c-surface-container-highest); transition: height 200ms ease; }
+.live-bar.done { background: var(--c-tertiary); }
+.live-bar.now { height: 14px; background: var(--c-primary-text); }
+.live-clock { font-size: clamp(24px, 2.6vw, 34px); font-weight: 800; }
+.num { font-variant-numeric: tabular-nums; }
+.live-tools { display: flex; gap: 4px; }
+.live-grid { flex: 1; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(16px, 2vw, 24px); min-height: 0; }
+.live-side { display: flex; flex-direction: column; gap: clamp(16px, 2vw, 24px); min-height: 0; }
+.live-card { border-radius: 40px; background: var(--c-surface-container); padding: clamp(20px, 2.8vw, 40px); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.live-name { margin: 0; font-size: clamp(32px, 4.6vw, 60px); line-height: 1.07; font-weight: 900; letter-spacing: -1px; overflow-wrap: anywhere; }
+.live-load { font-size: clamp(48px, 8.5vw, 112px); line-height: 1.04; font-weight: 800; letter-spacing: -2px; margin-top: 4px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.live-unit { font-size: 0.36em; font-weight: 700; color: var(--c-on-surface-variant); letter-spacing: 0; }
+.live-sub { font-size: clamp(16px, 1.5vw, 20px); font-weight: 600; color: var(--c-on-surface-variant); }
+.live-sets { list-style: none; margin: auto 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.live-set { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 16px; padding: 8px 16px; border-radius: 20px; font-size: clamp(18px, 1.8vw, 24px); font-weight: 700; }
+.live-set.now { background: var(--c-surface-container-highest); border-radius: 9999px; }
+.live-badge { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; font-weight: 800; background: var(--c-surface-container-highest); color: var(--c-on-surface-variant); }
+.live-set.done .live-badge { border-radius: 50%; background: var(--c-tertiary); color: var(--c-on-tertiary); }
+.live-set.now .live-badge { border-radius: 14px; background: var(--c-primary); color: var(--c-on-primary); }
+.live-set.warmup:not(.done) .live-badge { border-radius: 10px; }
+.live-set-extra { font-size: 0.75em; font-weight: 600; color: var(--c-on-surface-variant); }
+.live-phase { flex: 1; min-height: 260px; border-radius: 40px; background: var(--c-surface-container); padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.live-phase.go { background: var(--c-amber); color: #1a1a1a; }
+.live-phase.go .live-eyebrow { color: #1a1a1a; }
+.live-phase.done .live-eyebrow { color: var(--c-tertiary); }
+.live-phase-big { font-size: clamp(44px, 5.6vw, 72px); line-height: 1.05; font-weight: 900; }
+.live-phase-sub { font-size: clamp(15px, 1.5vw, 20px); font-weight: 700; }
+.live-phase-sub.muted { color: var(--c-on-surface-variant); }
+.live-ring { position: relative; width: min(280px, 60vw); aspect-ratio: 1; }
+.live-ring-svg { width: 100%; height: 100%; display: block; }
+.live-ring-track { stroke: var(--c-surface-container-highest); }
+.live-ring-fill { transition: stroke-dashoffset 300ms linear; }
+.live-ring-fill.amber { stroke: var(--c-amber); }
+.live-ring-fill.primary { stroke: var(--c-primary-text); }
+.live-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.live-ring-value { font-size: clamp(56px, 6.8vw, 88px); line-height: 1.05; font-weight: 800; }
+.live-then-list { display: flex; flex-direction: column; gap: 4px; font-size: clamp(20px, 1.9vw, 24px); }
+.live-then-list.ss { padding-left: 16px; border-left: 6px solid var(--c-amber); }
+.live-then strong { font-size: clamp(20px, 1.9vw, 24px); font-weight: 800; }
+.live-idle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; color: var(--c-on-surface-variant); }
+.live-idle-icon svg.icon { width: 64px; height: 64px; color: var(--c-primary-text); }
+.live-idle-title { margin: 0; font-size: clamp(28px, 3.4vw, 44px); font-weight: 900; color: var(--c-on-surface); }
+.live-idle p { max-width: 520px; font-size: 18px; margin: 0; }
+.live-awake { position: fixed; width: 1px; height: 1px; bottom: 0; right: 0; opacity: 0.01; pointer-events: none; }
+@media (max-width: 899px) {
+  .live-grid { grid-template-columns: minmax(0, 1fr); }
+  /* One column: the timer first, then the exercise, then what comes next */
+  .live-side { display: contents; }
+  .live-phase { order: -1; min-height: 0; padding: 20px; }
+  .live-ring { width: min(220px, 56vw); }
+  .live-sets { margin-top: 8px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
