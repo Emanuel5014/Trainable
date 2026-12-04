@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -69,6 +71,12 @@ fun HubNav(
     val quietShape = if (glass) CircleShape else RoundedCornerShape(16.dp)
     val quietColor = if (glass) Color.Transparent else SurfaceContainerHigh
     val quietGlass = if (glass) Modifier.surfaceGlass(GlassPart.WorkoutNav) else Modifier
+    // Held, the right button fills towards its end until the exercise list opens: lighter on the filled blue one
+    val fill = rememberHoldFill(
+        towardsEnd = true,
+        color = if (emphasis == HubNavEmphasis.Filled) OnPrimary.copy(alpha = 0.28f) else quietHoldFillColor(glass)
+    )
+    val drawFill: (DrawScope.() -> Unit)? = fill?.let { f -> { f.draw(this) } }
     Row(
         modifier = modifier.fillMaxWidth().holdForExerciseOverview(),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -90,7 +98,13 @@ fun HubNav(
             !isLast && nextName != null -> {
                 val translatedNext = ExerciseTranslations.translate(nextName, languageCode)
                 if (emphasis == HubNavEmphasis.Filled) {
-                    GymButton(onClick = onNext, modifier = Modifier.weight(1f), height = navHeight, pressMorph = true) {
+                    GymButton(
+                        onClick = onNext,
+                        modifier = Modifier.weight(1f).then(fill?.modifier ?: Modifier),
+                        height = navHeight,
+                        pressMorph = true,
+                        drawUnderContent = drawFill
+                    ) {
                         NextLabel(translatedNext, labelColor = OnPrimary.copy(alpha = 0.75f), nameColor = OnPrimary, modifier = Modifier.weight(1f))
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
@@ -103,7 +117,7 @@ fun HubNav(
                         modifier = Modifier.weight(1f).height(navHeight.dp).then(quietGlass)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            modifier = Modifier.fillMaxSize().holdFill(fill).padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             NextLabel(translatedNext, labelColor = OnSurfaceVariant, nameColor = OnSurface, modifier = Modifier.weight(1f))
@@ -126,7 +140,7 @@ fun HubNav(
                     modifier = Modifier.weight(1f).height(navHeight.dp).then(quietGlass)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.fillMaxSize().holdFill(fill).padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
@@ -144,7 +158,13 @@ fun HubNav(
                 }
             }
             isLast && emphasis == HubNavEmphasis.Filled -> {
-                GymButton(onClick = onFinish, modifier = Modifier.weight(1f), height = navHeight, pressMorph = true) {
+                GymButton(
+                    onClick = onFinish,
+                    modifier = Modifier.weight(1f).then(fill?.modifier ?: Modifier),
+                    height = navHeight,
+                    pressMorph = true,
+                    drawUnderContent = drawFill
+                ) {
                     Icon(Icons.Rounded.Check, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(

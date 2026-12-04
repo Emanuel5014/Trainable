@@ -190,11 +190,15 @@ fun RowScope.HubPreviousButton(
     val label = HubMotion.window(expansion(), 0.25f, 0.6f)
     val fullPadding = if (ResponsiveSize.isCompact) 16.dp else 24.dp
     val glass = LocalGlassSettings.current.isOn(GlassPart.WorkoutNav)
+    // Held, it fills towards its arrow until the exercise list opens
+    val fill = rememberHoldFill(towardsEnd = false, color = quietHoldFillColor(glass))
     GymButton(
         onClick = onClick,
         modifier = Modifier
             .weight(lerp(0.2f, 1f, label))
-            .then(if (glass) Modifier.surfaceGlass(GlassPart.WorkoutNav) else Modifier),
+            .then(if (glass) Modifier.surfaceGlass(GlassPart.WorkoutNav) else Modifier)
+            .then(fill?.modifier ?: Modifier),
+        drawUnderContent = fill?.let { f -> { f.draw(this) } },
         containerColor = if (glass) Color.Transparent else SurfaceContainerHigh,
         contentColor = OnSurface,
         shape = if (glass) CircleShape else Shapes.large,

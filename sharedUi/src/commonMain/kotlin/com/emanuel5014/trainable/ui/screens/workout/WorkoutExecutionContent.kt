@@ -956,6 +956,9 @@ fun CardioHubSection(
                 modifier = Modifier.fillMaxWidth().holdForExerciseOverview(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // Held, the right button fills towards its end until the exercise list opens
+                val nextFill = rememberHoldFill(towardsEnd = true, color = OnPrimary.copy(alpha = 0.28f))
+                val finishFill = rememberHoldFill(towardsEnd = true, color = Tertiary.copy(alpha = 0.3f))
                 if (state.currentExerciseIndex > 0) {
                     val prevName = state.exercises[state.currentExerciseIndex - 1].exercise.nome
                     HubPreviousButton(
@@ -972,7 +975,8 @@ fun CardioHubSection(
                     val translatedNext = ExerciseTranslations.translate(nextName, languageCode)
                     GymButton(
                         onClick = { viewModel.nextExercise() },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).then(nextFill?.modifier ?: Modifier),
+                        drawUnderContent = nextFill?.let { f -> { f.draw(this) } }
                     ) {
                         Column(
                             horizontalAlignment = Alignment.End,
@@ -1002,7 +1006,9 @@ fun CardioHubSection(
                 } else {
                     GymButton(
                         onClick = onFinishWorkout,
-                        modifier = if (state.currentExerciseIndex > 0) Modifier.weight(1f) else Modifier.fillMaxWidth(),
+                        modifier = (if (state.currentExerciseIndex > 0) Modifier.weight(1f) else Modifier.fillMaxWidth())
+                            .then(finishFill?.modifier ?: Modifier),
+                        drawUnderContent = finishFill?.let { f -> { f.draw(this) } },
                         containerColor = Tertiary.copy(alpha = 0.1f),
                         contentColor = Tertiary
                     ) {
@@ -1021,6 +1027,8 @@ fun CardioHubSection(
             modifier = Modifier.fillMaxWidth().holdForExerciseOverview(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Held, the right button fills towards its end until the exercise list opens
+            val nextFill = rememberHoldFill(towardsEnd = true, color = OnPrimary.copy(alpha = 0.28f))
             if (state.currentExerciseIndex > 0) {
                 val prevName = state.exercises[state.currentExerciseIndex - 1].exercise.nome
                 HubPreviousButton(
@@ -1038,8 +1046,9 @@ fun CardioHubSection(
                 val translatedNext = ExerciseTranslations.translate(nextName, languageCode)
                 GymButton(
                     onClick = { viewModel.nextExercise() },
-                    modifier = Modifier.weight(1f),
-                    height = navHeight
+                    modifier = Modifier.weight(1f).then(nextFill?.modifier ?: Modifier),
+                    height = navHeight,
+                    drawUnderContent = nextFill?.let { f -> { f.draw(this) } }
                 ) {
                     Column(
                         horizontalAlignment = Alignment.End,
@@ -1069,8 +1078,9 @@ fun CardioHubSection(
             } else {
                 GymButton(
                     onClick = onFinishWorkout,
-                    modifier = Modifier.weight(1f),
-                    height = navHeight
+                    modifier = Modifier.weight(1f).then(nextFill?.modifier ?: Modifier),
+                    height = navHeight,
+                    drawUnderContent = nextFill?.let { f -> { f.draw(this) } }
                 ) {
                     Icon(Icons.Rounded.Check, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
