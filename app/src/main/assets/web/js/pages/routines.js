@@ -7,12 +7,13 @@ import * as f from '../format.js';
 import { pageHead, loading, errorState, emptyState, sessionRow, groupColor, chip, equipmentName } from '../parts.js';
 import { canEdit } from '../session.js';
 import { newRoutine } from './editor.js';
+import { confirmDialog, showMessage } from '../dialog.js';
 
 export async function renderRoutines(main) {
   const head = pageHead({
     eyebrow: t('eyebrow.routines'),
     title: t('nav.routines'),
-    actions: canEdit() ? h('button', { type: 'button', class: 'btn btn-primary', onclick: () => newRoutine().catch(() => window.alert(t('error.genericText'))) }, icon('add'), t('editor.newRoutine')) : null,
+    actions: canEdit() ? h('button', { type: 'button', class: 'btn btn-primary', onclick: () => newRoutine().catch(() => showMessage({ title: t('error.generic'), text: t('error.genericText') })) }, icon('add'), t('editor.newRoutine')) : null,
   });
   main.replaceChildren(h('div', { class: 'page' }, head, loading()));
   let data;
@@ -104,11 +105,11 @@ export async function renderRoutine(main, { id }) {
         h('button', {
           type: 'button', class: 'btn',
           onclick: async () => {
-            if (r.isActive && !window.confirm(t('editor.archiveConfirm', { name: r.name }))) return;
+            if (r.isActive && !(await confirmDialog({ title: t('editor.archive'), text: t('editor.archiveConfirm', { name: r.name }), ok: t('editor.archive') }))) return;
             try {
               await api(`/routines/${r.id}/archive`, { method: 'POST', body: { archived: r.isActive } });
               renderRoutine(main, { id });
-            } catch { window.alert(t('error.genericText')); }
+            } catch { showMessage({ title: t('error.generic'), text: t('error.genericText') }); }
           },
         }, t(r.isActive ? 'editor.archive' : 'editor.unarchive')),
       ] : null,

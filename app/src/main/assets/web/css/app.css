@@ -602,6 +602,64 @@ button.list-row[aria-pressed="true"] { background: var(--c-secondary-container);
 .ss-key { display: inline-flex; align-items: center; gap: 6px; }
 .ss-bar { width: 4px; height: 14px; border-radius: 2px; background: var(--c-amber); }
 
+/* Dialogs of the page (in place of confirm and prompt) */
+.dialog-form { display: flex; flex-direction: column; min-height: 0; overflow: hidden; flex: 1; }
+dialog.small-dialog { width: min(480px, calc(100vw - 32px)); }
+.text-field {
+  width: 100%; min-height: 48px; padding: 0 16px; border: 1px solid var(--c-outline-variant); border-radius: var(--r-s);
+  background: var(--c-surface-container-high); font-size: 15px; font-weight: 600; color: var(--c-on-surface);
+}
+.text-field:focus, .editor-note:focus, .select:focus-visible { outline: 2px solid var(--c-primary-text); outline-offset: 0; }
+.text-field[aria-invalid="true"], .select[aria-invalid="true"] { border-color: var(--c-error); box-shadow: inset 0 0 0 1px var(--c-error); }
+.text-field.narrow { width: 120px; }
+.btn-danger { background: var(--c-error-container); color: var(--c-on-error-container); }
+
+/* Past-workout editor */
+.we-details { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }
+.we-details .field { flex: none; }
+.we-details input[type="datetime-local"] { width: auto; }
+.we-items { display: flex; flex-direction: column; gap: 12px; }
+.we-item { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; border-left: 4px solid transparent; }
+.we-item.superset { border-left-color: var(--c-amber); }
+.we-item[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--c-error); }
+.we-item-head { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: center; }
+.we-item-head .ed-name { border-left: 0; padding-left: 0; }
+.we-sets { display: flex; flex-direction: column; gap: 4px; overflow-x: auto; }
+.we-set { display: grid; gap: 8px; align-items: center; min-width: 520px; padding: 2px 0; }
+.we-set.we-head { font-size: 12px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; color: var(--c-on-surface-variant); }
+.we-set .set-badge { justify-self: center; }
+.we-set.warmup .set-badge { border-radius: 8px; background: var(--c-surface-container-highest); color: var(--c-on-surface-variant); }
+.we-set .center { display: flex; justify-content: center; }
+.we-set input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--c-primary); }
+.cell.left { text-align: left; font-weight: 500; }
+.cell.rpe { padding: 0 6px; }
+.we-badges { margin: -2px 0 4px 36px; }
+.we-add-set { align-self: flex-start; min-height: 40px; }
+.we-adder { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ed-add.grow { flex: 1 1 320px; margin: 0; }
+.we-stars { display: flex; align-items: center; gap: 4px; }
+.star-btn { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; font-size: 24px; line-height: 1; cursor: pointer; color: var(--c-outline); }
+.star-btn.on { color: var(--c-amber); }
+.star-btn:hover { background: var(--c-surface-container-high); }
+.tag-toggle { display: inline-flex; align-items: center; gap: 8px; }
+.tag-toggle .tag-dot { background: var(--tag); }
+
+/* Exercise changes */
+.btn.star-toggle svg.icon { color: var(--c-on-surface-variant); }
+.btn.star-toggle.on { background: color-mix(in srgb, var(--c-amber) 18%, transparent); }
+.btn.star-toggle.on svg.icon { color: var(--c-amber); }
+.row-icon.fav { color: var(--c-amber); }
+.setup-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--c-outline-variant); }
+.setup-row:first-of-type { border-top: 0; }
+.muscle-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.check-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px 0 10px; border-radius: var(--r-full);
+  box-shadow: inset 0 0 0 1px var(--c-outline); font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.check-chip:has(input:checked) { background: var(--c-secondary-container); color: var(--c-on-secondary-container); box-shadow: none; }
+.check-chip:has(input:disabled) { opacity: 0.45; cursor: default; }
+.check-chip input { width: 16px; height: 16px; accent-color: var(--c-primary); margin: 0; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

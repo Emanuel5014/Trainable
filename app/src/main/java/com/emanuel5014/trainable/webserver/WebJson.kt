@@ -101,7 +101,9 @@ data class WebExercise(
     val isCustom: Boolean,
     val isFavorite: Boolean,
     val isHidden: Boolean,
-    val lastDone: Long? = null
+    val lastDone: Long? = null,
+    /** In the Cardio category: logged as time and distance. */
+    val isCardio: Boolean = false
 )
 
 @Serializable
@@ -146,6 +148,14 @@ data class WebPoint(val t: Long, val v: Float)
 data class WebExerciseDetail(
     val exercise: WebExercise,
     val setupNote: String? = null,
+    /** The form may change it (custom, or a preset with editable presets on; not merged away). */
+    val canEdit: Boolean = false,
+    /** The star and the machine setup may change (in the library, not merged away). */
+    val canFavorite: Boolean = false,
+    /** What the edit form starts with. */
+    val form: WebExerciseForm? = null,
+    /** The cables or machines it is done on, each with its own setup. */
+    val pieces: List<WebEquipmentPiece> = emptyList(),
     /** STRENGTH, BODYWEIGHT, TIMED, TIME_AND_REPS or CARDIO. */
     val kind: String,
     val sessionCount: Int,
@@ -158,6 +168,9 @@ data class WebExerciseDetail(
     /** Newest first. */
     val performances: List<WebPerformance> = emptyList()
 )
+
+@Serializable
+data class WebEquipmentPiece(val id: Int, val name: String, val setupNote: String? = null)
 
 @Serializable
 data class WebGroup(val id: Int, val name: String, val colorRole: Int, val customColor: Int? = null)

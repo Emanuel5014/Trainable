@@ -54,6 +54,16 @@ object WebAccessModule {
         transactions: com.emanuel5014.trainable.data.repository.TransactionRunner
     ): com.emanuel5014.trainable.data.repository.RoutineEditor =
         com.emanuel5014.trainable.data.repository.RoutineEditor(workoutRepository, preferences, transactions)
+
+    /** Saves whole past workouts for the web editor (one transaction, only over the workout it read). */
+    @Provides
+    @Singleton
+    fun provideWorkoutEditor(
+        workoutRepository: com.emanuel5014.trainable.data.repository.WorkoutRepository,
+        journalRepository: com.emanuel5014.trainable.data.repository.JournalRepository,
+        transactions: com.emanuel5014.trainable.data.repository.TransactionRunner
+    ): com.emanuel5014.trainable.data.repository.WorkoutEditor =
+        com.emanuel5014.trainable.data.repository.WorkoutEditor(workoutRepository, journalRepository, transactions)
 }
 
 /** Reads the page's files from `assets/web/`; `fonts/app.woff2` is the app font the HTML report uses too. */

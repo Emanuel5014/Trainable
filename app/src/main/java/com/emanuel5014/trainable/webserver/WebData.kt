@@ -38,6 +38,7 @@ import com.emanuel5014.trainable.ui.screens.history.historyMonths
 import com.emanuel5014.trainable.ui.screens.history.routinePickerBlocks
 import com.emanuel5014.trainable.domain.exercise.ExerciseHistory
 import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
+import com.emanuel5014.trainable.domain.exercise.ExerciseNames
 import com.emanuel5014.trainable.domain.exercise.estimatedOneRepMaxKg
 import com.emanuel5014.trainable.domain.exercise.ProgressMetric
 import com.emanuel5014.trainable.domain.exercise.RecordValue
@@ -265,7 +266,8 @@ class AppWebData @Inject constructor(
             isCustom = id >= ExerciseEntity.FIRST_CUSTOM_ID,
             isFavorite = isFavorite,
             isHidden = isDeleted,
-            lastDone = lastDone
+            lastDone = lastDone,
+            isCardio = categoria.trim().equals("Cardio", ignoreCase = true)
         )
     }
 
@@ -285,6 +287,16 @@ class AppWebData @Inject constructor(
         val exercise = state.exercise ?: return@withRequestScope null
         val lang = state.languageCode
         val lastDone = workoutRepository.getExerciseLastDone().firstOrNull { it.exerciseId == id }?.timestamp
+        val actions = state.actions
+        val traits = ExerciseTraits.of(exercise)
+        val form = WebExerciseForm(
+            name = ExerciseNames.shownName(exercise, lang),
+            category = exercise.categoria,
+            description = exercise.descrizione,
+            muscles = traits.muscles.map { it.key },
+            equipment = traits.equipment?.key
+        )
+        val pieces = state.equipment.map { WebEquipmentPiece(it.id, it.name, it.setupNote) }
         // As the app's detail screen: cardio only when the exercise has cardio workouts
         val cardio = state.cardioHistory?.takeIf { it.performances.isNotEmpty() }
         if (cardio != null) {
@@ -292,6 +304,7 @@ class AppWebData @Inject constructor(
             return@withRequestScope WebExerciseDetail(
                 exercise = exercise.web(lang, lastDone),
                 setupNote = exercise.setupNote,
+                canEdit = actions.canEdit, canFavorite = actions.canFavorite, form = form, pieces = pieces,
                 kind = "CARDIO",
                 sessionCount = r.sessionCount,
                 firstTimestamp = r.firstTimestamp,
@@ -315,12 +328,14 @@ class AppWebData @Inject constructor(
             )
         }
         val history: ExerciseHistory = state.history ?: return@withRequestScope WebExerciseDetail(
-            exercise = exercise.web(lang, lastDone), setupNote = exercise.setupNote, kind = "STRENGTH", sessionCount = 0
+            exercise = exercise.web(lang, lastDone), setupNote = exercise.setupNote, kind = "STRENGTH", sessionCount = 0,
+            canEdit = actions.canEdit, canFavorite = actions.canFavorite, form = form, pieces = pieces
         )
         val r = history.records
         WebExerciseDetail(
             exercise = exercise.web(lang, lastDone),
             setupNote = exercise.setupNote,
+            canEdit = actions.canEdit, canFavorite = actions.canFavorite, form = form, pieces = pieces,
             kind = history.kind.name,
             sessionCount = r.sessionCount,
             firstTimestamp = r.firstTimestamp,

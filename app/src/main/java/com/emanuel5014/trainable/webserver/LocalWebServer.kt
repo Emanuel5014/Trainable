@@ -68,6 +68,8 @@ class WebServerDeps(
     val data: WebDataSource,
     val dataOps: WebDataOps,
     val edits: WebEditOps,
+    val workoutEdits: WebWorkoutEdits,
+    val exerciseEdits: WebExerciseEdits,
     val assets: WebAssets,
     val theme: suspend () -> WebTheme,
     val info: suspend () -> WebAppInfo,
@@ -326,6 +328,15 @@ private fun WebSaveResult.status(): HttpStatusCode = when (state) {
     else -> HttpStatusCode.NotFound
 }
 
+/** The status an exercise edit answers with; the body always says what happened. */
+private fun WebExerciseResult.status(): HttpStatusCode = when (state) {
+    "saved" -> HttpStatusCode.OK
+    "not_found" -> HttpStatusCode.NotFound
+    "not_allowed" -> HttpStatusCode.Forbidden
+    "taken", "has_cardio", "has_sets" -> HttpStatusCode.Conflict
+    else -> HttpStatusCode.UnprocessableEntity
+}
+
 private suspend fun ApplicationCall.respondError(status: HttpStatusCode, code: String, message: String, extra: JsonElement? = null) {
     val body = buildJsonObject {
         put("error", buildJsonObject {
@@ -497,6 +508,62 @@ fun Application.trainableWeb(deps: WebServerDeps) {
                 val body = runCatching { call.receive<ArchiveRequest>() }.getOrNull() ?: throw bad("bad_request", "Bad request")
                 if (!deps.edits.setArchived(id, body.archived)) throw notFound()
                 call.respondData(true)
+            }
+
+            // The past-workout editor: reading for it needs pairing, every write a browser that can edit. A whole
+            // workout is deleted only on the phone.
+            get("/workouts/{id}/edit") {
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                call.respondData(deps.workoutEdits.workout(id) ?: throw notFound())
+            }
+
+            put("/workouts/{id}") {
+                call.requireEdit()
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                val body = runCatching { call.receive<WebWorkoutSave>() }.getOrNull() ?: throw bad("bad_request", "Bad workout")
+                val result = deps.workoutEdits.save(id, body)
+                call.respondData(result, result.status())
+            }
+
+            post("/workouts/{id}/undo") {
+                call.requireEdit()
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                val result = deps.workoutEdits.undo(id)
+                call.respondData(result, result.status())
+            }
+
+            // Exercises: the form options for every paired browser, the changes for one that can edit
+            get("/exercise-form") { call.respondData(deps.exerciseEdits.formOptions()) }
+
+            post("/exercises") {
+                call.requireEdit()
+                val body = runCatching { call.receive<WebExerciseForm>() }.getOrNull() ?: throw bad("bad_request", "Bad exercise")
+                val result = deps.exerciseEdits.create(body)
+                call.respondData(result, result.status())
+            }
+
+            put("/exercises/{id}") {
+                call.requireEdit()
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                val body = runCatching { call.receive<WebExerciseForm>() }.getOrNull() ?: throw bad("bad_request", "Bad exercise")
+                val result = deps.exerciseEdits.update(id, body)
+                call.respondData(result, result.status())
+            }
+
+            post("/exercises/{id}/favorite") {
+                call.requireEdit()
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                val body = runCatching { call.receive<WebFavoriteRequest>() }.getOrNull() ?: throw bad("bad_request", "Bad request")
+                val result = deps.exerciseEdits.setFavorite(id, body.favorite)
+                call.respondData(result, result.status())
+            }
+
+            put("/exercises/{id}/setup") {
+                call.requireEdit()
+                val id = call.parameters["id"]?.toIntOrNull() ?: throw notFound()
+                val body = runCatching { call.receive<WebSetupRequest>() }.getOrNull() ?: throw bad("bad_request", "Bad request")
+                val result = deps.exerciseEdits.setSetup(id, body)
+                call.respondData(result, result.status())
             }
 
             post("/logout") {

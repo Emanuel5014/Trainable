@@ -2,6 +2,7 @@
 // every set, its journal and heart rate. On wide screens the list and the workout sit side by side.
 
 import { api } from '../api.js';
+import { canEdit } from '../session.js';
 import { t } from '../i18n.js';
 import { h, icon } from '../ui.js';
 import * as f from '../format.js';
@@ -388,7 +389,10 @@ function workoutDetail(d, { back }) {
         h('h2', { id: 'w-title', class: 'workout-title', tabindex: '-1' }, titleText(s.title)),
         sub.length || s.isDeload ? h('p', { class: 'row-meta' }, sub.join(' · '), s.isDeload ? chip(t('common.deload'), 'chip-quiet') : null) : null,
       ),
-      d.routineId ? h('a', { class: 'btn', href: `/routines/${d.routineId}` }, icon('notes'), t('workouts.openRoutine')) : null,
+      h('div', { class: 'head-actions' },
+        canEdit() ? h('a', { class: 'btn btn-primary', href: `/workouts/${s.id}/edit` }, icon('edit'), t('wedit.edit')) : null,
+        d.routineId ? h('a', { class: 'btn', href: `/routines/${d.routineId}` }, icon('notes'), t('workouts.openRoutine')) : null,
+      ),
     ),
     tiles.length ? h('div', { class: 'tiles tiles-tight' }, tiles) : null,
     journalCard,

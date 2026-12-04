@@ -6,12 +6,18 @@ import { h, icon } from '../ui.js';
 import * as f from '../format.js';
 import { lineChart } from '../charts.js';
 import { pageHead, loading, errorState, emptyState, titleText, chip, dateTile, equipmentName } from '../parts.js';
+import { canEdit } from '../session.js';
+import { navigate } from '../router.js';
+import { openDialog, askText, showMessage } from '../dialog.js';
 
 let cache = null;
 const listState = { query: '', filter: 'all', category: null };
 
 export async function renderExercises(main) {
-  const head = pageHead({ eyebrow: t('eyebrow.exercises'), title: t('nav.exercises') });
+  const head = pageHead({
+    eyebrow: t('eyebrow.exercises'), title: t('nav.exercises'),
+    actions: canEdit() ? h('button', { type: 'button', class: 'btn btn-primary', onclick: () => createExercise() }, icon('add'), t('exform.new')) : null,
+  });
   main.replaceChildren(h('div', { class: 'page' }, head, loading()));
   try {
     cache = await api('/exercises');
@@ -62,7 +68,7 @@ export async function renderExercises(main) {
 function exerciseRow(e) {
   const meta = [e.category, equipmentName(e.equipment)].filter(Boolean).join(' · ');
   return h('a', { class: 'list-row', href: `/exercises/${e.id}` },
-    h('span', { class: 'row-icon', 'aria-hidden': 'true' }, icon(e.isFavorite ? 'check' : 'fitness_center')),
+    h('span', { class: 'row-icon' + (e.isFavorite ? ' fav' : ''), 'aria-hidden': 'true' }, icon(e.isFavorite ? 'star' : 'fitness_center')),
     h('span', { class: 'row-main' }, h('strong', {}, e.name), h('span', { class: 'row-meta' }, meta)),
     e.lastDone ? h('span', { class: 'row-side' }, f.relativeDays(e.lastDone)) : null,
     e.isCustom ? chip(t('exercises.custom'), 'chip-quiet') : null,
@@ -94,14 +100,14 @@ export async function renderExercise(main, { id }) {
     panel.replaceChildren(...(k === 'summary' ? summary(d) : history(d)));
   }
   main.replaceChildren(h('div', { class: 'page' },
-    pageHead({ eyebrow, title: d.exercise.name, back }),
+    pageHead({ eyebrow, title: d.exercise.name, back, actions: detailActions(d, () => renderExercise(main, { id })) }),
     d.sessionCount === 0
       ? emptyState('fitness_center', t('exercise.neverTitle'), t('exercise.neverText'))
       : h('div', { class: 'stack-l' },
         h('div', { class: 'segmented tabs', role: 'tablist', 'aria-label': t('exercise.views') }, tabs),
         panel,
       ),
-    d.setupNote ? h('section', { class: 'card stack' }, h('h2', { class: 'card-eyebrow' }, t('exercise.setup')), h('p', { class: 'pre' }, d.setupNote)) : null,
+    setupCard(d, () => renderExercise(main, { id })),
   ));
   if (d.sessionCount) show('summary');
 }
@@ -239,6 +245,132 @@ function performance(p, kind) {
       );
     })),
   );
+}
+
+// endregion
+
+// region Changes (browsers that can edit)
+
+let formOptions = null;
+const options = async () => formOptions || (formOptions = await api('/exercise-form'));
+
+/** The star and the edit button of an exercise, for a browser that can edit. */
+function detailActions(d, refresh) {
+  if (!canEdit()) return null;
+  const fav = d.exercise.isFavorite;
+  return [
+    d.canFavorite ? h('button', {
+      type: 'button', class: 'btn star-toggle' + (fav ? ' on' : ''), 'aria-pressed': String(fav),
+      onclick: async () => {
+        try { await api(`/exercises/${d.exercise.id}/favorite`, { method: 'POST', body: { favorite: !fav } }); cache = null; refresh(); }
+        catch { showMessage({ title: t('error.generic'), text: t('error.genericText') }); }
+      },
+    }, icon('star'), t(fav ? 'exform.favoriteOn' : 'exform.favorite')) : null,
+    d.canEdit && d.form ? h('button', { type: 'button', class: 'btn btn-primary', onclick: () => editExercise(d, refresh) }, icon('edit'), t('editor.edit')) : null,
+  ];
+}
+
+/** The machine setup: the exercise's own and that of each cable or machine it is done on, each changed on its own. */
+function setupCard(d, refresh) {
+  const editable = canEdit() && d.canFavorite;
+  const pieces = d.pieces || [];
+  if (!d.setupNote && !pieces.some((p) => p.setupNote) && !editable) return null;
+  const edit = (label, value, equipmentId) => editable ? h('button', {
+    type: 'button', class: 'btn btn-quiet', 'aria-label': t('exform.editSetupOf', { name: label }),
+    onclick: async () => {
+      const text = await askText({ title: t('exercise.setup'), label, value: value || '', multiline: true, allowEmpty: true, maxlength: 2000, ok: t('exform.save'), hint: t('exform.setupHint') });
+      if (text === null) return;
+      try { await api(`/exercises/${d.exercise.id}/setup`, { method: 'PUT', body: { text, equipmentId } }); refresh(); }
+      catch { showMessage({ title: t('error.generic'), text: t('error.genericText') }); }
+    },
+  }, icon('edit'), t('editor.edit')) : null;
+  const row = (label, value, equipmentId) => h('div', { class: 'setup-row' },
+    h('div', { class: 'stack-xs' }, h('strong', {}, label), h('p', { class: value ? 'pre' : 'body-s' }, value || t('exform.noSetup'))),
+    edit(label, value, equipmentId));
+  return h('section', { class: 'card stack', 'aria-labelledby': 'ex-setup' },
+    h('h2', { id: 'ex-setup', class: 'card-eyebrow' }, t('exercise.setup')),
+    row(pieces.length ? t('exform.setupGeneral') : d.exercise.name, d.setupNote, null),
+    pieces.map((p) => row(p.name, p.setupNote, p.id)),
+  );
+}
+
+/** The exercise form: name, category, muscles (up to the app's limit), equipment, description. Resolves with it or null. */
+async function exerciseForm({ title, ok, initial, error }) {
+  const o = await options();
+  const v = { name: '', category: '', description: '', muscles: [], equipment: null, ...initial };
+  const name = h('input', { id: 'exf-name', class: 'text-field', value: v.name, maxlength: '100', autocomplete: 'off' });
+  const category = h('select', { id: 'exf-category', class: 'select' },
+    h('option', { value: '' }, t('exform.chooseCategory')),
+    o.categories.map((c) => h('option', { value: c.key, selected: c.key === v.category }, c.label)));
+  const equipment = h('select', { id: 'exf-equipment', class: 'select' },
+    h('option', { value: '' }, t('exform.noEquipment')),
+    o.equipment.map((e) => h('option', { value: e.key, selected: e.key === v.equipment }, e.label)));
+  const chosen = new Set(v.muscles);
+  const boxes = [];
+  const sync = () => boxes.forEach((b) => { b.disabled = !b.checked && chosen.size >= o.maxMuscles; });
+  const muscles = h('fieldset', { class: 'field' },
+    h('legend', { class: 'field-label' }, t('exform.muscles', { n: o.maxMuscles })),
+    o.muscleGroups.map((g) => h('div', { class: 'muscle-group' },
+      h('span', { class: 'body-s' }, g.label),
+      h('div', { class: 'chip-row' }, g.muscles.map((m) => {
+        const box = h('input', { type: 'checkbox', value: m.key, checked: chosen.has(m.key), onchange: (e) => { if (e.target.checked) chosen.add(m.key); else chosen.delete(m.key); sync(); } });
+        boxes.push(box);
+        return h('label', { class: 'check-chip' }, box, m.label);
+      })),
+    )),
+  );
+  sync();
+  const description = h('textarea', { id: 'exf-desc', class: 'editor-note', rows: '3', maxlength: '2000' }, v.description || '');
+  const field = (id, label, input) => h('div', { class: 'field' }, h('label', { class: 'field-label', for: id }, label), input);
+  return openDialog({
+    title, ok, initialFocus: '#exf-name',
+    content: h('div', { class: 'stack' },
+      error ? h('p', { class: 'form-error', role: 'alert' }, error) : null,
+      field('exf-name', t('exform.name'), name),
+      field('exf-category', t('exercises.category'), category),
+      muscles,
+      field('exf-equipment', t('exform.equipment'), equipment),
+      field('exf-desc', t('exform.description'), description),
+    ),
+    result: () => {
+      name.removeAttribute('aria-invalid');
+      category.removeAttribute('aria-invalid');
+      if (!name.value.trim()) { name.setAttribute('aria-invalid', 'true'); name.focus(); return undefined; }
+      if (!category.value) { category.setAttribute('aria-invalid', 'true'); category.focus(); return undefined; }
+      return { name: name.value.trim(), category: category.value, description: description.value.trim() || null, muscles: [...chosen], equipment: equipment.value || null };
+    },
+  });
+}
+
+const REFUSED = { taken: 'exform.taken', has_cardio: 'exform.hasCardio', has_sets: 'exform.hasSets', not_allowed: 'exform.notAllowed', invalid: 'editor.fixFields' };
+
+/** Sends the form until the phone takes it or the user gives up; the answer's data, or null. */
+async function submit(path, method, start, title, ok) {
+  let initial = start, error = null;
+  for (;;) {
+    const form = await exerciseForm({ title, ok, initial, error });
+    if (!form) return null;
+    let res;
+    try { res = await api(path, { method, body: form }); }
+    catch (e) { res = e.data || { state: 'error' }; }
+    if (res.state === 'saved') return res;
+    initial = form;
+    error = t(REFUSED[res.state] || 'error.genericText');
+  }
+}
+
+async function createExercise() {
+  const res = await submit('/exercises', 'POST', {}, t('exform.new'), t('exform.create'));
+  if (!res) return;
+  cache = null;
+  navigate(`/exercises/${res.id}`);
+}
+
+async function editExercise(d, refresh) {
+  const res = await submit(`/exercises/${d.exercise.id}`, 'PUT', d.form, t('exform.edit'), t('exform.save'));
+  if (!res) return;
+  cache = null;
+  refresh();
 }
 
 // endregion

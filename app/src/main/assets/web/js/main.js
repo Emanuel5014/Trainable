@@ -18,6 +18,7 @@ import { renderData } from './pages/data.js';
 import { setUnit } from './format.js';
 import { setSession } from './session.js';
 import { renderRoutineEditor } from './pages/editor.js';
+import { renderWorkoutEditor } from './pages/workout-editor.js';
 
 const app = document.getElementById('app');
 let session = null;
@@ -148,6 +149,7 @@ function showShell() {
   };
   const routes = [
     ...SECTIONS.map((s) => ({ path: s.path, section: s, render: PAGES[s.key] })),
+    { path: '/workouts/:id/edit', section: SECTIONS[1], render: renderWorkoutEditor, detail: true },
     { path: '/workouts/:id', section: SECTIONS[1], render: renderWorkouts, detail: true },
     { path: '/exercises/:id', section: SECTIONS[2], render: renderExercise, detail: true },
     { path: '/routines/:id/edit', section: SECTIONS[3], render: renderRoutineEditor, detail: true },

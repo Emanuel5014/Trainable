@@ -8,29 +8,17 @@ import { h, icon, fill } from '../ui.js';
 import * as f from '../format.js';
 import { pageHead, loading, errorState, chip, equipmentName } from '../parts.js';
 import { navigate } from '../router.js';
+import { parseClock, clockText, num, toKg, fromKg, fieldNum } from '../fields.js';
+import { confirmDialog, askText } from '../dialog.js';
 
-const LB = 2.20462;
 let exerciseCache = null;
-
-/** "1:30" / "90" → seconds; null when it is not a time. */
-function parseClock(text) {
-  const s = String(text).trim();
-  if (s === '') return 0;
-  const m = s.match(/^(\d{1,3})(?::(\d{1,2}))?$/);
-  if (!m) return null;
-  return m[2] === undefined ? Number(m[1]) : Number(m[1]) * 60 + Number(m[2]);
-}
-const clockText = (sec) => (sec ? f.clock(sec) : '0:00');
-const num = (text) => { const v = Number(String(text).trim().replace(',', '.')); return String(text).trim() === '' || !Number.isFinite(v) ? null : v; };
-const toKg = (v) => (v == null ? null : f.weightUnit() === 'lb' ? v / LB : v);
-const fromKg = (kg) => (kg == null ? '' : f.num(f.weightUnit() === 'lb' ? kg * LB : kg, 2).replace(/\s/g, ''));
 
 export async function renderRoutineEditor(main, { id }) {
   const back = { href: `/routines/${id}`, label: t('nav.routines') };
   fill(main, h('div', { class: 'page' }, pageHead({ title: '', back }), loading()));
   let r;
   try {
-    [r] = await Promise.all([api(`/routines/${encodeURIComponent(id)}/edit`), exerciseCache ? null : api('/exercises').then((x) => { exerciseCache = x; })]);
+    [r] = await Promise.all([api(`/routines/${encodeURIComponent(id)}/edit`), api('/exercises').then((x) => { exerciseCache = x; })]);
   } catch (e) {
     fill(main, h('div', { class: 'page' }, pageHead({ title: t('editor.title'), back }), errorState(e, () => renderRoutineEditor(main, { id }))));
     return;
@@ -62,8 +50,8 @@ class Editor {
       rows: r.exercises.map((e) => ({
         planExerciseId: e.planExerciseId, exerciseId: e.exerciseId, name: e.name, category: e.category, equipment: e.equipment,
         type: e.type, sets: String(e.sets), reps: e.reps, rest: clockText(e.restSeconds),
-        weight: fromKg(e.weightPresetKg), duration: e.durationSeconds ? clockText(e.durationSeconds) : '',
-        distance: e.distanceKm != null ? f.num(e.distanceKm, 2) : '', supersetKey: e.supersetId,
+        weight: fromKg(e.weightPresetKg), weightKg: e.weightPresetKg ?? null, duration: e.durationSeconds ? clockText(e.durationSeconds) : '',
+        distance: e.distanceKm != null ? fieldNum(e.distanceKm) : '', supersetKey: e.supersetId,
         blocks: Object.keys(e.blocks).length ? JSON.parse(JSON.stringify(e.blocks)) : null,
       })),
     };
@@ -284,8 +272,10 @@ class Editor {
       if (!text) return;
       const found = options.find((e) => e.name.toLocaleLowerCase() === text) || options.find((e) => e.name.toLocaleLowerCase().startsWith(text));
       if (!found) { input.setAttribute('aria-invalid', 'true'); return; }
+      // Enter also sends a change event: emptied here, the second call finds nothing to add
+      input.value = '';
       this.remember();
-      const cardio = /cardio/i.test(found.category);
+      const cardio = found.isCardio || /cardio/i.test(found.category);
       this.draft.rows.push({
         planExerciseId: null, exerciseId: found.id, name: found.name, category: found.category, equipment: found.equipment,
         type: cardio ? 'cardio' : 'strength', sets: cardio ? '1' : '3', reps: '10', rest: cardio ? '0:00' : '1:30', weight: '', duration: '', distance: '',
@@ -333,8 +323,8 @@ class Editor {
     this.draw();
   }
 
-  reset() {
-    if (this.dirty() && !window.confirm(t('editor.discardConfirm'))) return;
+  async reset() {
+    if (this.dirty() && !(await confirmDialog({ title: t('editor.discard'), text: t('editor.discardConfirm'), ok: t('editor.discard'), danger: true }))) return;
     this.draft = JSON.parse(this.original);
     this.problems = [];
     this.message = null;
@@ -342,8 +332,15 @@ class Editor {
   }
 
   leave(e) {
-    if (this.dirty() && !window.confirm(t('editor.leaveConfirm'))) { e.preventDefault(); e.stopPropagation(); return; }
-    this.dispose();
+    if (!this.dirty()) { this.dispose(); return; }
+    e.preventDefault();
+    e.stopPropagation();
+    const href = e.currentTarget.getAttribute('href');
+    confirmDialog({ title: t('editor.leaveTitle'), text: t('editor.leaveConfirm'), ok: t('editor.leave'), danger: true }).then((yes) => {
+      if (!yes) return;
+      this.dispose();
+      navigate(href);
+    });
   }
 
   /** The draft as the phone takes it; null with the fields it could not read marked. */
@@ -363,7 +360,9 @@ class Editor {
       if (!Number.isInteger(sets)) problems.push({ index: i, field: 'sets' });
       return {
         planExerciseId: row.planExerciseId, exerciseId: row.exerciseId, type: row.type, sets: Number.isInteger(sets) ? sets : 0,
-        reps: row.reps, restSeconds: rest ?? 0, weightPresetKg: toKg(weight), durationSeconds: duration, distanceKm: distance,
+        reps: row.reps, restSeconds: rest ?? 0,
+        // A weight left as it was read goes back as it was (pounds there and back would move it a little)
+        weightPresetKg: row.weightKg != null && row.weight === fromKg(row.weightKg) ? row.weightKg : toKg(weight), durationSeconds: duration, distanceKm: distance,
         supersetKey: row.supersetKey,
         blocks: row.blocks ? Object.fromEntries(Object.entries(row.blocks).map(([w, list]) => [w, list.map((b) => ({
           sets: Number(b.sets) || 0, reps: String(b.reps ?? ''), totalReps: b.totalReps ?? null, intensityValue: b.intensityValue ?? null, restSeconds: b.restSeconds ?? null,
@@ -404,7 +403,7 @@ class Editor {
         break;
       }
       case 'running':
-        if (window.confirm(t('editor.runningConfirm'))) return this.save(true);
+        if (await confirmDialog({ title: t('editor.runningTitle'), text: t('editor.runningConfirm'), ok: t('editor.saveAnyway') })) return this.save(true);
         break;
       case 'conflict':
         this.message = h('div', { class: 'data-note warn', role: 'alert' }, icon('info'), h('span', {}, t('editor.conflict')),
@@ -456,7 +455,7 @@ class Editor {
   }
 
   async undoSave() {
-    if (this.dirty() && !window.confirm(t('editor.discardConfirm'))) return;
+    if (this.dirty() && !(await confirmDialog({ title: t('editor.undoSave'), text: t('editor.discardConfirm'), ok: t('editor.undoSave'), danger: true }))) return;
     let result;
     try {
       result = await api(`/routines/${this.r.id}/undo`, { method: 'POST' });
@@ -479,8 +478,8 @@ class Editor {
 
 /** Asks for a name and makes a new empty routine, then opens it in the editor. */
 export async function newRoutine() {
-  const name = window.prompt(t('editor.newName'));
-  if (!name || !name.trim()) return;
-  const id = await api('/routines', { method: 'POST', body: { name: name.trim() } });
+  const name = await askText({ title: t('editor.newRoutine'), label: t('editor.newName'), ok: t('editor.create') });
+  if (!name) return;
+  const id = await api('/routines', { method: 'POST', body: { name } });
   navigate(`/routines/${id}/edit`);
 }
