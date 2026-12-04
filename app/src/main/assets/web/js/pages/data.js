@@ -3,7 +3,7 @@
 
 import { api, upload } from '../api.js';
 import { t } from '../i18n.js';
-import { h, icon, fill } from '../ui.js';
+import { h, icon, fill, formField, pick, picked, ALL } from '../ui.js';
 import * as f from '../format.js';
 import { pageHead, loading, errorState, chip } from '../parts.js';
 
@@ -53,8 +53,8 @@ function sizeText(bytes) {
 function backupCard(s, can) {
   const facts = [t('overview.workoutsN', { n: s.workouts }), t('data.routinesN', { n: s.routines })];
   if (s.checkPhotos) facts.push(t('body.photosN', { n: s.checkPhotos }));
-  const withPhotos = h('input', { type: 'checkbox', checked: true });
-  const download = h('a', { class: 'btn btn-primary', href: '/api/v2/data/backup?images=1', download: '' }, icon('import_export'), t('data.downloadBackup'));
+  const withPhotos = h('m3e-checkbox', { checked: true });
+  const download = h('m3e-button', { variant: 'filled', href: '/api/v2/data/backup?images=1', download: '' }, icon('import_export'), t('data.downloadBackup'));
   withPhotos.addEventListener('change', () => { download.href = '/api/v2/data/backup?images=' + (withPhotos.checked ? '1' : '0'); });
   const restoreBox = h('div', { class: 'stack', 'aria-live': 'polite' });
 
@@ -84,7 +84,7 @@ function restoreFlow(box, s) {
     fill(box, ...[
       message,
       h('p', { class: 'body-s' }, t(s.backupFolder ? 'data.restoreNoteFolder' : 'data.restoreNoteDownloads')),
-      h('div', { class: 'chip-row' }, h('button', { type: 'button', class: 'btn', onclick: () => picker.click() }, t('data.restoreFromFile'))),
+      h('div', { class: 'chip-row' }, h('m3e-button', { variant: 'tonal', onclick: () => picker.click() }, t('data.restoreFromFile'))),
       picker,
     ].filter(Boolean));
   }
@@ -95,16 +95,16 @@ function restoreFlow(box, s) {
         h('p', { id: 'rc-title', class: 'title-s' }, t('data.restoreConfirmTitle', { name: file.name })),
         h('p', { class: 'body-s' }, t('data.restoreConfirmText', { size: sizeText(file.size) })),
         h('div', { class: 'chip-row' },
-          h('button', { type: 'button', class: 'btn btn-primary', onclick: () => send(file) }, t('data.restoreSend')),
-          h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => idle() }, t('common.cancel')),
+          h('m3e-button', { variant: 'filled', onclick: () => send(file) }, t('data.restoreSend')),
+          h('m3e-button', { variant: 'text', onclick: () => idle() }, t('common.cancel')),
         ),
       ),
     );
-    box.querySelector('.btn-primary').focus();
+    box.querySelector('m3e-button[variant="filled"]').focus();
   }
 
   async function send(file) {
-    const bar = h('progress', { max: '1', value: '0', class: 'progress' });
+    const bar = h('m3e-linear-progress-indicator', { variant: 'wavy', max: 1, value: 0, class: 'progress' });
     fill(box, h('p', {}, t('data.uploading', { name: file.name })), bar);
     try {
       await upload('/data/restore', file, { onProgress: (p) => { bar.value = p; }, headers: { 'Content-Type': 'application/zip' } });
@@ -128,7 +128,7 @@ function restoreFlow(box, s) {
       st = await api('/data/restore');
     } catch {
       if (!box.isConnected) return;
-      if (restoring) fill(box, h('p', { class: 'restore-state' }, h('span', { class: 'spinner small', 'aria-hidden': 'true' }), t('data.restarting')));
+      if (restoring) fill(box, h('p', { class: 'restore-state' }, h('m3e-loading-indicator', { class: 'small', 'aria-hidden': 'true' }), t('data.restarting')));
       timer = setTimeout(poll, 2500);
       return;
     }
@@ -136,22 +136,22 @@ function restoreFlow(box, s) {
     switch (st.state) {
       case 'waiting':
         fill(box, 
-          h('p', { class: 'restore-state' }, h('span', { class: 'spinner small', 'aria-hidden': 'true' }), t('data.waitingPhone')),
+          h('p', { class: 'restore-state' }, h('m3e-loading-indicator', { class: 'small', 'aria-hidden': 'true' }), t('data.waitingPhone')),
           h('p', { class: 'body-s' }, t('data.waitingNote')),
-          h('div', { class: 'chip-row' }, h('button', { type: 'button', class: 'btn btn-quiet', onclick: cancel }, t('data.restoreCancel'))),
+          h('div', { class: 'chip-row' }, h('m3e-button', { variant: 'text', onclick: cancel }, t('data.restoreCancel'))),
         );
         timer = setTimeout(poll, 2000);
         break;
       case 'restoring':
         restoring = true;
-        fill(box, h('p', { class: 'restore-state' }, h('span', { class: 'spinner small', 'aria-hidden': 'true' }), t('data.restoringNow')));
+        fill(box, h('p', { class: 'restore-state' }, h('m3e-loading-indicator', { class: 'small', 'aria-hidden': 'true' }), t('data.restoringNow')));
         timer = setTimeout(poll, 2000);
         break;
       case 'done':
         fill(box, 
           h('p', { class: 'restore-done', role: 'status' }, icon('check'), t('data.restored')),
           st.safetyCopy ? h('p', { class: 'body-s' }, t(st.safetyPlace === 'folder' ? 'data.copyInFolder' : 'data.copyInDownloads', { name: st.safetyCopy })) : null,
-          h('div', { class: 'chip-row' }, h('button', { type: 'button', class: 'btn btn-primary', onclick: () => location.reload() }, icon('refresh'), t('data.reload'))),
+          h('div', { class: 'chip-row' }, h('m3e-button', { variant: 'filled', onclick: () => location.reload() }, icon('refresh'), t('data.reload'))),
         );
         break;
       case 'declined':
@@ -181,18 +181,18 @@ const EXPORT_PERIODS = ['all', '30d', '3m', 'thisYear', 'lastYear', 'custom'];
 
 function csvExportCard() {
   const sel = { routine: '', period: 'all', from: '', to: '', kinds: 'ALL', warmup: true, deload: true };
-  const routine = h('select', { class: 'select', id: 'x-routine' });
-  const period = h('select', { class: 'select', id: 'x-period' }, EXPORT_PERIODS.map((p) => h('option', { value: p }, t('data.period_' + p))));
+  const routine = h('m3e-select', { id: 'x-routine' });
+  const period = h('m3e-select', { id: 'x-period' }, EXPORT_PERIODS.map((p) => h('m3e-option', { value: p, selected: p === sel.period }, t('data.period_' + p))));
   const dates = h('div', { class: 'date-pair', hidden: true },
-    h('label', { class: 'field' }, h('span', { class: 'field-label' }, t('workouts.from')), h('input', { type: 'date', class: 'select', dataset: { k: 'from' } })),
-    h('label', { class: 'field' }, h('span', { class: 'field-label' }, t('workouts.to')), h('input', { type: 'date', class: 'select', dataset: { k: 'to' } })),
+    formField(t('workouts.from'), h('input', { type: 'date', dataset: { k: 'from' } }), { always: true }),
+    formField(t('workouts.to'), h('input', { type: 'date', dataset: { k: 'to' } }), { always: true }),
   );
   const kinds = ['ALL', 'STRENGTH', 'CARDIO'].map((k) => h('button', { type: 'button', dataset: { k }, onclick: () => { sel.kinds = k; refresh(); } }, t('data.kind_' + k)));
-  const warm = h('input', { type: 'checkbox', checked: true });
-  const deload = h('input', { type: 'checkbox', checked: true });
+  const warm = h('m3e-checkbox', { checked: true });
+  const deload = h('m3e-checkbox', { checked: true });
   const count = h('p', { class: 'title-l', role: 'status' });
   const fileName = h('p', { class: 'body-s' });
-  const button = h('a', { class: 'btn btn-primary', download: '' }, icon('import_export'), t('data.exportCsv'));
+  const button = h('m3e-button', { variant: 'filled', download: '' }, icon('import_export'), t('data.exportCsv'));
 
   function range() {
     const now = new Date();
@@ -237,36 +237,33 @@ function csvExportCard() {
     }
     if (n !== asked) return;
     // The routines the history has, in the blocks of the app's export sheet
-    const keep = routine.value;
     fill(routine, 
-      h('option', { value: '' }, `${t('workouts.allRoutines')} (${p.anyRoutineWorkouts})`),
-      p.noRoutineWorkouts != null ? h('option', { value: 'none' }, `${t('workouts.noRoutine')} (${p.noRoutineWorkouts})`) : null,
-      p.routineBlocks.map((b) => h('optgroup', { label: b.group ? b.group.name : t(b.archived ? 'workouts.archivedRoutines' : 'workouts.routines') },
-        b.group ? h('option', { value: 'g:' + b.group.id }, t('workouts.wholeGroup', { name: b.group.name, n: b.routines.reduce((x, r) => x + r.workouts, 0) })) : null,
-        b.routines.map((r) => h('option', { value: 'p:' + r.id }, `${r.name}${r.from ? ' · ' + f.date(r.from, { month: 'short', year: 'numeric' }) : ''} (${r.workouts})`)))),
+      h('m3e-option', { value: ALL }, `${t('workouts.allRoutines')} (${p.anyRoutineWorkouts})`),
+      p.noRoutineWorkouts != null ? h('m3e-option', { value: 'none' }, `${t('workouts.noRoutine')} (${p.noRoutineWorkouts})`) : null,
+      p.routineBlocks.map((b) => h('m3e-optgroup', {}, h('span', { slot: 'label' }, b.group ? b.group.name : t(b.archived ? 'workouts.archivedRoutines' : 'workouts.routines')),
+        b.group ? h('m3e-option', { value: 'g:' + b.group.id }, t('workouts.wholeGroup', { name: b.group.name, n: b.routines.reduce((x, r) => x + r.workouts, 0) })) : null,
+        b.routines.map((r) => h('m3e-option', { value: 'p:' + r.id }, `${r.name}${r.from ? ' · ' + f.date(r.from, { month: 'short', year: 'numeric' }) : ''} (${r.workouts})`)))),
     );
-    routine.value = keep;
+    pick(routine, sel.routine);
     count.textContent = t('data.csvCount', { rows: f.num(p.rows, 0), n: p.workouts });
     fileName.textContent = p.workouts ? p.fileName : '';
     warm.parentElement.lastChild.textContent = ' ' + t('data.warmupSets', { n: p.warmupSets });
     deload.parentElement.lastChild.textContent = ' ' + t('data.deloadWorkouts', { n: p.deloadWorkouts });
     button.href = '/api/v2/data/csv' + (q ? '?' + q : '');
-    button.toggleAttribute('aria-disabled', p.rows === 0);
-    button.classList.toggle('disabled', p.rows === 0);
+    button.disabled = p.rows === 0;
   }
 
-  routine.addEventListener('change', () => { sel.routine = routine.value; refresh(); });
-  period.addEventListener('change', () => { sel.period = period.value; refresh(); });
+  routine.addEventListener('change', () => { sel.routine = picked(routine); refresh(); });
+  period.addEventListener('change', () => { sel.period = picked(period); refresh(); });
   dates.addEventListener('change', (e) => { sel[e.target.dataset.k] = e.target.value; refresh(); });
   warm.addEventListener('change', () => { sel.warmup = warm.checked; refresh(); });
   deload.addEventListener('change', () => { sel.deload = deload.checked; refresh(); });
-  button.addEventListener('click', (e) => { if (button.classList.contains('disabled')) e.preventDefault(); });
   refresh();
 
   return card('csv-title', t('data.csvExport'),
     h('div', { class: 'date-pair' },
-      h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'x-routine' }, t('workouts.routine')), routine),
-      h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'x-period' }, t('workouts.period')), period),
+      formField(t('workouts.routine'), routine),
+      formField(t('workouts.period'), period),
     ),
     dates,
     h('div', { class: 'segmented', role: 'group', 'aria-label': t('data.kinds') }, kinds),
@@ -299,14 +296,14 @@ function csvImportCard(can) {
     fill(body, ...[
       message,
       h('p', { class: 'body-s' }, t('data.importIntro')),
-      h('div', { class: 'chip-row' }, h('button', { type: 'button', class: 'btn btn-primary', onclick: () => picker.click() }, t('data.chooseCsv'))),
+      h('div', { class: 'chip-row' }, h('m3e-button', { variant: 'filled', onclick: () => picker.click() }, t('data.chooseCsv'))),
     ].filter(Boolean));
   }
 
   async function call(promise) {
     if (busy) return;
     busy = true;
-    body.querySelectorAll('button, input').forEach((b) => { b.disabled = true; });
+    body.querySelectorAll('button, input, m3e-button, m3e-checkbox').forEach((b) => { b.disabled = true; });
     try {
       draw(await promise);
     } catch (e) {
@@ -338,7 +335,7 @@ function csvImportCard(can) {
     const tile = (value, label, cls = '') => h('div', { class: 'tile' }, h('strong', { class: cls }, value), h('span', { class: 'tile-label' }, label));
     const unit = ['kg', 'lb'].map((u) => h('button', { type: 'button', 'aria-pressed': String(o.weightUnit === u), onclick: () => options({ ...o, weightUnit: u }) }, u));
     const toggle = (key, label) => h('label', { class: 'check' },
-      h('input', { type: 'checkbox', checked: o[key], onchange: (e) => options({ ...o, [key]: e.target.checked }) }), label);
+      h('m3e-checkbox', { checked: o[key], onchange: (e) => options({ ...o, [key]: e.target.checked }) }), label);
     const newEx = s.exercises.filter((e) => e.isNew).length;
     const routines = s.routines.filter((r) => r.status !== 'EXISTING');
     fill(body, 
@@ -359,8 +356,7 @@ function csvImportCard(can) {
       routines.length ? h('div', { class: 'stack' },
         h('h3', { class: 'title-s' }, t('data.routinesInFile')),
         h('ul', { class: 'plain-list' }, routines.map((r) => h('li', {}, h('label', { class: 'check' },
-          h('input', {
-            type: 'checkbox', checked: r.status === 'NEW',
+          h('m3e-checkbox', { checked: r.status === 'NEW',
             onchange: (e) => options({ ...o, declinedRoutines: e.target.checked ? o.declinedRoutines.filter((k) => k !== r.key) : [...o.declinedRoutines, r.key] }),
           }),
           h('span', {}, t('data.createRoutine', { name: r.name, n: r.workouts })))))),
@@ -387,9 +383,9 @@ function csvImportCard(can) {
       ) : null,
       s.importError ? h('p', { class: 'form-error', role: 'alert' }, t('data.importFailed')) : null,
       h('div', { class: 'chip-row' },
-        h('button', { type: 'button', class: 'btn btn-primary', disabled: s.toImport === 0, onclick: () => call(api('/data/csv/import/apply', { method: 'POST' })) },
+        h('m3e-button', { variant: 'filled', disabled: s.toImport === 0, onclick: () => call(api('/data/csv/import/apply', { method: 'POST' })) },
           s.toImport ? t('data.importN', { n: s.toImport }) : t('data.nothingToImport')),
-        h('button', { type: 'button', class: 'btn', onclick: () => picker.click() }, t('data.otherFile')),
+        h('m3e-button', { variant: 'tonal', onclick: () => picker.click() }, t('data.otherFile')),
       ),
     );
   }
@@ -404,8 +400,8 @@ function csvImportCard(can) {
       ].filter(Boolean).join(' · ')) : null,
       r.undoError ? h('p', { class: 'form-error', role: 'alert' }, t('data.undoFailed')) : null,
       h('div', { class: 'chip-row' },
-        !r.undone ? h('button', { type: 'button', class: 'btn', onclick: () => call(api('/data/csv/import/undo', { method: 'POST' })) }, t('data.undoImport')) : null,
-        h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => call(api('/data/csv/import/reset', { method: 'POST' })) }, t('data.importAnother')),
+        !r.undone ? h('m3e-button', { variant: 'tonal', onclick: () => call(api('/data/csv/import/undo', { method: 'POST' })) }, t('data.undoImport')) : null,
+        h('m3e-button', { variant: 'text', onclick: () => call(api('/data/csv/import/reset', { method: 'POST' })) }, t('data.importAnother')),
       ),
     );
   }
@@ -423,15 +419,15 @@ function routinesCard(s, can) {
   const picked = new Set();
   const groupName = new Map(s.groups.map((g) => [g.id, g.name]));
   const box = (r) => h('label', { class: 'check routine-check' },
-    h('input', { type: 'checkbox', value: String(r.id), onchange: (e) => { if (e.target.checked) picked.add(r.id); else picked.delete(r.id); update(); } }),
+    h('m3e-checkbox', { value: String(r.id), onchange: (e) => { if (e.target.checked) picked.add(r.id); else picked.delete(r.id); update(); } }),
     h('span', {}, r.name, r.groupId != null && groupName.has(r.groupId) ? h('span', { class: 'body-s' }, ' · ' + groupName.get(r.groupId)) : null,
       h('span', { class: 'body-s' }, ' · ' + t('overview.workoutsN', { n: r.workouts }))));
   const active = s.routineList.filter((r) => !r.archived);
   const archived = s.routineList.filter((r) => r.archived);
-  const images = h('input', { type: 'checkbox', checked: true, onchange: () => update() });
-  const maxes = h('input', { type: 'checkbox', onchange: () => update() });
-  const report = h('a', { class: 'btn btn-primary', target: '_blank', rel: 'noopener' }, icon('insights'), t('data.openReport'));
-  const file = h('a', { class: 'btn', download: '' }, icon('import_export'), t('data.downloadRoutines'));
+  const images = h('m3e-checkbox', { checked: true, onchange: () => update() });
+  const maxes = h('m3e-checkbox', { onchange: () => update() });
+  const report = h('m3e-button', { variant: 'filled', target: '_blank', rel: 'noopener' }, icon('insights'), t('data.openReport'));
+  const file = h('m3e-button', { variant: 'tonal', download: '' }, icon('import_export'), t('data.downloadRoutines'));
   const hint = h('p', { class: 'body-s', role: 'status' });
   const result = h('div', { 'aria-live': 'polite' });
 
@@ -440,10 +436,9 @@ function routinesCard(s, can) {
     const none = picked.size === 0;
     report.href = '/api/v2/data/report?plans=' + ids;
     file.href = `/api/v2/data/routines/export?plans=${ids}&images=${images.checked ? 1 : 0}&maxes=${maxes.checked ? 1 : 0}`;
-    [report, file].forEach((a) => { a.classList.toggle('disabled', none); a.toggleAttribute('aria-disabled', none); });
+    [report, file].forEach((a) => { a.disabled = none; });
     hint.textContent = none ? t('data.pickRoutines') : t('data.routinesPicked', { n: picked.size });
   }
-  [report, file].forEach((a) => a.addEventListener('click', (e) => { if (a.classList.contains('disabled')) e.preventDefault(); }));
 
   const picker = filePicker('.trainableplan,.json,application/json', async (f2) => {
     fill(result, loading());
@@ -472,7 +467,7 @@ function routinesCard(s, can) {
     h('hr', { class: 'divider' }),
     h('h3', { class: 'title-s' }, t('data.importRoutines')),
     can.edit
-      ? h('div', { class: 'stack' }, h('div', { class: 'chip-row' }, h('button', { type: 'button', class: 'btn', onclick: () => picker.click() }, t('data.chooseRoutines'))), picker, result)
+      ? h('div', { class: 'stack' }, h('div', { class: 'chip-row' }, h('m3e-button', { variant: 'tonal', onclick: () => picker.click() }, t('data.chooseRoutines'))), picker, result)
       : note(t('data.needsEdit'), 'lock'),
   );
 }

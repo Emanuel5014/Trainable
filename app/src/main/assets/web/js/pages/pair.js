@@ -17,12 +17,12 @@ export function renderPair(root, { onPaired }) {
     onkeydown: (e) => { if (e.key === 'Enter') submit(); },
   });
   const error = h('p', { id: 'pin-error', class: 'form-error', role: 'alert' });
-  const submitBtn = h('button', { type: 'button', class: 'btn btn-primary btn-wide', onclick: () => submit() }, t('pair.submit'));
+  const submitBtn = h('m3e-button', { variant: 'filled', size: 'medium', class: 'wide', onclick: () => submit() }, t('pair.submit'));
   const modeButtons = [false, true].map((edit) => h('button', {
     type: 'button',
     onclick: () => { canEdit = edit; draw(); },
   }, t(edit ? 'pair.edit' : 'pair.read')));
-  const remember = h('input', { type: 'checkbox', checked: true });
+  const remember = h('m3e-checkbox', { checked: true });
 
   function draw() {
     boxes.forEach((b, i) => {

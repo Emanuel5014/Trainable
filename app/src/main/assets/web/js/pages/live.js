@@ -61,7 +61,7 @@ class LiveScreen {
   now() { return Date.now() + this.offset; }
 
   start() {
-    fill(this.main, h('div', { class: 'live-screen' }, h('div', { class: 'page-loading', role: 'status', 'aria-label': t('common.loading') }, h('span', { class: 'spinner', 'aria-hidden': 'true' }))));
+    fill(this.main, h('div', { class: 'live-screen' }, h('div', { class: 'page-loading', role: 'status', 'aria-label': t('common.loading') }, h('m3e-loading-indicator', { variant: 'contained', 'aria-hidden': 'true' }))));
     this.source = new EventSource('/api/v2/live/stream');
     this.source.onmessage = (e) => {
       let s;
@@ -202,11 +202,11 @@ class LiveScreen {
       strip,
       s ? this.clockEl : null,
       h('div', { class: 'live-tools' },
-        document.fullscreenEnabled ? h('button', {
-          type: 'button', class: 'icon-btn', 'aria-label': t('live.fullscreen'), title: t('live.fullscreen'),
+        document.fullscreenEnabled ? h('m3e-icon-button', {
+          'aria-label': t('live.fullscreen'), title: t('live.fullscreen'),
           onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}),
         }, icon('fullscreen')) : null,
-        h('a', { class: 'icon-btn', href: '/', 'aria-label': t('live.exit'), title: t('live.exit') }, icon('close')),
+        h('m3e-icon-button', { href: '/', 'aria-label': t('live.exit'), title: t('live.exit') }, icon('close')),
       ),
     );
   }

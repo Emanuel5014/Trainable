@@ -2,7 +2,7 @@
 // keyboard (Esc cancels, Enter confirms in a one-line field). Each resolves when it closes.
 
 import { t } from './i18n.js';
-import { h, icon } from './ui.js';
+import { h, icon, formField } from './ui.js';
 
 /**
  * Opens a dialog with [content] and a footer; resolves with what [result] gives on confirm, or null on cancel.
@@ -13,7 +13,7 @@ export function openDialog({ title, content, ok, danger = false, result = () => 
     let done = false;
     const titleId = 'dlg-' + Math.random().toString(36).slice(2);
     const error = h('p', { class: 'form-error', role: 'alert', hidden: true });
-    const okBtn = h('button', { type: 'submit', class: 'btn ' + (danger ? 'btn-danger' : 'btn-primary') }, ok || t('common.confirm'));
+    const okBtn = h('m3e-button', { variant: 'filled', type: 'submit', class: danger ? 'danger' : null }, ok || t('common.confirm'));
     const form = h('form', { method: 'dialog', class: 'dialog-form', onsubmit: (e) => {
       e.preventDefault();
       let value;
@@ -23,11 +23,11 @@ export function openDialog({ title, content, ok, danger = false, result = () => 
     } },
       h('div', { class: 'sheet-head' },
         h('h2', { id: titleId, class: 'title-l' }, title),
-        h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('common.close'), onclick: () => finish(null) }, icon('close')),
+        h('m3e-icon-button', { 'aria-label': t('common.close'), onclick: () => finish(null) }, icon('close')),
       ),
       h('div', { class: 'sheet-body' }, content, error),
       h('div', { class: 'sheet-foot' },
-        cancel ? h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => finish(null) }, t('common.cancel')) : h('span'),
+        cancel ? h('m3e-button', { variant: 'text', onclick: () => finish(null) }, t('common.cancel')) : h('span'),
         okBtn,
       ),
     );
@@ -43,7 +43,9 @@ export function openDialog({ title, content, ok, danger = false, result = () => 
     }
     document.body.append(el);
     el.showModal();
-    (initialFocus ? el.querySelector(initialFocus) : null)?.focus();
+    // An input inside an M3E field can take the focus only once the field has drawn itself
+    const first = initialFocus ? el.querySelector(initialFocus) : null;
+    if (first) { first.focus(); if (document.activeElement !== first) requestAnimationFrame(() => first.focus()); }
   });
 }
 
@@ -62,13 +64,9 @@ export async function showMessage({ title, text }) {
 export async function askText({ title, label, value = '', ok, maxlength = 100, multiline = false, allowEmpty = false, hint }) {
   const id = 'dlg-field-' + Math.random().toString(36).slice(2);
   const input = multiline
-    ? h('textarea', { id, class: 'editor-note', rows: '5', maxlength: String(maxlength) }, value)
-    : h('input', { id, class: 'text-field', value, maxlength: String(maxlength), autocomplete: 'off' });
-  const content = h('div', { class: 'field' },
-    h('label', { class: 'field-label', for: id }, label),
-    input,
-    hint ? h('p', { class: 'body-s' }, hint) : null,
-  );
+    ? h('textarea', { id, rows: '5', maxlength: String(maxlength) }, value)
+    : h('input', { id, value, maxlength: String(maxlength), autocomplete: 'off' });
+  const content = formField(label, input, { hint });
   return openDialog({
     title, content, ok, initialFocus: '#' + CSS.escape(id),
     result: () => {

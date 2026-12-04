@@ -12,7 +12,8 @@ export function initRouter(table, handler) {
   if (listening) return;
   listening = true;
   document.addEventListener('click', (e) => {
-    const a = e.target.closest('a[href]');
+    // composedPath: the link of an M3E component lives in its shadow DOM, where target and closest do not reach
+    const a = e.composedPath().find((el) => el instanceof HTMLAnchorElement && el.hasAttribute('href'));
     if (!a || a.target || a.hasAttribute('download') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     const url = new URL(a.href, location.href);
     if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;

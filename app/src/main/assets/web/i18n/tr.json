@@ -574,5 +574,10 @@
  "live.paused": "Duraklatıldı",
  "live.yourTurn": "Sıra sende",
  "live.restOverFor": "Dinlenme {time} önce bitti",
- "live.reps": "tekrar"
+ "live.reps": "tekrar",
+ "nav.more": "Diğer",
+ "overview.expiresIn": "{n} gün içinde sona eriyor",
+ "overview.goalMet": "Hedef tamamlandı",
+ "overview.remaining": "{n} antrenman kaldı",
+ "overview.remaining_one": "{n} antrenman kaldı"
 }

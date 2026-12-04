@@ -14,7 +14,38 @@ export function h(tag, attrs = {}, ...children) {
     else el.setAttribute(k, v === true ? '' : v);
   }
   append(el, children);
+  // An M3E button shows its label in the default slot and an icon only in the icon slot
+  if (tag === 'm3e-button') for (const c of el.children) if (c.matches('svg.icon') && !c.slot) c.setAttribute('slot', 'icon');
   return el;
+}
+
+let fieldSeq = 0;
+
+/**
+ * An M3E outlined field around [control] (a native input, a textarea or an m3e-select) with a floating [label].
+ * [always] keeps the label up, for controls that always show something (a date); [lead] is an icon before the text.
+ */
+export function formField(label, control, { hint, always, lead, cls } = {}) {
+  if (!control.id) control.id = 'ff-' + (++fieldSeq);
+  return h('m3e-form-field', { class: cls, 'hide-subscript': hint ? null : 'always', 'float-label': always ? 'always' : null },
+    lead ? slotIcon(lead, 'prefix') : null,
+    label ? h('label', { slot: 'label', for: control.id }, label) : null,
+    control,
+    hint ? h('span', { slot: 'hint' }, hint) : null);
+}
+
+/** The value an m3e-select treats as empty shows only the label: the "all" choice of a filter is ALL, read back as ''. */
+export const ALL = '*';
+
+/** Chooses [value] in an m3e-select: works before the select is on the page too, where its own value does not. */
+export function pick(select, value) {
+  for (const o of select.querySelectorAll('m3e-option')) o.selected = o.getAttribute('value') === (value || ALL);
+}
+
+/** The chosen value of an m3e-select, '' for its "all" choice or none. */
+export function picked(select) {
+  const v = select.value;
+  return v == null || v === ALL ? '' : v;
 }
 
 function append(el, children) {
@@ -34,6 +65,13 @@ export function icon(name, label) {
   const use = document.createElementNS(SVG, 'use');
   use.setAttribute('href', `/icons.svg#i-${name}`);
   svg.append(use);
+  return svg;
+}
+
+/** [icon] placed in a slot of an M3E component (its icon slot unless [slot] says another). */
+export function slotIcon(name, slot = 'icon', label) {
+  const svg = icon(name, label);
+  svg.setAttribute('slot', slot);
   return svg;
 }
 

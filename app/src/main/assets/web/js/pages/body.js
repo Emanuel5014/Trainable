@@ -3,7 +3,7 @@
 
 import { api } from '../api.js';
 import { t } from '../i18n.js';
-import { h, icon } from '../ui.js';
+import { h, icon, formField, pick } from '../ui.js';
 import * as f from '../format.js';
 import { lineChart } from '../charts.js';
 import { pageHead, loading, errorState, emptyState } from '../parts.js';
@@ -143,15 +143,15 @@ function compareCard(checks) {
     oninput: () => stage.style.setProperty('--pos', slider.value + '%'),
   });
   stage.append(slider);
-  const option = (c) => h('option', { value: String(c.id) }, `${f.date(c.timestamp)}${c.weightKg != null ? ' · ' + f.weight(c.weightKg) : ''}`);
-  const selBefore = h('select', { class: 'select', id: 'cmp-before', onchange: () => { before = checks.find((c) => c.id === Number(selBefore.value)); draw(); } }, checks.map(option));
-  const selAfter = h('select', { class: 'select', id: 'cmp-after', onchange: () => { after = checks.find((c) => c.id === Number(selAfter.value)); draw(); } }, checks.map(option));
+  const option = (c) => h('m3e-option', { value: String(c.id) }, `${f.date(c.timestamp)}${c.weightKg != null ? ' · ' + f.weight(c.weightKg) : ''}`);
+  const selBefore = h('m3e-select', { id: 'cmp-before', onchange: () => { before = checks.find((c) => c.id === Number(selBefore.value)); draw(); } }, checks.map(option));
+  const selAfter = h('m3e-select', { id: 'cmp-after', onchange: () => { after = checks.find((c) => c.id === Number(selAfter.value)); draw(); } }, checks.map(option));
   const poses = h('div', { class: 'chip-row', role: 'group', 'aria-label': t('body.pose') });
   const summary = h('p', { class: 'body-s' });
 
   function draw() {
-    selBefore.value = String(before.id);
-    selAfter.value = String(after.id);
+    pick(selBefore, String(before.id));
+    pick(selAfter, String(after.id));
     const n = Math.min(before.photos, after.photos);
     if (pose >= n) pose = 0;
     poses.replaceChildren(...(n > 1 ? Array.from({ length: n }, (_, i) => h('button', {
@@ -170,8 +170,8 @@ function compareCard(checks) {
   return h('section', { class: 'card stack compare-card', 'aria-labelledby': 'cmp-title' },
     h('div', { class: 'card-head' }, h('h2', { id: 'cmp-title', class: 'card-eyebrow' }, t('body.compare')), summary),
     h('div', { class: 'date-pair' },
-      h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'cmp-before' }, t('body.before')), selBefore),
-      h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'cmp-after' }, t('body.after')), selAfter),
+      formField(t('body.before'), selBefore),
+      formField(t('body.after'), selAfter),
     ),
     poses,
     stage,

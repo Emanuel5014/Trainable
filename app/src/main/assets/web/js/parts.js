@@ -16,7 +16,7 @@ export function pageHead({ eyebrow, title, back, actions }) {
 }
 
 export function loading() {
-  return h('div', { class: 'page-loading', role: 'status', 'aria-label': t('common.loading') }, h('span', { class: 'spinner', 'aria-hidden': 'true' }));
+  return h('div', { class: 'page-loading', role: 'status', 'aria-label': t('common.loading') }, h('m3e-loading-indicator', { variant: 'contained', 'aria-hidden': 'true' }));
 }
 
 export function errorState(e, retry) {
@@ -25,7 +25,7 @@ export function errorState(e, retry) {
     icon('error_outline'),
     h('h2', { class: 'title-l' }, t(offline ? 'error.title' : e && e.status === 404 ? 'error.notFound' : 'error.generic')),
     h('p', {}, t(offline ? 'error.offline' : 'error.genericText')),
-    retry ? h('button', { type: 'button', class: 'btn btn-primary', onclick: retry }, icon('refresh'), t('error.retry')) : null,
+    retry ? h('m3e-button', { variant: 'filled', onclick: retry }, icon('refresh'), t('error.retry')) : null,
   );
 }
 

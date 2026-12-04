@@ -20,9 +20,9 @@ export async function renderOverview(main) {
   main.replaceChildren(h('div', { class: 'page' },
     head,
     data.live ? liveBanner(data.live) : null,
-    h('div', { class: 'grid-3' }, membership(data), weeklyGoal(data.week), thisWeek(data.week)),
-    h('div', { class: 'grid-2' }, calendar(data.calendar), records(data.records)),
-    h('div', { class: 'grid-2' }, recent(data.recent), categories(data.categories)),
+    h('div', { class: 'grid-3 rise' }, membership(data), weeklyGoal(data.week), thisWeek(data.week)),
+    h('div', { class: 'grid-2 rise' }, calendar(data.calendar), records(data.records)),
+    h('div', { class: 'grid-2 rise' }, recent(data.recent), categories(data.categories)),
   ));
 }
 
@@ -47,49 +47,85 @@ function liveBanner(live) {
       parts.length ? h('span', {}, parts.join(' · ')) : null,
     ),
     h('div', { class: 'live-time' }, elapsed, h('span', {}, t('overview.duration'))),
-    h('a', { class: 'btn btn-ink', href: '/live' }, t('nav.live')),
+    h('m3e-button', { variant: 'filled', class: 'ink', href: '/live' }, t('nav.live')),
   );
 }
 
+// The app's membership card: gradient in the colour of its state, the gem and the sun turning slowly behind,
+// who it belongs to and when it ends. It leans toward the pointer like a card held in the hand.
 function membership(data) {
   const exp = data.membershipExpiresAt;
-  const card = h('section', { class: 'card hero', 'aria-labelledby': 'mem-title' },
-    h('span', { class: 'hero-shape', 'aria-hidden': 'true' }),
-    h('h2', { id: 'mem-title', class: 'card-eyebrow' }, t('overview.membership')),
+  const days = exp ? f.daysUntil(exp) : null;
+  const expired = days != null && days < 0;
+  const soon = days != null && days >= 0 && days <= 7;
+  const card = h('section', { class: 'member' + (expired ? ' expired' : soon ? ' soon' : ''), 'aria-labelledby': 'mem-title' },
+    h('m3e-shape', { class: 'member-gem', name: 'gem', 'aria-hidden': 'true' }),
+    h('m3e-shape', { class: 'member-sunny', name: 'sunny', 'aria-hidden': 'true' }),
+    h('div', { class: 'member-top' },
+      icon('credit_card'),
+      h('h2', { id: 'mem-title' }, t('overview.membership')),
+      expired ? icon('warning', t('overview.expired')) : null,
+    ),
+    h('div', { class: 'member-bottom' },
+      h('div', { class: 'member-who' },
+        h('strong', {}, data.username || 'Trainable'),
+        h('span', {}, exp ? t(expired ? 'overview.expiredOn' : 'overview.expiresOn', { date: f.date(exp) }) : t('overview.membershipNone')),
+      ),
+      days != null ? h('span', { class: 'member-pill' }, expired ? t('overview.expired') : t('overview.expiresIn', { n: days })) : null,
+    ),
   );
-  if (!exp) {
-    card.append(h('p', { class: 'hero-big' }, '—'), h('p', { class: 'hero-sub' }, t('overview.membershipNone')));
-    return card;
-  }
-  const days = f.daysUntil(exp);
-  if (days < 0) {
-    card.classList.add('hero-expired');
-    card.append(h('p', { class: 'hero-big' }, t('overview.expired')), h('p', { class: 'hero-sub' }, t('overview.expiredOn', { date: f.date(exp) })));
-  } else {
-    card.append(
-      h('p', { class: 'hero-big' }, String(days), h('small', {}, ' ' + t(days === 1 ? 'overview.day' : 'overview.days'))),
-      h('p', { class: 'hero-sub' }, t('overview.expiresOn', { date: f.date(exp) })),
-    );
-  }
+  tilt(card);
   return card;
 }
 
+function tilt(card) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.matchMedia('(hover: hover)').matches) return;
+  card.addEventListener('pointermove', (e) => {
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    card.style.setProperty('--tilt-x', (-y * 7).toFixed(2) + 'deg');
+    card.style.setProperty('--tilt-y', (x * 9).toFixed(2) + 'deg');
+    card.style.setProperty('--shine-x', ((x + 0.5) * 100).toFixed(1) + '%');
+    card.style.setProperty('--shine-y', ((y + 0.5) * 100).toFixed(1) + '%');
+  });
+  card.addEventListener('pointerleave', () => { card.style.removeProperty('--tilt-x'); card.style.removeProperty('--tilt-y'); });
+}
+
+// The app's weekly goal card: the wave fills the card as far as the week has got; under it the seven days, the
+// trained ones as cookies.
 function weeklyGoal(week) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  return h('section', { class: 'card stack', 'aria-labelledby': 'goal-title' },
-    h('h2', { id: 'goal-title', class: 'card-eyebrow' }, t('overview.weeklyGoal')),
-    h('p', { class: 'big-number' }, `${week.done} / ${week.goal}`, h('small', {}, ' ' + t('overview.workouts'))),
-    week.cardio ? h('p', { class: 'body-s' }, t('overview.cardioCount', { n: week.cardio })) : null,
-    h('ol', { class: 'week-days', 'aria-label': t('overview.weekDays') },
-      week.days.map((d) => {
-        const state = d.workouts ? (d.deload ? 'deload' : 'done') : 'rest';
-        return h('li', { class: `week-day ${state}${d.date === today.getTime() ? ' today' : ''}` },
-          h('span', { class: 'bar', 'aria-hidden': 'true' }),
-          h('span', { class: 'label', 'aria-hidden': 'true' }, f.weekdayNarrow(d.date)),
-          h('span', { class: 'visually-hidden' }, `${f.date(d.date, { weekday: 'long' })}: ${t('overview.day_' + state)}`),
-        );
-      }),
+  const progress = week.goal > 0 ? Math.min(1, week.done / week.goal) : 0;
+  const met = progress >= 1;
+  const left = week.goal - week.done;
+  const fill = h('span', { class: 'goal-fill' + (met ? ' full' : ''), hidden: progress === 0, 'aria-hidden': 'true' });
+  const days = week.days.map((d) => {
+    const state = d.workouts ? (d.deload ? 'deload' : 'done') : 'rest';
+    const shape = h('m3e-shape', { name: 'circle', 'aria-hidden': 'true' });
+    const li = h('li', { class: `week-day ${state}${d.date === today.getTime() ? ' today' : ''}` },
+      shape,
+      h('span', { class: 'label', 'aria-hidden': 'true' }, f.weekdayNarrow(d.date)),
+      h('span', { class: 'visually-hidden' }, `${f.date(d.date, { weekday: 'long' })}: ${t('overview.day_' + state)}`),
+    );
+    return { li, shape, state };
+  });
+  // Once on screen the wave runs to its place and the trained days turn from dots into cookies, one after the other
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    fill.style.setProperty('--progress', progress);
+    days.filter((d) => d.state !== 'rest').forEach((d, i) => setTimeout(() => d.shape.setAttribute('name', d.state === 'deload' ? '4-sided-cookie' : 'sunny'), 250 + i * 90));
+  }));
+  return h('section', { class: 'card stack goal' + (met ? ' met' : ''), 'aria-labelledby': 'goal-title' },
+    fill,
+    h('div', { class: 'card-head' },
+      h('h2', { id: 'goal-title', class: 'card-eyebrow' }, t('overview.weeklyGoal')),
+      met ? icon('check', t('overview.goalMet')) : null,
     ),
+    h('p', { class: 'big-number' }, `${week.done} / ${week.goal}`, h('small', {}, ' ' + t('overview.workouts'))),
+    h('p', { class: 'goal-status' },
+      h('strong', {}, met ? t('overview.goalMet') : t('overview.remaining', { n: left })),
+      week.cardio ? h('span', {}, ' • ' + t('overview.cardioCount', { n: week.cardio })) : null,
+    ),
+    h('ol', { class: 'week-days', 'aria-label': t('overview.weekDays') }, days.map((d) => d.li)),
   );
 }
 
@@ -114,7 +150,7 @@ function calendar(days) {
   const grid = h('div', { class: 'heatmap', role: 'img', 'aria-label': t('overview.calendarSummary', { n: total, avg: f.num(total / weeks, 1) }) });
   for (const d of days) {
     const level = d.workouts === 0 ? 0 : d.deload ? 'deload' : Math.min(3, d.workouts);
-    grid.append(h('span', { class: 'cell l' + level, title: `${f.date(d.date)}${d.workouts ? ' · ' + t('overview.workoutsN', { n: d.workouts }) : ''}` }));
+    grid.append(h('span', { class: 'hm l' + level, title: `${f.date(d.date)}${d.workouts ? ' · ' + t('overview.workoutsN', { n: d.workouts }) : ''}` }));
   }
   return h('section', { class: 'card stack', 'aria-labelledby': 'cal-title' },
     h('div', { class: 'card-head' },
@@ -123,8 +159,8 @@ function calendar(days) {
     ),
     h('div', { class: 'heatmap-scroll' }, grid),
     h('div', { class: 'legend', 'aria-hidden': 'true' },
-      h('span', {}, t('overview.less')), h('span', { class: 'cell l0' }), h('span', { class: 'cell l1' }), h('span', { class: 'cell l2' }), h('span', { class: 'cell l3' }), h('span', {}, t('overview.more')),
-      h('span', { class: 'legend-gap' }), h('span', { class: 'cell ldeload' }), h('span', {}, t('common.deload')),
+      h('span', {}, t('overview.less')), h('span', { class: 'hm l0' }), h('span', { class: 'hm l1' }), h('span', { class: 'hm l2' }), h('span', { class: 'hm l3' }), h('span', {}, t('overview.more')),
+      h('span', { class: 'legend-gap' }), h('span', { class: 'hm ldeload' }), h('span', {}, t('common.deload')),
     ),
   );
 }
@@ -134,7 +170,7 @@ function records(list) {
     h('h2', { id: 'rec-title', class: 'card-eyebrow' }, t('overview.records')),
     list.length
       ? h('ul', { class: 'plain-list' }, list.map((r) => h('li', { class: 'list-row' },
-        h('span', { class: 'row-icon', 'aria-hidden': 'true' }, icon(r.trendingUp ? 'insights' : 'fitness_center')),
+        h('m3e-shape', { class: 'row-shape' + (r.trendingUp ? ' up' : ''), name: r.trendingUp ? 'soft-burst' : '6-sided-cookie', 'aria-hidden': 'true' }, icon(r.trendingUp ? 'insights' : 'emoji_events')),
         h('span', { class: 'row-main' }, h('strong', {}, r.exerciseName), h('span', { class: 'row-meta' }, r.trendingUp ? t('overview.trendingUp') : t('overview.best'))),
         h('strong', { class: 'row-value' }, f.weight(r.weightKg)),
       )))
@@ -156,7 +192,7 @@ function categories(list) {
     list.length
       ? h('ul', { class: 'bar-list' }, list.map((c) => h('li', {},
         h('span', { class: 'bar-label' }, c.category),
-        h('span', { class: 'bar-track', 'aria-hidden': 'true' }, h('span', { class: 'bar-fill', style: `width:${(c.sets / max) * 100}%` })),
+        h('span', { class: 'bar-track', 'aria-hidden': 'true' }, h('span', { class: 'bar-fill', style: `--w:${(c.sets / max) * 100}%` })),
         h('span', { class: 'bar-value' }, t('common.sets', { n: c.sets })),
       )))
       : h('p', { class: 'body-s' }, t('overview.noVolume')),

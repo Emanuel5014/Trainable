@@ -46,12 +46,36 @@ function apply() {
   root.dataset.scheme = scheme;
   const roles = theme && theme[scheme];
   if (roles) {
-    for (const [role, hex] of Object.entries(roles)) root.style.setProperty('--c-' + role, hex);
+    // --c-* for the page's own styles, --md-sys-color-* for the M3E components: the same colours, the app's
+    for (const [role, hex] of Object.entries(roles)) {
+      root.style.setProperty('--c-' + role, hex);
+      root.style.setProperty('--md-sys-color-' + role, hex);
+    }
     root.style.setProperty('--c-primary-text', readable(roles.primary, roles['surface-container'], roles['on-surface']));
+    // The membership card washes a colour over the card and writes on it in the app's dark ink; where the app's
+    // colour is too dark for that ink (the default blue in the dark scheme) the page writes in white instead.
+    for (const role of ['primary', 'tertiary', 'error']) {
+      const wash = mix(roles['surface-container-highest'], roles[role], 0.75);
+      root.style.setProperty('--c-ink-on-' + role, contrast('#1a1a1a', wash) >= contrast('#ffffff', wash) ? '#1a1a1a' : '#ffffff');
+    }
   }
   const meta = document.querySelector('meta[name="theme-color"]') || document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'theme-color' }));
   meta.content = roles ? roles['surface-container-low'] : '#141317';
+  syncM3e(scheme, roles);
   listeners.forEach((fn) => fn(c, scheme));
+}
+
+// M3E's own theme element gives the components their shapes, type scale and spring motion, and the few colour
+// roles the phone does not send (derived from the app's primary); every role the phone sends is set above.
+function syncM3e(scheme, roles) {
+  let el = document.querySelector('m3e-theme');
+  if (!el) {
+    el = document.createElement('m3e-theme');
+    el.setAttribute('motion', 'expressive');
+    document.body.prepend(el);
+  }
+  el.setAttribute('scheme', scheme);
+  if (roles && roles.primary) el.setAttribute('color', roles.primary);
 }
 
 // Brand-coloured text must read at 4.5:1 on cards. The app's default blue is too dark on the dark surface, so it is

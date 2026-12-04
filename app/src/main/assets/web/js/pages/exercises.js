@@ -2,7 +2,7 @@
 
 import { api } from '../api.js';
 import { t } from '../i18n.js';
-import { h, icon } from '../ui.js';
+import { h, icon, formField, ALL, picked } from '../ui.js';
 import * as f from '../format.js';
 import { lineChart } from '../charts.js';
 import { pageHead, loading, errorState, emptyState, titleText, chip, dateTile, equipmentName } from '../parts.js';
@@ -16,7 +16,7 @@ const listState = { query: '', filter: 'all', category: null };
 export async function renderExercises(main) {
   const head = pageHead({
     eyebrow: t('eyebrow.exercises'), title: t('nav.exercises'),
-    actions: canEdit() ? h('button', { type: 'button', class: 'btn btn-primary', onclick: () => createExercise() }, icon('add'), t('exform.new')) : null,
+    actions: canEdit() ? h('m3e-button', { variant: 'filled', onclick: () => createExercise() }, icon('add'), t('exform.new')) : null,
   });
   main.replaceChildren(h('div', { class: 'page' }, head, loading()));
   try {
@@ -28,16 +28,16 @@ export async function renderExercises(main) {
   const results = h('div', { class: 'card list-card' });
   const count = h('p', { class: 'body-s', role: 'status' });
   const search = h('input', {
-    type: 'search', class: 'search-input', placeholder: t('exercises.search'), 'aria-label': t('exercises.search'),
+    type: 'search', placeholder: t('exercises.search'), 'aria-label': t('exercises.search'),
     value: listState.query, oninput: () => { listState.query = search.value; draw(); },
   });
   const filters = ['all', 'recent', 'favorites', 'custom', 'hidden'].map((k) => h('button', {
     type: 'button', class: 'filter-chip', onclick: () => { listState.filter = k; draw(); }, dataset: { key: k },
   }, t('exercises.filter_' + k)));
   const categories = [...new Set(cache.map((e) => e.category))].sort((a, b) => a.localeCompare(b));
-  const catSelect = h('select', { class: 'select', 'aria-label': t('exercises.category'), onchange: () => { listState.category = catSelect.value || null; draw(); } },
-    h('option', { value: '' }, t('exercises.allCategories')),
-    categories.map((c) => h('option', { value: c, selected: c === listState.category }, c)),
+  const catSelect = h('m3e-select', { onchange: () => { listState.category = picked(catSelect) || null; draw(); } },
+    h('m3e-option', { value: ALL, selected: !listState.category }, t('exercises.allCategories')),
+    categories.map((c) => h('m3e-option', { value: c, selected: c === listState.category }, c)),
   );
 
   function draw() {
@@ -57,7 +57,7 @@ export async function renderExercises(main) {
 
   main.replaceChildren(h('div', { class: 'page' },
     head,
-    h('div', { class: 'toolbar' }, search, catSelect),
+    h('div', { class: 'toolbar' }, formField(null, search, { lead: 'search', cls: 'grow' }), formField(t('exercises.category'), catSelect)),
     h('div', { class: 'chip-row', role: 'group', 'aria-label': t('exercises.filters') }, filters),
     count,
     results,
@@ -259,14 +259,14 @@ function detailActions(d, refresh) {
   if (!canEdit()) return null;
   const fav = d.exercise.isFavorite;
   return [
-    d.canFavorite ? h('button', {
-      type: 'button', class: 'btn star-toggle' + (fav ? ' on' : ''), 'aria-pressed': String(fav),
+    d.canFavorite ? h('m3e-button', {
+      variant: 'tonal', class: 'star-toggle' + (fav ? ' on' : ''), 'aria-pressed': String(fav),
       onclick: async () => {
         try { await api(`/exercises/${d.exercise.id}/favorite`, { method: 'POST', body: { favorite: !fav } }); cache = null; refresh(); }
         catch { showMessage({ title: t('error.generic'), text: t('error.genericText') }); }
       },
     }, icon('star'), t(fav ? 'exform.favoriteOn' : 'exform.favorite')) : null,
-    d.canEdit && d.form ? h('button', { type: 'button', class: 'btn btn-primary', onclick: () => editExercise(d, refresh) }, icon('edit'), t('editor.edit')) : null,
+    d.canEdit && d.form ? h('m3e-button', { variant: 'filled', onclick: () => editExercise(d, refresh) }, icon('edit'), t('editor.edit')) : null,
   ];
 }
 
@@ -275,8 +275,8 @@ function setupCard(d, refresh) {
   const editable = canEdit() && d.canFavorite;
   const pieces = d.pieces || [];
   if (!d.setupNote && !pieces.some((p) => p.setupNote) && !editable) return null;
-  const edit = (label, value, equipmentId) => editable ? h('button', {
-    type: 'button', class: 'btn btn-quiet', 'aria-label': t('exform.editSetupOf', { name: label }),
+  const edit = (label, value, equipmentId) => editable ? h('m3e-button', {
+    variant: 'text', 'aria-label': t('exform.editSetupOf', { name: label }),
     onclick: async () => {
       const text = await askText({ title: t('exercise.setup'), label, value: value || '', multiline: true, allowEmpty: true, maxlength: 2000, ok: t('exform.save'), hint: t('exform.setupHint') });
       if (text === null) return;
@@ -298,13 +298,12 @@ function setupCard(d, refresh) {
 async function exerciseForm({ title, ok, initial, error }) {
   const o = await options();
   const v = { name: '', category: '', description: '', muscles: [], equipment: null, ...initial };
-  const name = h('input', { id: 'exf-name', class: 'text-field', value: v.name, maxlength: '100', autocomplete: 'off' });
-  const category = h('select', { id: 'exf-category', class: 'select' },
-    h('option', { value: '' }, t('exform.chooseCategory')),
-    o.categories.map((c) => h('option', { value: c.key, selected: c.key === v.category }, c.label)));
-  const equipment = h('select', { id: 'exf-equipment', class: 'select' },
-    h('option', { value: '' }, t('exform.noEquipment')),
-    o.equipment.map((e) => h('option', { value: e.key, selected: e.key === v.equipment }, e.label)));
+  const name = h('input', { id: 'exf-name', value: v.name, maxlength: '100', autocomplete: 'off' });
+  const category = h('m3e-select', { id: 'exf-category' },
+    o.categories.map((c) => h('m3e-option', { value: c.key, selected: c.key === v.category }, c.label)));
+  const equipment = h('m3e-select', { id: 'exf-equipment' },
+    h('m3e-option', { value: ALL, selected: !v.equipment }, t('exform.noEquipment')),
+    o.equipment.map((e) => h('m3e-option', { value: e.key, selected: e.key === v.equipment }, e.label)));
   const chosen = new Set(v.muscles);
   const boxes = [];
   const sync = () => boxes.forEach((b) => { b.disabled = !b.checked && chosen.size >= o.maxMuscles; });
@@ -313,31 +312,30 @@ async function exerciseForm({ title, ok, initial, error }) {
     o.muscleGroups.map((g) => h('div', { class: 'muscle-group' },
       h('span', { class: 'body-s' }, g.label),
       h('div', { class: 'chip-row' }, g.muscles.map((m) => {
-        const box = h('input', { type: 'checkbox', value: m.key, checked: chosen.has(m.key), onchange: (e) => { if (e.target.checked) chosen.add(m.key); else chosen.delete(m.key); sync(); } });
+        const box = h('m3e-checkbox', { value: m.key, checked: chosen.has(m.key), onchange: (e) => { if (e.target.checked) chosen.add(m.key); else chosen.delete(m.key); sync(); } });
         boxes.push(box);
         return h('label', { class: 'check-chip' }, box, m.label);
       })),
     )),
   );
   sync();
-  const description = h('textarea', { id: 'exf-desc', class: 'editor-note', rows: '3', maxlength: '2000' }, v.description || '');
-  const field = (id, label, input) => h('div', { class: 'field' }, h('label', { class: 'field-label', for: id }, label), input);
+  const description = h('textarea', { id: 'exf-desc', rows: '3', maxlength: '2000' }, v.description || '');
   return openDialog({
     title, ok, initialFocus: '#exf-name',
     content: h('div', { class: 'stack' },
       error ? h('p', { class: 'form-error', role: 'alert' }, error) : null,
-      field('exf-name', t('exform.name'), name),
-      field('exf-category', t('exercises.category'), category),
+      formField(t('exform.name'), name),
+      formField(t('exercises.category'), category),
       muscles,
-      field('exf-equipment', t('exform.equipment'), equipment),
-      field('exf-desc', t('exform.description'), description),
+      formField(t('exform.equipment'), equipment),
+      formField(t('exform.description'), description),
     ),
     result: () => {
       name.removeAttribute('aria-invalid');
       category.removeAttribute('aria-invalid');
       if (!name.value.trim()) { name.setAttribute('aria-invalid', 'true'); name.focus(); return undefined; }
-      if (!category.value) { category.setAttribute('aria-invalid', 'true'); category.focus(); return undefined; }
-      return { name: name.value.trim(), category: category.value, description: description.value.trim() || null, muscles: [...chosen], equipment: equipment.value || null };
+      if (!picked(category)) { category.setAttribute('aria-invalid', 'true'); category.focus(); return undefined; }
+      return { name: name.value.trim(), category: picked(category), description: description.value.trim() || null, muscles: [...chosen], equipment: picked(equipment) || null };
     },
   });
 }

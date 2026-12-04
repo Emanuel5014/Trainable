@@ -5,7 +5,7 @@
 
 import { api } from '../api.js';
 import { t } from '../i18n.js';
-import { h, icon, fill } from '../ui.js';
+import { h, icon, fill, formField } from '../ui.js';
 import * as f from '../format.js';
 import { pageHead, loading, errorState, chip, equipmentName, tagColor, starsText } from '../parts.js';
 import { navigate } from '../router.js';
@@ -127,17 +127,15 @@ class WorkoutEditor {
           text('name', { class: 'editor-name', id: 'we-name', maxlength: '100', placeholder: w.routineName || t('wedit.namePlaceholder') })),
         h('div', { class: 'editor-actions' },
           this.statusEl,
-          h('button', { type: 'button', class: 'btn', onclick: () => this.reset() }, t('editor.discard')),
-          h('button', { type: 'button', class: 'btn btn-primary', onclick: () => this.save() }, icon('check'), t('editor.save')),
+          h('m3e-button', { variant: 'tonal', onclick: () => this.reset() }, t('editor.discard')),
+          h('m3e-button', { variant: 'filled', onclick: () => this.save() }, icon('check'), t('editor.save')),
         ),
       ),
       h('div', { class: 'we-details' },
-        h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'we-date' }, t('wedit.date')),
-          text('date', { class: 'text-field', id: 'we-date', type: 'datetime-local', required: true })),
-        h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'we-duration' }, t('wedit.duration')),
-          text('duration', { class: 'text-field narrow', id: 'we-duration', inputmode: 'numeric', placeholder: 'h:mm' })),
+        formField(t('wedit.date'), text('date', { id: 'we-date', type: 'datetime-local', required: true }), { always: true }),
+        formField(t('wedit.duration'), text('duration', { id: 'we-duration', inputmode: 'numeric', placeholder: 'h:mm' }), { always: true, cls: 'narrow' }),
         h('label', { class: 'check' },
-          h('input', { type: 'checkbox', checked: d.deload, dataset: { focus: 'deload' }, onchange: (e) => { this.remember(); d.deload = e.target.checked; this.status(); } }),
+          h('m3e-checkbox', { checked: d.deload, dataset: { focus: 'deload' }, onchange: (e) => { this.remember(); d.deload = e.target.checked; this.status(); } }),
           t('wedit.deload')),
       ),
       w.routineName && !d.name.trim() ? h('p', { class: 'body-s' }, t('wedit.followsRoutine', { name: w.routineName })) : null,
@@ -146,7 +144,7 @@ class WorkoutEditor {
     const notices = [];
     if (this.message) notices.push(this.message);
     if (w.undoAvailable) notices.push(h('div', { class: 'data-note' }, icon('history'), h('span', {}, t('wedit.undoHint')),
-      h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => this.undoSave() }, t('editor.undoSave'))));
+      h('m3e-button', { variant: 'text', onclick: () => this.undoSave() }, t('editor.undoSave'))));
 
     fill(this.main, h('div', { class: 'page editor' },
       head,
@@ -191,10 +189,10 @@ class WorkoutEditor {
       h('h2', { id: 'we-journal', class: 'card-eyebrow' }, t('wedit.journal')),
       stars,
       tags,
-      h('textarea', {
-        class: 'editor-note', rows: '3', placeholder: t('wedit.journalNote'), 'aria-label': t('wedit.journalNote'), dataset: { focus: 'jnote' },
+      formField(t('wedit.journalNote'), h('textarea', {
+        rows: '3', dataset: { focus: 'jnote' },
         onfocus: () => this.remember(), oninput: (e) => { d.note = e.target.value; this.status(); },
-      }, d.note),
+      }, d.note)),
     );
   }
 
@@ -212,14 +210,14 @@ class WorkoutEditor {
     const next = items[i + 1];
     const linkedNext = linkable && it.supersetKey && next && next.kind === 'run' && next.supersetKey === it.supersetKey;
     return h('span', { class: 'row-tools' },
-      h('button', { type: 'button', class: 'icon-btn small', 'aria-label': t('editor.moveUp', { name: it.name }), disabled: i === 0, onclick: () => this.move(i, -1) }, h('span', { 'aria-hidden': 'true' }, '↑')),
-      h('button', { type: 'button', class: 'icon-btn small', 'aria-label': t('editor.moveDown', { name: it.name }), disabled: !next, onclick: () => this.move(i, 1) }, h('span', { 'aria-hidden': 'true' }, '↓')),
-      linkable && next && next.kind === 'run' ? h('button', {
-        type: 'button', class: 'icon-btn small' + (linkedNext ? ' on' : ''), 'aria-pressed': String(!!linkedNext),
+      h('m3e-icon-button', { size: 'extra-small', 'aria-label': t('editor.moveUp', { name: it.name }), disabled: i === 0, onclick: () => this.move(i, -1) }, h('span', { 'aria-hidden': 'true' }, '↑')),
+      h('m3e-icon-button', { size: 'extra-small', 'aria-label': t('editor.moveDown', { name: it.name }), disabled: !next, onclick: () => this.move(i, 1) }, h('span', { 'aria-hidden': 'true' }, '↓')),
+      linkable && next && next.kind === 'run' ? h('m3e-icon-button', {
+        size: 'extra-small', class: 'link-toggle' + (linkedNext ? ' on' : ''), 'aria-pressed': String(!!linkedNext),
         'aria-label': t(linkedNext ? 'editor.unlink' : 'editor.link', { name: it.name }), title: t(linkedNext ? 'editor.unlink' : 'editor.link', { name: it.name }),
         onclick: () => this.toggleLink(i),
       }, icon('link')) : null,
-      h('button', { type: 'button', class: 'icon-btn small', 'aria-label': t('wedit.removeExercise', { name: it.name }), title: t('wedit.removeExercise', { name: it.name }), onclick: () => this.removeItem(i) }, icon('close')),
+      h('m3e-icon-button', { size: 'extra-small', 'aria-label': t('wedit.removeExercise', { name: it.name }), title: t('wedit.removeExercise', { name: it.name }), onclick: () => this.removeItem(i) }, icon('close')),
     );
   }
 
@@ -282,8 +280,7 @@ class WorkoutEditor {
           return [
             h('div', { class: 'we-set' + (s.warmup ? ' warmup' : ''), role: 'row', style: `grid-template-columns: ${cols}` },
               h('span', { class: 'set-badge', role: 'cell' }, badge),
-              h('span', { role: 'cell', class: 'center' }, h('input', {
-                type: 'checkbox', checked: s.warmup, 'aria-label': `${t('exercise.warmup')} · ${t('exercise.setN', { n: k + 1 })} · ${it.name}`,
+              h('span', { role: 'cell', class: 'center' }, h('m3e-checkbox', { checked: s.warmup, 'aria-label': `${t('exercise.warmup')} · ${t('exercise.setN', { n: k + 1 })} · ${it.name}`,
                 dataset: { focus: `${i}-${k}-warmup` }, onchange: (e) => { this.remember(); s.warmup = e.target.checked; this.draw(); },
               })),
               weight ? this.cell(it, i, s, k, 'weight', t('wedit.weight', { unit }), { mode: 'decimal' }) : null,
@@ -291,13 +288,13 @@ class WorkoutEditor {
               timed ? this.cell(it, i, s, k, 'duration', t('wedit.time'), { mode: 'numeric' }) : null,
               rpe ? this.rpeSelect(it, i, s, k) : null,
               this.cell(it, i, s, k, 'note', t('wedit.note'), { width: 'left' }),
-              h('button', { type: 'button', class: 'icon-btn small', 'aria-label': t('wedit.removeSet', { n: k + 1, name: it.name }), onclick: () => this.removeSet(i, k) }, icon('close')),
+              h('m3e-icon-button', { size: 'extra-small', 'aria-label': t('wedit.removeSet', { n: k + 1, name: it.name }), onclick: () => this.removeSet(i, k) }, icon('close')),
             ),
             s.badges && s.badges.length ? h('p', { class: 'we-badges body-s' }, s.badges.join(' · ')) : null,
           ];
         }),
       ),
-      h('button', { type: 'button', class: 'btn btn-quiet we-add-set', onclick: () => this.addSet(i) }, icon('add'), t('wedit.addSet')),
+      h('m3e-button', { variant: 'text', class: 'we-add-set', onclick: () => this.addSet(i) }, icon('add'), t('wedit.addSet')),
     );
   }
 
@@ -321,10 +318,10 @@ class WorkoutEditor {
           this.cell(it, i, s, k, 'km', t('editor.distance'), { mode: 'decimal', field: 'distance' }),
           rpe ? this.rpeSelect(it, i, s, k) : null,
           this.cell(it, i, s, k, 'note', t('wedit.note'), { width: 'left' }),
-          h('button', { type: 'button', class: 'icon-btn small', 'aria-label': t('wedit.removeSet', { n: k + 1, name: it.name }), onclick: () => this.removeSet(i, k) }, icon('close')),
+          h('m3e-icon-button', { size: 'extra-small', 'aria-label': t('wedit.removeSet', { n: k + 1, name: it.name }), onclick: () => this.removeSet(i, k) }, icon('close')),
         )),
       ),
-      h('button', { type: 'button', class: 'btn btn-quiet we-add-set', onclick: () => this.addSet(i) }, icon('add'), t('wedit.addSet')),
+      h('m3e-button', { variant: 'text', class: 'we-add-set', onclick: () => this.addSet(i) }, icon('add'), t('wedit.addSet')),
     );
   }
 
@@ -534,8 +531,8 @@ class WorkoutEditor {
       }
       case 'conflict':
         this.message = h('div', { class: 'data-note warn', role: 'alert' }, icon('info'), h('span', {}, t('wedit.conflict')),
-          h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => this.reload(false) }, t('editor.reloadDiscard')),
-          h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => this.reload(true) }, t('editor.reloadKeep')));
+          h('m3e-button', { variant: 'text', onclick: () => this.reload(false) }, t('editor.reloadDiscard')),
+          h('m3e-button', { variant: 'text', onclick: () => this.reload(true) }, t('editor.reloadKeep')));
         this.draw();
         break;
       case 'invalid':

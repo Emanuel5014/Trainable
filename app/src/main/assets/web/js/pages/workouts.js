@@ -4,7 +4,7 @@
 import { api } from '../api.js';
 import { canEdit } from '../session.js';
 import { t } from '../i18n.js';
-import { h, icon } from '../ui.js';
+import { h, icon, formField, pick, picked, ALL } from '../ui.js';
 import * as f from '../format.js';
 import { pageHead, loading, errorState, emptyState, titleText, chip, dateTile, tagChip, tagColor, starsText } from '../parts.js';
 
@@ -143,7 +143,7 @@ export async function renderWorkouts(main, params = {}) {
     const n = activeCount(list);
     filterBar.replaceChildren(
       ...chips,
-      h('button', { type: 'button', class: 'btn', 'aria-haspopup': 'dialog', onclick: () => dialog.open(list) },
+      h('m3e-button', { variant: 'tonal', 'aria-haspopup': 'dialog', onclick: () => dialog.open(list) },
         icon('filter_list'), n ? t('workouts.filtersN', { n }) : t('workouts.filters')),
     );
   }
@@ -152,7 +152,7 @@ export async function renderWorkouts(main, params = {}) {
     if (!list.months.length) {
       listCol.replaceChildren(list.total
         ? h('section', { class: 'card empty' }, icon('filter_list'), h('h2', { class: 'title-l' }, t('workouts.noneMatch')),
-          h('button', { type: 'button', class: 'btn btn-tonal', onclick: () => { resetFilters(); refresh(); } }, t('workouts.reset')))
+          h('m3e-button', { variant: 'tonal', onclick: () => { resetFilters(); refresh(); } }, t('workouts.reset')))
         : emptyState('history', t('workouts.emptyTitle'), t('workouts.emptyText')));
       return;
     }
@@ -265,7 +265,7 @@ function filterDialog(onChange) {
   const el = h('dialog', { class: 'sheet', 'aria-labelledby': 'filters-title' },
     h('div', { class: 'sheet-head' },
       h('h2', { id: 'filters-title', class: 'title-l' }, t('workouts.filters')),
-      h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('common.close'), onclick: () => el.close() }, icon('close')),
+      h('m3e-icon-button', { 'aria-label': t('common.close'), onclick: () => el.close() }, icon('close')),
     ),
     body,
     footer,
@@ -285,36 +285,35 @@ function filterDialog(onChange) {
 
   function draw() {
     // Routine or group
-    const routine = h('select', { class: 'select', id: 'f-routine', dataset: { key: 'routine' }, onchange: () => change(() => { filters.routine = routine.value; }) },
-      h('option', { value: '' }, t('workouts.allRoutines')),
-      data.noRoutine || filters.routine === 'none' ? h('option', { value: 'none' }, `${t('workouts.noRoutine')} (${data.noRoutine})`) : null,
-      data.routineBlocks.map((b) => h('optgroup', { label: b.group ? b.group.name : t(b.archived ? 'workouts.archivedRoutines' : 'workouts.routines') },
-        b.group ? h('option', { value: 'g:' + b.group.id }, t('workouts.wholeGroup', { name: b.group.name, n: b.routines.reduce((n, r) => n + r.workouts, 0) })) : null,
-        b.routines.map((r) => h('option', { value: 'p:' + r.id }, `${r.name}${r.from ? ' · ' + spanText(r.from, r.to) : ''} (${r.workouts})`)),
+    const routine = h('m3e-select', { id: 'f-routine', dataset: { key: 'routine' }, onchange: () => change(() => { filters.routine = picked(routine); }) },
+      h('m3e-option', { value: ALL }, t('workouts.allRoutines')),
+      data.noRoutine || filters.routine === 'none' ? h('m3e-option', { value: 'none' }, `${t('workouts.noRoutine')} (${data.noRoutine})`) : null,
+      data.routineBlocks.map((b) => h('m3e-optgroup', {}, h('span', { slot: 'label' }, b.group ? b.group.name : t(b.archived ? 'workouts.archivedRoutines' : 'workouts.routines')),
+        b.group ? h('m3e-option', { value: 'g:' + b.group.id }, t('workouts.wholeGroup', { name: b.group.name, n: b.routines.reduce((n, r) => n + r.workouts, 0) })) : null,
+        b.routines.map((r) => h('m3e-option', { value: 'p:' + r.id }, `${r.name}${r.from ? ' · ' + spanText(r.from, r.to) : ''} (${r.workouts})`)),
       )),
     );
-    routine.value = filters.routine;
+    pick(routine, filters.routine);
 
     // Period
     const years = [];
     const now = new Date().getFullYear();
     for (let y = now; data.firstYear && y >= data.firstYear; y--) years.push(y);
-    const period = h('select', { class: 'select', id: 'f-period', dataset: { key: 'period' }, onchange: () => change(() => { filters.period = period.value; }) },
-      ['all', '30d', '3m', '6m'].map((k) => h('option', { value: k }, t('workouts.period_' + k))),
-      years.map((y) => h('option', { value: 'y' + y }, String(y))),
-      h('option', { value: 'custom' }, t('workouts.period_custom')),
+    const period = h('m3e-select', { id: 'f-period', dataset: { key: 'period' }, onchange: () => change(() => { filters.period = picked(period); }) },
+      ['all', '30d', '3m', '6m'].map((k) => h('m3e-option', { value: k }, t('workouts.period_' + k))),
+      years.map((y) => h('m3e-option', { value: 'y' + y }, String(y))),
+      h('m3e-option', { value: 'custom' }, t('workouts.period_custom')),
     );
-    period.value = filters.period;
+    pick(period, filters.period);
     const dates = filters.period === 'custom' ? h('div', { class: 'date-pair' },
-      h('label', { class: 'field' }, h('span', { class: 'field-label' }, t('workouts.from')),
-        h('input', { type: 'date', class: 'select', value: filters.from, dataset: { key: 'from' }, onchange: (e) => change(() => { filters.from = e.target.value; }) })),
-      h('label', { class: 'field' }, h('span', { class: 'field-label' }, t('workouts.to')),
-        h('input', { type: 'date', class: 'select', value: filters.to, dataset: { key: 'to' }, onchange: (e) => change(() => { filters.to = e.target.value; }) })),
+      formField(t('workouts.from'), h('input', { type: 'date', value: filters.from, dataset: { key: 'from' }, onchange: (e) => change(() => { filters.from = e.target.value; }) }), { always: true }),
+      formField(t('workouts.to'), h('input', { type: 'date', value: filters.to, dataset: { key: 'to' }, onchange: (e) => change(() => { filters.to = e.target.value; }) }), { always: true }),
     ) : null;
 
     const parts = [
-      h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'f-routine' }, t('workouts.routine')), routine),
-      h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'f-period' }, t('workouts.period')), period, dates),
+      formField(t('workouts.routine'), routine),
+      formField(t('workouts.period'), period),
+      dates,
     ];
 
     // Journal
@@ -338,13 +337,13 @@ function filterDialog(onChange) {
         ));
       }
       parts.push(h('label', { class: 'check' },
-        h('input', { type: 'checkbox', checked: filters.note, dataset: { key: 'note' }, onchange: (e) => change(() => { filters.note = e.target.checked; }) }),
+        h('m3e-checkbox', { checked: filters.note, dataset: { key: 'note' }, onchange: (e) => change(() => { filters.note = e.target.checked; }) }),
         t('workouts.withNote')));
     }
-    body.replaceChildren(...parts);
+    body.replaceChildren(...parts.filter(Boolean));
     footer.replaceChildren(
-      h('button', { type: 'button', class: 'btn btn-quiet', disabled: activeCount(data) === 0, onclick: () => change(resetFilters) }, t('workouts.reset')),
-      h('button', { type: 'button', class: 'btn btn-primary', onclick: () => el.close() },
+      h('m3e-button', { variant: 'text', disabled: activeCount(data) === 0, onclick: () => change(resetFilters) }, t('workouts.reset')),
+      h('m3e-button', { variant: 'filled', onclick: () => el.close() },
         data.shown ? t('workouts.show', { n: data.shown }) : t('workouts.showNone')),
     );
   }
@@ -390,8 +389,8 @@ function workoutDetail(d, { back }) {
         sub.length || s.isDeload ? h('p', { class: 'row-meta' }, sub.join(' · '), s.isDeload ? chip(t('common.deload'), 'chip-quiet') : null) : null,
       ),
       h('div', { class: 'head-actions' },
-        canEdit() ? h('a', { class: 'btn btn-primary', href: `/workouts/${s.id}/edit` }, icon('edit'), t('wedit.edit')) : null,
-        d.routineId ? h('a', { class: 'btn', href: `/routines/${d.routineId}` }, icon('notes'), t('workouts.openRoutine')) : null,
+        canEdit() ? h('m3e-button', { variant: 'filled', href: `/workouts/${s.id}/edit` }, icon('edit'), t('wedit.edit')) : null,
+        d.routineId ? h('m3e-button', { variant: 'tonal', href: `/routines/${d.routineId}` }, icon('notes'), t('workouts.openRoutine')) : null,
       ),
     ),
     tiles.length ? h('div', { class: 'tiles tiles-tight' }, tiles) : null,

@@ -592,5 +592,10 @@
  "live.paused": "In pausa",
  "live.yourTurn": "Tocca a te",
  "live.restOverFor": "Recupero finito da {time}",
- "live.reps": "reps"
+ "live.reps": "reps",
+ "nav.more": "Altro",
+ "overview.expiresIn": "Scade in {n} giorni",
+ "overview.goalMet": "Obiettivo raggiunto",
+ "overview.remaining": "{n} allenamenti rimanenti",
+ "overview.remaining_one": "{n} allenamento rimanente"
 }

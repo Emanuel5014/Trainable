@@ -5,7 +5,7 @@ import { api } from './api.js';
 import { initI18n, t } from './i18n.js';
 import { initTheme, choice, nextChoice, setChoice, onThemeChange, forceScheme } from './theme.js';
 import { initRouter, resolve } from './router.js';
-import { h, icon } from './ui.js';
+import { h, icon, slotIcon } from './ui.js';
 import { renderPair } from './pages/pair.js';
 import { renderSoon } from './pages/soon.js';
 import { renderOverview } from './pages/overview.js';
@@ -59,7 +59,7 @@ function showOffline() {
         h('img', { class: 'logo', src: '/icon.svg', alt: '' }),
         h('h1', {}, t('error.title')),
         h('p', { class: 'body-s', style: 'font-size:16px;line-height:24px' }, t('error.offline')),
-        h('button', { type: 'button', class: 'btn btn-primary btn-wide', onclick: () => location.reload() }, icon('refresh'), t('error.retry')),
+        h('m3e-button', { variant: 'filled', size: 'medium', class: 'wide', onclick: () => location.reload() }, icon('refresh'), t('error.retry')),
       ),
     ),
   );
@@ -84,60 +84,77 @@ window.addEventListener('trainable:unpaired', () => {
 
 function showShell() {
   const main = h('main', { id: 'main', class: 'main' });
-  const links = SECTIONS.map((s) => h('a', {
-    class: 'nav-link', href: s.path, dataset: { path: s.path }, 'aria-label': t('nav.' + s.key), title: t('nav.' + s.key),
-  }, icon(s.icon), h('span', { 'aria-hidden': 'true' }, t('nav.' + s.key))));
-  const themeBtn = h('button', { type: 'button', class: 'icon-btn', onclick: () => setChoice(nextChoice()) });
+  const navItem = (s) => h('m3e-nav-item', { href: s.path, dataset: { path: s.path } }, slotIcon(s.icon), t('nav.' + s.key));
+  const railItems = SECTIONS.map(navItem);
+  // A bottom bar holds five destinations at most: on phones Body and Data move to the menu at the top
+  const barItems = SECTIONS.slice(0, 5).map(navItem);
+
+  const themeIcon = () => ({ auto: 'brightness_auto', light: 'light_mode', dark: 'dark_mode' }[choice()]);
+  const themeBtn = h('m3e-icon-button', { id: 'theme-btn', onclick: () => setChoice(nextChoice()) });
+  const themeTip = h('m3e-tooltip', { for: 'theme-btn' });
+  const themeItem = h('m3e-menu-item', { onclick: () => setChoice(nextChoice()) });
   const drawTheme = () => {
-    const c = choice();
-    themeBtn.replaceChildren(icon({ auto: 'brightness_auto', light: 'light_mode', dark: 'dark_mode' }[c]));
-    themeBtn.setAttribute('aria-label', t('theme.' + c));
-    themeBtn.title = t('theme.' + c);
+    const label = t('theme.' + choice());
+    themeBtn.replaceChildren(icon(themeIcon()));
+    themeBtn.setAttribute('aria-label', label);
+    themeTip.textContent = label;
+    themeItem.replaceChildren(slotIcon(themeIcon()), label);
   };
   drawTheme();
   onThemeChange(drawTheme);
 
   const b = session.browser;
-  const nav = h('nav', { class: 'nav', 'aria-label': t('nav.sections') },
-    h('a', { class: 'brand', href: '/' },
+  const rail = h('m3e-nav-rail', { class: 'rail', 'aria-label': t('nav.sections') },
+    h('m3e-fab', { class: 'rail-live', variant: 'primary', size: 'small', href: '/live', 'aria-label': t('nav.live') },
+      icon('tv'), h('span', { slot: 'label' }, t('nav.live'))),
+    railItems,
+  );
+  const side = h('aside', { class: 'side' },
+    h('a', { class: 'brand', href: '/', 'aria-label': 'Trainable' },
       h('img', { src: '/icon.svg', alt: '' }),
       h('span', { class: 'brand-text' },
         h('span', { class: 'brand-name' }, 'Trainable'),
-        h('span', { class: 'brand-sub' }, t('nav.connected')),
+        h('span', { class: 'brand-sub' }, h('span', { class: 'dot', 'aria-hidden': 'true' }), t('nav.connected')),
       ),
     ),
-    h('ul', { class: 'nav-list' }, links.map((a) => h('li', {}, a))),
-    h('div', { class: 'nav-foot' },
-      h('a', { class: 'btn btn-tonal', href: '/live', 'aria-label': t('nav.live') }, icon('tv'), h('span', {}, t('nav.live'))),
+    rail,
+    h('div', { class: 'rail-foot' },
       h('div', { class: 'device-card' },
-        h('span', { class: 'dot', 'aria-hidden': 'true' }),
+        h('m3e-shape', { class: 'device-shape', name: '7-sided-cookie', 'aria-hidden': 'true' }, icon(b.canEdit ? 'edit' : 'visibility')),
         h('span', { class: 'who' }, h('strong', {}, b.name), h('span', {}, t(b.canEdit ? 'device.edit' : 'device.read'))),
         h('span', { class: 'device-actions' },
-          themeBtn,
-          h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('device.logout'), title: t('device.logout'), onclick: logout }, icon('logout')),
+          themeBtn, themeTip,
+          h('m3e-icon-button', { id: 'logout-btn', 'aria-label': t('device.logout'), onclick: logout }, icon('logout')),
+          h('m3e-tooltip', { for: 'logout-btn' }, t('device.logout')),
         ),
       ),
-      h('p', { class: 'body-s version', style: 'padding:0 8px' }, 'Trainable ' + session.app.appVersion),
+      h('p', { class: 'body-s version' }, 'Trainable ' + session.app.appVersion),
     ),
   );
-  // On phones the menu is a bottom bar: live screen, theme and disconnect move to a bar at the top.
-  const phoneThemeBtn = h('button', { type: 'button', class: 'icon-btn', onclick: () => setChoice(nextChoice()) });
-  const drawPhoneTheme = () => {
-    const c = choice();
-    phoneThemeBtn.replaceChildren(icon({ auto: 'brightness_auto', light: 'light_mode', dark: 'dark_mode' }[c]));
-    phoneThemeBtn.setAttribute('aria-label', t('theme.' + c));
-  };
-  drawPhoneTheme();
-  onThemeChange(drawPhoneTheme);
+  // Labels beside the icons on wide windows, under them on medium ones
+  const wide = window.matchMedia('(min-width: 1200px)');
+  const setMode = () => rail.setAttribute('mode', wide.matches ? 'expanded' : 'compact');
+  setMode();
+  wide.addEventListener('change', setMode);
+
+  // On phones: a bar at the bottom, and at the top the logo, the live screen and a menu with the rest
+  const bar = h('m3e-nav-bar', { class: 'bottom-bar', mode: 'compact', 'aria-label': t('nav.sections') }, barItems);
+  const moreItems = SECTIONS.slice(5).map((s) => h('m3e-menu-item', { href: s.path }, slotIcon(s.icon), t('nav.' + s.key)));
   const topbar = h('header', { class: 'topbar' },
     h('a', { class: 'brand', href: '/', 'aria-label': 'Trainable' }, h('img', { src: '/icon.svg', alt: '' })),
     h('span', { class: 'topbar-actions' },
-      h('a', { class: 'icon-btn', href: '/live', 'aria-label': t('nav.live'), title: t('nav.live') }, icon('tv')),
-      phoneThemeBtn,
-      h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('device.logout'), onclick: logout }, icon('logout')),
+      h('m3e-icon-button', { variant: 'tonal', href: '/live', 'aria-label': t('nav.live') }, icon('tv')),
+      h('m3e-icon-button', { 'aria-label': t('nav.more') }, icon('more_vert'), h('m3e-menu-trigger', { for: 'more-menu' })),
+      h('m3e-menu', { id: 'more-menu' },
+        moreItems,
+        h('m3e-divider', {}),
+        themeItem,
+        h('m3e-menu-item', { onclick: logout }, slotIcon('logout'), t('device.logout')),
+      ),
     ),
   );
-  app.replaceChildren(h('div', { class: 'shell' }, nav, h('div', { class: 'content' }, topbar, main)));
+  app.replaceChildren(h('div', { class: 'shell' }, side, h('div', { class: 'content' }, topbar, main), bar));
+  const links = [...railItems, ...barItems];
 
   const PAGES = {
     overview: renderOverview,
@@ -166,7 +183,7 @@ function showShell() {
     if (!route.live) stopLive();
     document.body.classList.toggle('live-mode', !!route.live);
     forceScheme(route.live ? 'dark' : null);
-    links.forEach((a) => { if (a.dataset.path === s.path) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    links.forEach((a) => { a.selected = a.dataset.path === s.path; });
     document.title = t('nav.' + s.key) + ' · Trainable';
     // A fresh container per visit: a slow answer for the page left behind lands in a detached node.
     const view = h('div', { class: 'view' });

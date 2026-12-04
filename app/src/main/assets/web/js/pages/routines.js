@@ -13,7 +13,7 @@ export async function renderRoutines(main) {
   const head = pageHead({
     eyebrow: t('eyebrow.routines'),
     title: t('nav.routines'),
-    actions: canEdit() ? h('button', { type: 'button', class: 'btn btn-primary', onclick: () => newRoutine().catch(() => showMessage({ title: t('error.generic'), text: t('error.genericText') })) }, icon('add'), t('editor.newRoutine')) : null,
+    actions: canEdit() ? h('m3e-button', { variant: 'filled', onclick: () => newRoutine().catch(() => showMessage({ title: t('error.generic'), text: t('error.genericText') })) }, icon('add'), t('editor.newRoutine')) : null,
   });
   main.replaceChildren(h('div', { class: 'page' }, head, loading()));
   let data;
@@ -101,9 +101,9 @@ export async function renderRoutine(main, { id }) {
       title: r.name,
       back,
       actions: canEdit() ? [
-        h('a', { class: 'btn btn-primary', href: `/routines/${r.id}/edit` }, icon('edit'), t('editor.edit')),
-        h('button', {
-          type: 'button', class: 'btn',
+        h('m3e-button', { variant: 'filled', href: `/routines/${r.id}/edit` }, icon('edit'), t('editor.edit')),
+        h('m3e-button', {
+          variant: 'tonal',
           onclick: async () => {
             if (r.isActive && !(await confirmDialog({ title: t('editor.archive'), text: t('editor.archiveConfirm', { name: r.name }), ok: t('editor.archive') }))) return;
             try {

@@ -103,8 +103,8 @@ class Editor {
         h('div', { class: 'field grow' }, h('label', { class: 'field-label', for: 'ed-name' }, t('editor.name')), name),
         h('div', { class: 'editor-actions' },
           this.statusEl,
-          h('button', { type: 'button', class: 'btn', onclick: () => this.reset() }, t('editor.discard')),
-          h('button', { type: 'button', class: 'btn btn-primary', onclick: () => this.save() }, icon('check'), t('editor.save')),
+          h('m3e-button', { variant: 'tonal', onclick: () => this.reset() }, t('editor.discard')),
+          h('m3e-button', { variant: 'filled', onclick: () => this.save() }, icon('check'), t('editor.save')),
         ),
       ),
       note,
@@ -115,7 +115,7 @@ class Editor {
     if (r.workoutRunning) notices.push(h('p', { class: 'data-note warn' }, icon('info'), h('span', {}, t('editor.running'))));
     if (r.archived) notices.push(h('p', { class: 'data-note' }, icon('info'), h('span', {}, t('editor.archivedNote'))));
     if (r.undoAvailable) notices.push(h('div', { class: 'data-note' }, icon('history'), h('span', {}, t('editor.undoHint')),
-      h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => this.undoSave() }, t('editor.undoSave'))));
+      h('m3e-button', { variant: 'text', onclick: () => this.undoSave() }, t('editor.undoSave'))));
 
     const weeks = r.weeksCount > 1 ? h('div', { class: 'week-bar' },
       h('div', { class: 'segmented', role: 'group', 'aria-label': t('routines.programWeek') },
@@ -183,14 +183,14 @@ class Editor {
     const linkedNext = row.supersetKey && next && next.supersetKey === row.supersetKey;
     const meta = [row.category, equipmentName(row.equipment), row.type !== 'strength' ? t('editor.type_' + row.type) : null].filter(Boolean).join(' · ');
     const tools = h('span', { class: 'row-tools' },
-      h('button', { type: 'button', class: 'icon-btn small', 'aria-label': t('editor.moveUp', { name: row.name }), disabled: i === 0, onclick: () => this.move(i, -1) }, h('span', { 'aria-hidden': 'true' }, '↑')),
-      h('button', { type: 'button', class: 'icon-btn small', 'aria-label': t('editor.moveDown', { name: row.name }), disabled: !next, onclick: () => this.move(i, 1) }, h('span', { 'aria-hidden': 'true' }, '↓')),
-      next ? h('button', {
-        type: 'button', class: 'icon-btn small' + (linkedNext ? ' on' : ''), 'aria-pressed': String(!!linkedNext),
+      h('m3e-icon-button', { size: 'extra-small', 'aria-label': t('editor.moveUp', { name: row.name }), disabled: i === 0, onclick: () => this.move(i, -1) }, h('span', { 'aria-hidden': 'true' }, '↑')),
+      h('m3e-icon-button', { size: 'extra-small', 'aria-label': t('editor.moveDown', { name: row.name }), disabled: !next, onclick: () => this.move(i, 1) }, h('span', { 'aria-hidden': 'true' }, '↓')),
+      next ? h('m3e-icon-button', {
+        size: 'extra-small', class: 'link-toggle' + (linkedNext ? ' on' : ''), 'aria-pressed': String(!!linkedNext),
         'aria-label': t(linkedNext ? 'editor.unlink' : 'editor.link', { name: row.name }), title: t(linkedNext ? 'editor.unlink' : 'editor.link', { name: row.name }),
         onclick: () => this.toggleLink(i),
-      }, icon('link')) : h('span', { class: 'icon-btn small', 'aria-hidden': 'true' }),
-      h('button', { type: 'button', class: 'icon-btn small', 'aria-label': t('editor.remove', { name: row.name }), title: t('editor.remove', { name: row.name }), onclick: () => this.remove(i) }, icon('close')),
+      }, icon('link')) : h('span', { class: 'icon-gap', 'aria-hidden': 'true' }),
+      h('m3e-icon-button', { size: 'extra-small', 'aria-label': t('editor.remove', { name: row.name }), title: t('editor.remove', { name: row.name }), onclick: () => this.remove(i) }, icon('close')),
     );
     const name = h('span', { class: 'ed-name' + (inSuperset ? ' superset' : '') },
       h('strong', {}, row.name), meta ? h('span', { class: 'row-meta' }, meta) : null,
@@ -407,8 +407,8 @@ class Editor {
         break;
       case 'conflict':
         this.message = h('div', { class: 'data-note warn', role: 'alert' }, icon('info'), h('span', {}, t('editor.conflict')),
-          h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => this.reload(false) }, t('editor.reloadDiscard')),
-          h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => this.reload(true) }, t('editor.reloadKeep')));
+          h('m3e-button', { variant: 'text', onclick: () => this.reload(false) }, t('editor.reloadDiscard')),
+          h('m3e-button', { variant: 'text', onclick: () => this.reload(true) }, t('editor.reloadKeep')));
         this.draw();
         break;
       case 'invalid':
