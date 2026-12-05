@@ -934,22 +934,18 @@ body.live-mode .content { min-height: 100vh; }
 .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-tertiary); flex: none; }
 .live-dot.off { background: var(--c-error); }
 .live-warn { color: var(--c-amber); }
-/* Workout progress: one wavy line (the done part, its wave travelling), a gap, then the flat track; a shape per exercise */
+/* Workout progress: one segment per exercise, as long as its sets; the one on screen thicker, filling up set by set */
 .live-progress { flex: 1 1 260px; min-width: 200px; display: flex; align-items: center; gap: 16px; }
-.live-track { --gap: 10px; position: relative; flex: 1; height: 34px; }
-.live-track-wave { position: absolute; left: 0; top: 50%; height: 16px; margin-top: -8px; width: calc(var(--p) * 100%); overflow: hidden; transition: width 800ms var(--spring); }
-.live-track-wave::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40px; right: 0; background: var(--c-primary-text);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16'%3E%3Cpath d='M0 8Q10 1 20 8T40 8' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x left center / 40px 16px;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16'%3E%3Cpath d='M0 8Q10 1 20 8T40 8' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x left center / 40px 16px;
-  animation: wave-x 1.8s linear infinite; }
-.live-track-rest { position: absolute; top: 50%; right: 0; height: 5px; margin-top: -2.5px; left: calc(var(--p) * 100% + var(--gap)); border-radius: 9999px; background: color-mix(in srgb, var(--c-on-surface-variant) 30%, transparent); transition: left 800ms var(--spring); }
-.live-mark { position: absolute; top: 50%; translate: -50% -50%; --m3e-shape-size: 10px; --m3e-shape-container-color: var(--c-on-surface-variant); z-index: 1; }
-.live-mark.todo { opacity: 0.6; }
-.live-mark.done { --m3e-shape-size: 18px; --m3e-shape-container-color: var(--c-tertiary); }
-.live-mark.now { --m3e-shape-size: 28px; --m3e-shape-container-color: var(--c-primary-text); animation: breathe 2.2s ease-in-out infinite; }
+.live-segs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 34px; }
+.live-seg { flex: 1 1 0; min-width: 6px; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--c-on-surface-variant) 22%, transparent); transition: background 0.4s ease; }
+.live-seg.done { background: var(--c-tertiary); }
+.live-seg.now { position: relative; overflow: hidden; height: 22px; border-radius: 11px; background: var(--c-surface-container-highest); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-primary-text) 50%, transparent); }
+.live-seg.now.enter { animation: seg-in 600ms var(--spring) backwards; }
+.live-seg-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--f) * 100%); border-radius: inherit; background: var(--c-primary-text); animation: seg-fill 800ms var(--spring) backwards; }
+@keyframes seg-fill { from { width: calc(var(--f0) * 100%); } }
+@keyframes seg-in { from { height: 12px; } }
 .live-progress-text { font-size: clamp(13px, 1.2vw, 16px); font-weight: 800; color: var(--c-on-surface-variant); white-space: nowrap; }
 .live-clock { font-size: clamp(24px, 2.6vw, 34px); font-weight: 800; }
-@keyframes wave-x { to { transform: translateX(40px); } }
 .live-clock { font-size: clamp(24px, 2.6vw, 34px); font-weight: 800; }
 .num { font-variant-numeric: tabular-nums; }
 .live-tools { display: flex; gap: 4px; }
@@ -1070,7 +1066,7 @@ body.live-mode .content { min-height: 100vh; }
   .rise ~ .rise ~ .rise > :nth-child(2) { animation-delay: 370ms; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .spark, .chart-plot svg, .live-blob, .live-ex-shape, .live-go-shape, .live-track-wave::after, .live-mark, .live-badge, .live-idle-icon, .live-phase-big { animation: none !important; }
+  .spark, .chart-plot svg, .live-blob, .live-ex-shape, .live-go-shape, .live-seg, .live-seg-fill, .live-badge, .live-idle-icon, .live-phase-big { animation: none !important; }
   .member-gem, .member-sunny, .goal-fill::after, .dot, .bar-fill, .stat-shape, .stat-shape svg.icon, .goal-fact m3e-shape, .goal-fact svg.icon, .goal-bars li { animation: none; }
   .member { transform: none; }
 }

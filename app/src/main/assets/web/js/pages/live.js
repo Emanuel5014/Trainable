@@ -233,32 +233,30 @@ class LiveScreen {
   }
 
   header(s) {
-    // The whole workout as one M3 wavy progress line (sets done of all sets), with a small shape for each exercise
-    // where it falls on the line: a cookie once done, a bigger breathing one for the exercise on screen, a dot to come.
+    // The whole workout as one segment per exercise, as long as its sets: done ones filled, the one on screen thicker
+    // and filling up set by set, the ones to come in the track colour.
     let strip = h('div', { class: 'live-progress' });
     if (s && s.exercises.length) {
       const total = s.exercises.reduce((n, e) => n + Math.max(0, e.total), 0) || 1;
       const doneSets = s.exercises.reduce((n, e) => n + Math.min(e.done, e.total), 0);
       const allDone = s.exercises.every((x) => x.total > 0 && x.done >= x.total);
       const currentIndex = allDone ? -1 : (s.next ? s.next.exerciseIndex : s.currentIndex);
-      const share = Math.min(1, doneSets / total);
-      let cum = 0;
-      const marks = s.exercises.map((e, i) => {
-        const mid = (cum + Math.max(0, e.total) / 2) / total;
-        cum += Math.max(0, e.total);
+      // The screen is redrawn on every change: the current segment grows from where it was, not from empty
+      const prev = this.prevSeg;
+      const segs = s.exercises.map((e, i) => {
         const done = e.total > 0 && e.done >= e.total;
         const state = i === currentIndex ? 'now' : done ? 'done' : 'todo';
-        return h('m3e-shape', {
-          class: 'live-mark ' + state, style: `left:${(mid * 100).toFixed(2)}%`,
-          name: state === 'done' ? 'sunny' : state === 'now' ? '4-leaf-clover' : 'circle',
-          title: e.name,
-        });
+        if (state !== 'now') return h('span', { class: 'live-seg ' + state, style: `flex-grow:${Math.max(1, e.total)}`, title: e.name });
+        const frac = e.total > 0 ? Math.min(1, e.done / e.total) : 0;
+        const from = prev && prev.index === i && prev.frac < frac ? prev.frac : frac;
+        this.prevSeg = { index: i, frac };
+        const enter = !prev || prev.index !== i ? ' enter' : '';
+        return h('span', { class: 'live-seg now' + enter, style: `flex-grow:${Math.max(1, e.total)}`, title: e.name },
+          h('span', { class: 'live-seg-fill', style: `--f:${frac};--f0:${from}` }));
       });
+      if (currentIndex < 0) this.prevSeg = null;
       strip = h('div', { class: 'live-progress', role: 'img', 'aria-label': t('live.progress', { n: currentIndex + 1, total: s.exercises.length }) + ' · ' + t('live.setsDone', { n: doneSets, total }) },
-        h('div', { class: 'live-track', style: `--p:${share}` },
-          h('span', { class: 'live-track-wave' }),
-          h('span', { class: 'live-track-rest' }),
-          marks),
+        h('div', { class: 'live-segs' }, segs),
         h('span', { class: 'live-progress-text num', 'aria-hidden': 'true' }, t('live.setsDone', { n: doneSets, total })),
       );
     }
