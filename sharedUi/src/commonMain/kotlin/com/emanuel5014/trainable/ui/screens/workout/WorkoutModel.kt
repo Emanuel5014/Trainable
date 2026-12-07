@@ -2376,6 +2376,9 @@ class WorkoutModel(
         val setState = exState.sets.getOrNull(setIndex) ?: return
         
         val newIsCompleted = !setState.isCompleted
+        // A set ticked or unticked is where the lifter is: the cards follow the screen again
+        restFocus = null
+        inRest = false
         // Unticking a set is the lifter taking over: an auto-advance chain stops there
         if (!newIsCompleted) stopAutoAdvance()
         // A set short of its reps can be finished after a short pause; unchecking it takes the offer back
@@ -2582,11 +2585,13 @@ class WorkoutModel(
     // Leaving the screen is guarded where it happens (popOnce), so there is no delay between taps.
     fun previousExercise() {
         if (_state.value.isFinishing || _state.value.emomRun != null) return
+        _state.value.currentExerciseIndex.let { if (it > 0) noteBrowsing(it, it - 1) }
         _state.update { if (it.currentExerciseIndex > 0) it.copy(currentExerciseIndex = it.currentExerciseIndex - 1) else it }
     }
 
     fun nextExercise() {
         if (_state.value.isFinishing || _state.value.emomRun != null) return
+        _state.value.let { if (it.currentExerciseIndex < it.exercises.size - 1) noteBrowsing(it.currentExerciseIndex, it.currentExerciseIndex + 1) }
         _state.update {
             if (it.currentExerciseIndex < it.exercises.size - 1) it.copy(currentExerciseIndex = it.currentExerciseIndex + 1) else it
         }
@@ -2595,6 +2600,7 @@ class WorkoutModel(
     /** Straight to the exercise at [index] (chosen in the exercise list or on the progress strip). */
     fun goToExercise(index: Int) {
         if (_state.value.isFinishing || _state.value.emomRun != null) return
+        _state.value.let { if (index in it.exercises.indices) noteBrowsing(it.currentExerciseIndex, index) }
         _state.update { if (index in it.exercises.indices && index != it.currentExerciseIndex) it.copy(currentExerciseIndex = index) else it }
     }
 
@@ -2700,8 +2706,8 @@ class WorkoutModel(
 
     /**
      * "Set done" on the finished-rest card: ticks the announced set only if it is still exactly [shown], the set the
-     * card showed. A rest that ran out while the app slept is closed first. Anything else logs nothing and redraws the
-     * card with what is true now.
+     * card showed, in whatever exercise it is (the screen may be on another one). A rest that ran out while the app
+     * slept is closed first. Anything else logs nothing and redraws the card with what is true now.
      */
     fun logAnnouncedSet(shown: NextSetKey?) {
         val end = _state.value.restTimerEndTime
@@ -2709,9 +2715,8 @@ class WorkoutModel(
             if (end > nowMillis()) return
             handleTimerFinished()
         }
-        val target = nextSetTarget()
-        val key = target?.info?.key
-        if (shown != null && key == shown && target.setIndex >= 0) {
+        val target = shown?.let { key -> targetOf { it == key } }
+        if (target != null && target.setIndex >= 0) {
             tickFromCard(target)
         } else if (_state.value.timerNotificationsEnabled && workoutTimers.hasNotificationPermission()) {
             publishRestFinished()
@@ -2778,6 +2783,7 @@ class WorkoutModel(
     ) {
         if (seconds <= 0) return
         stopRestTimer()
+        inRest = true
         // One countdown at a time: the rest takes the place of a warmup, running or with its "finished" notice
         if (_state.value.warmupTimerEndTime != null) skipWarmupTimer() else workoutTimers.cancelWarmupTimer()
         val endTime = nowMillis() + (seconds * 1000L)
@@ -2950,8 +2956,9 @@ class WorkoutModel(
     fun logLiveCardSet() {
         val shown = publishedLiveCard ?: return
         if (_state.value.restTimerEndTime != null) return workoutTimers.showLiveCard(shown)
-        val target = nextSetTarget()
-        if (target != null && shown.setDoneToken != null && target.info.key?.token() == shown.setDoneToken && target.setIndex >= 0) {
+        val token = shown.setDoneToken
+        val target = token?.let { targetOf { key -> key.token() == it } }
+        if (target != null && target.setIndex >= 0) {
             tickFromCard(target)
         } else {
             workoutTimers.showLiveCard(shown)
@@ -3077,12 +3084,65 @@ class WorkoutModel(
     private fun nextSetTarget(): NextSetTarget? {
         val state = _state.value
         if (state.miniSet?.takeIf { !it.awaitingReps } != null) return null
-        for (index in listOf(state.currentExerciseIndex, state.currentExerciseIndex + 1)) {
+        val lifter = lifterExerciseIndex()
+        for (index in listOf(lifter, lifter + 1)) {
             val exState = state.exercises.getOrNull(index) ?: continue
             val info = nextSetInfoOf(exState) ?: continue
             return NextSetTarget(index, exState.sets.indexOfFirst { !it.isCompleted }, info)
         }
         return null
+    }
+
+    /**
+     * The set to do (the first one left of its exercise) whose key [matches] the one a card showed, wherever it is in
+     * the workout, the exercise of the lifter first; null during a mini-set pause or when no such set is left.
+     */
+    private fun targetOf(matches: (NextSetKey) -> Boolean): NextSetTarget? {
+        val state = _state.value
+        if (state.miniSet?.takeIf { !it.awaitingReps } != null) return null
+        val lifter = lifterExerciseIndex()
+        for (index in listOf(lifter) + state.exercises.indices.filter { it != lifter }) {
+            val exState = state.exercises.getOrNull(index) ?: continue
+            val info = nextSetInfoOf(exState) ?: continue
+            if (info.key?.let(matches) == true) return NextSetTarget(index, exState.sets.indexOfFirst { !it.isCompleted }, info)
+        }
+        return null
+    }
+
+    /**
+     * The exercise the lifter is on when, during a rest, the screen went to look at another one (index, exercise id);
+     * null when the screen is where the lifter is. The cards keep announcing the set of this exercise, so a look at
+     * what comes next never turns "Set done" into a set of the next exercise.
+     */
+    private var restFocus: Pair<Int, Int>? = null
+
+    /**
+     * A rest was started by the last set ticked and not skipped: running, or over with its card still announcing the
+     * next set. Moving the screen then is a look around, not a choice of exercise.
+     */
+    private var inRest = false
+
+    /** The exercise the cards announce from: the one of [restFocus], or the one on screen. */
+    private fun lifterExerciseIndex(): Int {
+        val state = _state.value
+        val (index, exerciseId) = restFocus ?: return state.currentExerciseIndex
+        if (state.exercises.getOrNull(index)?.exercise?.id == exerciseId) return index
+        // Exercises added, removed or moved since: the same exercise elsewhere, or the screen if it is gone
+        return state.exercises.indexOfFirst { it.exercise.id == exerciseId }.takeIf { it >= 0 } ?: state.currentExerciseIndex
+    }
+
+    /**
+     * The screen goes from exercise [from] to [to] by the lifter's hand. During a rest that is a look around: the
+     * exercise left stays the lifter's ([restFocus]) until a set is ticked or the screen comes back to it.
+     */
+    private fun noteBrowsing(from: Int, to: Int) {
+        if (from == to) return
+        val state = _state.value
+        if (restFocus != null) {
+            if (to == lifterExerciseIndex()) restFocus = null
+        } else if (inRest || state.restTimerEndTime != null) {
+            state.exercises.getOrNull(from)?.let { restFocus = from to it.exercise.id }
+        }
     }
 
     /** What the finished-rest card announces, with the key of its "Set done" button. */
@@ -3123,8 +3183,9 @@ class WorkoutModel(
         val state = _state.value
         // During the pause of a mini-set, what comes next is the mini-set
         state.miniSet?.takeIf { !it.awaitingReps }?.let { run -> return miniSetInfo(run) }
-        val currentEx = state.currentExercise ?: return null
-        return nextSetInfoOf(currentEx) ?: state.exercises.getOrNull(state.currentExerciseIndex + 1)?.let { nextSetInfoOf(it) }
+        val lifter = lifterExerciseIndex()
+        val currentEx = state.exercises.getOrNull(lifter) ?: return null
+        return nextSetInfoOf(currentEx) ?: state.exercises.getOrNull(lifter + 1)?.let { nextSetInfoOf(it) }
     }
 
     /** A cardio set as the rest notification announces it: its targets ("5 min · 1.5 km"). */
@@ -3898,6 +3959,7 @@ class WorkoutModel(
         timerJob?.cancel()
         timerJob = null
         workoutTimers.cancelTimer()
+        inRest = false
         _state.update { it.copy(remainingRestSeconds = 0, restTimerEndTime = null) }
     }
 
@@ -5157,6 +5219,7 @@ class WorkoutModel(
         if (state.setTimerPaused) return stopAutoAdvance()
         val target = autoAdvanceTarget() ?: return stopAutoAdvance()
         if (target.exerciseIndex != state.currentExerciseIndex) {
+            restFocus = null
             _state.update { it.copy(currentExerciseIndex = target.exerciseIndex) }
         }
         val targetSeconds = activeTimeWeightTargetSeconds() ?: return stopAutoAdvance()
