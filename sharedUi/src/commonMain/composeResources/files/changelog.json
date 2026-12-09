@@ -1,15 +1,15 @@
 {
-  "version": "3.2.0-beta1",
+  "version": "3.2.0",
   "headline": {
-    "en": "Trainable 3.2: equipment for each exercise, a new web dashboard with a live screen, and a cleaner exercise detail.",
-    "it": "Trainable 3.2: un attrezzo per ogni esercizio, una nuova web dashboard con schermo live e un dettaglio esercizio più pulito.",
-    "de": "Trainable 3.2: Geräte für jede Übung, ein neues Web-Dashboard mit Live-Bildschirm und ein aufgeräumtes Übungsdetail.",
-    "es": "Trainable 3.2: un equipo para cada ejercicio, un nuevo panel web con pantalla en vivo y un detalle de ejercicio más limpio.",
-    "fr": "Trainable 3.2 : un équipement par exercice, un nouveau tableau de bord web avec écran en direct et un détail d'exercice plus clair.",
-    "pt": "Trainable 3.2: um equipamento para cada exercício, um novo painel web com tela ao vivo e um detalhe de exercício mais limpo."
+    "en": "Trainable 3.2: equipment for each exercise, a new web dashboard with a live screen, a guided start and a cleaner exercise detail.",
+    "it": "Trainable 3.2: un attrezzo per ogni esercizio, una nuova web dashboard con schermo live, un avvio guidato e un dettaglio esercizio più pulito.",
+    "de": "Trainable 3.2: Geräte für jede Übung, ein neues Web-Dashboard mit Live-Bildschirm, ein geführter Start und ein aufgeräumtes Übungsdetail.",
+    "es": "Trainable 3.2: un equipo para cada ejercicio, un nuevo panel web con pantalla en vivo, un inicio guiado y un detalle de ejercicio más limpio.",
+    "fr": "Trainable 3.2 : un équipement par exercice, un nouveau tableau de bord web avec écran en direct, un démarrage guidé et un détail d'exercice plus clair.",
+    "pt": "Trainable 3.2: um equipamento para cada exercício, um novo painel web com tela ao vivo, um início guiado e um detalhe de exercício mais limpo."
   },
   "notice": {
-    "en": "Beta of Trainable 3.2. On 3.1.0, turn on \"Beta updates\" in Settings > About to get it from the app, and keep the app open until the installer appears. Your workouts, routines and settings are kept. Going back to 3.1.0 afterwards needs an uninstall, which deletes your data: back up first."
+    "en": "Trainable offers this update by itself: keep the app open until the download ends and the installer appears. Your workouts, routines and settings are kept. On a 3.2.0 beta you get this release too. Going back to 3.1.0 afterwards needs an uninstall, which deletes your data: back up first."
   },
   "items": [
     {
@@ -60,12 +60,12 @@
         "pt": "Seus treinos no computador, com a cara do app: histórico, estatísticas, exercícios, rotinas e dados"
       },
       "details": {
-        "en": "Turn it on in Settings > Web Dashboard and open the address shown from a browser on the same Wi-Fi. A browser must type the 6-digit code shown on the phone before it sees anything; you choose whether it can only read or also edit, body photos are a separate permission, and the phone lists the paired browsers so you can disconnect them. From the computer you can edit routines, past workouts and exercises, download a backup, export or import the history as CSV and open routine reports; restoring a backup must be confirmed on the phone. It uses your theme's colours, light or dark.",
-        "it": "Attivala in Impostazioni > Web Dashboard e apri l'indirizzo mostrato da un browser sulla stessa Wi-Fi. Un browser deve scrivere il codice a 6 cifre mostrato sul telefono prima di vedere qualcosa; scegli tu se può solo leggere o anche modificare, le foto del corpo sono un permesso a parte, e il telefono elenca i browser collegati per scollegarli. Dal computer puoi modificare schede, allenamenti passati ed esercizi, scaricare un backup, esportare o importare lo storico in CSV e aprire i report delle schede; il ripristino di un backup va confermato sul telefono. Usa i colori del tuo tema, chiaro o scuro.",
-        "de": "Schalte es unter Einstellungen > Web Dashboard ein und öffne die angezeigte Adresse in einem Browser im selben WLAN. Ein Browser muss erst den 6-stelligen Code vom Handy eingeben, bevor er etwas sieht; du entscheidest, ob er nur lesen oder auch bearbeiten darf, Körperfotos sind eine eigene Berechtigung, und das Handy listet die verbundenen Browser zum Trennen auf. Am Computer kannst du Routinen, vergangene Trainings und Übungen bearbeiten, ein Backup herunterladen, den Verlauf als CSV exportieren oder importieren und Routinen-Berichte öffnen; eine Wiederherstellung muss am Handy bestätigt werden. Es nutzt die Farben deines Themes, hell oder dunkel.",
-        "es": "Actívalo en Ajustes > Web Dashboard y abre la dirección mostrada desde un navegador en la misma Wi-Fi. Un navegador debe escribir el código de 6 cifras que muestra el teléfono antes de ver nada; tú eliges si solo puede leer o también editar, las fotos del cuerpo son un permiso aparte, y el teléfono lista los navegadores vinculados para desconectarlos. Desde el ordenador puedes editar rutinas, entrenamientos pasados y ejercicios, descargar una copia, exportar o importar el historial en CSV y abrir los informes de las rutinas; restaurar una copia se confirma en el teléfono. Usa los colores de tu tema, claro u oscuro.",
-        "fr": "Activez-le dans Paramètres > Web Dashboard et ouvrez l'adresse affichée depuis un navigateur sur le même Wi-Fi. Un navigateur doit saisir le code à 6 chiffres affiché sur le téléphone avant de voir quoi que ce soit ; vous choisissez s'il peut seulement lire ou aussi modifier, les photos du corps sont une autorisation à part, et le téléphone liste les navigateurs associés pour les déconnecter. Depuis l'ordinateur, vous pouvez modifier routines, séances passées et exercices, télécharger une sauvegarde, exporter ou importer l'historique en CSV et ouvrir les rapports des routines ; la restauration d'une sauvegarde se confirme sur le téléphone. Il reprend les couleurs de votre thème, clair ou sombre.",
-        "pt": "Ative em Configurações > Web Dashboard e abra o endereço mostrado em um navegador na mesma Wi-Fi. Um navegador precisa digitar o código de 6 dígitos mostrado no celular antes de ver qualquer coisa; você escolhe se ele só lê ou também edita, as fotos do corpo são uma permissão à parte, e o celular lista os navegadores pareados para desconectá-los. Do computador você pode editar rotinas, treinos passados e exercícios, baixar um backup, exportar ou importar o histórico em CSV e abrir os relatórios das rotinas; restaurar um backup precisa ser confirmado no celular. Usa as cores do seu tema, claro ou escuro."
+        "en": "Turn it on in Settings > Web Dashboard and open the address shown from a browser on the same Wi-Fi. A browser must type the 6-digit code shown on the phone before it sees anything; you choose whether it can only read or also edit, body photos are a separate permission, and the phone lists the paired browsers so you can disconnect them. From the computer you can edit routines, past workouts and exercises, download a backup, export or import the history as CSV and open routine reports; restoring a backup must be confirmed on the phone. It uses your theme's colours, light or dark. Routines show their photos and groups, and the weekly goal and statistics look like the app's.",
+        "it": "Attivala in Impostazioni > Web Dashboard e apri l'indirizzo mostrato da un browser sulla stessa Wi-Fi. Un browser deve scrivere il codice a 6 cifre mostrato sul telefono prima di vedere qualcosa; scegli tu se può solo leggere o anche modificare, le foto del corpo sono un permesso a parte, e il telefono elenca i browser collegati per scollegarli. Dal computer puoi modificare schede, allenamenti passati ed esercizi, scaricare un backup, esportare o importare lo storico in CSV e aprire i report delle schede; il ripristino di un backup va confermato sul telefono. Usa i colori del tuo tema, chiaro o scuro. Le schede mostrano foto e gruppi, e obiettivo settimanale e statistiche sono come nell'app.",
+        "de": "Schalte es unter Einstellungen > Web Dashboard ein und öffne die angezeigte Adresse in einem Browser im selben WLAN. Ein Browser muss erst den 6-stelligen Code vom Handy eingeben, bevor er etwas sieht; du entscheidest, ob er nur lesen oder auch bearbeiten darf, Körperfotos sind eine eigene Berechtigung, und das Handy listet die verbundenen Browser zum Trennen auf. Am Computer kannst du Routinen, vergangene Trainings und Übungen bearbeiten, ein Backup herunterladen, den Verlauf als CSV exportieren oder importieren und Routinen-Berichte öffnen; eine Wiederherstellung muss am Handy bestätigt werden. Es nutzt die Farben deines Themes, hell oder dunkel. Routinen zeigen ihre Fotos und Gruppen, Wochenziel und Statistiken sehen aus wie in der App.",
+        "es": "Actívalo en Ajustes > Web Dashboard y abre la dirección mostrada desde un navegador en la misma Wi-Fi. Un navegador debe escribir el código de 6 cifras que muestra el teléfono antes de ver nada; tú eliges si solo puede leer o también editar, las fotos del cuerpo son un permiso aparte, y el teléfono lista los navegadores vinculados para desconectarlos. Desde el ordenador puedes editar rutinas, entrenamientos pasados y ejercicios, descargar una copia, exportar o importar el historial en CSV y abrir los informes de las rutinas; restaurar una copia se confirma en el teléfono. Usa los colores de tu tema, claro u oscuro. Las rutinas muestran sus fotos y grupos, y el objetivo semanal y las estadísticas son como en la app.",
+        "fr": "Activez-le dans Paramètres > Web Dashboard et ouvrez l'adresse affichée depuis un navigateur sur le même Wi-Fi. Un navigateur doit saisir le code à 6 chiffres affiché sur le téléphone avant de voir quoi que ce soit ; vous choisissez s'il peut seulement lire ou aussi modifier, les photos du corps sont une autorisation à part, et le téléphone liste les navigateurs associés pour les déconnecter. Depuis l'ordinateur, vous pouvez modifier routines, séances passées et exercices, télécharger une sauvegarde, exporter ou importer l'historique en CSV et ouvrir les rapports des routines ; la restauration d'une sauvegarde se confirme sur le téléphone. Il reprend les couleurs de votre thème, clair ou sombre. Les routines affichent leurs photos et leurs groupes, objectif hebdomadaire et statistiques sont comme dans l'app.",
+        "pt": "Ative em Configurações > Web Dashboard e abra o endereço mostrado em um navegador na mesma Wi-Fi. Um navegador precisa digitar o código de 6 dígitos mostrado no celular antes de ver qualquer coisa; você escolhe se ele só lê ou também edita, as fotos do corpo são uma permissão à parte, e o celular lista os navegadores pareados para desconectá-los. Do computador você pode editar rotinas, treinos passados e exercícios, baixar um backup, exportar ou importar o histórico em CSV e abrir os relatórios das rotinas; restaurar um backup precisa ser confirmado no celular. Usa as cores do seu tema, claro ou escuro. As rotinas mostram fotos e grupos, e a meta semanal e as estatísticas são como no app."
       },
       "platforms": [
         "android"
@@ -92,7 +92,43 @@
       },
       "platforms": [
         "android"
-      ]
+      ],
+      "details": {
+        "en": "Open it from the web dashboard on a tablet or TV browser. A wavy ring fills up during the rest, and a bar with one segment per exercise fills set by set.",
+        "it": "Aprilo dalla web dashboard nel browser di un tablet o di una TV. Un anello ondulato si riempie durante il riposo e una barra con un tratto per esercizio si riempie serie dopo serie.",
+        "de": "Öffne ihn im Web-Dashboard im Browser eines Tablets oder Fernsehers. Ein welliger Ring füllt sich während der Pause, und ein Balken mit einem Abschnitt pro Übung füllt sich Satz für Satz.",
+        "es": "Ábrela desde el panel web en el navegador de una tableta o una TV. Un anillo ondulado se llena durante el descanso y una barra con un tramo por ejercicio se llena serie a serie.",
+        "fr": "Ouvrez-le depuis le tableau de bord web dans le navigateur d'une tablette ou d'une TV. Un anneau ondulé se remplit pendant le repos, et une barre avec un segment par exercice se remplit série après série.",
+        "pt": "Abra pelo painel web no navegador de um tablet ou de uma TV. Um anel ondulado enche durante o descanso, e uma barra com um trecho por exercício enche série a série."
+      }
+    },
+    {
+      "type": "new",
+      "area": "onboarding",
+      "title": {
+        "en": "A guided start for newcomers",
+        "it": "Un avvio guidato per chi inizia",
+        "de": "Ein geführter Start für Neue",
+        "es": "Un inicio guiado para quien empieza",
+        "fr": "Un démarrage guidé pour les débutants",
+        "pt": "Um início guiado para quem começa"
+      },
+      "summary": {
+        "en": "A First steps card on the Dashboard and short tips next to the things that are easy to miss",
+        "it": "Una card Primi passi nella Dashboard e brevi consigli accanto alle cose che si notano meno",
+        "de": "Eine Karte Erste Schritte im Dashboard und kurze Tipps neben dem, was man leicht übersieht",
+        "es": "Una tarjeta Primeros pasos en el Panel y consejos breves junto a lo que es fácil pasar por alto",
+        "fr": "Une carte Premiers pas sur le Tableau de Bord et de courts conseils près de ce qui passe inaperçu",
+        "pt": "Um cartão Primeiros passos no Painel e dicas curtas ao lado do que passa despercebido"
+      },
+      "details": {
+        "en": "At the end of the setup the app asks whether you want a guided start. The First steps card ticks six real steps, from the first routine to the first backup. The tips appear next to what they talk about, one at a time and without blocking the screen: long presses, swipes, the progress strip, the widgets, features that start switched off. Already using the app? Turn them on in Settings > Guide.",
+        "it": "Alla fine della configurazione l'app chiede se vuoi un avvio guidato. La card Primi passi spunta sei passi veri, dalla prima scheda al primo backup. I consigli compaiono accanto a ciò di cui parlano, uno alla volta e senza bloccare lo schermo: pressioni prolungate, swipe, la barra di avanzamento, i widget, le funzioni che partono spente. Usi già l'app? Attivali in Impostazioni > Guida.",
+        "de": "Am Ende der Einrichtung fragt die App, ob du einen geführten Start möchtest. Die Karte Erste Schritte hakt sechs echte Schritte ab, von der ersten Routine bis zum ersten Backup. Die Tipps erscheinen neben dem, worum es geht, einer nach dem anderen und ohne den Bildschirm zu blockieren: langes Drücken, Wischen, der Fortschrittsstreifen, die Widgets, Funktionen, die ausgeschaltet starten. Du nutzt die App schon? Schalte sie unter Einstellungen > Anleitung ein.",
+        "es": "Al final de la configuración la app pregunta si quieres un inicio guiado. La tarjeta Primeros pasos marca seis pasos reales, de la primera rutina a la primera copia. Los consejos aparecen junto a aquello de lo que hablan, de uno en uno y sin bloquear la pantalla: pulsaciones largas, deslizamientos, la barra de progreso, los widgets, funciones que empiezan apagadas. ¿Ya usas la app? Actívalos en Ajustes > Guía.",
+        "fr": "À la fin de la configuration, l'app demande si vous voulez un démarrage guidé. La carte Premiers pas coche six vraies étapes, de la première routine à la première sauvegarde. Les conseils apparaissent près de ce dont ils parlent, un à la fois et sans bloquer l'écran : appuis longs, balayages, la barre de progression, les widgets, les fonctions désactivées au départ. Vous utilisez déjà l'app ? Activez-les dans Paramètres > Guide.",
+        "pt": "No fim da configuração o app pergunta se você quer um início guiado. O cartão Primeiros passos marca seis passos reais, da primeira rotina ao primeiro backup. As dicas aparecem ao lado do que explicam, uma de cada vez e sem bloquear a tela: toques longos, deslizes, a barra de progresso, os widgets, funções que começam desligadas. Já usa o app? Ative em Configurações > Guia."
+      }
     },
     {
       "type": "new",
@@ -255,6 +291,54 @@
       }
     },
     {
+      "type": "improved",
+      "area": "workouts",
+      "title": {
+        "en": "The heavier-weight suggestion is a switch",
+        "it": "Il suggerimento del peso maggiore è un interruttore",
+        "de": "Der Vorschlag für mehr Gewicht ist ein Schalter",
+        "es": "La sugerencia de más peso es un interruptor",
+        "fr": "La suggestion de charge plus lourde devient une option",
+        "pt": "A sugestão de mais peso virou um interruptor"
+      },
+      "summary": {
+        "en": "The \"Try 42.5 kg\" card shows only if \"Suggest a heavier weight\" is on in Settings > Workout",
+        "it": "La card \"Prova 42,5 kg\" compare solo con \"Suggerisci un peso maggiore\" attivo in Impostazioni > Allenamento",
+        "de": "Die Karte \"Probiere 42,5 kg\" erscheint nur mit \"Mehr Gewicht vorschlagen\" unter Einstellungen > Training",
+        "es": "La tarjeta \"Prueba 42,5 kg\" sale solo con \"Sugerir más peso\" activo en Ajustes > Entrenamiento",
+        "fr": "La carte \"Essaie 42,5 kg\" n'apparaît qu'avec \"Suggérer une charge plus lourde\" dans Paramètres > Entraînement",
+        "pt": "O cartão \"Tente 42,5 kg\" só aparece com \"Sugerir mais peso\" ligado em Configurações > Treino"
+      },
+      "details": {
+        "en": "It is off by default, also after the update: turn it on if you used the suggestion. It is saved in backups.",
+        "it": "È spento di base, anche dopo l'aggiornamento: attivalo se usavi il suggerimento. Viene salvato nei backup.",
+        "de": "Er ist standardmäßig aus, auch nach dem Update: schalte ihn ein, wenn du den Vorschlag genutzt hast. Er wird im Backup gespeichert.",
+        "es": "Está apagado por defecto, también tras la actualización: actívalo si usabas la sugerencia. Se guarda en las copias.",
+        "fr": "Elle est désactivée par défaut, même après la mise à jour : activez-la si vous utilisiez la suggestion. Elle est enregistrée dans les sauvegardes.",
+        "pt": "Vem desligado, também depois da atualização: ligue se você usava a sugestão. Fica salvo nos backups."
+      }
+    },
+    {
+      "type": "improved",
+      "area": "workouts",
+      "title": {
+        "en": "Held buttons fill up",
+        "it": "I pulsanti tenuti premuti si riempiono",
+        "de": "Gehaltene Tasten füllen sich",
+        "es": "Los botones mantenidos se llenan",
+        "fr": "Les boutons maintenus se remplissent",
+        "pt": "Os botões segurados se enchem"
+      },
+      "summary": {
+        "en": "Holding previous or next exercise fills the button until the exercise list opens",
+        "it": "Tenere premuto esercizio precedente o successivo riempie il pulsante finché non si apre la lista",
+        "de": "Hältst du vorherige oder nächste Übung gedrückt, füllt sich die Taste, bis die Übungsliste aufgeht",
+        "es": "Mantener ejercicio anterior o siguiente llena el botón hasta que se abre la lista de ejercicios",
+        "fr": "Maintenir exercice précédent ou suivant remplit le bouton jusqu'à l'ouverture de la liste",
+        "pt": "Segurar exercício anterior ou seguinte enche o botão até a lista de exercícios abrir"
+      }
+    },
+    {
       "type": "fixed",
       "area": "workouts",
       "title": {
@@ -278,20 +362,48 @@
       "type": "fixed",
       "area": "notifications",
       "title": {
-        "en": "\"Set done\" from a card follows the right exercise",
-        "it": "\"Serie fatta\" da una card segue l'esercizio giusto",
-        "de": "\"Satz erledigt\" auf einer Karte folgt der richtigen Übung",
-        "es": "\"Serie hecha\" desde una tarjeta sigue el ejercicio correcto",
-        "fr": "\"Série faite\" depuis une carte suit le bon exercice",
-        "pt": "\"Série feita\" em um cartão segue o exercício certo"
+        "en": "\"Set done\" from a card logs the right set",
+        "it": "\"Serie fatta\" da una card segna la serie giusta",
+        "de": "\"Satz erledigt\" auf einer Karte erfasst den richtigen Satz",
+        "es": "\"Serie hecha\" desde una tarjeta registra la serie correcta",
+        "fr": "\"Série faite\" depuis une carte note la bonne série",
+        "pt": "\"Série feita\" em um cartão registra a série certa"
       },
       "summary": {
-        "en": "Logging the first set of the next exercise from a card left the workout one exercise behind",
-        "it": "Segnare da una card la prima serie dell'esercizio successivo lasciava l'allenamento un esercizio indietro",
-        "de": "Den ersten Satz der nächsten Übung über eine Karte zu erfassen ließ das Training eine Übung zurück",
-        "es": "Registrar desde una tarjeta la primera serie del siguiente ejercicio dejaba el entrenamiento uno atrás",
-        "fr": "Noter depuis une carte la première série de l'exercice suivant laissait la séance un exercice en arrière",
-        "pt": "Registrar por um cartão a primeira série do próximo exercício deixava o treino um exercício atrás"
+        "en": "Looking at another exercise during the rest, or starting the next one, no longer logs the wrong exercise",
+        "it": "Guardare un altro esercizio durante il riposo, o passare al successivo, non segna più l'esercizio sbagliato",
+        "de": "Eine andere Übung in der Pause anzusehen oder zur nächsten zu wechseln erfasst nicht mehr die falsche",
+        "es": "Mirar otro ejercicio durante el descanso, o pasar al siguiente, ya no registra el ejercicio equivocado",
+        "fr": "Regarder un autre exercice pendant le repos, ou passer au suivant, ne note plus le mauvais exercice",
+        "pt": "Olhar outro exercício durante o descanso, ou passar ao próximo, não registra mais o exercício errado"
+      },
+      "details": {
+        "en": "The rest card and the live card keep the exercise you are on until you tick a set or go back to it, and \"Set done\" logs exactly the set the card showed.",
+        "it": "La card del riposo e la card live tengono l'esercizio che stai facendo finché non spunti una serie o non ci torni, e \"Serie fatta\" segna proprio la serie che la card mostrava.",
+        "de": "Pausen- und Live-Karte behalten die Übung, an der du bist, bis du einen Satz abhakst oder zu ihr zurückkehrst, und \"Satz erledigt\" erfasst genau den Satz, den die Karte zeigte.",
+        "es": "La tarjeta del descanso y la tarjeta en vivo mantienen el ejercicio que estás haciendo hasta que marques una serie o vuelvas a él, y \"Serie hecha\" registra justo la serie que mostraba la tarjeta.",
+        "fr": "La carte du repos et la carte en direct gardent l'exercice en cours jusqu'à ce que vous cochiez une série ou y reveniez, et \"Série faite\" note exactement la série affichée par la carte.",
+        "pt": "O cartão do descanso e o cartão ao vivo mantêm o exercício que você está fazendo até marcar uma série ou voltar a ele, e \"Série feita\" registra exatamente a série que o cartão mostrava."
+      }
+    },
+    {
+      "type": "fixed",
+      "area": "dashboard",
+      "title": {
+        "en": "Today's routine next to the suggested one",
+        "it": "La scheda di oggi accanto a quella suggerita",
+        "de": "Die Routine von heute neben der vorgeschlagenen",
+        "es": "La rutina de hoy junto a la sugerida",
+        "fr": "La routine du jour à côté de celle suggérée",
+        "pt": "A rotina de hoje ao lado da sugerida"
+      },
+      "summary": {
+        "en": "When today's routine is not the next in the sequence, the Dashboard shows both: Today and Suggested",
+        "it": "Se la scheda di oggi non è la prossima della sequenza, la Dashboard le mostra entrambe: Oggi e Suggerita",
+        "de": "Ist die Routine von heute nicht die nächste der Reihe, zeigt das Dashboard beide: Heute und Vorschlag",
+        "es": "Si la rutina de hoy no es la siguiente de la secuencia, el Panel muestra las dos: Hoy y Sugerida",
+        "fr": "Si la routine du jour n'est pas la suivante, le Tableau de Bord montre les deux : Aujourd'hui et Suggérée",
+        "pt": "Se a rotina de hoje não é a próxima da sequência, o Painel mostra as duas: Hoje e Sugerida"
       }
     },
     {
