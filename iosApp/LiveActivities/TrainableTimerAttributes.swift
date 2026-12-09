@@ -49,6 +49,21 @@ struct TrainableTimerAttributes: ActivityAttributes {
         var timerKind: String = ""
         var timerInstanceID: String = ""
         var compactText: String = ""
+        /** Rest only: the workout said the rest is over, so the card shows it whatever the clock says. */
+        var finished: Bool = false
+        /** Live card on a timer: what it shows once that timer is gone and the app is not there to say it. */
+        var setValue: String = ""
+        var setTitle: String = ""
+        var setDetail: String = ""
+        var setCompact: String = ""
+        /** Live card only: the small word of what is on, the one of a finished countdown with its big word, the set's. */
+        var liveLabel: String = ""
+        var liveDoneLabel: String = ""
+        var liveGo: String = ""
+        var setLabel: String = ""
+        /** Live card only, on the last set of an exercise: what comes after it (or the end of the workout). */
+        var liveNext: String = ""
+        var liveNextEnd: Bool = false
 
         enum CodingKeys: String, CodingKey {
             case instanceID, title, detail, startedAt, endsAt, sessionID, sessionStartedAtMillis
@@ -58,6 +73,8 @@ struct TrainableTimerAttributes: ActivityAttributes {
             case finishedActionKeys, finishedActionLabels, openAppText, needsApp, nextSetToken
             case liveMode, workoutName, liveValue, liveTitle, liveDetail, liveSide, segments, workoutStartedAt, liveUntil
             case timerKind, timerInstanceID, compactText
+            case finished, setValue, setTitle, setDetail, setCompact
+            case liveLabel, liveDoneLabel, liveGo, setLabel, liveNext, liveNextEnd
         }
     }
     var kind: String
@@ -106,5 +123,16 @@ extension TrainableTimerAttributes.ContentState {
         timerKind = try c.decodeIfPresent(String.self, forKey: .timerKind) ?? ""
         timerInstanceID = try c.decodeIfPresent(String.self, forKey: .timerInstanceID) ?? ""
         compactText = try c.decodeIfPresent(String.self, forKey: .compactText) ?? ""
+        finished = try c.decodeIfPresent(Bool.self, forKey: .finished) ?? false
+        setValue = try c.decodeIfPresent(String.self, forKey: .setValue) ?? ""
+        setTitle = try c.decodeIfPresent(String.self, forKey: .setTitle) ?? ""
+        setDetail = try c.decodeIfPresent(String.self, forKey: .setDetail) ?? ""
+        setCompact = try c.decodeIfPresent(String.self, forKey: .setCompact) ?? ""
+        liveLabel = try c.decodeIfPresent(String.self, forKey: .liveLabel) ?? ""
+        liveDoneLabel = try c.decodeIfPresent(String.self, forKey: .liveDoneLabel) ?? ""
+        liveGo = try c.decodeIfPresent(String.self, forKey: .liveGo) ?? ""
+        setLabel = try c.decodeIfPresent(String.self, forKey: .setLabel) ?? ""
+        liveNext = try c.decodeIfPresent(String.self, forKey: .liveNext) ?? ""
+        liveNextEnd = try c.decodeIfPresent(Bool.self, forKey: .liveNextEnd) ?? false
     }
 }

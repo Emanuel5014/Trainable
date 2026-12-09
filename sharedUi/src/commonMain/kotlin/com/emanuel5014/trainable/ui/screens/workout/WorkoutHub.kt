@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import com.emanuel5014.trainable.ui.components.TimerAdjustButtons
@@ -565,7 +567,10 @@ private fun SetPanel(
                                     viewModel.toggleSetComplete(state.currentExerciseIndex, activeSetIndex)
                                 }
                             },
-                            modifier = Modifier.width(if (workoutWindowWidthDp() < 400) 76.dp else 120.dp).height(lerp(44.dp, 48.dp, e)),
+                            modifier = Modifier
+                                .guideAnchor(GuideTip.WorkoutSetDone)
+                                .width(if (workoutWindowWidthDp() < 400) 76.dp else 120.dp)
+                                .height(lerp(44.dp, 48.dp, e)),
                             compact = true
                         )
                     }
@@ -713,6 +718,7 @@ private fun SetCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .guideAnchor(GuideTip.WorkoutSetValues, enabled = isActiveSet && showDetail && onClick != null)
             .clip(RoundedCornerShape(lerp(18.dp, 24.dp, e)))
             .background(SurfaceContainerHigh)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)

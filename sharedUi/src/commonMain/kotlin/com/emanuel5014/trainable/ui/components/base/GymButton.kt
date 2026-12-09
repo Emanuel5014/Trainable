@@ -25,8 +25,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -48,6 +54,11 @@ fun GymButton(
     contentPadding: PaddingValues = PaddingValues(horizontal = if (ResponsiveSize.isCompact) 16.dp else 24.dp),
     /** While pressed the corners tighten (from [shape]'s own 32 dp to 10 dp). Only the workout asks for it; [shape] is then ignored. */
     pressMorph: Boolean = false,
+    /**
+     * Painted over the container and under the content, clipped to the button's shape (the fill of a held button).
+     * With it the container is drawn here instead of by the [Button].
+     */
+    drawUnderContent: (DrawScope.() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
@@ -64,6 +75,15 @@ fun GymButton(
         shape
     }
 
+    val shownContainer = if (enabled) containerColor else containerColor.copy(alpha = 0.3f)
+    val underlay = if (drawUnderContent == null) Modifier else Modifier.drawBehind {
+        val outline = buttonShape.createOutline(size, layoutDirection, this)
+        drawOutline(outline, shownContainer)
+        clipPath(Path().apply { addOutline(outline) }) { drawUnderContent() }
+    }
+    // The container is painted by the underlay, so the Button's own stays clear
+    val buttonContainer = if (drawUnderContent == null) containerColor else Color.Transparent
+
     Button(
         onClick = {
             if (hapticEnabled) {
@@ -71,11 +91,11 @@ fun GymButton(
             }
             onClick()
         },
-        modifier = modifier.heightIn(min = height.dp).scale(scale).widthIn(min = 0.dp),
+        modifier = modifier.heightIn(min = height.dp).scale(scale).widthIn(min = 0.dp).then(underlay),
         colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
+            containerColor = buttonContainer,
             contentColor = contentColor,
-            disabledContainerColor = containerColor.copy(alpha = 0.3f),
+            disabledContainerColor = buttonContainer.copy(alpha = 0.3f),
             disabledContentColor = contentColor.copy(alpha = 0.5f)
         ),
         shape = buttonShape,

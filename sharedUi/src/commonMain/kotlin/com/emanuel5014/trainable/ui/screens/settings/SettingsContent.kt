@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import com.emanuel5014.trainable.ui.guide.GuideSettingsSection
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.sharedui.resources.mi
 import com.emanuel5014.trainable.sharedui.resources.miles
 import com.emanuel5014.trainable.sharedui.resources.kilometers
@@ -521,6 +524,7 @@ fun SettingsContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .guideAnchor(GuideTip.SettingsWorkout)
                                 .clickable { onNavigateToWorkoutSettings() },
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -546,6 +550,7 @@ fun SettingsContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .guideAnchor(GuideTip.SettingsExercises)
                                 .clickable { onNavigateToExercises() },
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -644,6 +649,7 @@ fun SettingsContent(
                 }
             }
 
+            GuideSettingsSection()
             platformSections()
             aboutSection()
         }

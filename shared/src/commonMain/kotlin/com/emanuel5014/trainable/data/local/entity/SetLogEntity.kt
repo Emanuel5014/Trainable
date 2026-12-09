@@ -96,5 +96,11 @@ data class SetLogEntity(
     val partialReps: Int = 0,
     /** The techniques the set was really done with when they differ from the planned ones ([techniques]); null as planned. */
     @ColumnInfo(name = "performed_techniques")
-    val performedTechniques: String? = null
+    val performedTechniques: String? = null,
+    /**
+     * The [ExerciseEquipmentEntity] (which cable, which machine) the set was done on; null when none was chosen. Written
+     * by the repository, which keeps the row's value when a caller rebuilds the row without it.
+     */
+    @ColumnInfo(name = "equipment_id")
+    val equipmentId: Int? = null
 )

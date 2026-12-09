@@ -134,9 +134,35 @@ class IosTimerActionsTest {
         s.value = s.value.copy(timestamp = 100, isFinished = true)
         assertFalse(p.perform(request(), "subtract")); assertEquals(0, s.writes)
     }
-    @Test fun expiredAndUnrelatedDeadlinesNeverRevive() = runBlocking {
-        val s = ActionStore(); val p = IosTimerActionProcessor(s, IosNotificationScheduler(FakeNotificationDelivery()), { null }, now = { 1_030_001 })
-        assertFalse(p.perform(request(), "add")); assertEquals(0, s.writes)
+    @Test fun aCountdownButtonPressedAtZeroClosesTheRestInsteadOfBeingLost() = runBlocking {
+        // iOS can leave the card at 0:00 with the countdown's buttons for a while after the rest ended
+        val s = ActionStore(); val d = FakeNotificationDelivery(); val live = ActionLive().also { it.update(request()) }
+        val p = IosTimerActionProcessor(s, IosNotificationScheduler(d), { live }, now = { 1_030_001 })
+        assertFalse(p.perform(request(), "skip")); assertEquals(0, s.writes)
+        assertTrue(live.timers.isEmpty()); assertTrue(d.notices.isEmpty())
+    }
+    @Test fun plusSecondsPressedAtZeroGivesANewRestOfThatLength() = runBlocking {
+        val s = ActionStore(); val d = FakeNotificationDelivery(); val live = ActionLive()
+        val p = IosTimerActionProcessor(s, IosNotificationScheduler(d), { live }, now = { 1_040_000 })
+        IosLiveTimerSnapshots.remember(request().copy(finished = true))
+        assertTrue(p.perform(request(), "add"))
+        // 45 s from the press, not from the old deadline (that would be already half gone)
+        assertEquals(1_085_000L, s.value.restTimerEndTime); assertEquals(45, s.value.totalRestSeconds)
+        val card = live.timers.getValue(REST_NOTICE)
+        assertEquals(1_085_000L, card.endsAtMillis); assertEquals(45, card.totalSeconds); assertFalse(card.finished)
+        assertEquals("timer-A", card.instanceId)
+        assertEquals(1_085_000L, d.notices[REST_NOTICE]?.at); assertEquals(1, s.miniSetChanges)
+    }
+    @Test fun anExpiredWarmupAndACardOfAnotherRestNeverRevive() = runBlocking {
+        val s = ActionStore(); val live = ActionLive()
+        val p = IosTimerActionProcessor(s, IosNotificationScheduler(FakeNotificationDelivery()), { live }, now = { 1_070_000 })
+        assertFalse(p.perform(request(WARMUP_NOTICE), "add")); assertEquals(0, s.writes)
+        // The saved rest is not the one this card counted down
+        s.value = s.value.copy(restTimerEndTime = 1_050_000)
+        assertFalse(p.perform(request(), "add")); assertEquals(0, s.writes); assertTrue(live.timers.isEmpty())
+    }
+    @Test fun unrelatedDeadlinesNeverRevive() = runBlocking {
+        val s = ActionStore()
         val p2 = IosTimerActionProcessor(s, IosNotificationScheduler(FakeNotificationDelivery()), { null }, now = { 1_000_000 })
         s.value = s.value.copy(restTimerEndTime = 1_060_000)
         assertFalse(p2.perform(request(), "skip")); assertEquals(0, s.writes)

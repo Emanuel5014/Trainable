@@ -187,7 +187,7 @@ fun OneRepMaxContent(
                 showPicker = false
                 dialogExerciseId = exercise.id
             },
-            onAddCustomExercise = { nome, categoria, onCreated -> controller.addCustomExercise(nome, categoria, onCreated) },
+            onAddCustomExercise = { nome, categoria, traits, onCreated -> controller.addCustomExercise(nome, categoria, traits, onCreated) },
             onDismiss = { showPicker = false },
             languageCode = languageCode
         )

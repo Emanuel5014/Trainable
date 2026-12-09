@@ -165,6 +165,7 @@ internal class IosBackupSettingsModel(
             isBackingUp = false
             if (result.isSuccess) {
                 show("Backup uploaded to Nextcloud successfully!")
+                prefs.markGuideStepDone(com.emanuel5014.trainable.domain.guide.FirstStep.Backup.id)
                 loadNextcloudBackups()
             } else show("Nextcloud backup failed: ${result.exceptionOrNull()?.message}")
         }

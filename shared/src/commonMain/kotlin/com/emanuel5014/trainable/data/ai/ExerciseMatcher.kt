@@ -136,6 +136,9 @@ class ExerciseMatcher(
             val query = normalizeAndExpand(name)
             if (query.isBlank() || knownCategories.isEmpty()) return null
 
+            // A muscle group written in the app's language ("Petto", "Dorso") is the same category as its English key
+            categoryKeyOf(query)?.let { key -> knownCategories.firstOrNull { it.equals(key, ignoreCase = true) }?.let { return it } }
+
             var bestScore = 0.0
             var best: String? = null
             for (category in knownCategories) {
@@ -147,6 +150,19 @@ class ExerciseMatcher(
             }
             return best?.takeIf { bestScore >= CATEGORY_MATCH_THRESHOLD }
         }
+
+        /** The English key ("Chest") of a muscle group written in any of the app's languages, or null. */
+        private fun categoryKeyOf(normalized: String): String? {
+            val names = with(ExerciseTranslations) {
+                listOf(itCategories, esCategories, frCategories, deCategories, ptCategories, trCategories)
+            }.flatMap { it.entries.map { (key, local) -> key to local } } + CATEGORY_ALIASES
+            return names.firstOrNull { (key, local) ->
+                normalizeAndExpand(local) == normalized || normalizeAndExpand(key) == normalized
+            }?.first
+        }
+
+        /** Other usual names of a muscle group, beside the ones the app shows. */
+        private val CATEGORY_ALIASES = listOf("Back" to "Dorso", "Core" to "Addominali", "Core" to "Abs")
 
         /** Heuristic keyword-based muscle group / category inference */
         fun inferCategoryFromName(name: String, knownCategories: List<String>): String {

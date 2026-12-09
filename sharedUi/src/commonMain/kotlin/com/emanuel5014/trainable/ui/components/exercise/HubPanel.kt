@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.util.bodyRunsToBottomEdge
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.asPaddingValues
@@ -61,7 +63,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -423,6 +424,7 @@ private fun HubGrabber(sheet: HubSheetState, hapticEnabled: Boolean, onDismiss: 
         modifier = Modifier
             .fillMaxWidth()
             .height(GRABBER_HEIGHT)
+            .guideAnchor(GuideTip.WorkoutHubPill, enabled = !sheet.locked)
             .draggable(
                 state = dragState,
                 orientation = Orientation.Vertical,
@@ -470,6 +472,8 @@ fun HubSlot(
     Box(modifier = modifier.hubSlotLayout(expansion, from, to, gap, gapBelow)) { content() }
 }
 
+// No clip: one placed after the layout only cut the content at its own edges (never the collapsing slot), and so it
+// cut the glass buttons of the workout nav as they swelled and stretched under the finger
 private fun Modifier.hubSlotLayout(expansion: () -> Float, from: Float, to: Float, gap: Dp, gapBelow: Dp): Modifier =
     layout { measurable, constraints ->
         val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
@@ -479,7 +483,7 @@ private fun Modifier.hubSlotLayout(expansion: () -> Float, from: Float, to: Floa
         layout(placeable.width, ((placeable.height + gapPx + gapBelowPx) * t).roundToInt()) {
             placeable.placeWithLayer(0, gapPx) { alpha = t }
         }
-    }.clipToBounds()
+    }
 
 /** This style at [factor] of its size, for text that shrinks with the hub. */
 fun TextStyle.hubScaled(factor: Float): TextStyle = copy(

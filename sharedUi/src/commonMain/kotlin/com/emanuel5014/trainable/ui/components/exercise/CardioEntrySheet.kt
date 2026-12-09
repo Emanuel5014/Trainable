@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.sharedui.resources.remove_set_confirm
 import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDeleteDialog
 import com.emanuel5014.trainable.util.DistanceUnitConverter
@@ -662,7 +663,7 @@ fun CardioAddFlow(
     exercises: List<ExerciseEntity>,
     languageCode: String,
     loadSuggestions: suspend () -> List<SuggestedExercise>,
-    onAddCustomExercise: (String, String, (ExerciseEntity) -> Unit) -> Unit,
+    onAddCustomExercise: (String, String, ExerciseTraits, (ExerciseEntity) -> Unit) -> Unit,
     isNameOfHiddenNonCardio: suspend (String) -> Boolean,
     onSave: (ExerciseEntity, CardioEntry) -> Unit,
     onDismiss: () -> Unit,

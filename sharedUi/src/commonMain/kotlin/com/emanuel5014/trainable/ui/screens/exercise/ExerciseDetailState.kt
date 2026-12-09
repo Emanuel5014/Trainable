@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.exercise
 
+import com.emanuel5014.trainable.domain.exercise.EquipmentFilter
+import com.emanuel5014.trainable.data.local.relation.ExerciseSetWithSession
+import com.emanuel5014.trainable.data.local.entity.ExerciseEquipmentEntity
 import com.emanuel5014.trainable.domain.exercise.CategoryChangeBlock
 import com.emanuel5014.trainable.data.local.dao.MergeOutcome
 import com.emanuel5014.trainable.data.local.dao.MergePreview
@@ -94,7 +97,24 @@ data class ExerciseDetailUiState(
     val weightUnit: String = "kg",
     val languageCode: String = "en",
     val merges: ExerciseMergeState = ExerciseMergeState(),
-    val actions: ExerciseDetailActions = ExerciseDetailActions.NONE
+    val actions: ExerciseDetailActions = ExerciseDetailActions.NONE,
+    /** The specific cables or machines of the exercise: with any, its progress can be seen on one of them. */
+    val equipment: List<ExerciseEquipmentEntity> = emptyList(),
+    val equipmentFilter: EquipmentFilter = EquipmentFilter.All,
+    /** Some sets were done on no specific equipment: "No equipment" is a choice of the filter. */
+    val hasSetsWithoutEquipment: Boolean = false
+) {
+    /** The piece of equipment the filter shows, null for all or none. */
+    val filteredEquipment: ExerciseEquipmentEntity?
+        get() = (equipmentFilter as? EquipmentFilter.Item)?.let { filter -> equipment.firstOrNull { it.id == filter.id } }
+}
+
+/** The history of the sets the filter keeps, with what the filter can offer. */
+private data class FilteredHistory(
+    val history: ExerciseHistory,
+    val equipment: List<ExerciseEquipmentEntity>,
+    val filter: EquipmentFilter,
+    val hasSetsWithoutEquipment: Boolean
 )
 
 /** Behind the exercise detail screen: the exercise, its history and merges, and the actions on it (merge, hide, restore). */
@@ -108,6 +128,7 @@ class ExerciseDetailState(
 ) {
 
     private val requestedId = MutableStateFlow<Int?>(null)
+    private val equipmentFilter = MutableStateFlow<EquipmentFilter>(EquipmentFilter.All)
 
     private val weightUnit: Flow<String> = userPreferencesRepository.weightUnit
     private val languageCode: Flow<String> = languageCodeSource
@@ -139,16 +160,32 @@ class ExerciseDetailState(
                         if (exercise == null) {
                             flowOf(ExerciseDetailUiState(exerciseId = id, loading = false, notFound = true))
                         } else {
-                            val history = workoutRepository.getSetHistoryForExercise(id).map { ExerciseHistory.of(it) }.flowOn(Dispatchers.Default)
+                            // Records, chart and history of the sets on the equipment the filter keeps
+                            val history = combine(
+                                workoutRepository.getSetHistoryForExercise(id), workoutRepository.getEquipmentFor(id), equipmentFilter
+                            ) { rows, equipment, wanted ->
+                                val known = equipment.map { it.id }.toSet()
+                                // A piece of equipment deleted meanwhile is no filter any more
+                                val filter = if (wanted is EquipmentFilter.Item && wanted.id !in known) EquipmentFilter.All else wanted
+                                val onNone = { row: ExerciseSetWithSession -> row.setLog.equipmentId == null || row.setLog.equipmentId !in known }
+                                val kept = when (filter) {
+                                    EquipmentFilter.All -> rows
+                                    EquipmentFilter.None -> rows.filter(onNone)
+                                    is EquipmentFilter.Item -> rows.filter { it.setLog.equipmentId == filter.id }
+                                }
+                                FilteredHistory(ExerciseHistory.of(kept), equipment, filter, rows.any(onNone))
+                            }.flowOn(Dispatchers.Default)
                             // Cardio is logged apart from the sets, linked to the exercise by id: any exercise can have it, whatever its category
                             val cardioHistory: Flow<CardioHistory?> =
                                 workoutRepository.getCardioHistoryForExercise(id).map { CardioHistory.of(it) }.flowOn(Dispatchers.Default)
                             val histories = combine(history, cardioHistory) { sets, cardio -> sets to cardio }
-                            combine(histories, weightUnit, languageCode, mergeRepository.observeState(id), editablePresets) { (history, cardio), unit, language, merges, editable ->
+                            combine(histories, weightUnit, languageCode, mergeRepository.observeState(id), editablePresets) { (filtered, cardio), unit, language, merges, editable ->
                                 ExerciseDetailUiState(
-                                    exerciseId = id, loading = false, exercise = exercise, history = history, cardioHistory = cardio,
+                                    exerciseId = id, loading = false, exercise = exercise, history = filtered.history, cardioHistory = cardio,
                                     weightUnit = unit, languageCode = language,
-                                    merges = merges, actions = ExerciseDetailActions.of(exercise, merges, editable)
+                                    merges = merges, actions = ExerciseDetailActions.of(exercise, merges, editable),
+                                    equipment = filtered.equipment, equipmentFilter = filtered.filter,
+                                    hasSetsWithoutEquipment = filtered.hasSetsWithoutEquipment
                                 )
                             }
                         }
@@ -177,7 +214,13 @@ class ExerciseDetailState(
         .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun load(exerciseId: Int) {
+        if (requestedId.value != exerciseId) equipmentFilter.value = EquipmentFilter.All
         requestedId.value = exerciseId
+    }
+
+    /** Shows the records, the chart and the history of the sets on [filter]. */
+    fun setEquipmentFilter(filter: EquipmentFilter) {
+        equipmentFilter.value = filter
     }
 
     /** What merging the open exercise into [winnerId] would move. */
@@ -244,7 +287,12 @@ class ExerciseDetailState(
         val current = state.value
         val exercise = current.exercise ?: return
         if (!current.actions.canEditSetup) return
-        scope.launch { exerciseRepository.setSetupNote(exercise.id, text) }
+        // With one piece of equipment shown, the setup is that one's
+        val equipment = current.filteredEquipment
+        scope.launch {
+            if (equipment != null) workoutRepository.setEquipmentSetupNote(equipment.id, text)
+            else exerciseRepository.setSetupNote(exercise.id, text)
+        }
     }
 
     /** Stores the image or GIF the user picked as the media of [exerciseId], replacing the one it had. */

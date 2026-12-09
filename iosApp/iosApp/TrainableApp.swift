@@ -13,6 +13,8 @@ struct TrainableApp: App {
         // On-device Gemma E2B (LiteRT-LM is Swift only); used by the local scan backend (A5)
         IosLocalLlmBridge.shared.engine = LocalLlmService()
         IosWorkoutLiveActivityBridge.shared.service = WorkoutLiveActivityService()
+        // The app stays awake during a workout, so the card changes the moment a countdown ends (iOS 26+)
+        IosWorkoutKeepAwakeBridge.shared.service = WorkoutKeepAwakeService()
         // Home-screen and Lock Screen widgets: Kotlin computes, Swift writes the App Group file
         IosHomeWidgetBridge.shared.publisher = HomeWidgetPublisher()
         // Automatic backups (B4): the system task must be registered before launch ends

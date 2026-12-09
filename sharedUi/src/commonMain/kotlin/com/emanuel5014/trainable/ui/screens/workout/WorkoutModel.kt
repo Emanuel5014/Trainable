@@ -1,5 +1,11 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
+import com.emanuel5014.trainable.domain.exercise.CardioHistory
+import com.emanuel5014.trainable.domain.exercise.ExerciseHistory
+import com.emanuel5014.trainable.ui.components.PastTime
+import com.emanuel5014.trainable.domain.prescription.IntensityType
+import com.emanuel5014.trainable.data.local.entity.ExerciseEquipmentEntity
 import com.emanuel5014.trainable.domain.session.SessionName
 import com.emanuel5014.trainable.data.local.entity.straightReps
 import com.emanuel5014.trainable.data.local.entity.encodePerformed
@@ -16,6 +22,8 @@ import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
 import com.emanuel5014.trainable.data.local.entity.PlanExerciseEntity
 import com.emanuel5014.trainable.data.local.entity.SessionExerciseSwapEntity
 import com.emanuel5014.trainable.data.local.entity.SessionPrescriptionEditEntity
+import com.emanuel5014.trainable.data.local.entity.SessionSetCountEntity
+import com.emanuel5014.trainable.domain.session.SessionSetCounts
 import com.emanuel5014.trainable.data.local.entity.forExercise
 import com.emanuel5014.trainable.data.local.entity.forRun
 import com.emanuel5014.trainable.data.local.entity.SetLogEntity
@@ -101,6 +109,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import com.emanuel5014.trainable.ui.screens.dashboard.LiveExercise
+import com.emanuel5014.trainable.ui.screens.dashboard.LiveSet
 import com.emanuel5014.trainable.ui.screens.dashboard.LiveNextSet
 import com.emanuel5014.trainable.ui.screens.dashboard.LiveWorkoutSnapshot
 import com.emanuel5014.trainable.ui.screens.dashboard.SetKind
@@ -186,6 +195,154 @@ class WorkoutModel(
         modelScope.launch { exerciseRepository.setSetupNote(exerciseId, text) }
     }
 
+    /** Every piece of equipment of every exercise: the chip and the sheet of an exercise show its own. */
+    val equipment: StateFlow<List<ExerciseEquipmentEntity>> = workoutRepository.getAllEquipment()
+        .stateIn(modelScope, SharingStarted.Eagerly, emptyList())
+
+    /** The equipment the exercise was last done on, if it still exists: the one a new run starts on. */
+    private suspend fun defaultEquipmentFor(exerciseId: Int): Int? {
+        val last = workoutRepository.getLastEquipmentForExercise(exerciseId) ?: return null
+        return last.takeIf { id -> workoutRepository.getEquipmentFor(exerciseId).first().any { it.id == id } }
+    }
+
+    /** First time on [equipmentId] (nothing done on it yet): the last working set on another one, to start from. */
+    private suspend fun equipmentStartFor(exerciseId: Int, equipmentId: Int?, previous: List<SetLogEntity>): EquipmentStart? {
+        if (equipmentId == null || previous.isNotEmpty()) return null
+        return workoutRepository.getLastWorkingSetOffEquipment(exerciseId, equipmentId)
+            ?.let { EquipmentStart(it.equipmentId, it.pesoSollevato, it.repsEffettive) }
+    }
+
+    /** The last working set done on each piece of equipment of the exercise (for the sheet that picks one). */
+    suspend fun lastSetsOnEquipment(exerciseId: Int): Map<Int, SetLogEntity> =
+        workoutRepository.getEquipmentFor(exerciseId).first().mapNotNull { item ->
+            QuickAddPlan.workingSets(workoutRepository.getLastWorkoutSetsOnEquipment(exerciseId, item.id))
+                .filter { it.isCompleted && !it.isWarmup }
+                .maxByOrNull { it.pesoSollevato }
+                ?.let { item.id to it }
+        }.toMap()
+
+    /**
+     * The exercise is done on [equipmentId] (null: no specific one) from now on: its rows move to it, and the sets still
+     * to do take the weights of the last time on it (none yet: the start offered by [EquipmentStart], or the starting weight).
+     */
+    fun chooseEquipment(exerciseIndex: Int, equipmentId: Int?) {
+        val current = _state.value
+        val exState = current.exercises.getOrNull(exerciseIndex) ?: return
+        if (exState.isCardio || exState.equipmentId == equipmentId) return
+        val exerciseId = exState.exercise.id
+        _state.update { curr ->
+            val list = curr.exercises.toMutableList()
+            val ex = list.getOrNull(exerciseIndex)?.takeIf { it.exercise.id == exerciseId } ?: return@update curr
+            list[exerciseIndex] = ex.copy(equipmentId = equipmentId, equipmentStart = null)
+            curr.copy(exercises = list)
+        }
+        modelScope.launch {
+            current.sessionId?.let { workoutRepository.setInstanceEquipment(it, exerciseId, exState.executionOrder, equipmentId) }
+            val outsideRoutine = exState.planDetails == null || exState.swappedExerciseId != null
+            val previous = getPreviousSetsForExercise(current.planId, exerciseId, ALL_SETS, outsideRoutine, equipmentId = equipmentId)
+            val start = equipmentStartFor(exerciseId, equipmentId, previous)
+            val fallback = previous.firstOrNull { !it.isWarmup }?.pesoSollevato ?: previous.lastOrNull()?.pesoSollevato
+                ?: workoutRepository.startingWeightFor(exState.planDetails, exerciseId, onEquipment = equipmentId != null)
+            var changed: List<WorkoutSetState> = emptyList()
+            _state.update { curr ->
+                val list = curr.exercises.toMutableList()
+                val ex = list.getOrNull(exerciseIndex)?.takeIf { it.exercise.id == exerciseId && it.equipmentId == equipmentId }
+                    ?: return@update curr
+                val sets = ex.sets.map { set ->
+                    if (set.isCompleted || set.isWarmup) return@map set
+                    // Set by set, as a new workout fills them (see initializeNewWorkout)
+                    val prev = previous.getOrNull(set.setNumber - 1)
+                    val keepsLoad = set.keepsLoadOnAnyEquipment
+                    set.copy(
+                        weight = if (keepsLoad) set.weight else prev?.pesoSollevato ?: fallback,
+                        previousWeight = prev?.pesoSollevato,
+                        previousReps = prev?.repsEffettive,
+                        previousNote = prev?.note,
+                        previousTimeSeconds = prev?.durataSecondi
+                    )
+                }
+                changed = sets.filterIndexed { i, set -> set.id != null && set != ex.sets[i] }
+                val range = sets.firstNotNullOfOrNull { it.repsRange }
+                list[exerciseIndex] = ex.copy(
+                    sets = sets,
+                    previousPerformance = previousPerformanceText(previous, SetLogKind.ofExerciseType(ex.exerciseType)),
+                    progression = if (range != null && ex.blocks.isEmpty()) {
+                        progressionFor(ex.planDetails?.serieTarget ?: sets.size, range, previous, curr.weightUnit, curr.loadRoundingIncrement)
+                    } else ex.progression,
+                    progressionDismissed = false,
+                    equipmentStart = start
+                )
+                curr.copy(exercises = list)
+            }
+            val sessionId = _state.value.sessionId ?: return@launch
+            val ex = _state.value.exercises.getOrNull(exerciseIndex)?.takeIf { it.exercise.id == exerciseId } ?: return@launch
+            changed.forEach { workoutRepository.updateSet(it.toLogEntity(sessionId, ex, ex.executionOrder)) }
+            if (_state.value.isDeload) rescaleForDeload(true, exerciseIndex)
+        }
+    }
+
+    /** A load from the 1RM, a fixed one or a bodyweight one does not depend on the equipment; Time & Reps has no weight. */
+    private val WorkoutSetState.keepsLoadOnAnyEquipment: Boolean
+        get() = isTimeAndReps || prescription?.intensityType in setOf(IntensityType.PERCENT, IntensityType.WEIGHT, IntensityType.BODYWEIGHT)
+
+    /** Adds a piece of equipment to the exercise and does the exercise on it. */
+    fun addEquipmentAndChoose(exerciseIndex: Int, name: String) {
+        val exState = _state.value.exercises.getOrNull(exerciseIndex) ?: return
+        if (name.isBlank()) return
+        modelScope.launch {
+            val id = workoutRepository.addEquipment(exState.exercise.id, name)
+            chooseEquipment(exerciseIndex, id)
+        }
+    }
+
+    fun renameEquipment(id: Int, name: String) {
+        if (name.isBlank()) return
+        modelScope.launch { workoutRepository.renameEquipment(id, name) }
+    }
+
+    fun setEquipmentSetup(id: Int, text: String?) {
+        modelScope.launch { workoutRepository.setEquipmentSetupNote(id, text) }
+    }
+
+    /** Deletes a piece of equipment; the runs of this workout on it go on with no specific one. */
+    fun deleteEquipment(id: Int) {
+        _state.update { curr ->
+            curr.copy(exercises = curr.exercises.map { if (it.equipmentId == id) it.copy(equipmentId = null, equipmentStart = null) else it })
+        }
+        modelScope.launch { workoutRepository.deleteEquipment(id) }
+    }
+
+    /** The sets still to do start from the weight last used on the other equipment ([EquipmentStart]). */
+    fun startFromOtherEquipment(exerciseIndex: Int) {
+        val start = _state.value.exercises.getOrNull(exerciseIndex)?.equipmentStart ?: return
+        var changed: List<WorkoutSetState> = emptyList()
+        _state.update { curr ->
+            val list = curr.exercises.toMutableList()
+            val ex = list.getOrNull(exerciseIndex) ?: return@update curr
+            val sets = ex.sets.map { set ->
+                val keepsLoad = set.keepsLoadOnAnyEquipment
+                if (set.isCompleted || set.isWarmup || keepsLoad) set else set.copy(weight = start.weightKg)
+            }
+            changed = sets.filterIndexed { i, set -> set.id != null && set != ex.sets[i] }
+            list[exerciseIndex] = ex.copy(sets = sets, equipmentStart = null)
+            curr.copy(exercises = list)
+        }
+        val sessionId = _state.value.sessionId ?: return
+        val ex = _state.value.exercises.getOrNull(exerciseIndex) ?: return
+        if (changed.isNotEmpty()) modelScope.launch {
+            changed.forEach { workoutRepository.updateSet(it.toLogEntity(sessionId, ex, ex.executionOrder)) }
+        }
+    }
+
+    fun dismissEquipmentStart(exerciseIndex: Int) {
+        _state.update { curr ->
+            val list = curr.exercises.toMutableList()
+            val ex = list.getOrNull(exerciseIndex) ?: return@update curr
+            list[exerciseIndex] = ex.copy(equipmentStart = null)
+            curr.copy(exercises = list)
+        }
+    }
+
     /** Exercise id -> bar weight in kg (null = the default bar), for the exercises that use the plate calculator. */
     val plateCalculatorExercises: StateFlow<Map<Int, Float?>> = _allExercises
         .map { exercises -> exercises.filter { it.plateCalculator }.associate { it.id to it.plateBarKg } }
@@ -212,11 +369,11 @@ class WorkoutModel(
     val categories: StateFlow<List<String>> = _categories.asStateFlow()
 
     /**
-     * Exercise id -> its best set the last time it was done, for the notes of the quick workout picker. Read once, on
-     * [loadQuickWorkoutHistory]: only finished workouts count, so nothing done during this one changes it.
+     * Exercise id -> when it was last done (cardio too), for the order and the notes of the quick workout picker. Read
+     * once, on [loadQuickWorkoutHistory]: only finished workouts count, so nothing done during this one changes it.
      */
-    private val _exerciseLastTimes = MutableStateFlow<Map<Int, ExerciseLastTime>>(emptyMap())
-    val exerciseLastTimes: StateFlow<Map<Int, ExerciseLastTime>> = _exerciseLastTimes.asStateFlow()
+    private val _exerciseLastDone = MutableStateFlow<Map<Int, Long>>(emptyMap())
+    val exerciseLastDone: StateFlow<Map<Int, Long>> = _exerciseLastDone.asStateFlow()
 
     /** The last finished workouts a quick workout can start from (its empty screen), read on [loadQuickWorkoutHistory]. */
     private val _repeatableWorkouts = MutableStateFlow<List<RepeatableWorkout>?>(null)
@@ -229,7 +386,7 @@ class WorkoutModel(
         if (quickHistoryLoaded) return
         quickHistoryLoaded = true
         modelScope.launch {
-            _exerciseLastTimes.value = ExerciseLastTime.of(workoutRepository.getExerciseLastSets().first())
+            _exerciseLastDone.value = workoutRepository.getExerciseLastDone().associate { it.exerciseId to it.timestamp }
         }
         modelScope.launch {
             val names = _allExercises.value.ifEmpty { exerciseRepository.getAllExercisesIncludingDeleted().first() }
@@ -372,6 +529,12 @@ class WorkoutModel(
         modelScope.launch {
             userPreferencesRepository.exerciseSetupVisible.collect { visible ->
                 _state.update { it.copy(exerciseSetupVisible = visible) }
+            }
+        }
+
+        modelScope.launch {
+            userPreferencesRepository.progressionSuggestionEnabled.collect { enabled ->
+                _state.update { it.copy(progressionSuggestionEnabled = enabled) }
             }
         }
 
@@ -570,8 +733,18 @@ class WorkoutModel(
         planId: Int?,
         exerciseId: Int,
         limitSets: Int = 3,
-        outsideRoutine: Boolean = false
+        outsideRoutine: Boolean = false,
+        /** The specific cable or machine chosen: only the sets done on it count (null: as before, on any). */
+        equipmentId: Int? = null
     ): List<SetLogEntity> {
+        if (equipmentId != null) {
+            // The equipment matters more than the routine: its last time in the routine, else on it anywhere
+            if (!_state.value.isQuickWorkout && planId != null && planId != 0 && planId != -1) {
+                val inRoutine = workoutRepository.getLastSessionSetsOnEquipment(planId, exerciseId, equipmentId, limitSets)
+                if (inRoutine.isNotEmpty()) return inRoutine
+            }
+            return QuickAddPlan.workingSets(workoutRepository.getLastWorkoutSetsOnEquipment(exerciseId, equipmentId)).take(limitSets)
+        }
         // A quick workout has no routine of its own: the last time is the last workout of any routine with the exercise
         if (_state.value.isQuickWorkout) {
             return QuickAddPlan.workingSets(workoutRepository.getLastWorkoutSetsForExercise(exerciseId)).take(limitSets)
@@ -594,6 +767,10 @@ class WorkoutModel(
         val swaps = workoutRepository.getSwapsForSession(sessionId).firstOrNull()
         // Changes made to the prescription of an exercise during this workout: the last one is what it follows now
         val prescriptionEdits = workoutRepository.getPrescriptionEditsForSession(sessionId)
+        // Sets removed from an exercise of the routine during the workout: the count it was left with, per block
+        val setCounts = workoutRepository.getSetCountsForSession(sessionId)
+        fun keptSets(planExerciseId: Int, blockIndex: Int): Int? =
+            setCounts.firstOrNull { it.planExerciseId == planExerciseId && it.blockIndex == blockIndex }?.setCount
         val swapMap = swaps?.associate { it.originalExerciseId to it.replacementExerciseId } ?: emptyMap()
         val reverseSwapMap = swaps?.associate { it.replacementExerciseId to it.originalExerciseId } ?: emptyMap()
 
@@ -674,6 +851,9 @@ class WorkoutModel(
             } else {
                 sessionWithSets.sets.filter { it.exerciseId == exercise.id }
             }
+            // The equipment the run was done on (its rows), else the one the exercise was last done on
+            val equipmentId = if (isCardio) null else loggedSets.firstNotNullOfOrNull { it.equipmentId }
+                ?: if (loggedSets.isEmpty()) defaultEquipmentFor(exercise.id) else null
 
             val loggedTargetSeconds = loggedSets.firstOrNull { it.durataSecondi != null }?.durataSecondi
             // Every row is written with the superset the exercise was in at that moment, so the rows also tell a link
@@ -716,12 +896,16 @@ class WorkoutModel(
                     ?: (planDetailWithBlocks?.resolve(resumeWeek) as? ResolvedPrescription.Blocks)?.blocks
             } else null
             if (resolvedBlocks != null && !isCardio && !isTimed && !isSwapped) {
-                val previous = getPreviousSetsForExercise(planId, exercise.id, ALL_SETS)
+                val previous = getPreviousSetsForExercise(planId, exercise.id, ALL_SETS, equipmentId = equipmentId)
                 return WorkoutExerciseState(
+                equipmentId = equipmentId,
                     exercise = exercise,
                     planDetails = planDetail,
                     executionOrder = executionOrder,
-                    sets = buildAdvancedSets(resolvedBlocks, loggedSets, previous, resumeOneRepMaxKg, resumeUnit, resumeIncrement),
+                    sets = buildAdvancedSets(
+                        resolvedBlocks, loggedSets, previous, resumeOneRepMaxKg, resumeUnit, resumeIncrement,
+                        keptInBlock = { block -> planDetail?.let { keptSets(it.id, block) } }
+                    ),
                     previousPerformance = previous.maxByOrNull { it.pesoSollevato }?.let { "Last: ${it.pesoSollevato}kg × ${it.repsEffettive}" },
                     supersetId = resumedSupersetId,
                     exerciseType = "strength",
@@ -734,8 +918,9 @@ class WorkoutModel(
                 // Quick workouts and swapped exercises have no plan blocks: rebuild them from the snapshots on the logged rows
                 val rebuilt = loggedSets.toPrescriptionBlocks()
                 if (rebuilt.isNotEmpty()) {
-                    val previous = getPreviousSetsForExercise(planId, exercise.id, ALL_SETS, outsideRoutine = planDetail == null || isSwapped)
+                    val previous = getPreviousSetsForExercise(planId, exercise.id, ALL_SETS, outsideRoutine = planDetail == null || isSwapped, equipmentId = equipmentId)
                     return WorkoutExerciseState(
+                equipmentId = equipmentId,
                         exercise = exercise,
                         planDetails = planDetail,
                         executionOrder = executionOrder,
@@ -755,24 +940,26 @@ class WorkoutModel(
                 }
             }
             val outsideRoutine = planDetail == null || isSwapped
-            val previousSets = getPreviousSetsForExercise(planId, exercise.id, planDetail?.serieTarget ?: 3, outsideRoutine)
+            val previousSets = getPreviousSetsForExercise(planId, exercise.id, planDetail?.serieTarget ?: 3, outsideRoutine, equipmentId = equipmentId)
             val prevPerfStr = previousPerformanceText(previousSets, setKind)
             
             // A swapped-in or added exercise has as many sets as it was given, not as many as the plan exercise it replaced
+            // An exercise of the routine that had sets removed has as many as it was left with
             val targetSets = if ((planDetail == null || isSwapped) && loggedSets.isNotEmpty()) {
                 loggedSets.size
             } else {
-                planDetail?.serieTarget ?: loggedSets.size.coerceAtLeast(3)
+                planDetail?.takeIf { !isSwapped }?.let { keptSets(it.id, SessionSetCountEntity.PLAIN) }
+                    ?: planDetail?.serieTarget ?: loggedSets.size.coerceAtLeast(3)
             }
             val defaultPrevWeight = if (isTimeAndReps) 0f else previousSets.firstOrNull()?.pesoSollevato ?: previousSets.lastOrNull()?.pesoSollevato
-                ?: if (planDetail != null && !isSwapped && !isCardio) workoutRepository.startingWeightFor(planDetail, exercise.id) else 0f
+                ?: if (planDetail != null && !isSwapped && !isCardio) workoutRepository.startingWeightFor(planDetail, exercise.id, onEquipment = equipmentId != null) else 0f
             // The range the exercise was started with is on its rows: that is all a swapped-in or added exercise has to
             // go on. Rows saved without one (or before ranges existed) fall back to the plan's range.
             val rowsRange = if (isCardio || isTimed) null else loggedSets.firstNotNullOfOrNull { it.repsRange }
             val planRange = if (planDetail?.exerciseType == "strength" && !isSwapped && !isCardio && !isTimed) planDetail.repsRange else null
             val repsRange = rowsRange ?: planRange
             val progression = if (repsRange != null) {
-                progressionFor(targetSets, repsRange, getPreviousSetsForExercise(planId, exercise.id, ALL_SETS, outsideRoutine), resumeUnit, resumeIncrement)
+                progressionFor(targetSets, repsRange, getPreviousSetsForExercise(planId, exercise.id, ALL_SETS, outsideRoutine, equipmentId = equipmentId), resumeUnit, resumeIncrement)
             } else null
             // The routine's reps win over last time's, unless the setting says last time's. An added or swapped-in
             // exercise has no routine reps of its own, and a range or a timed kind progresses by the reps: those always
@@ -789,7 +976,7 @@ class WorkoutModel(
             // on resume the same rule is re-applied from the last logged set instead of falling back to 0.
             val carriesWeight = planDetail == null || isSwapped || prevPerfStr == null
             var carriedWeight: Float? = null
-            val sets = if (isCardio) emptyList() else (1..targetSets.coerceAtLeast(loggedSets.size)).map { num ->
+            val sets = if (isCardio) emptyList() else (1..SessionSetCounts.plainSets(targetSets, loggedSets.map { it.numeroSerie })).map { num ->
                 val loggedSet = loggedSets.find { it.numeroSerie == num }
                 val prevSet = previousSets.getOrNull(num - 1)
                 val setDuration = when {
@@ -840,6 +1027,7 @@ class WorkoutModel(
             }
 
             return WorkoutExerciseState(
+                equipmentId = equipmentId,
                 exercise = exercise,
                 planDetails = planDetail,
                 executionOrder = executionOrder,
@@ -856,7 +1044,8 @@ class WorkoutModel(
                 cardioSets = if (isCardio) cardioSetsFrom(exerciseCardioLogs, if (isSwapped || planDetail == null) 0 else planDetail.serieTarget) else emptyList(),
                 exerciseType = resolvedExerciseType,
                 timeTargetSeconds = resolvedTargetSeconds,
-                oneRepMaxKg = resumeOneRepMaxKg
+                oneRepMaxKg = resumeOneRepMaxKg,
+                equipmentStart = equipmentStartFor(exercise.id, equipmentId, previousSets)
             )
         }
 
@@ -1090,9 +1279,13 @@ class WorkoutModel(
             if (resolved is ResolvedPrescription.Excluded) return@mapNotNull null
             val placeholderOrder = nextPlaceholder++
             val oneRepMaxKg = oneRepMaxes[detail.exercise.id]?.weightKg
+            val cardioDetail = detail.exercise.categoria.equals("Cardio", ignoreCase = true) || detail.planExercise.exerciseType == "cardio"
+            // The cable or machine the exercise was last done on: its weights are the ones to start from
+            val equipmentId = if (cardioDetail) null else defaultEquipmentFor(detail.exercise.id)
             if (resolved is ResolvedPrescription.Blocks && detail.planExercise.exerciseType == "strength") {
-                val previous = getPreviousSetsForExercise(planId, detail.exercise.id, ALL_SETS)
+                val previous = getPreviousSetsForExercise(planId, detail.exercise.id, ALL_SETS, equipmentId = equipmentId)
                 return@mapNotNull WorkoutExerciseState(
+                    equipmentId = equipmentId,
                     exercise = detail.exercise,
                     planDetails = detail.planExercise,
                     executionOrder = placeholderOrder,
@@ -1104,7 +1297,7 @@ class WorkoutModel(
                     oneRepMaxKg = oneRepMaxKg
                 )
             }
-            val previousSets = getPreviousSetsForExercise(planId, detail.exercise.id, detail.planExercise.serieTarget)
+            val previousSets = getPreviousSetsForExercise(planId, detail.exercise.id, detail.planExercise.serieTarget, equipmentId = equipmentId)
             val setKind = SetLogKind.ofExerciseType(detail.planExercise.exerciseType)
             val isTimeAndWeight = setKind == SetLogKind.TIME_AND_WEIGHT
             val isTimeAndReps = setKind == SetLogKind.TIME_AND_REPS
@@ -1121,12 +1314,12 @@ class WorkoutModel(
             )
             // The first workouts of a routine have nothing to copy: start from the starting weight (if turned on)
             val defaultWeight = if (isTimeAndReps) 0f else previousSets.firstOrNull()?.pesoSollevato ?: previousSets.lastOrNull()?.pesoSollevato
-                ?: workoutRepository.startingWeightFor(detail.planExercise, detail.exercise.id)
+                ?: workoutRepository.startingWeightFor(detail.planExercise, detail.exercise.id, onEquipment = equipmentId != null)
 
             val isCardio = detail.exercise.categoria.equals("Cardio", ignoreCase = true) || detail.planExercise.exerciseType == "cardio"
             val progression = if (repsRange != null && !isCardio) {
                 // Every set of the last workout, not just the planned count: warm-ups would otherwise eat into it
-                val lastWorkout = getPreviousSetsForExercise(planId, detail.exercise.id, ALL_SETS)
+                val lastWorkout = getPreviousSetsForExercise(planId, detail.exercise.id, ALL_SETS, equipmentId = equipmentId)
                 progressionFor(detail.planExercise.serieTarget, repsRange, lastWorkout, unit, increment)
             } else null
 
@@ -1166,7 +1359,9 @@ class WorkoutModel(
                 cardioSets = if (isCardio) pendingCardioSets(detail.planExercise.serieTarget) else emptyList(),
                 exerciseType = detail.planExercise.exerciseType,
                 timeTargetSeconds = detail.planExercise.durataTargetSecondi,
-                oneRepMaxKg = oneRepMaxKg
+                oneRepMaxKg = oneRepMaxKg,
+                equipmentId = equipmentId,
+                equipmentStart = equipmentStartFor(detail.exercise.id, equipmentId, previousSets)
             )
         }
 
@@ -1297,7 +1492,9 @@ class WorkoutModel(
         previous: List<SetLogEntity>,
         oneRepMaxKg: Float?,
         unit: String,
-        increment: Float
+        increment: Float,
+        /** The sets a block of the routine was left with after some were removed during the workout, null if none were. */
+        keptInBlock: (Int) -> Int? = { null }
     ): List<WorkoutSetState> {
         val planned = PrescriptionExpander.expand(blocks)
         val previousPlain = previous.filter { !it.isExtra }.sortedBy { it.numeroSerie }
@@ -1357,12 +1554,14 @@ class WorkoutModel(
             if (template.repMode == RepMode.TOTAL) {
                 val done = loggedInBlock.filter { it.isCompleted }.sumOf { it.repsEffettive }
                 val remaining = (template.totalReps ?: 0) - done
-                if (remaining > 0 && loggedInBlock.none { !it.isCompleted }) {
+                if (remaining > 0 && loggedInBlock.none { !it.isCompleted } &&
+                    SessionSetCounts.totalBlockContinues(keptInBlock(blockIndex), loggedInBlock.size)) {
                     val next = template.copy(indexInBlock = loggedInBlock.size, targetReps = remaining)
                     result += plannedState(next, lastWeight).copy(reps = if (loggedInBlock.isEmpty()) plannedState(next, lastWeight).reps else remaining)
                 }
             } else {
-                blockPlan.drop(loggedInBlock.size).forEach { p ->
+                val left = SessionSetCounts.plannedLeftInBlock(blockPlan.size, keptInBlock(blockIndex), loggedInBlock.size)
+                blockPlan.drop(loggedInBlock.size).take(left).forEach { p ->
                     val state = plannedState(p, lastWeight)
                     lastWeight = state.weight
                     result += state
@@ -1596,6 +1795,8 @@ class WorkoutModel(
                 updated.sets.filter { it.id != null && before[it.id] != it }.forEach { set ->
                     workoutRepository.updateSet(set.toLogEntity(sessionId, updated, updated.executionOrder))
                 }
+                // The sets still to do were made again from the prescription: a count kept from before no longer applies
+                updated.planDetails?.let { workoutRepository.clearSetCounts(sessionId, it.id) }
                 edit?.let { saved ->
                     val plan = updated.planDetails?.takeIf { updated.swappedExerciseId == null }
                     if (saved.editScope == ProgramEditScope.PLAN && plan != null) {
@@ -1684,6 +1885,7 @@ class WorkoutModel(
                 SetLogEntity(
                     sessionId = sessionId,
                     exerciseId = exState.exercise.id,
+                    equipmentId = exState.equipmentId,
                     pesoSollevato = newSet.weight,
                     repsEffettive = newSet.reps,
                     numeroSerie = newSet.setNumber,
@@ -1785,6 +1987,7 @@ class WorkoutModel(
                         id = set.id!!,
                         sessionId = sessionId,
                         exerciseId = exState.exercise.id,
+                        equipmentId = exState.equipmentId,
                         pesoSollevato = set.weight,
                         repsEffettive = set.reps,
                         numeroSerie = set.setNumber,
@@ -1861,6 +2064,7 @@ class WorkoutModel(
                             id = updatedSet.id!!,
                             sessionId = curr.sessionId!!,
                             exerciseId = exState.exercise.id,
+                            equipmentId = exState.equipmentId,
                             pesoSollevato = updatedSet.weight,
                             repsEffettive = updatedSet.reps,
                             numeroSerie = updatedSet.setNumber,
@@ -1898,6 +2102,7 @@ class WorkoutModel(
                                     id = propSet.id!!,
                                     sessionId = curr.sessionId!!,
                                     exerciseId = exState.exercise.id,
+                                    equipmentId = exState.equipmentId,
                                     pesoSollevato = propSet.weight,
                                     repsEffettive = propSet.reps,
                                     numeroSerie = propSet.setNumber,
@@ -1974,7 +2179,8 @@ class WorkoutModel(
             isCompleted = isCompleted,
             ordineEsercizio = executionOrder,
             restTimerSeconds = exState.customRestSeconds,
-            durataSecondi = timeSeconds
+            durataSecondi = timeSeconds,
+            equipmentId = exState.equipmentId
         ).withSnapshot(this)
 
     fun updateSetReps(exerciseIndex: Int, setIndex: Int, reps: Int) {
@@ -1997,6 +2203,7 @@ class WorkoutModel(
                             id = updatedSet.id!!,
                             sessionId = curr.sessionId!!,
                             exerciseId = exState.exercise.id,
+                            equipmentId = exState.equipmentId,
                             pesoSollevato = updatedSet.weight,
                             repsEffettive = updatedSet.reps,
                             numeroSerie = updatedSet.setNumber,
@@ -2031,6 +2238,7 @@ class WorkoutModel(
                         id = setState.id!!,
                         sessionId = currentState.sessionId ?: 0,
                         exerciseId = exState.exercise.id,
+                        equipmentId = exState.equipmentId,
                         pesoSollevato = setState.weight,
                         repsEffettive = setState.reps,
                         numeroSerie = setState.setNumber,
@@ -2168,6 +2376,9 @@ class WorkoutModel(
         val setState = exState.sets.getOrNull(setIndex) ?: return
         
         val newIsCompleted = !setState.isCompleted
+        // A set ticked or unticked is where the lifter is: the cards follow the screen again
+        restFocus = null
+        inRest = false
         // Unticking a set is the lifter taking over: an auto-advance chain stops there
         if (!newIsCompleted) stopAutoAdvance()
         // A set short of its reps can be finished after a short pause; unchecking it takes the offer back
@@ -2199,6 +2410,7 @@ class WorkoutModel(
                             id = rowId ?: 0,
                             sessionId = currentState.sessionId!!,
                             exerciseId = exState.exercise.id,
+                            equipmentId = exState.equipmentId,
                             pesoSollevato = setState.weight,
                             repsEffettive = setState.reps,
                             numeroSerie = setState.setNumber,
@@ -2348,6 +2560,7 @@ class WorkoutModel(
                             id = updatedSet.id!!,
                             sessionId = curr.sessionId!!,
                             exerciseId = exState.exercise.id,
+                            equipmentId = exState.equipmentId,
                             pesoSollevato = updatedSet.weight,
                             repsEffettive = updatedSet.reps,
                             numeroSerie = updatedSet.setNumber,
@@ -2372,11 +2585,13 @@ class WorkoutModel(
     // Leaving the screen is guarded where it happens (popOnce), so there is no delay between taps.
     fun previousExercise() {
         if (_state.value.isFinishing || _state.value.emomRun != null) return
+        _state.value.currentExerciseIndex.let { if (it > 0) noteBrowsing(it, it - 1) }
         _state.update { if (it.currentExerciseIndex > 0) it.copy(currentExerciseIndex = it.currentExerciseIndex - 1) else it }
     }
 
     fun nextExercise() {
         if (_state.value.isFinishing || _state.value.emomRun != null) return
+        _state.value.let { if (it.currentExerciseIndex < it.exercises.size - 1) noteBrowsing(it.currentExerciseIndex, it.currentExerciseIndex + 1) }
         _state.update {
             if (it.currentExerciseIndex < it.exercises.size - 1) it.copy(currentExerciseIndex = it.currentExerciseIndex + 1) else it
         }
@@ -2385,6 +2600,7 @@ class WorkoutModel(
     /** Straight to the exercise at [index] (chosen in the exercise list or on the progress strip). */
     fun goToExercise(index: Int) {
         if (_state.value.isFinishing || _state.value.emomRun != null) return
+        _state.value.let { if (index in it.exercises.indices) noteBrowsing(it.currentExerciseIndex, index) }
         _state.update { if (index in it.exercises.indices && index != it.currentExerciseIndex) it.copy(currentExerciseIndex = index) else it }
     }
 
@@ -2435,6 +2651,9 @@ class WorkoutModel(
                     advanceProgramWeek()
                     stopRestTimer()
                     stopWarmupTimer()
+                    // The live card goes now: the screen closes right after, and its redraw (debounced) may never run
+                    liveCardClosed = true
+                    publishLiveCard(null)
                     cardioTimerJob?.cancel()
                     cardioTimerJob = null
                     clearCardioTimerInSession()
@@ -2487,8 +2706,8 @@ class WorkoutModel(
 
     /**
      * "Set done" on the finished-rest card: ticks the announced set only if it is still exactly [shown], the set the
-     * card showed. A rest that ran out while the app slept is closed first. Anything else logs nothing and redraws the
-     * card with what is true now.
+     * card showed, in whatever exercise it is (the screen may be on another one). A rest that ran out while the app
+     * slept is closed first. Anything else logs nothing and redraws the card with what is true now.
      */
     fun logAnnouncedSet(shown: NextSetKey?) {
         val end = _state.value.restTimerEndTime
@@ -2496,10 +2715,9 @@ class WorkoutModel(
             if (end > nowMillis()) return
             handleTimerFinished()
         }
-        val target = nextSetTarget()
-        val key = target?.info?.key
-        if (shown != null && key == shown && target.setIndex >= 0) {
-            toggleSetComplete(target.exerciseIndex, target.setIndex)
+        val target = shown?.let { key -> targetOf { it == key } }
+        if (target != null && target.setIndex >= 0) {
+            tickFromCard(target)
         } else if (_state.value.timerNotificationsEnabled && workoutTimers.hasNotificationPermission()) {
             publishRestFinished()
         }
@@ -2565,6 +2783,7 @@ class WorkoutModel(
     ) {
         if (seconds <= 0) return
         stopRestTimer()
+        inRest = true
         // One countdown at a time: the rest takes the place of a warmup, running or with its "finished" notice
         if (_state.value.warmupTimerEndTime != null) skipWarmupTimer() else workoutTimers.cancelWarmupTimer()
         val endTime = nowMillis() + (seconds * 1000L)
@@ -2640,8 +2859,28 @@ class WorkoutModel(
                 info.text ?: (WeightUnitConverter.formatWithUnit(WeightUnitConverter.convertDisplay(info.weight, info.weightUnit), info.weightUnit) +
                     " × " + (info.repsLabel ?: info.reps.toString()))
             }
-            if (ex.isCardio) LiveExercise(name, ex.cardioSets.count { it.isCompleted }, ex.cardioSets.size.coerceAtLeast(1), detail)
-            else LiveExercise(name, ex.sets.count { it.isCompleted }, ex.sets.size, detail)
+            if (ex.isCardio) LiveExercise(
+                name, ex.cardioSets.count { it.isCompleted }, ex.cardioSets.size.coerceAtLeast(1), detail,
+                exerciseId = ex.exercise.id, supersetId = ex.supersetId, isCardio = true,
+                sets = ex.cardioSets.map { s ->
+                    LiveSet(
+                        seconds = if (s.isCompleted) s.elapsedSeconds else ex.cardioDurataTargetSeconds ?: s.elapsedSeconds,
+                        km = if (s.isCompleted) s.distanceKm else ex.cardioDistanzaTargetKm ?: s.distanceKm,
+                        rpe = s.rpe, done = s.isCompleted
+                    )
+                }
+            )
+            else LiveExercise(
+                name, ex.sets.count { it.isCompleted }, ex.sets.size, detail,
+                exerciseId = ex.exercise.id, supersetId = ex.supersetId,
+                sets = ex.sets.map { s ->
+                    LiveSet(
+                        weightKg = s.weight, reps = s.reps,
+                        repsRange = s.repsRange?.text?.takeIf { !s.isCompleted },
+                        seconds = s.timeSeconds, rpe = s.rpe, done = s.isCompleted, warmup = s.isWarmup
+                    )
+                }
+            )
         }
         val target = nextSetTarget()
         val next = target?.let { t ->
@@ -2717,9 +2956,10 @@ class WorkoutModel(
     fun logLiveCardSet() {
         val shown = publishedLiveCard ?: return
         if (_state.value.restTimerEndTime != null) return workoutTimers.showLiveCard(shown)
-        val target = nextSetTarget()
-        if (target != null && shown.setDoneToken != null && target.info.key?.token() == shown.setDoneToken && target.setIndex >= 0) {
-            toggleSetComplete(target.exerciseIndex, target.setIndex)
+        val token = shown.setDoneToken
+        val target = token?.let { targetOf { key -> key.token() == it } }
+        if (target != null && target.setIndex >= 0) {
+            tickFromCard(target)
         } else {
             workoutTimers.showLiveCard(shown)
         }
@@ -2828,6 +3068,15 @@ class WorkoutModel(
         )
     }
 
+    /**
+     * "Set done" pressed on a card. The card may announce the first set of the exercise after the one on screen:
+     * the workout then moves to that exercise first, so the screen is where the lifter is and not one exercise behind.
+     */
+    private fun tickFromCard(target: NextSetTarget) {
+        if (target.exerciseIndex != _state.value.currentExerciseIndex) goToExercise(target.exerciseIndex)
+        toggleSetComplete(target.exerciseIndex, target.setIndex)
+    }
+
     /** Where the announced next set lives, so a button on the card can tick exactly that set. */
     private data class NextSetTarget(val exerciseIndex: Int, val setIndex: Int, val info: NextSetInfo)
 
@@ -2835,12 +3084,65 @@ class WorkoutModel(
     private fun nextSetTarget(): NextSetTarget? {
         val state = _state.value
         if (state.miniSet?.takeIf { !it.awaitingReps } != null) return null
-        for (index in listOf(state.currentExerciseIndex, state.currentExerciseIndex + 1)) {
+        val lifter = lifterExerciseIndex()
+        for (index in listOf(lifter, lifter + 1)) {
             val exState = state.exercises.getOrNull(index) ?: continue
             val info = nextSetInfoOf(exState) ?: continue
             return NextSetTarget(index, exState.sets.indexOfFirst { !it.isCompleted }, info)
         }
         return null
+    }
+
+    /**
+     * The set to do (the first one left of its exercise) whose key [matches] the one a card showed, wherever it is in
+     * the workout, the exercise of the lifter first; null during a mini-set pause or when no such set is left.
+     */
+    private fun targetOf(matches: (NextSetKey) -> Boolean): NextSetTarget? {
+        val state = _state.value
+        if (state.miniSet?.takeIf { !it.awaitingReps } != null) return null
+        val lifter = lifterExerciseIndex()
+        for (index in listOf(lifter) + state.exercises.indices.filter { it != lifter }) {
+            val exState = state.exercises.getOrNull(index) ?: continue
+            val info = nextSetInfoOf(exState) ?: continue
+            if (info.key?.let(matches) == true) return NextSetTarget(index, exState.sets.indexOfFirst { !it.isCompleted }, info)
+        }
+        return null
+    }
+
+    /**
+     * The exercise the lifter is on when, during a rest, the screen went to look at another one (index, exercise id);
+     * null when the screen is where the lifter is. The cards keep announcing the set of this exercise, so a look at
+     * what comes next never turns "Set done" into a set of the next exercise.
+     */
+    private var restFocus: Pair<Int, Int>? = null
+
+    /**
+     * A rest was started by the last set ticked and not skipped: running, or over with its card still announcing the
+     * next set. Moving the screen then is a look around, not a choice of exercise.
+     */
+    private var inRest = false
+
+    /** The exercise the cards announce from: the one of [restFocus], or the one on screen. */
+    private fun lifterExerciseIndex(): Int {
+        val state = _state.value
+        val (index, exerciseId) = restFocus ?: return state.currentExerciseIndex
+        if (state.exercises.getOrNull(index)?.exercise?.id == exerciseId) return index
+        // Exercises added, removed or moved since: the same exercise elsewhere, or the screen if it is gone
+        return state.exercises.indexOfFirst { it.exercise.id == exerciseId }.takeIf { it >= 0 } ?: state.currentExerciseIndex
+    }
+
+    /**
+     * The screen goes from exercise [from] to [to] by the lifter's hand. During a rest that is a look around: the
+     * exercise left stays the lifter's ([restFocus]) until a set is ticked or the screen comes back to it.
+     */
+    private fun noteBrowsing(from: Int, to: Int) {
+        if (from == to) return
+        val state = _state.value
+        if (restFocus != null) {
+            if (to == lifterExerciseIndex()) restFocus = null
+        } else if (inRest || state.restTimerEndTime != null) {
+            state.exercises.getOrNull(from)?.let { restFocus = from to it.exercise.id }
+        }
     }
 
     /** What the finished-rest card announces, with the key of its "Set done" button. */
@@ -2881,8 +3183,9 @@ class WorkoutModel(
         val state = _state.value
         // During the pause of a mini-set, what comes next is the mini-set
         state.miniSet?.takeIf { !it.awaitingReps }?.let { run -> return miniSetInfo(run) }
-        val currentEx = state.currentExercise ?: return null
-        return nextSetInfoOf(currentEx) ?: state.exercises.getOrNull(state.currentExerciseIndex + 1)?.let { nextSetInfoOf(it) }
+        val lifter = lifterExerciseIndex()
+        val currentEx = state.exercises.getOrNull(lifter) ?: return null
+        return nextSetInfoOf(currentEx) ?: state.exercises.getOrNull(lifter + 1)?.let { nextSetInfoOf(it) }
     }
 
     /** A cardio set as the rest notification announces it: its targets ("5 min · 1.5 km"). */
@@ -3349,13 +3652,17 @@ class WorkoutModel(
         modelScope.launch {
             // Delete any existing completed/saved sets of the old exercise from the database for this session
             removeExerciseRows(sessionId, exerciseIndex, exState)
+            // The replacement has a row for each of its sets: what the exercise swapped out was left with no longer applies
+            exState.planDetails?.let { workoutRepository.clearSetCounts(sessionId, it.id) }
 
             val advancedBlocks = blocks.orEmpty()
             val newOneRepMaxKg = if (advancedBlocks.isNotEmpty()) oneRepMaxRepository.currentOnce(newExerciseId)?.weightKg else null
             
             // The routine may never have held the replacement: its last time is then the last workout with it
+            val equipmentId = defaultEquipmentFor(newExerciseId)
             val previousSets = getPreviousSetsForExercise(
-                currentState.planId, newExerciseId, if (advancedBlocks.isNotEmpty()) ALL_SETS else targetSets, outsideRoutine = true
+                currentState.planId, newExerciseId, if (advancedBlocks.isNotEmpty()) ALL_SETS else targetSets, outsideRoutine = true,
+                equipmentId = equipmentId
             )
             val setKind = SetLogKind.ofExerciseType(exerciseType)
             val defaultTargetSeconds = durataTargetSecondi ?: 45
@@ -3378,11 +3685,13 @@ class WorkoutModel(
             val progression = if (repsRange != null && advancedBlocks.isEmpty()) {
                 progressionFor(
                     targetSets, repsRange,
-                    getPreviousSetsForExercise(currentState.planId, newExerciseId, ALL_SETS, outsideRoutine = true),
+                    getPreviousSetsForExercise(currentState.planId, newExerciseId, ALL_SETS, outsideRoutine = true, equipmentId = equipmentId),
                     currentState.weightUnit, currentState.loadRoundingIncrement
                 )
             } else null
 
+            if (equipmentId != null) workoutRepository.setInstanceEquipment(sessionId, newExerciseId, executionOrder, equipmentId)
+            val equipmentStart = equipmentStartFor(newExerciseId, equipmentId, previousSets)
             if (originalExerciseId != null) {
                 // One swap per plan exercise: a second swap replaces the first instead of piling up next to it
                 workoutRepository.removeExerciseSwap(sessionId, originalExerciseId)
@@ -3416,7 +3725,9 @@ class WorkoutModel(
                         // The changes made to the prescription of the exercise swapped out do not belong to this one
                         programEdits = emptyList(),
                         isCardio = false,
-                        cardioSets = emptyList()
+                        cardioSets = emptyList(),
+                        equipmentId = equipmentId,
+                        equipmentStart = equipmentStart
                     )
                     curr.copy(exercises = mutableExercises, exerciseSwaps = mutableSwaps)
                 }
@@ -3441,7 +3752,9 @@ class WorkoutModel(
                         // The changes made to the prescription of the exercise swapped out do not belong to this one
                         programEdits = emptyList(),
                         isCardio = false,
-                        cardioSets = emptyList()
+                        cardioSets = emptyList(),
+                        equipmentId = equipmentId,
+                        equipmentStart = equipmentStart
                     )
                     curr.copy(exercises = mutableExercises)
                 }
@@ -3646,6 +3959,7 @@ class WorkoutModel(
         timerJob?.cancel()
         timerJob = null
         workoutTimers.cancelTimer()
+        inRest = false
         _state.update { it.copy(remainingRestSeconds = 0, restTimerEndTime = null) }
     }
 
@@ -3676,10 +3990,11 @@ class WorkoutModel(
         setTimerJob = null
     }
 
-    fun addCustomExercise(nome: String, categoria: String, onCreated: (ExerciseEntity) -> Unit = {}) {
+    fun addCustomExercise(nome: String, categoria: String, traits: ExerciseTraits = ExerciseTraits.EMPTY, onCreated: (ExerciseEntity) -> Unit = {}) {
         modelScope.launch {
-            val newId = exerciseRepository.addCustomExercise(nome, categoria)
-            onCreated(ExerciseEntity(id = newId, nome = nome, categoria = categoria))
+            val newId = exerciseRepository.addCustomExercise(nome, categoria, traits = traits)
+            // Read back: it carries the type of equipment chosen, and a hidden exercise of that name comes back as stored
+            onCreated(exerciseRepository.getExercise(newId) ?: ExerciseEntity(id = newId, nome = nome, categoria = categoria))
         }
     }
 
@@ -3738,6 +4053,48 @@ class WorkoutModel(
                     if (first == null) first = index
                 }
                 first?.let { index -> _state.update { it.copy(currentExerciseIndex = index) } }
+            }
+        }
+    }
+
+    /** The last times [exercise] was done, newest first, for the picker's "Which time to repeat?". */
+    suspend fun pastTimes(exercise: ExerciseEntity): List<PastTime> =
+        if (exercise.categoria.equals("Cardio", ignoreCase = true)) {
+            PastTime.ofCardio(CardioHistory.of(workoutRepository.getCardioHistoryForExercise(exercise.id).first()))
+        } else {
+            PastTime.ofStrength(ExerciseHistory.of(workoutRepository.getSetHistoryForExercise(exercise.id).first()))
+        }
+
+    /**
+     * Adds [exercise] like the past [time] it was done, as [repeatWorkout] copies a whole workout: its sets, reps, rest and
+     * weights (a cardio exercise its minutes and intervals). [fallbackType] and [fallbackRest] stand in for what the sets
+     * cannot tell. The workout moves to it.
+     */
+    fun addExerciseFrom(exercise: ExerciseEntity, time: PastTime, fallbackType: String, fallbackRest: Int?) {
+        modelScope.launch {
+            appendLock.withLock {
+                val index = when (time) {
+                    is PastTime.Strength -> {
+                        val sets = QuickAddPlan.workingSets(time.sets)
+                        val plan = QuickAddPlan.from(time.sets, fallbackType = fallbackType, fallbackRest = fallbackRest, advanced = advancedEnabled)
+                        appendExercise(
+                            exercise, targetSets = plan.sets, repsTarget = plan.repsTarget, restTimer = plan.restSeconds,
+                            exerciseType = plan.exerciseType, durataTargetSecondi = plan.seconds,
+                            blocks = plan.blocks.takeIf { it.isNotEmpty() },
+                            previousSetsOverride = sets
+                        )
+                    }
+                    is PastTime.Cardio -> {
+                        val head = time.sets.first()
+                        val seconds = head.durataTargetSecondi ?: head.durataSecondi
+                        appendExercise(
+                            exercise, targetSets = 1, repsTarget = "1", restTimer = fallbackRest,
+                            cardioDurationMinutes = ((seconds + 30) / 60).coerceAtLeast(1),
+                            exerciseType = "cardio", cardioSetsCount = time.sets.size
+                        )
+                    }
+                } ?: return@withLock
+                _state.update { it.copy(currentExerciseIndex = index) }
             }
         }
     }
@@ -3998,11 +4355,20 @@ class WorkoutModel(
         val executionOrder = nextPlaceholderOrder(currentState)
         val newOneRepMaxKg = if (advancedBlocks.isNotEmpty()) oneRepMaxRepository.currentOnce(exercise.id)?.weightKg else null
 
+        // Copied from a past time: on the equipment of that time (none, if it had none or it is gone), so weights and
+        // equipment agree; otherwise on the last one used
+        val equipmentId = when {
+            isCardio -> null
+            previousSetsOverride != null -> previousSetsOverride.firstNotNullOfOrNull { it.equipmentId }
+                ?.takeIf { id -> workoutRepository.getEquipmentFor(exercise.id).first().any { it.id == id } }
+            else -> defaultEquipmentFor(exercise.id)
+        }
         val previousSets = when {
             isCardio -> emptyList()
             previousSetsOverride != null -> previousSetsOverride
             else -> getPreviousSetsForExercise(
-                currentState.planId, exercise.id, if (advancedBlocks.isNotEmpty()) ALL_SETS else targetSets, outsideRoutine = true
+                currentState.planId, exercise.id, if (advancedBlocks.isNotEmpty()) ALL_SETS else targetSets, outsideRoutine = true,
+                equipmentId = equipmentId
             )
         }
         val prevPerfStr = previousPerformanceText(previousSets, setKind)
@@ -4024,11 +4390,13 @@ class WorkoutModel(
         val progression = if (repsRange != null && !isCardio && advancedBlocks.isEmpty()) {
             progressionFor(
                 targetSets, repsRange,
-                getPreviousSetsForExercise(currentState.planId, exercise.id, ALL_SETS, outsideRoutine = true),
+                getPreviousSetsForExercise(currentState.planId, exercise.id, ALL_SETS, outsideRoutine = true, equipmentId = equipmentId),
                 currentState.weightUnit, currentState.loadRoundingIncrement
             )
         } else null
 
+        if (equipmentId != null) workoutRepository.setInstanceEquipment(sessionId, exercise.id, executionOrder, equipmentId)
+        val equipmentStart = equipmentStartFor(exercise.id, equipmentId, previousSets)
         var actualIndex = 0
         _state.update { curr ->
             val mutableExercises = curr.exercises.toMutableList()
@@ -4052,7 +4420,9 @@ class WorkoutModel(
                     timeTargetSeconds = durataTargetSecondi,
                     blocks = advancedBlocks,
                     oneRepMaxKg = newOneRepMaxKg,
-                    supersetId = supersetId
+                    supersetId = supersetId,
+                    equipmentId = equipmentId,
+                    equipmentStart = equipmentStart
                 )
             )
             curr.copy(exercises = mutableExercises)
@@ -4091,6 +4461,7 @@ class WorkoutModel(
             val setLog = SetLogEntity(
                 sessionId = sessionId,
                 exerciseId = exState.exercise.id,
+                equipmentId = exState.equipmentId,
                 pesoSollevato = weight,
                 repsEffettive = reps,
                 numeroSerie = newSetNumber,
@@ -4130,6 +4501,7 @@ class WorkoutModel(
                         id = setState.id!!,
                         sessionId = currentState.sessionId ?: 0,
                         exerciseId = exState.exercise.id,
+                        equipmentId = exState.equipmentId,
                         pesoSollevato = setState.weight,
                         repsEffettive = setState.reps,
                         numeroSerie = setState.setNumber,
@@ -4140,6 +4512,11 @@ class WorkoutModel(
                         ordineEsercizio = executionOrder
                     )
                 )
+            }
+            // A set of the routine still to do has no row to delete: the count the exercise is left with keeps it out
+            // when the workout is opened again
+            if (sessionId != null) {
+                setCountAfterRemoving(sessionId, exState, setIndex)?.let { workoutRepository.keepSetCount(it) }
             }
             
             _state.update { curr ->
@@ -4162,6 +4539,7 @@ class WorkoutModel(
                                 id = s.id!!,
                                 sessionId = currentState.sessionId ?: 0,
                                 exerciseId = exState.exercise.id,
+                                equipmentId = exState.equipmentId,
                                 pesoSollevato = s.weight,
                                 repsEffettive = s.reps,
                                 numeroSerie = s.setNumber,
@@ -4183,6 +4561,19 @@ class WorkoutModel(
             }
         }
     }
+    /**
+     * What an exercise of the routine is left with once the set at [setIndex] is removed: all its sets for a plain one,
+     * the sets of that block for an advanced one. Null when its rows tell it all (swapped-in or added exercises, extra sets).
+     */
+    private fun setCountAfterRemoving(sessionId: Int, exState: WorkoutExerciseState, setIndex: Int): SessionSetCountEntity? {
+        val plan = exState.planDetails?.takeIf { exState.swappedExerciseId == null && !exState.isCardio } ?: return null
+        val removed = exState.sets.getOrNull(setIndex) ?: return null
+        val left = exState.sets.filterIndexed { index, _ -> index != setIndex }
+        if (!exState.isAdvanced) return SessionSetCountEntity(sessionId, plan.id, SessionSetCountEntity.PLAIN, left.size)
+        val block = removed.prescription?.blockIndex?.takeIf { !removed.isExtra } ?: return null
+        return SessionSetCountEntity(sessionId, plan.id, block, left.count { !it.isExtra && it.prescription?.blockIndex == block })
+    }
+
     fun updateSessionName(newName: String) {
         val sessionId = _state.value.sessionId ?: return
         modelScope.launch {
@@ -4828,6 +5219,7 @@ class WorkoutModel(
         if (state.setTimerPaused) return stopAutoAdvance()
         val target = autoAdvanceTarget() ?: return stopAutoAdvance()
         if (target.exerciseIndex != state.currentExerciseIndex) {
+            restFocus = null
             _state.update { it.copy(currentExerciseIndex = target.exerciseIndex) }
         }
         val targetSeconds = activeTimeWeightTargetSeconds() ?: return stopAutoAdvance()
@@ -5098,6 +5490,7 @@ class WorkoutModel(
                         id = setState.id!!,
                         sessionId = _state.value.sessionId ?: 0,
                         exerciseId = exState.exercise.id,
+                        equipmentId = exState.equipmentId,
                         pesoSollevato = setState.weight,
                         repsEffettive = setState.reps,
                         numeroSerie = setState.setNumber,

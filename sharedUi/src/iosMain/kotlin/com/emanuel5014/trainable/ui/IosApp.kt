@@ -84,6 +84,10 @@ internal object IosAppGraph {
     val database by lazy { GymDatabaseInstance.getDatabase() }
     val settingsStore by lazy { createSettingsDataStore() }
     val preferences by lazy { UserPreferencesRepository(settingsStore) }
+    /** The newcomer's guide: one for the whole app. */
+    val guide by lazy {
+        com.emanuel5014.trainable.ui.guide.GuideController(preferences, workouts.guideFacts, kotlinx.coroutines.MainScope())
+    }
     val users by lazy { UserRepository(database.userDao(), database.weightLogDao()) }
     val oneRepMaxes by lazy { OneRepMaxRepository(database.oneRepMaxDao()) }
     val workouts by lazy {
@@ -277,6 +281,7 @@ private fun TrainableIosApp() {
             com.emanuel5014.trainable.ui.components.LocalDistanceUnit provides distanceUnit,
             com.emanuel5014.trainable.ui.components.LocalShowMessage provides rememberIosShowMessage(),
             LocalHapticsSetting provides preferences.hapticEnabled,
+            com.emanuel5014.trainable.ui.guide.LocalGuide provides IosAppGraph.guide,
             LocalAdvancedProgramming provides advancedProgramming,
             LocalNavBarStyle provides style,
             LocalRpeSettings provides rpeSettings,

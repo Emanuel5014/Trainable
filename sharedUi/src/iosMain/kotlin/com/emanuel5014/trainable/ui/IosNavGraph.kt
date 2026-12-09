@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui
 
+import com.emanuel5014.trainable.ui.guide.guideCover
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -98,6 +99,7 @@ import com.emanuel5014.trainable.ui.screens.history.HistoryState
 import com.emanuel5014.trainable.ui.navigation.RoutineDetail
 import com.emanuel5014.trainable.ui.navigation.Settings
 import com.emanuel5014.trainable.ui.navigation.WorkoutExecution
+import com.emanuel5014.trainable.ui.navigation.openWorkout
 import com.emanuel5014.trainable.ui.navigation.popOnce
 import com.emanuel5014.trainable.ui.screens.dashboard.DashboardContent
 import com.emanuel5014.trainable.ui.screens.dashboard.DashboardState
@@ -298,7 +300,7 @@ internal fun IosNavGraph(
                     scan = rememberIosRoutineScanUi(planId, detail, language),
                     onNavigateBack = { navController.popBackStack() },
                     onStartWorkout = { id, sessionId, week ->
-                        navController.navigate(WorkoutExecution(planId = id, sessionId = sessionId, programWeek = week))
+                        navController.openWorkout(WorkoutExecution(planId = id, sessionId = sessionId, programWeek = week))
                     }
                 )
             }
@@ -333,7 +335,7 @@ internal fun IosNavGraph(
 
         AnimatedVisibility(
             visible = navBackStackEntry?.destination?.hasRoute(MainTabs::class) == true && BottomBarManager.isVisibleOverride,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter).guideCover("navbar"),
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
         ) {
@@ -355,6 +357,13 @@ internal fun IosNavGraph(
                 else -> BottomNavBar(navController, pagerState)
             }
         }
+
+        // Over the screens and the bar, under sheets and dialogs
+        com.emanuel5014.trainable.ui.guide.GuideLayer(
+            guide = IosAppGraph.guide,
+            pagerState = pagerState,
+            onOpenSettings = { navController.navigate(Settings) }
+        )
     }
 }
 
@@ -390,13 +399,13 @@ private fun IosMainTabs(
                 isActive = pagerState.currentPage == 0,
                 onNavigateToSettings = { navController.navigate(Settings) },
                 onNavigateToWorkout = { planId, sessionId ->
-                    navController.navigate(WorkoutExecution(planId = planId, sessionId = sessionId))
+                    navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId))
                 },
                 onNavigateToQuickWorkout = { name ->
-                    navController.navigate(WorkoutExecution(quickStart = true, workoutName = name))
+                    navController.openWorkout(WorkoutExecution(quickStart = true, workoutName = name))
                 },
                 onLogSet = { planId, sessionId, token ->
-                    navController.navigate(WorkoutExecution(planId = planId, sessionId = sessionId, logSet = token))
+                    navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId, logSet = token))
                 },
                 // The section asks for Face ID / Touch ID itself (PhysicalCheckGate), once
                 onNavigateToPhysicalChecks = { navController.navigate(PhysicalCheck) }

@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.util.WeightUnitConverter
 import com.emanuel5014.trainable.sharedui.resources.deload_last_normal
 import com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi
@@ -278,6 +280,10 @@ fun ColumnScope.SetList(
 
                 val setPrescription = set.prescription
                 SetLogRow(
+                    modifier = Modifier.guideAnchor(
+                        GuideTip.WorkoutSetRow,
+                        enabled = index == 0 && targetIndex == state.currentExerciseIndex
+                    ),
                     corners = corners,
                     repsLabel = if (set.isAmrap) stringResource(Res.string.max_label) else null,
                     intensityBadge = setPrescription?.let { PrescriptionFormatter.intensity(it.intensityType, it.intensityValue, prescriptionLabels) }

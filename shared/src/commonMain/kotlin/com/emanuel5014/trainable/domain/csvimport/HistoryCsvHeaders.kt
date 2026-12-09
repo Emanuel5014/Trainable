@@ -83,6 +83,16 @@ object HistoryCsvHeaders {
         else -> "Deload"
     }
 
+    /** The specific cable or machine of the set; written only when the history has some (see exercise_equipment). */
+    fun equipment(languageCode: String): String = when (languageCode) {
+        "it" -> "Attrezzo"
+        "es" -> "Equipo"
+        "fr" -> "Appareil"
+        "de" -> "Gerät"
+        "pt" -> "Equipamento"
+        else -> "Equipment"
+    }
+
     /**
      * The header line the export writes; with [journal] the three journal columns follow, then the [supersetColumn]
      * closes it, and with [rpeColumn] (and advanced programming off) an RPE column follows the note.
@@ -94,7 +104,8 @@ object HistoryCsvHeaders {
         journal: Boolean = false,
         rpeColumn: Boolean = false,
         supersetColumn: Boolean = false,
-        deloadColumn: Boolean = false
+        deloadColumn: Boolean = false,
+        equipmentColumn: Boolean = false
     ): String =
         (when {
             advanced -> basic(languageCode, weightUnit) + "," + prescription(languageCode)
@@ -104,5 +115,6 @@ object HistoryCsvHeaders {
             "," + performance(languageCode) + "," + programEdit(languageCode) + "," + sessionDuration(languageCode) +
             (if (journal) "," + journal(languageCode) else "") +
             (if (supersetColumn) "," + superset(languageCode) else "") +
-            (if (deloadColumn) "," + deload(languageCode) else "")
+            (if (deloadColumn) "," + deload(languageCode) else "") +
+            (if (equipmentColumn) "," + equipment(languageCode) else "")
 }

@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.ui.glass.GlassSource
 import com.emanuel5014.trainable.ui.glass.actionGlass
@@ -228,7 +230,10 @@ fun BottomNavBarExpressive(
                         action = shown,
                         menuOpen = menuOpen,
                         motion = motion,
-                        modifier = Modifier.padding(start = FabGap),
+                        modifier = Modifier.padding(start = FabGap).then(
+                            // The button stands in for the tab's own floating button, tip included
+                            action?.tip?.takeIf { isOnMainTabs && !menuOpen }?.let { Modifier.guideAnchor(it, onCover = true) } ?: Modifier
+                        ),
                         onClick = {
                             if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             when (shown) {

@@ -1,5 +1,10 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
+import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
+import com.emanuel5014.trainable.ui.components.exerciseRowEquipment
 import com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi
 import androidx.compose.animation.animateContentSize
 import com.emanuel5014.trainable.ui.components.motion.WorkoutMotion
@@ -123,7 +128,10 @@ fun ExerciseHeader(
     val showCompact by remember(collapse) { derivedStateOf { collapse.fraction > 0.01f } }
     // The machine setup of the exercise (issue #67): null when it has none or the setting hides it
     val setupNotes by viewModel.exerciseSetupNotes.collectAsState()
-    val setupNote = setupNotes[targetExState.exercise.id]?.takeIf { state.exerciseSetupVisible }
+    // On a specific piece of equipment its own setup, else the exercise's
+    val allEquipment by viewModel.equipment.collectAsState()
+    val equipmentSetup = allEquipment.firstOrNull { it.id == targetExState.equipmentId }?.setupNote?.takeIf { it.isNotBlank() }
+    val setupNote = (equipmentSetup ?: setupNotes[targetExState.exercise.id])?.takeIf { state.exerciseSetupVisible }
     val compactHeight = if (setupNote != null) COMPACT_HEIGHT + COMPACT_SETUP_HEIGHT else COMPACT_HEIGHT
     Layout(
         modifier = Modifier.fillMaxWidth().clipToBounds(),
@@ -205,6 +213,20 @@ private fun ExpandedHeader(
             }
             val exerciseDisplayName = ExerciseTranslations.translate(targetExState.exercise.nome, languageCode)
             Spacer(modifier = Modifier.height(8.dp))
+            // The type of equipment (barbell, cable...) is a quiet line over the name: it never changes, unlike the
+            // specific cable or machine picked below. An exercise without a type has no line.
+            exerciseRowEquipment(targetExState.exercise)?.let { equipmentType ->
+                val category = ExerciseTranslations.translateCategory(targetExState.exercise.categoria, languageCode)
+                Text(
+                    text = "$category · $equipmentType".uppercaseUi(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = OnSurfaceVariant,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+            }
             if (state.exerciseMediaEnabled) {
                 // The thumbnail takes width from the name, so the name steps down one size
                 // to wrap onto the same number of lines it did at full width.
@@ -236,17 +258,44 @@ private fun ExpandedHeader(
                     fontWeight = FontWeight.Black
                 )
             }
-            // How the machine is set up, always in sight; a faint chip to add it when there is none (issue #67)
-            if (state.exerciseSetupVisible) {
+            // Which cable or machine (its weights are kept apart), then how it is set up (issue #67)
+            val allEquipment by viewModel.equipment.collectAsState()
+            val equipmentName = allEquipment.firstOrNull { it.id == targetExState.equipmentId }?.name
+            val openSetup = {
+                ui.setupSheetEquipment = targetExState.equipmentId
+                ui.setupSheetFor = targetExState.exercise.id to exerciseDisplayName
+            }
+            val showEquipment = !targetExState.isCardio
+            if (showEquipment || state.exerciseSetupVisible) {
                 Spacer(modifier = Modifier.height(12.dp))
-                val openSetup = { ui.setupSheetFor = targetExState.exercise.id to exerciseDisplayName }
-                if (setupNote != null) ExerciseSetupCard(note = setupNote, onClick = openSetup)
-                else ExerciseSetupAddChip(onClick = openSetup)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (showEquipment) EquipmentChip(name = equipmentName, onClick = { ui.equipmentSheetFor = targetIndex })
+                    if (state.exerciseSetupVisible && setupNote == null) ExerciseSetupAddChip(onClick = openSetup)
+                }
+                if (state.exerciseSetupVisible && setupNote != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ExerciseSetupCard(note = setupNote, onClick = openSetup)
+                }
+                val start = targetExState.equipmentStart
+                if (equipmentName != null && start != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    EquipmentStartCard(
+                        equipmentName = equipmentName,
+                        fromName = allEquipment.firstOrNull { it.id == start.fromEquipmentId }?.name,
+                        start = start,
+                        weightUnit = state.weightUnit,
+                        onStart = { viewModel.startFromOtherEquipment(targetIndex) },
+                        onDismiss = { viewModel.dismissEquipmentStart(targetIndex) }
+                    )
+                } else if (equipmentName != null && targetExState.previousPerformance != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    EquipmentWeightsLine(name = equipmentName)
+                }
             }
         }
 
-        // A deload workout does not progress: its weights are the deload share of the last normal ones
-        targetExState.progressionToShow?.takeUnless { state.isDeload }?.let { suggestion ->
+        // Only with the switch in Workout settings; a deload workout does not progress: its weights are the deload share of the last normal ones
+        targetExState.progressionToShow?.takeIf { state.progressionSuggestionEnabled && !state.isDeload }?.let { suggestion ->
             ProgressionSuggestionCard(
                 suggestion = suggestion,
                 weightUnit = state.weightUnit,
@@ -308,7 +357,10 @@ private fun CompactHeader(
         if (setupNote != null) {
             ExerciseSetupLine(
                 note = setupNote,
-                onClick = { ui.setupSheetFor = targetExState.exercise.id to exerciseDisplayName },
+                onClick = {
+                    ui.setupSheetEquipment = targetExState.equipmentId
+                    ui.setupSheetFor = targetExState.exercise.id to exerciseDisplayName
+                },
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp)
             )
         }
@@ -456,6 +508,7 @@ fun ExerciseTools(
     val neutral = if (glass) OnSurface else OnSecondaryContainer
     Row(
         modifier = Modifier
+            .guideAnchor(GuideTip.WorkoutTools, enabled = targetIndex == state.currentExerciseIndex)
             .then(
                 if (glass) Modifier.headerGroupGlass()
                 else Modifier.clip(RoundedCornerShape(16.dp)).background(SecondaryContainer)

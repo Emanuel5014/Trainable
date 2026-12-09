@@ -77,7 +77,9 @@ internal class IosTimerActionProcessor(
         val currentEnd = if (active != null) {
             if (current.kind == REST_NOTICE) active.restTimerEndTime else active.warmupTimerEndTime
         } else savedEnd
-        if (currentEnd == null || currentEnd <= now()) { clear(current); return false }
+        if (currentEnd == null || currentEnd <= now()) {
+            return expired(current, action, controls, session, savedEnd, model.takeIf { active != null })
+        }
         // The existing seconds-based notification contract floors the deadline by <1s when resuming/adjusting.
         if (active == null && abs(currentEnd - current.endsAtMillis) > 1_500) return false
         val delta = when (action) { "add" -> controls.addSeconds; "subtract" -> -controls.subtractSeconds; else -> 0 }
@@ -105,12 +107,44 @@ internal class IosTimerActionProcessor(
         if (!store.compareAndSet(current.kind, session, currentEnd, end, total)) return false
         if (current.kind == REST_NOTICE) store.miniSetChanged(current.sessionId, end, now())
         if (end == null) clear(current) else {
-            val updated = controls.apply(current.copy(endsAtMillis = end, totalSeconds = total!!))
+            val updated = controls.apply(current.copy(endsAtMillis = end, totalSeconds = total!!, finished = false))
             IosLiveTimerSnapshots.remember(updated)
             val body = updated.finishedText + if (updated.kind == REST_NOTICE && updated.detail.isNotEmpty()) " — ${updated.detail}" else ""
             scheduler.schedule(listOf(IosNotice(updated.kind, updated.title, body, end)))
             live()?.update(updated)
         }
+        return true
+    }
+
+    /**
+     * A button of the countdown pressed once the time is up: iOS can leave the card at 0:00 for a while before it
+     * draws it as finished. "+s" then gives a new rest of that length, as on the finished card; the other buttons
+     * close the rest. A warm-up has nothing after its end, so its card just goes.
+     */
+    private suspend fun expired(current: IosLiveTimer, action: String, controls: IosTimerControls,
+        session: WorkoutSessionEntity, savedEnd: Long?, model: WorkoutModel?): Boolean {
+        if (current.kind != REST_NOTICE) { clear(current); return false }
+        if (model != null) {
+            // The open workout closes the rest that ran out (it may not have ticked yet) and draws what is true now
+            if (action == "add") model.extendRest() else model.skipRestTimer()
+            val state = model.state.value
+            if (savedEnd != null) {
+                store.compareAndSet(REST_NOTICE, session, savedEnd, state.restTimerEndTime,
+                    state.restTimerEndTime?.let { state.totalRestSeconds })
+            }
+            return true
+        }
+        // No workout in memory: only the saved rest the card shows can be given more time
+        if (action != "add" || savedEnd == null || abs(savedEnd - current.endsAtMillis) > 1_500) { clear(current); return false }
+        val end = now() + controls.addSeconds * 1000L
+        if (!store.compareAndSet(REST_NOTICE, session, savedEnd, end, controls.addSeconds)) return false
+        store.miniSetChanged(current.sessionId, end, now())
+        val updated = controls.apply(current.copy(endsAtMillis = end, totalSeconds = controls.addSeconds.coerceAtLeast(1),
+            finished = false, needsApp = false))
+        IosLiveTimerSnapshots.remember(updated)
+        val body = updated.finishedText + if (updated.detail.isNotEmpty()) " — ${updated.detail}" else ""
+        scheduler.schedule(listOf(IosNotice(updated.kind, updated.title, body, end)))
+        live()?.update(updated)
         return true
     }
 
@@ -135,22 +169,29 @@ object IosWorkoutTimerActions {
 
     suspend fun perform(request: IosLiveTimer, action: String): Boolean = withContext(Dispatchers.Main) {
         lock.withLock {
-            try {
-                if (request.kind == EMOM_NOTICE) return@withLock performEmom(request, action)
-                if (request.kind == LIVE_NOTICE) return@withLock performLive(request, action)
-                if (request.kind == REST_NOTICE && action in setOf(REST_MORE_ACTION, REST_NEXT_ACTION)) {
-                    val model = models.lastOrNull { it.state.value.sessionId == request.sessionId }
-                    return@withLock performRestAction(request, action, model?.let { timersByModel[it] },
-                        IosWorkoutLiveActivityBridge.service, model?.let { open -> { shown -> open.logAnnouncedSet(shown) } })
-                }
-                if (!prepareIosTimerAction()) return@withLock false
-                IosTimerActionProcessor(IosAppTimerActionStore, IosNotifications.scheduler,
-                    { IosWorkoutLiveActivityBridge.service },
-                    { id -> models.lastOrNull { it.state.value.sessionId == id } }).perform(request, action)
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { false }
+            val done = act(request, action)
+            // iOS may suspend the app as soon as the button's action returns: the new alert must be scheduled by then
+            runCatching { IosNotifications.scheduler.flush() }.onFailure { if (it is CancellationException) throw it }
+            done
         }
     }
+
+    private suspend fun act(request: IosLiveTimer, action: String): Boolean = try {
+        when {
+            request.kind == EMOM_NOTICE -> performEmom(request, action)
+            request.kind == LIVE_NOTICE -> performLive(request, action)
+            request.kind == REST_NOTICE && action in setOf(REST_MORE_ACTION, REST_NEXT_ACTION) -> {
+                val model = models.lastOrNull { it.state.value.sessionId == request.sessionId }
+                performRestAction(request, action, model?.let { timersByModel[it] },
+                    IosWorkoutLiveActivityBridge.service, model?.let { open -> { shown -> open.logAnnouncedSet(shown) } })
+            }
+            !prepareIosTimerAction() -> false
+            else -> IosTimerActionProcessor(IosAppTimerActionStore, IosNotifications.scheduler,
+                { IosWorkoutLiveActivityBridge.service },
+                { id -> models.lastOrNull { it.state.value.sessionId == id } }).perform(request, action)
+        }
+    } catch (cancelled: CancellationException) { throw cancelled }
+    catch (_: Exception) { false }
 
     /**
      * "+s" and "Set done" on the finished rest card act only through the open workout, which logs exactly the set the

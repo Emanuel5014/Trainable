@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.analytics
 
+import com.emanuel5014.trainable.domain.exercise.EquipmentFilter
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.analytics_time_range_1m
 import com.emanuel5014.trainable.sharedui.resources.analytics_time_range_1w
@@ -55,7 +56,9 @@ sealed class AnalyticsWidget(val id: String) {
         val exerciseId: Int,
         val exerciseName: String,
         val timeRange: AnalyticsTimeRange = AnalyticsTimeRange.OneMonth,
-        val history: List<AnalyticsChartPoint>
+        val history: List<AnalyticsChartPoint>,
+        /** The sets the chart is made of, by the cable or machine they were done on. */
+        val equipment: EquipmentFilter = EquipmentFilter.All
     ) : AnalyticsWidget(widgetId)
 
     data class Volume(

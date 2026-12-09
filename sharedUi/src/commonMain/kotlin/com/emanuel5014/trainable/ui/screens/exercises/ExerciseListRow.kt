@@ -8,8 +8,8 @@ import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.ui.components.ExerciseRow
 
 /**
- * A row of the exercises page: the thumbnail (its own click: open the media or add one), the name and category, and a
- * pill for a custom or a hidden exercise. The rest of the row opens the detail. No button sits beside the text, so a long
+ * A row of the exercises page: the thumbnail (its own click: open the media or add one), the name, the category with the
+ * type of equipment, and a pill for a custom or a hidden exercise. The rest of the row opens the detail. No button sits beside the text, so a long
  * name keeps its room on a small screen. With [mediaAction] false the thumbnail is only a picture, for a list where the
  * whole row opens the detail (the hidden exercises). A favorite shows a small star before the category: a sign, not a
  * button, since the star is changed in the detail. The look is [ExerciseRow]'s, shared with the exercise pickers.
@@ -25,7 +25,9 @@ fun ExerciseListRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     mediaAction: Boolean = true,
-    isFavorite: Boolean = false
+    isFavorite: Boolean = false,
+    /** The type of equipment, shown after the category ([com.emanuel5014.trainable.ui.components.exerciseRowEquipment]). */
+    equipment: String? = null
 ) {
     val mediaUi = com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi.current
     ExerciseRow(
@@ -33,6 +35,7 @@ fun ExerciseListRow(
         category = category,
         onClick = onClick,
         modifier = modifier,
+        equipment = equipment,
         thumbnail = {
             // Still images only: a long list of GIFs would animate all at once
             if (mediaAction) {

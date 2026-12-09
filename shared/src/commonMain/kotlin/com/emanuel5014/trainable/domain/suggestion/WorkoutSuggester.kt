@@ -7,9 +7,10 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
-/** What the dashboard offers to train: the routine assigned to today, or just the one that comes next. */
+/** What the dashboard offers to train: the routine assigned to today and/or the one that comes next. */
 data class WorkoutSuggestion(
     val todayPlan: WorkoutPlanEntity?,
     val suggestedPlan: WorkoutPlanEntity?
@@ -19,8 +20,12 @@ data class WorkoutSuggestion(
  * Picks the routine to offer. The athlete goes through the routines in turn, so the next one is the one after the last
  * routine they did, in the order of the routines, and the sequence carries on across weeks (with 3 routines and 2
  * workouts a week it never lines up with the calendar). The days a routine is assigned to only decide how it is
- * presented (today's workout or a suggestion) and which routine starts the sequence when there is no history yet:
- * they never put a routine ahead of the one that is next, or the routine done two days ago would come back.
+ * presented (today's workout or a suggestion) and which routine starts the sequence when there is no history yet.
+ *
+ * When the routine assigned to today is not the next one, both are offered: today's routine as today's workout and the
+ * next one as the suggestion (an athlete who skipped Day 4 last week still trains Day 1 on Monday, or catches up). Today's
+ * routine is left out when it was already done after its previous assigned day (Day 1 moved from Monday to Thursday is
+ * not offered again the next Monday), or the routine done two days ago would come back.
  */
 object WorkoutSuggester {
 
@@ -55,11 +60,17 @@ object WorkoutSuggester {
         val startOfTomorrow = today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone).toEpochMilliseconds()
         val trainedToday = finishedSessions.any { it.timestamp in startOfToday until startOfTomorrow }
 
-        return if (!trainedToday && next in scheduledToday) {
-            WorkoutSuggestion(todayPlan = next, suggestedPlan = null)
-        } else {
-            WorkoutSuggestion(todayPlan = null, suggestedPlan = next)
+        if (trainedToday) return WorkoutSuggestion(todayPlan = null, suggestedPlan = next)
+        if (next in scheduledToday) return WorkoutSuggestion(todayPlan = next, suggestedPlan = null)
+
+        val dueToday = scheduledToday.firstOrNull { plan ->
+            val days = scheduledDays(plan)
+            // The last day before today the routine was assigned to (a week ago at most, today is one of its days)
+            val previousDay = (1..7).asSequence().map { today.minus(it, DateTimeUnit.DAY) }.first { it.dayOfWeek in days }
+            val afterPreviousDay = previousDay.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone).toEpochMilliseconds()
+            finishedSessions.none { it.planId == plan.id && it.timestamp in afterPreviousDay until startOfToday }
         }
+        return WorkoutSuggestion(todayPlan = dueToday, suggestedPlan = next)
     }
 
     /** The days a routine is assigned to, stored as "1,3,5" (1 = Monday ... 7 = Sunday). */

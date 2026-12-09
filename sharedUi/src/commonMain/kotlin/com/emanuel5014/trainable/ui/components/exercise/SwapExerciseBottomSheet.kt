@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
+import com.emanuel5014.trainable.domain.exercise.ExerciseForm
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.runtime.derivedStateOf
@@ -57,6 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -112,16 +115,22 @@ import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /**
  * How the picker adds exercises to a quick workout: a tap opens the usual sets, reps and rest, the clock of a row done
- * before adds it at once with what it was done with last time, and a long press starts picking several (added together,
- * in the order tapped, each as last time). Cardio keeps its own step (minutes and intervals).
+ * before opens "Which time to repeat?" (its last times, each added with one tap), and a long press starts picking several
+ * (added together, in the order tapped, each as last time). Cardio keeps its own step (minutes and intervals).
  */
 class QuickAddPicker(
-    /** Exercise id -> when it was last done: the most recent ones are listed first. */
+    /** Exercise id -> when it was last done, cardio included: the most recent ones are listed first. */
     val lastDone: Map<Int, Long>,
-    /** The note under an exercise ("100 kg × 5 · 4 days ago"); null for one never done. */
+    /** The note under an exercise ("4 days ago"); null for one never done. */
     val note: @Composable (exerciseId: Int) -> String?,
     /** Adds the exercises in this order; [typeFor] is the type each was last added with, the rest the last confirmed one. */
-    val onAdd: (exercises: List<ExerciseEntity>, typeFor: (Int) -> String, restSeconds: Int?) -> Unit
+    val onAdd: (exercises: List<ExerciseEntity>, typeFor: (Int) -> String, restSeconds: Int?) -> Unit,
+    /** The last times the exercise was done, newest first (see [PastTime]). */
+    val pastTimes: suspend (ExerciseEntity) -> List<PastTime>,
+    /** Adds the exercise like [time]; [type] and [restSeconds] stand in for what its sets cannot tell. */
+    val onAddFrom: (exercise: ExerciseEntity, time: PastTime, type: String, restSeconds: Int?) -> Unit,
+    /** The unit the past sets are written in. */
+    val weightUnit: String
 )
 
 /** How many recently done exercises the quick workout picker lists on top. */
@@ -139,7 +148,7 @@ fun SwapExerciseBottomSheet(
     languageCode: String,
     /** Receives the exercise, the sets, the reps (fixed, a range or one per set), the rest, the type and the target seconds. */
     onExerciseSelected: (ExerciseEntity, Int, RepsTarget, Int?, String, Int?) -> Unit,
-    onAddCustomExercise: (String, String, (ExerciseEntity) -> Unit) -> Unit,
+    onAddCustomExercise: (String, String, ExerciseTraits, (ExerciseEntity) -> Unit) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     isAdding: Boolean = false,
@@ -169,11 +178,15 @@ fun SwapExerciseBottomSheet(
     var selectedCategory by remember { mutableStateOf<String?>(null) }
 
     var showAddCustomDialog by remember { mutableStateOf(false) }
+    // What the create form starts with: the search that found nothing, or empty from the + button
+    var newExerciseName by remember { mutableStateOf("") }
     var showOnlyCustom by remember { mutableStateOf(false) }
     var showOnlyFavorites by remember { mutableStateOf(false) }
     var traitFilter by remember { mutableStateOf(TraitFilter.NONE) }
     var exerciseMediaToView by remember { mutableStateOf<ExerciseEntity?>(null) }
     var detailExerciseId by rememberSaveable { mutableStateOf<Int?>(null) }
+    // The exercise whose "Which time to repeat?" is open
+    var pastTimesFor by remember { mutableStateOf<ExerciseEntity?>(null) }
 
     fun pick(exercise: ExerciseEntity) {
         if (onCardioPicked != null && exercise.categoria.equals("Cardio", ignoreCase = true)) {
@@ -343,7 +356,7 @@ fun SwapExerciseBottomSheet(
                     list = {
                         LazyColumn(
                             state = listState,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().closeKeyboardOnTap(),
                             verticalArrangement = Arrangement.spacedBy(PickerRowGap),
                             contentPadding = PaddingValues(top = PickerListTop, bottom = if (picked.isEmpty()) bottomInset + PickerFabClearance else 0.dp)
                         ) {
@@ -372,9 +385,9 @@ fun SwapExerciseBottomSheet(
                                         showThumbnail = showThumbnails,
                                         onThumbnailClick = { exerciseMediaToView = exercise },
                                         onInfoClick = { detailExerciseId = exercise.id },
-                                        // Only one done before has a last time to repeat (cardio asks its minutes anyway)
-                                        onRepeatLastClick = if (picked.isEmpty() && exercise.id in quickAdd.lastDone && !exercise.isCardioExercise()) {
-                                            { addNow(listOf(exercise)) }
+                                        // Only one done before has past times to repeat
+                                        onPastTimesClick = if (picked.isEmpty() && exercise.id in quickAdd.lastDone) {
+                                            { pastTimesFor = exercise }
                                         } else null,
                                         note = quickAdd.note(exercise.id),
                                         shape = shape
@@ -412,7 +425,16 @@ fun SwapExerciseBottomSheet(
                                 item(key = "all-header") { ExercisePickerSectionLabel(stringResource(Res.string.all_exercises_header)) }
                             }
                             if (filteredExercises.isEmpty()) {
-                                item(key = "empty") { ExerciseEmptyState(onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null) }
+                                item(key = "empty") {
+                                    ExerciseEmptyState(
+                                        onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null,
+                                        createName = searchQuery,
+                                        onCreate = {
+                                            newExerciseName = searchQuery.trim()
+                                            showAddCustomDialog = true
+                                        }
+                                    )
+                                }
                             }
                             // The exercise being replaced is already on top
                             val all = if (current == null) filteredExercises else filteredExercises.filter { it.id != current.id }
@@ -453,7 +475,10 @@ fun SwapExerciseBottomSheet(
                     // Picking several, the add button at the bottom takes its place
                     visible = !imeVisible && picked.isEmpty(),
                     expanded = fabExpanded,
-                    onClick = { showAddCustomDialog = true },
+                    onClick = {
+                        newExerciseName = ""
+                        showAddCustomDialog = true
+                    },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(end = ResponsiveSize.cardPadding, bottom = ResponsiveSize.cardPadding + bottomInset)
@@ -515,15 +540,42 @@ fun SwapExerciseBottomSheet(
     platformUi.MediaPeek(exerciseMediaToView, languageCode) { exerciseMediaToView = null }
     detailExerciseId?.let { platformUi.ExerciseDetail(exerciseId = it, onDismiss = { detailExerciseId = null }) }
 
+    if (quickAdd != null) {
+        pastTimesFor?.let { exercise ->
+            val times by produceState<List<PastTime>?>(null, exercise.id) { value = quickAdd.pastTimes(exercise) }
+            PastTimeSheet(
+                exerciseName = ExerciseTranslations.translate(exercise.nome, languageCode),
+                times = times,
+                weightUnit = quickAdd.weightUnit,
+                onAdd = { time ->
+                    pastTimesFor = null
+                    quickAdd.onAddFrom(exercise, time, ExerciseTypeMemory.typeFor(rememberedTypes, exercise.id), rememberedRest)
+                    onDismiss()
+                },
+                onNewSets = {
+                    pastTimesFor = null
+                    pick(exercise)
+                },
+                onDetails = {
+                    pastTimesFor = null
+                    detailExerciseId = exercise.id
+                },
+                onDismiss = { pastTimesFor = null }
+            )
+        }
+    }
+
     if (showAddCustomDialog) {
         ExerciseFormDialog(
             title = stringResource(Res.string.new_exercise),
             categories = allCategories,
+            initial = ExerciseForm(name = newExerciseName, category = selectedCategory.orEmpty()),
             existingExercises = platformUi.namesInUse(),
             languageCode = languageCode,
             showDescription = false,
+            showEquipment = true,
             onConfirm = { form ->
-                onAddCustomExercise(form.name, form.category) { createdExercise ->
+                onAddCustomExercise(form.name, form.category, ExerciseTraits(equipment = form.equipment)) { createdExercise ->
                     when {
                         quickAdd == null || createdExercise.isCardioExercise() -> pick(createdExercise)
                         picked.isNotEmpty() -> picked = picked + createdExercise

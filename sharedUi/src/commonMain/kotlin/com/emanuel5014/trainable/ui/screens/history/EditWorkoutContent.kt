@@ -511,7 +511,7 @@ fun EditWorkoutContent(
             exercises = state.availableExercises,
             languageCode = languageCode,
             loadSuggestions = { viewModel.cardioSuggestions() },
-            onAddCustomExercise = { name, category, onCreated -> viewModel.addCustomExercise(name, category, onCreated) },
+            onAddCustomExercise = { name, category, traits, onCreated -> viewModel.addCustomExercise(name, category, traits, onCreated) },
             isNameOfHiddenNonCardio = { viewModel.isNameOfHiddenNonCardio(it) },
             onSave = { exercise, entry ->
                 viewModel.addCardioLog(exercise, entry.distanceKm, entry.seconds, note = entry.note)
@@ -595,8 +595,8 @@ fun EditWorkoutContent(
                 showExercisePicker = false
             },
             initialBlocks = exerciseStateToSwap?.sets?.toPrescriptionBlocks().orEmpty(),
-            onAddCustomExercise = { name, category, onCreated ->
-                viewModel.addCustomExercise(name, category, onCreated)
+            onAddCustomExercise = { name, category, traits, onCreated ->
+                viewModel.addCustomExercise(name, category, traits, onCreated)
             },
             onDismiss = {
                 exerciseToSwap = null

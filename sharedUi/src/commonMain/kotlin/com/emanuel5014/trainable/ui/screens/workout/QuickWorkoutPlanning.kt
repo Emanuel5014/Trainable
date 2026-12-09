@@ -7,7 +7,6 @@ import com.emanuel5014.trainable.data.local.entity.TIME_AND_WEIGHT
 import com.emanuel5014.trainable.data.local.entity.kind
 import com.emanuel5014.trainable.data.local.entity.isSystemPlan
 import com.emanuel5014.trainable.data.local.entity.toPrescriptionBlocks
-import com.emanuel5014.trainable.data.local.relation.ExerciseLastSet
 import com.emanuel5014.trainable.data.local.relation.SessionWithDetails
 import com.emanuel5014.trainable.domain.prescription.PrescriptionBlock
 import com.emanuel5014.trainable.domain.prescription.PrescriptionExpander
@@ -81,33 +80,6 @@ data class QuickAddPlan(
         /** "8" when every set had the same reps, else "10-8-6" (the format the rows are built from). */
         fun repsText(reps: List<Int>): String =
             if (reps.isEmpty()) DEFAULT_REPS else if (reps.distinct().size == 1) reps.first().toString() else reps.joinToString("-")
-    }
-}
-
-/** The last time an exercise was done: its best set, the note under it in the quick workout picker. */
-data class ExerciseLastTime(
-    val weightKg: Float,
-    val reps: Int,
-    /** Seconds of a timed set (then the note shows them instead of the reps). */
-    val seconds: Int?,
-    val timestamp: Long
-) {
-    companion object {
-        /** Exercise id -> its best set (the heaviest, then the most reps or the longest). */
-        fun of(rows: List<ExerciseLastSet>): Map<Int, ExerciseLastTime> = rows.groupBy { it.exerciseId }.mapValues { (_, sets) ->
-            val timed = sets.any { it.exerciseType == TIME_AND_REPS || it.seconds != null }
-            val best = if (timed) {
-                sets.maxWith(compareBy<ExerciseLastSet> { it.weightKg }.thenBy { it.seconds ?: 0 }.thenBy { it.reps })
-            } else {
-                sets.maxWith(compareBy<ExerciseLastSet> { it.weightKg }.thenBy { it.reps })
-            }
-            ExerciseLastTime(
-                weightKg = best.weightKg,
-                reps = best.reps,
-                seconds = best.seconds.takeIf { timed },
-                timestamp = sets.maxOf { it.timestamp }
-            )
-        }
     }
 }
 

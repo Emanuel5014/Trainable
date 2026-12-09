@@ -304,6 +304,12 @@ class SettingsState(
         initialValue = true
     )
 
+    val workoutKeepAwake = userPrefsRepository.workoutKeepAwake.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = true
+    )
+
     val workoutLiveCardAlert = userPrefsRepository.workoutLiveCardAlert.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -442,6 +448,12 @@ class SettingsState(
         initialValue = true
     )
 
+    val progressionSuggestionEnabled = userPrefsRepository.progressionSuggestionEnabled.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
     val keepScreenOnCardioTimer = userPrefsRepository.keepScreenOnCardioTimer.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -523,6 +535,12 @@ class SettingsState(
     fun setWorkoutLiveCardSetDone(enabled: Boolean) {
         scope.launch {
             userPrefsRepository.setWorkoutLiveCardSetDone(enabled)
+        }
+    }
+
+    fun setWorkoutKeepAwake(enabled: Boolean) {
+        scope.launch {
+            userPrefsRepository.setWorkoutKeepAwake(enabled)
         }
     }
 
@@ -774,6 +792,12 @@ class SettingsState(
     fun setExerciseSetupVisible(visible: Boolean) {
         scope.launch {
             userPrefsRepository.setExerciseSetupVisible(visible)
+        }
+    }
+
+    fun setProgressionSuggestionEnabled(enabled: Boolean) {
+        scope.launch {
+            userPrefsRepository.setProgressionSuggestionEnabled(enabled)
         }
     }
 

@@ -85,6 +85,7 @@ object BackupSettingsCodec {
         json.put("exercise_media_enabled", prefs[UserPreferencesRepository.EXERCISE_MEDIA_ENABLED] ?: false)
         json.put("exercise_media_large", prefs[UserPreferencesRepository.EXERCISE_MEDIA_LARGE] ?: true)
         json.put("exercise_setup_visible", prefs[UserPreferencesRepository.EXERCISE_SETUP_VISIBLE] ?: true)
+        json.put("progression_suggestion_enabled", prefs[UserPreferencesRepository.PROGRESSION_SUGGESTION_ENABLED] ?: false)
         json.put("timer_add_seconds", TimerAdjustment.sanitizeAdd(prefs[UserPreferencesRepository.TIMER_ADD_SECONDS]))
         json.put("timer_subtract_seconds", TimerAdjustment.sanitizeSubtract(prefs[UserPreferencesRepository.TIMER_SUBTRACT_SECONDS]))
         json.put("timer_add_enabled", prefs[UserPreferencesRepository.TIMER_ADD_ENABLED] ?: true)
@@ -98,6 +99,7 @@ object BackupSettingsCodec {
         prefs[UserPreferencesRepository.TIMER_SHOW_NEXT_SET_BUTTON]?.let { json.put("timer_show_next_set_button", it) }
         prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD]?.let { json.put("workout_live_card", it) }
         prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_SET_DONE]?.let { json.put("workout_live_card_set_done", it) }
+        prefs[UserPreferencesRepository.WORKOUT_KEEP_AWAKE]?.let { json.put("workout_keep_awake", it) }
         prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_ALERT]?.let { json.put("workout_live_card_alert", it) }
         prefs[UserPreferencesRepository.DASHBOARD_WORKOUT_MODE]?.let { json.put("dashboard_workout_mode", it) }
         json.put("starting_weight_enabled", prefs[UserPreferencesRepository.STARTING_WEIGHT_ENABLED] ?: false)
@@ -229,6 +231,8 @@ object BackupSettingsCodec {
             prefs[UserPreferencesRepository.EXERCISE_MEDIA_LARGE] = jsonObject.getBoolean("exercise_media_large")
         if (jsonObject.has("exercise_setup_visible"))
             prefs[UserPreferencesRepository.EXERCISE_SETUP_VISIBLE] = jsonObject.getBoolean("exercise_setup_visible")
+        if (jsonObject.has("progression_suggestion_enabled"))
+            prefs[UserPreferencesRepository.PROGRESSION_SUGGESTION_ENABLED] = jsonObject.getBoolean("progression_suggestion_enabled")
         if (jsonObject.has("timer_add_seconds"))
             prefs[UserPreferencesRepository.TIMER_ADD_SECONDS] = TimerAdjustment.sanitizeAdd(jsonObject.getInt("timer_add_seconds"))
         if (jsonObject.has("timer_subtract_seconds"))
@@ -258,6 +262,8 @@ object BackupSettingsCodec {
             prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD] = jsonObject.getBoolean("workout_live_card")
         if (jsonObject.has("workout_live_card_set_done"))
             prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_SET_DONE] = jsonObject.getBoolean("workout_live_card_set_done")
+        if (jsonObject.has("workout_keep_awake"))
+            prefs[UserPreferencesRepository.WORKOUT_KEEP_AWAKE] = jsonObject.getBoolean("workout_keep_awake")
         if (jsonObject.has("workout_live_card_alert"))
             prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_ALERT] = jsonObject.getBoolean("workout_live_card_alert")
         if (jsonObject.has("dashboard_workout_mode"))

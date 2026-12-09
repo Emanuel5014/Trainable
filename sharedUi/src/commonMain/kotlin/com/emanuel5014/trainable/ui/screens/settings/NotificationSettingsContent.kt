@@ -23,6 +23,8 @@ import com.emanuel5014.trainable.sharedui.resources.workout_live_card
 import com.emanuel5014.trainable.sharedui.resources.workout_live_card_desc
 import com.emanuel5014.trainable.sharedui.resources.workout_live_card_set_done
 import com.emanuel5014.trainable.sharedui.resources.workout_live_card_set_done_desc
+import com.emanuel5014.trainable.sharedui.resources.workout_keep_awake
+import com.emanuel5014.trainable.sharedui.resources.workout_keep_awake_desc
 import com.emanuel5014.trainable.sharedui.resources.workout_live_card_alert
 import com.emanuel5014.trainable.sharedui.resources.workout_live_card_alert_desc
 import com.emanuel5014.trainable.ui.util.workoutLiveCardSupported
@@ -52,6 +54,7 @@ import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material.icons.rounded.LockClock
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -94,7 +97,9 @@ fun NotificationSettingsContent(
     onMembershipNotificationsChange: (Boolean) -> Unit,
     onMembershipDaysBeforeChange: (Int) -> Unit,
     deliveryAvailable: Boolean = true,
-    customVibrationAvailable: Boolean = true
+    customVibrationAvailable: Boolean = true,
+    /** iPhone only (iOS 26+): the app can stay awake during a workout, see the switch below. */
+    keepAwakeAvailable: Boolean = false
 ) {
     val hapticEnabled by state.hapticEnabled.collectAsState()
     val timerNotificationsEnabled by state.timerNotificationsEnabled.collectAsState()
@@ -105,6 +110,7 @@ fun NotificationSettingsContent(
     val workoutLiveCard by state.workoutLiveCard.collectAsState()
     val workoutLiveCardSetDone by state.workoutLiveCardSetDone.collectAsState()
     val workoutLiveCardAlert by state.workoutLiveCardAlert.collectAsState()
+    val workoutKeepAwake by state.workoutKeepAwake.collectAsState()
     val haptic = LocalHapticFeedback.current
     Scaffold(
         containerColor = Surface,
@@ -268,6 +274,19 @@ fun NotificationSettingsContent(
                                 )
                             }
                         }
+                    }
+
+                    if (timerNotificationsEnabled && deliveryAvailable && keepAwakeAvailable) {
+                        HorizontalDivider(color = Surface.copy(alpha = 0.5f))
+
+                        // iOS redraws a card whose countdown ran out only late: awake, the app does it on time
+                        LiveCardSwitchRow(
+                            icon = Icons.Rounded.LockClock,
+                            title = stringResource(Res.string.workout_keep_awake),
+                            description = stringResource(Res.string.workout_keep_awake_desc),
+                            checked = workoutKeepAwake,
+                            onCheckedChange = { state.setWorkoutKeepAwake(it) }
+                        )
                     }
 
                     HorizontalDivider(color = Surface.copy(alpha = 0.5f))

@@ -214,6 +214,30 @@
     <string name="web_server_inactive">Server disattivato</string>
     <string name="web_server_open_browser">Apri nel browser:</string>
     <string name="web_server_instructions">Collega il PC alla stessa rete Wi-Fi e apri l\'indirizzo sopra.</string>
+    <string name="web_pin_title">CODICE PER IL BROWSER</string>
+    <string name="web_pin_changes_in">Scrivilo nel browser · cambia tra %1$s</string>
+    <string name="web_browsers_title">BROWSER COLLEGATI</string>
+    <string name="web_browsers_empty">Ancora nessun browser. Apri l\'indirizzo sul computer e scrivi il codice.</string>
+    <string name="web_last_seen">Ultimo uso %1$s</string>
+    <string name="web_last_seen_now">In uso adesso</string>
+    <string name="web_revoke">Revoca</string>
+    <string name="web_revoke_all">Revoca tutti</string>
+    <string name="web_revoke_all_title">Revocare tutti i browser?</string>
+    <string name="web_revoke_all_text">Ogni browser dovrà scrivere un nuovo codice per aprire la dashboard.</string>
+    <string name="web_perm_edit">Può modificare</string>
+    <string name="web_perm_body">Foto del corpo</string>
+    <string name="web_restore_channel">Ripristino dalla web dashboard</string>
+    <string name="web_restore_notification_title">Ripristinare un backup?</string>
+    <string name="web_restore_notification_text">%1$s ha inviato un backup. Apri Trainable per confermare o annullare: finché non lo fai non cambia niente.</string>
+    <string name="web_restore_title">Ripristino dal browser</string>
+    <string name="web_restore_text">%1$s vuole sostituire tutti i dati di questo telefono con il backup che ha inviato.</string>
+    <string name="web_restore_backup_of">Backup del %1$s</string>
+    <string name="web_restore_with_photos">con foto</string>
+    <string name="web_restore_copy_note">Prima viene salvata una copia completa dei dati attuali nella cartella dei backup automatici (o in Download/Trainable), poi l\'app si riavvia.</string>
+    <string name="web_restore_working">Salvo una copia e ripristino…</string>
+    <string name="web_restore_confirm">Ripristina</string>
+    <string name="web_http_note">La connessione non è cifrata: usa la dashboard solo su reti Wi-Fi di cui ti fidi.</string>
+    <string name="web_paired_toast">%1$s è collegato alla web dashboard</string>
     <string name="language">Lingua</string>
     <string name="language_system_default">Predefinita Sistema</string>
     <string name="current_language">Attuale: %s</string>
@@ -808,4 +832,12 @@
         <item quantity="other">%d esercizi</item>
     </plurals>
     <string name="workout_title_cardio">Allenamento Cardio</string>
+    <!-- Developer tool: copy the stable app's data into the debug app (DebugTransfer); English fallback elsewhere -->
+    <string name="debug_transfer_button">COPIA DATI DALL\'APP STABILE</string>
+    <string name="debug_transfer_missing">L\'app stabile non è installata o è troppo vecchia per passare i dati</string>
+    <string name="debug_transfer_title">Sostituire i dati dell\'app debug con questi?</string>
+    <string name="debug_transfer_include_images">Includi immagini</string>
+    <string name="debug_transfer_copy">Copia</string>
+    <string name="debug_transfer_preparing">Preparo il backup…</string>
+    <string name="debug_transfer_failed">Non è stato possibile fare il backup</string>
 </resources>

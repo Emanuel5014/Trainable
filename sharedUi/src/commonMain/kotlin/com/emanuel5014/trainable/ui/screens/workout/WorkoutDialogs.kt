@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.data.local.entity.SetLogEntity
+import androidx.compose.runtime.produceState
 import com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi
 import com.emanuel5014.trainable.ui.components.journal.FinishWorkoutSheet
 import androidx.compose.foundation.layout.Column
@@ -126,11 +128,14 @@ fun WorkoutEarlyDialogs(
 
     ui.setupSheetFor?.let { (exerciseId, exerciseName) ->
         val setupNotes by viewModel.exerciseSetupNotes.collectAsState()
+        val allEquipment by viewModel.equipment.collectAsState()
+        // On a specific piece of equipment the setup is its own (it starts from the exercise's until it has one)
+        val equipment = allEquipment.firstOrNull { it.id == ui.setupSheetEquipment }
         ExerciseSetupSheet(
-            exerciseName = exerciseName,
-            initial = setupNotes[exerciseId],
+            exerciseName = equipment?.let { "$exerciseName · ${it.name}" } ?: exerciseName,
+            initial = equipment?.setupNote?.takeIf { it.isNotBlank() } ?: setupNotes[exerciseId],
             onSave = { text ->
-                viewModel.setExerciseSetup(exerciseId, text)
+                if (equipment != null) viewModel.setEquipmentSetup(equipment.id, text) else viewModel.setExerciseSetup(exerciseId, text)
                 ui.setupSheetFor = null
             },
             onDismiss = { ui.setupSheetFor = null }
@@ -234,6 +239,37 @@ fun WorkoutDialogs(
     categories: List<String>,
     safeNavigateBack: () -> Unit
 ) {
+    ui.equipmentSheetFor?.let { index ->
+        // The exercise may be gone (removed meanwhile): the sheet closes instead
+        val exState = state.exercises.getOrNull(index) ?: run {
+            LaunchedEffect(index) { ui.equipmentSheetFor = null }
+            return@let
+        }
+        val allEquipment by viewModel.equipment.collectAsState()
+        val items = allEquipment.filter { it.exerciseId == exState.exercise.id }
+        val lastSets by produceState(emptyMap<Int, SetLogEntity>(), exState.exercise.id, items.size) {
+            value = viewModel.lastSetsOnEquipment(exState.exercise.id)
+        }
+        EquipmentSheet(
+            exerciseName = ExerciseTranslations.translate(exState.exercise.nome, languageCode),
+            items = items,
+            chosenId = exState.equipmentId,
+            lastSets = lastSets,
+            weightUnit = state.weightUnit,
+            onChoose = { id ->
+                viewModel.chooseEquipment(index, id)
+                ui.equipmentSheetFor = null
+            },
+            onAdd = { name ->
+                viewModel.addEquipmentAndChoose(index, name)
+                ui.equipmentSheetFor = null
+            },
+            onRename = { id, name -> viewModel.renameEquipment(id, name) },
+            onDelete = { id -> viewModel.deleteEquipment(id) },
+            onDismiss = { ui.equipmentSheetFor = null }
+        )
+    }
+
     if (ui.showWarmupTimerDialog) {
         AlertDialog(
             onDismissRequest = { ui.showWarmupTimerDialog = false },
@@ -412,8 +448,8 @@ fun WorkoutDialogs(
                     )
                     ui.showSwapExerciseSheet = false
                 },
-                onAddCustomExercise = { nome, categoria, onCreated ->
-                    viewModel.addCustomExercise(nome, categoria, onCreated)
+                onAddCustomExercise = { nome, categoria, traits, onCreated ->
+                    viewModel.addCustomExercise(nome, categoria, traits, onCreated)
                 },
                 onDismiss = { ui.showSwapExerciseSheet = false },
                 categories = categories,
@@ -452,19 +488,24 @@ fun WorkoutDialogs(
     }
 
     if (ui.showAddExerciseSheet) {
-        // The picker shows what each exercise was last done with, and can add it again just like that: in a quick
-        // workout and in a routine alike
+        // The picker shows how long ago each exercise was last done, and can add it again like any past time: in a
+        // quick workout and in a routine alike
         val quickAdd = run {
             LaunchedEffect(Unit) { viewModel.loadQuickWorkoutHistory() }
-            val lastTimes by viewModel.exerciseLastTimes.collectAsState()
-            val lastDone = remember(lastTimes) { lastTimes.mapValues { it.value.timestamp } }
+            val lastDone by viewModel.exerciseLastDone.collectAsState()
             QuickAddPicker(
                 lastDone = lastDone,
-                note = { id -> lastTimes[id]?.let { lastTimeNote(it, state.weightUnit) } },
+                note = { id -> lastDone[id]?.let { daysAgoText(it) } },
                 onAdd = { exercises, typeFor, rest ->
                     viewModel.quickAddExercises(exercises, typeFor, rest)
                     ui.showAddExerciseSheet = false
-                }
+                },
+                pastTimes = viewModel::pastTimes,
+                onAddFrom = { exercise, time, type, rest ->
+                    viewModel.addExerciseFrom(exercise, time, type, rest)
+                    ui.showAddExerciseSheet = false
+                },
+                weightUnit = state.weightUnit
             )
         }
         SwapExerciseBottomSheet(
@@ -477,8 +518,8 @@ fun WorkoutDialogs(
                 viewModel.addExerciseToActiveSession(exercise, sets, reps.repsTarget, rest, exerciseType = exerciseType, durataTargetSecondi = durataTargetSec, repsMax = reps.repsMax)
                 ui.showAddExerciseSheet = false
             },
-            onAddCustomExercise = { nome, categoria, onCreated ->
-                viewModel.addCustomExercise(nome, categoria, onCreated)
+            onAddCustomExercise = { nome, categoria, traits, onCreated ->
+                viewModel.addCustomExercise(nome, categoria, traits, onCreated)
             },
             onDismiss = {
                 ui.showAddExerciseSheet = false
@@ -585,17 +626,6 @@ fun WorkoutDialogs(
             textContentColor = OnSurfaceVariant
         )
     }
-}
-
-/** "100 kg × 5 · 4 days ago", "45 s · yesterday": the best set of the last time and how long ago it was. */
-@Composable
-internal fun lastTimeNote(last: ExerciseLastTime, weightUnit: String): String {
-    val load = when {
-        last.seconds != null && last.weightKg > 0f -> "${formatWeight(last.weightKg, weightUnit)} × ${last.seconds} s"
-        last.seconds != null -> "${last.seconds} s"
-        else -> "${formatWeight(last.weightKg, weightUnit)} × ${last.reps}"
-    }
-    return "$load · ${daysAgoText(last.timestamp)}"
 }
 
 /** "today", "yesterday", "4 days ago" (calendar days in the phone's time zone). */

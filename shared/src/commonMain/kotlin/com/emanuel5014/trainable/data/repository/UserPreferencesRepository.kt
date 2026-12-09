@@ -152,6 +152,8 @@ class UserPreferencesRepository(
     val EXERCISE_MEDIA_LARGE = booleanPreferencesKey("exercise_media_large")
     /** Shows the machine setup of each exercise above its sets, or a chip to add one (issue #67). On by default. */
     val EXERCISE_SETUP_VISIBLE = booleanPreferencesKey("exercise_setup_visible")
+    /** Offers a heavier weight once every set of the last workout reached the top of the rep range. Off by default. */
+    val PROGRESSION_SUGGESTION_ENABLED = booleanPreferencesKey("progression_suggestion_enabled")
     /** Master switch for the plate calculator (which plates go on each side of the bar). Off by default. */
     val PLATE_CALCULATOR_ENABLED = booleanPreferencesKey("plate_calculator_enabled")
     /**
@@ -170,6 +172,13 @@ class UserPreferencesRepository(
     val DELOAD_COUNTS_FOR_GOAL = booleanPreferencesKey("deload_counts_for_goal")
     /** The workout screen shows how long the workout has run (h:mm:ss) under its name. Off by default; the dashboard always does. */
     val SHOW_WORKOUT_ELAPSED = booleanPreferencesKey("show_workout_elapsed")
+    /** The guide for newcomers: tips the first time a screen opens. Off unless the user asked for it after the setup. */
+    val GUIDE_TIPS_ENABLED = booleanPreferencesKey("guide_tips_enabled")
+    /** The "first steps" card on the Dashboard. */
+    val GUIDE_FIRST_STEPS_ENABLED = booleanPreferencesKey("guide_first_steps_enabled")
+    /** Ids of the tips already read and of the first steps already done, comma separated. */
+    val GUIDE_SEEN_TIPS = stringPreferencesKey("guide_seen_tips")
+    val GUIDE_DONE_STEPS = stringPreferencesKey("guide_done_steps")
     /** The top of the routine screen (photos, note, muscle groups, big day pills) is open. Compact by default. */
     val ROUTINE_HEADER_EXPANDED = booleanPreferencesKey("routine_header_expanded")
     /**
@@ -207,6 +216,7 @@ class UserPreferencesRepository(
     val WORKOUT_LIVE_CARD = booleanPreferencesKey("workout_live_card")
     /** "Set done" on the live card during the set too, not only once a rest is over. On by default. */
     val WORKOUT_LIVE_CARD_SET_DONE = booleanPreferencesKey("workout_live_card_set_done")
+    val WORKOUT_KEEP_AWAKE = booleanPreferencesKey("workout_keep_awake")
     /** With the live card on, the end of a rest, warm-up or EMOM also posts a plain alert (watches skip ongoing ones). On by default. */
     val WORKOUT_LIVE_CARD_ALERT = booleanPreferencesKey("workout_live_card_alert")
     /** What the open workout last told the live card, so the card can be redrawn after the process was recreated. */
@@ -611,6 +621,15 @@ class UserPreferencesRepository(
         }
     }
 
+    val progressionSuggestionEnabled: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[PROGRESSION_SUGGESTION_ENABLED] ?: false }
+
+    suspend fun setProgressionSuggestionEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PROGRESSION_SUGGESTION_ENABLED] = enabled
+        }
+    }
+
     val exerciseMediaLarge: Flow<Boolean> = dataStore.data
         .map { preferences -> preferences[EXERCISE_MEDIA_LARGE] ?: true }
 
@@ -761,6 +780,16 @@ class UserPreferencesRepository(
         }
     }
 
+    /** iPhone only: the app stays awake during a workout, so the Lock Screen card changes the moment a countdown ends. */
+    val workoutKeepAwake: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[WORKOUT_KEEP_AWAKE] ?: true }
+
+    suspend fun setWorkoutKeepAwake(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[WORKOUT_KEEP_AWAKE] = enabled
+        }
+    }
+
     val workoutLiveCardAlert: Flow<Boolean> = dataStore.data
         .map { preferences -> preferences[WORKOUT_LIVE_CARD_ALERT] ?: true }
 
@@ -850,6 +879,53 @@ class UserPreferencesRepository(
             preferences[SHOW_WORKOUT_ELAPSED] = enabled
         }
     }
+
+    // The guide for newcomers. Not part of a backup: whoever restores one already knows the app.
+    val guideTipsEnabled: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[GUIDE_TIPS_ENABLED] ?: false }.distinctUntilChanged()
+
+    val guideFirstStepsEnabled: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[GUIDE_FIRST_STEPS_ENABLED] ?: false }.distinctUntilChanged()
+
+    val guideSeenTips: Flow<Set<String>> = dataStore.data
+        .map { preferences -> preferences[GUIDE_SEEN_TIPS].toIdSet() }.distinctUntilChanged()
+
+    val guideDoneSteps: Flow<Set<String>> = dataStore.data
+        .map { preferences -> preferences[GUIDE_DONE_STEPS].toIdSet() }.distinctUntilChanged()
+
+    suspend fun setGuideTipsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[GUIDE_TIPS_ENABLED] = enabled }
+    }
+
+    suspend fun setGuideFirstStepsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[GUIDE_FIRST_STEPS_ENABLED] = enabled }
+    }
+
+    suspend fun markGuideTipSeen(id: String) {
+        dataStore.edit { preferences ->
+            preferences[GUIDE_SEEN_TIPS] = (preferences[GUIDE_SEEN_TIPS].toIdSet() + id).joinToString(",")
+        }
+    }
+
+    suspend fun markGuideStepDone(id: String) {
+        dataStore.edit { preferences ->
+            val done = preferences[GUIDE_DONE_STEPS].toIdSet()
+            if (id !in done) preferences[GUIDE_DONE_STEPS] = (done + id).joinToString(",")
+        }
+    }
+
+    /** Both parts of the guide on, with every tip and step to do again. */
+    suspend fun restartGuide() {
+        dataStore.edit { preferences ->
+            preferences[GUIDE_TIPS_ENABLED] = true
+            preferences[GUIDE_FIRST_STEPS_ENABLED] = true
+            preferences.remove(GUIDE_SEEN_TIPS)
+            preferences.remove(GUIDE_DONE_STEPS)
+        }
+    }
+
+    private fun String?.toIdSet(): Set<String> =
+        this?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
 
     val setPerformanceEnabled: Flow<Boolean> = dataStore.data
         .map { preferences -> preferences[SET_PERFORMANCE_ENABLED] ?: false }

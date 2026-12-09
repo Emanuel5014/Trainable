@@ -9,17 +9,20 @@ import com.emanuel5014.trainable.data.local.relation.CardioSetWithSession
  * and cool-down around the lifting) is still one performance: [runs] tell the times apart.
  */
 data class CardioPerformance(
-    val sessionId: Int,
-    val timestamp: Long,
+    override val sessionId: Int,
+    override val timestamp: Long,
     val sessionNote: String?,
     val planName: String,
     /** In the order done: by run, then by set. */
     val sets: List<CardioLogEntity>,
     /** What the workout is called: a cardio workout when it holds only cardio and has no routine. */
-    val title: WorkoutTitle = WorkoutTitle.Named(sessionNote?.takeIf { it.isNotBlank() } ?: planName),
+    override val title: WorkoutTitle = WorkoutTitle.Named(sessionNote?.takeIf { it.isNotBlank() } ?: planName),
     /** A deload workout: listed, but not a record. */
-    val isDeload: Boolean = false
-) {
+    override val isDeload: Boolean = false,
+    override val routine: WorkoutTitle = WorkoutTitle.Named(planName)
+) : ExerciseWorkout {
+    override val hasNotes: Boolean = sets.any { !it.note.isNullOrBlank() }
+
     /** The sets of each run of the activity, in the order done. */
     val runs: List<List<CardioLogEntity>> = sets.groupBy { it.ordineEsercizio }.values.toList()
 
@@ -45,7 +48,20 @@ data class CardioRecords(
     val farthestSession: RecordValue?,
     /** Km/h of the workout with the best average speed. */
     val bestSpeed: RecordValue?
-)
+) {
+    /** The records each workout holds, by its session id: what the history marks on a workout's row. */
+    val bySession: Map<Int, List<CardioRecordKind>> = buildMap<Int, MutableList<CardioRecordKind>> {
+        fun mark(record: RecordValue?, kind: CardioRecordKind) {
+            if (record != null && record.sessionId != RecordValue.NO_SESSION) getOrPut(record.sessionId) { mutableListOf() }.add(kind)
+        }
+        mark(longestSession, CardioRecordKind.LONGEST)
+        mark(farthestSession, CardioRecordKind.FARTHEST)
+        mark(bestSpeed, CardioRecordKind.BEST_SPEED)
+    }
+}
+
+/** The records a cardio activity keeps, by name. */
+enum class CardioRecordKind { LONGEST, FARTHEST, BEST_SPEED }
 
 /** Every finished workout of one cardio activity, newest first, and its records. */
 data class CardioHistory(
@@ -73,7 +89,8 @@ data class CardioHistory(
                     planName = first.planName,
                     sets = group.map { it.cardio }.sortedWith(compareBy({ it.ordineEsercizio }, { it.numeroSerie }, { it.id })),
                     title = WorkoutTitle.of(first.sessionNote, first.planName, first.planIsSystem, hasStrength = first.sessionHasStrength, hasCardio = true),
-                    isDeload = first.sessionIsDeload
+                    isDeload = first.sessionIsDeload,
+                    routine = WorkoutTitle.of(null, first.planName, first.planIsSystem, hasStrength = first.sessionHasStrength, hasCardio = true)
                 )
             }
             return CardioHistory(performances, recordsOf(performances.filter { !it.isDeload }, performances))
@@ -98,6 +115,6 @@ data class CardioHistory(
         private fun List<CardioPerformance>.best(score: (CardioPerformance) -> Float): RecordValue? =
             filter { score(it) > 0f }
                 .maxWithOrNull(compareBy({ score(it) }, { it.timestamp }))
-                ?.let { RecordValue(score(it), it.timestamp) }
+                ?.let { RecordValue(score(it), it.timestamp, it.sessionId) }
     }
 }

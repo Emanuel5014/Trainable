@@ -18,7 +18,8 @@ internal class IosWorkoutTimers(
     private val words: () -> IosNotificationWords? = { IosNotifications.words },
     private val now: () -> Long = ::nowMillis,
     private val live: () -> IosWorkoutLiveActivities? = { IosWorkoutLiveActivityBridge.service },
-    private val context: () -> IosLiveTimerContext = { IosLiveTimerContext() }
+    private val context: () -> IosLiveTimerContext = { IosLiveTimerContext() },
+    private val keepAwake: (Long) -> Unit = IosWorkoutKeepAwakeBridge::keep
 ) : WorkoutTimers {
     override val timerEvents = MutableSharedFlow<TimerAction>(extraBufferCapacity = 1)
     override val warmupTimerEvents = MutableSharedFlow<WarmupTimerAction>(extraBufferCapacity = 1)
@@ -101,7 +102,10 @@ internal class IosWorkoutTimers(
     private fun publish(original: IosLiveTimer) {
         val timer = IosLiveActivityStyle.accentArgb.takeIf { it != 0L }?.let { original.copy(accentArgb = it) } ?: original
         IosLiveTimerSnapshots.remember(timer)
-        live()?.takeIf { it.isAvailable() }?.update(timer)
+        val cards = live()?.takeIf { it.isAvailable() } ?: return
+        cards.update(timer)
+        // Awake until the countdown ends, so the card changes at that moment (a paused EMOM counts nothing)
+        keepAwake(if (timer.paused) now() else timer.endsAtMillis)
     }
 
     /** A Live Activity button: catch the clock up first, so DONE/PAUSE act on the minute really on the clock. */
@@ -148,7 +152,7 @@ internal class IosWorkoutTimers(
             controls.copy(detail = detail, exercise = exercise, setLine = setLine)
         } ?: controls
         val key = if (next != null) next.key else NextSetKey.parse(current.nextSetToken)
-        return withFinishedRow(announced, key, text).takeIf { it.finishedActionKeys.isNotEmpty() }
+        return withFinishedRow(announced, key, text).takeIf { it.finishedActionKeys.isNotEmpty() }?.copy(finished = true)
     }
 
     /** The buttons a rest card shows once it is over: "+s" (when the add button is on) and "Set done" for [key]. */
@@ -226,7 +230,11 @@ internal class IosWorkoutTimers(
         if (!emomFinishedScheduled) scheduler.schedule(listOf(IosNotice("workout.emom.0", title, text, now())))
     }
     // The live card of the whole workout: the composer in front of the Swift service folds the timer cards into it
-    override fun showLiveCard(card: WorkoutLiveCard) { (live() as? IosLiveCardComposer)?.showBase(card) }
+    override fun showLiveCard(card: WorkoutLiveCard) {
+        val composer = live() as? IosLiveCardComposer ?: return
+        composer.showBase(card)
+        if (composer.isAvailable()) keepAwake(now())
+    }
     override fun endLiveCard(sessionId: Int) { (live() as? IosLiveCardComposer)?.endBase(sessionId) }
 
     override fun vibrateEmomCue(cue: EmomCue) {
@@ -245,10 +253,14 @@ internal class IosWorkoutTimers(
  */
 internal object IosWorkoutSessionEnd {
     fun deleted(sessionId: Int, scheduler: IosNotificationScheduler = IosNotifications.scheduler,
-        live: IosWorkoutLiveActivities? = IosWorkoutLiveActivityBridge.service) {
+        live: IosWorkoutLiveActivities? = IosWorkoutLiveActivityBridge.service,
+        endKeepAwake: () -> Unit = IosWorkoutKeepAwakeBridge::end) {
         val kinds = IosLiveTimerSnapshots.forgetSession(sessionId)
         val ids = kinds.flatMap { kind -> if (kind == EMOM_NOTICE) (0..59).map { "$EMOM_NOTICE.$it" } else listOf(kind) }
         if (ids.isNotEmpty()) scheduler.cancel(ids)
+        // The workout that had the cards is gone: the app no longer stays awake for it (an old one from History
+        // deleted during a workout changes nothing)
+        if (kinds.isNotEmpty() || (live as? IosLiveCardComposer)?.shows(sessionId) == true) endKeepAwake()
         live?.cancelSession(sessionId)
     }
 }

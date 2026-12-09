@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.history
 
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.data.local.entity.isSystemPlan
 import com.emanuel5014.trainable.domain.session.WorkoutTitle
 import com.emanuel5014.trainable.domain.session.SessionName
@@ -690,9 +691,9 @@ class EditWorkoutModel(
     /** Whether the cardio picker refuses [name]: a hidden exercise that is not a cardio carries it. */
     suspend fun isNameOfHiddenNonCardio(name: String): Boolean = exerciseRepository.isNameOfHiddenNonCardio(name)
 
-    fun addCustomExercise(name: String, category: String, onCreated: (ExerciseEntity) -> Unit = {}) {
+    fun addCustomExercise(name: String, category: String, traits: ExerciseTraits = ExerciseTraits.EMPTY, onCreated: (ExerciseEntity) -> Unit = {}) {
         scope.launch {
-            val exerciseId = exerciseRepository.addCustomExercise(name, category)
+            val exerciseId = exerciseRepository.addCustomExercise(name, category, traits = traits)
             // A hidden exercise of that name comes back as it was stored, so it is read again
             val newEx = exerciseRepository.getExercise(exerciseId) ?: ExerciseEntity(id = exerciseId, nome = name, categoria = category)
             onCreated(newEx)

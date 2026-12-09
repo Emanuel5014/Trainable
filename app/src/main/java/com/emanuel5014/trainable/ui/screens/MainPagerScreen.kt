@@ -25,6 +25,7 @@ import com.emanuel5014.trainable.ui.components.localizedNavItems
 import com.emanuel5014.trainable.ui.navigation.RoutineDetail
 import com.emanuel5014.trainable.ui.navigation.Settings
 import com.emanuel5014.trainable.ui.navigation.WorkoutExecution
+import com.emanuel5014.trainable.ui.navigation.openWorkout
 import com.emanuel5014.trainable.ui.navigation.PhysicalCheck
 import com.emanuel5014.trainable.ui.navigation.Report
 import com.emanuel5014.trainable.ui.screens.analytics.AnalyticsScreen
@@ -77,14 +78,14 @@ fun MainPagerScreen(
                 isActive = pagerState.currentPage == 0,
                 onNavigateToSettings = { navController.navigate(Settings) },
                 onNavigateToWorkout = { planId, sessionId ->
-                    navController.navigate(WorkoutExecution(planId = planId, sessionId = sessionId))
+                    navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId))
                 },
                 onNavigateToQuickWorkout = { name ->
-                    navController.navigate(WorkoutExecution(quickStart = true, workoutName = name))
+                    navController.openWorkout(WorkoutExecution(quickStart = true, workoutName = name))
                 },
                 onNavigateToPhysicalChecks = { navController.navigate(PhysicalCheck) },
                 onLogSet = { planId, sessionId, token ->
-                    navController.navigate(WorkoutExecution(planId = planId, sessionId = sessionId, logSet = token))
+                    navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId, logSet = token))
                 }
             )
             1 -> RoutineListScreen(

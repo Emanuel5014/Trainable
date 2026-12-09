@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.all_exercises_header
 import com.emanuel5014.trainable.sharedui.resources.all_categories
@@ -80,7 +81,7 @@ fun ExercisePickerBottomSheet(
     exercises: List<ExerciseEntity>,
     categories: List<String>,
     onExerciseSelected: (ExerciseEntity) -> Unit,
-    onAddCustomExercise: (String, String, (ExerciseEntity) -> Unit) -> Unit = { _, _, _ -> },
+    onAddCustomExercise: (String, String, ExerciseTraits, (ExerciseEntity) -> Unit) -> Unit = { _, _, _, _ -> },
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     languageCode: String = "en",
@@ -107,6 +108,8 @@ fun ExercisePickerBottomSheet(
     var showOnlyFavorites by remember { mutableStateOf(false) }
     var traitFilter by remember { mutableStateOf(TraitFilter.NONE) }
     var showAddCustomDialog by remember { mutableStateOf(false) }
+    // What the create form starts with: the search that found nothing, or empty from the + button
+    var newExerciseName by remember { mutableStateOf("") }
     // The name refused by [refuseNewExercise] and why, while the form is open; checking blocks a second confirm meanwhile
     var refusedName by remember { mutableStateOf<Pair<String, String>?>(null) }
     var checkingNewName by remember { mutableStateOf(false) }
@@ -219,7 +222,7 @@ fun ExercisePickerBottomSheet(
             list = {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().closeKeyboardOnTap(),
                     verticalArrangement = Arrangement.spacedBy(PickerRowGap),
                     contentPadding = PaddingValues(top = PickerListTop, bottom = bottomInset + if (pickOnly) ResponsiveSize.cardPadding else PickerFabClearance)
                 ) {
@@ -261,7 +264,16 @@ fun ExercisePickerBottomSheet(
                         }
                     }
                     if (filteredExercises.isEmpty()) {
-                        item(key = "empty") { ExerciseEmptyState(onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null) }
+                        item(key = "empty") {
+                            ExerciseEmptyState(
+                                onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null,
+                                createName = searchQuery,
+                                onCreate = if (pickOnly) null else ({
+                                    newExerciseName = searchQuery.trim()
+                                    showAddCustomDialog = true
+                                })
+                            )
+                        }
                     }
                     pickerGroup(others, "all", { it.id }) { exercise, shape -> PickRow(exercise, shape) }
                 }
@@ -272,7 +284,10 @@ fun ExercisePickerBottomSheet(
             label = stringResource(if (locked) Res.string.create_cardio_exercise else Res.string.new_exercise),
             visible = !imeVisible && !pickOnly,
             expanded = fabExpanded,
-            onClick = { showAddCustomDialog = true },
+            onClick = {
+                newExerciseName = ""
+                showAddCustomDialog = true
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = ResponsiveSize.cardPadding, bottom = ResponsiveSize.cardPadding + bottomInset)
@@ -284,14 +299,15 @@ fun ExercisePickerBottomSheet(
         ExerciseFormDialog(
             title = stringResource(Res.string.new_exercise),
             categories = if (lockedCategory != null) listOf(lockedCategory) else categories,
-            initial = if (lockedCategory != null) ExerciseForm(category = lockedCategory) else ExerciseForm(),
+            initial = ExerciseForm(name = newExerciseName, category = lockedCategory ?: selectedCategory.orEmpty()),
             existingExercises = platformUi.namesInUse(),
             languageCode = languageCode,
             showDescription = false,
+            showEquipment = true,
             nameRefusal = { typed -> refusedName?.takeIf { it.first == typed }?.second },
             onConfirm = { form ->
                 fun create() {
-                    onAddCustomExercise(form.name, form.category) { createdExercise ->
+                    onAddCustomExercise(form.name, form.category, ExerciseTraits(equipment = form.equipment)) { createdExercise ->
                         onExerciseSelected(createdExercise)
                         onDismiss()
                     }

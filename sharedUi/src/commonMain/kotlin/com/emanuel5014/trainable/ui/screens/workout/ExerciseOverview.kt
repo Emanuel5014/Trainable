@@ -2,6 +2,8 @@ package com.emanuel5014.trainable.ui.screens.workout
 
 import com.emanuel5014.trainable.ui.screens.history.displayText
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -39,15 +41,27 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.LayoutDirection
+import kotlinx.coroutines.CoroutineScope
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -75,6 +89,9 @@ import org.jetbrains.compose.resources.stringResource
 /** How long the finger rests on the exercise buttons before the list of the workout opens. */
 private const val HOLD_MILLIS = 500L
 
+/** The held button starts filling only after this, so a plain tap never flashes it. */
+private const val FILL_DELAY_MILLIS = 100
+
 /**
  * The list of every exercise of the workout, opened by holding a finger on the previous/next buttons of the hub.
  * It stays while the finger stays: sliding the finger over a line picks that exercise, and lifting it there goes to
@@ -100,6 +117,60 @@ class ExerciseOverviewState {
 
     /** The lines on screen, by exercise index: read when the finger moves, so they are always where they are drawn. */
     internal val lines = mutableMapOf<Int, LayoutCoordinates>()
+
+    /** Where the finger went down (root coordinates) while a hold fills a button, null when no button is filling. */
+    var holdPress by mutableStateOf<Offset?>(null)
+        private set
+    /** How full the held button is, 0 to 1: full when the list opens. */
+    var holdFill by mutableFloatStateOf(0f)
+        private set
+    /** The fill fades out once the list has opened out of the button. */
+    var holdFillAlpha by mutableFloatStateOf(1f)
+        private set
+    private var holdJob: Job? = null
+
+    /** The finger went down on the buttons: the one under it fills up in the time the hold takes. */
+    internal fun startHold(scope: CoroutineScope, at: Offset) {
+        holdJob?.cancel()
+        holdPress = at
+        holdFillAlpha = 1f
+        holdJob = scope.launch {
+            animate(
+                initialValue = holdFill,
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = HOLD_MILLIS.toInt() - FILL_DELAY_MILLIS,
+                    delayMillis = FILL_DELAY_MILLIS,
+                    easing = LinearEasing
+                )
+            ) { value, _ -> holdFill = value }
+        }
+    }
+
+    /** The touch was a tap or a drag: the fill drains back out. */
+    internal fun cancelHold(scope: CoroutineScope) {
+        holdJob?.cancel()
+        holdJob = scope.launch {
+            animate(holdFill, 0f, animationSpec = tween(180)) { value, _ -> holdFill = value }
+            holdPress = null
+        }
+    }
+
+    /** The list opened: the full button fades back to itself while the list grows out of it. */
+    internal fun finishHold(scope: CoroutineScope) {
+        holdJob?.cancel()
+        holdFill = 1f
+        holdJob = scope.launch {
+            animate(1f, 0f, animationSpec = tween(240)) { value, _ -> holdFillAlpha = value }
+            resetHold()
+        }
+    }
+
+    internal fun resetHold() {
+        holdPress = null
+        holdFill = 0f
+        holdFillAlpha = 1f
+    }
 
     fun open(at: Offset) {
         lastAnchor = at
@@ -150,6 +221,67 @@ class ExerciseOverviewState {
 val LocalExerciseOverview = staticCompositionLocalOf<ExerciseOverviewState?> { null }
 
 /**
+ * The fill inside one of the buttons that open the list when held: while the finger rests on it the button fills with
+ * [color] towards its arrow ([towardsEnd] for "next", towards the start for "previous"), full when the list opens.
+ * [modifier] goes on the button so its place is known; [draw] paints the fill in the button's own size, under its
+ * content and clipped to its shape.
+ */
+@Stable
+class HoldFill internal constructor(
+    private val overview: ExerciseOverviewState,
+    private val towardsEnd: Boolean,
+    private val color: Color
+) {
+    private var bounds: Rect? = null
+
+    val modifier: Modifier = Modifier.onGloballyPositioned { bounds = it.boundsInRoot() }
+
+    fun draw(scope: DrawScope) {
+        val press = overview.holdPress ?: return
+        val fraction = overview.holdFill
+        if (fraction <= 0f) return
+        val box = bounds ?: return
+        if (!box.contains(press)) return
+        with(scope) {
+            val width = size.width * fraction
+            val fromLeft = towardsEnd == (layoutDirection == LayoutDirection.Ltr)
+            drawRect(
+                color = color,
+                topLeft = Offset(if (fromLeft) 0f else size.width - width, 0f),
+                size = Size(width, size.height),
+                alpha = overview.holdFillAlpha
+            )
+        }
+    }
+}
+
+/** The [HoldFill] of a button inside [holdForExerciseOverview], or null where no list can open. */
+@Composable
+fun rememberHoldFill(towardsEnd: Boolean, color: Color): HoldFill? {
+    val overview = LocalExerciseOverview.current ?: return null
+    return remember(overview, towardsEnd, color) { HoldFill(overview, towardsEnd, color) }
+}
+
+/**
+ * The fill of a quiet button, whose text is light on a dark container: the theme's primary, but only faint when the
+ * primary is itself light (dark themes from a wallpaper, Monochrome), or the text would vanish into it.
+ */
+@Composable
+fun quietHoldFillColor(glass: Boolean): Color {
+    val primary = Primary
+    val alpha = when {
+        primary.luminance() > 0.4f -> 0.32f
+        glass -> 0.7f
+        else -> 0.45f
+    }
+    return primary.copy(alpha = alpha)
+}
+
+/** For a container that clips its content to its shape (a [androidx.compose.material3.Surface]): the fill behind the content. */
+fun Modifier.holdFill(fill: HoldFill?): Modifier =
+    if (fill == null) this else this.then(fill.modifier).drawBehind { fill.draw(this) }
+
+/**
  * Holding a finger still on these buttons for [HOLD_MILLIS] opens the exercise list; sliding it picks a line and lifting
  * it goes there (or only closes the list). A tap stays a tap and a drag (the hub, a swipe) stays a drag: the hold only
  * counts while the finger has not moved. Once the list is open the touch belongs to it, so lifting the finger never
@@ -159,6 +291,7 @@ val LocalExerciseOverview = staticCompositionLocalOf<ExerciseOverviewState?> { n
 fun Modifier.holdForExerciseOverview(): Modifier {
     val overview = LocalExerciseOverview.current ?: return this
     val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
     val bounds = remember { mutableStateOf(Offset.Zero) }
     val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
     return this
@@ -170,20 +303,31 @@ fun Modifier.holdForExerciseOverview(): Modifier {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 val slop = viewConfiguration.touchSlop
+                coordinates.value?.takeIf { it.isAttached }?.let { overview.startHold(scope, it.localToRoot(down.position)) }
                 // Non-null: the touch ended or became something else before the hold time
-                val endedEarly = withTimeoutOrNull(HOLD_MILLIS) {
-                    var ended = false
-                    while (!ended) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        val change = event.changes.firstOrNull { it.id == down.id }
-                        ended = change == null || !change.pressed || event.changes.size > 1 ||
-                            (change.position - down.position).getDistance() > slop
+                val endedEarly = try {
+                    withTimeoutOrNull(HOLD_MILLIS) {
+                        var ended = false
+                        while (!ended) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id }
+                            ended = change == null || !change.pressed || event.changes.size > 1 ||
+                                (change.position - down.position).getDistance() > slop
+                        }
+                        true
                     }
-                    true
+                } catch (e: CancellationException) {
+                    // The buttons left the screen mid-hold: no half-filled button stays behind
+                    overview.resetHold()
+                    throw e
                 }
-                if (endedEarly != null) return@awaitEachGesture
+                if (endedEarly != null) {
+                    overview.cancelHold(scope)
+                    return@awaitEachGesture
+                }
 
                 if (overview.hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                overview.finishHold(scope)
                 overview.open(bounds.value)
                 var lifted = false
                 try {

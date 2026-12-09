@@ -49,23 +49,44 @@ val LocalAppGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 /** Below Android 12 there is no blur, so glass needs a fuller body to keep its content readable. */
 val GlassCanBlur = glassCanBlur
 
-/** The swell and the lean after the finger of a touched piece of glass, as on iOS 26. */
+/**
+ * The swell and the lean after the finger of a touched piece of glass, as on iOS 26.
+ *
+ * Every part has a ceiling in dp, whatever the size of the glass and however far the finger goes: the swell
+ * grows the glass by at most [GlassSwellMax] on its long side, the stretch by [GlassStretchMax] on each axis
+ * and the lean moves it by at most [GlassLeanMax]. Together they stay within the margin around a control
+ * (about 10dp a side at worst), so the lists and panels that clip their content no longer cut the glass.
+ */
 private fun GraphicsLayerScope.followTouch(touch: GlassTouch) {
     val width = size.width
     val height = size.height
     if (width <= 0f || height <= 0f) return
-    val scale = lerp(1f, 1f + 4.dp.toPx() / height, touch.press)
+    // One scale for both axes keeps the icon and the label undistorted; on a wide pill the long side sets it
+    val swell = minOf(GlassSwellMax.toPx() / width, GlassSwellMax.toPx() * 2f / 3f / height)
+    val scale = lerp(1f, 1f + swell, touch.press)
 
-    val maxOffset = size.minDimension
     val offset = touch.offset
-    translationX = maxOffset * tanh(0.05f * offset.x / maxOffset)
-    translationY = maxOffset * tanh(0.05f * offset.y / maxOffset)
+    val maxLean = GlassLeanMax.toPx()
+    translationX = maxLean * tanh(0.05f * offset.x / maxLean)
+    translationY = maxLean * tanh(0.05f * offset.y / maxLean)
 
-    val maxDragScale = 4.dp.toPx() / height
+    // Longer toward the finger, with the same give as before near the start, and a soft stop
+    val maxStretch = GlassStretchMax.toPx()
     val angle = atan2(offset.y, offset.x)
-    scaleX = scale + maxDragScale * abs(cos(angle) * offset.x / size.maxDimension) * (width / height).fastCoerceAtMost(1f)
-    scaleY = scale + maxDragScale * abs(sin(angle) * offset.y / size.maxDimension) * (height / width).fastCoerceAtMost(1f)
+    val pullX = tanh(abs(cos(angle) * offset.x) / size.maxDimension)
+    val pullY = tanh(abs(sin(angle) * offset.y) / size.maxDimension)
+    scaleX = scale + maxStretch * pullX * (width / height).fastCoerceAtMost(1f) / width
+    scaleY = scale + maxStretch * pullY * (height / width).fastCoerceAtMost(1f) / height
 }
+
+/** How much longer a touched piece of glass grows on its long side (half of it on each side). */
+private val GlassSwellMax = 6.dp
+
+/** How much longer the glass stretches toward a dragging finger, on each axis. */
+private val GlassStretchMax = 4.dp
+
+/** How far the glass leans after a dragging finger. */
+private val GlassLeanMax = 4.dp
 
 /**
  * Liquid Glass on a neutral round header button: a lit rim, a soft lift and a translucent body that

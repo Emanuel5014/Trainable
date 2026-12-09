@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.ui.util.PlatformBackHandler
 import com.emanuel5014.trainable.ui.util.fullscreenDialogProperties
 import com.emanuel5014.trainable.ui.util.fullscreenDialogTopInset
@@ -179,7 +180,7 @@ fun AiScanPreviewSheet(
     exercises: List<ExerciseEntity>,
     categories: List<String>,
     languageCode: String,
-    onAddCustomExercise: (String, String, (ExerciseEntity) -> Unit) -> Unit,
+    onAddCustomExercise: (String, String, ExerciseTraits, (ExerciseEntity) -> Unit) -> Unit,
     onConfirm: (List<ScannedExerciseEntry>, Boolean) -> Unit,
     onDismiss: () -> Unit,
     /** Called (debounced) after every edit and when the sheet closes, so a draft can be kept. */
@@ -591,7 +592,7 @@ fun AiScanPreviewSheet(
                 languageCode = languageCode,
                 onSave = { updatedEntry, saveToLibrary ->
                     if (saveToLibrary) {
-                        onAddCustomExercise(updatedEntry.rawName, updatedEntry.suggestedCategory) { created ->
+                        onAddCustomExercise(updatedEntry.rawName, updatedEntry.suggestedCategory, ExerciseTraits.EMPTY) { created ->
                             editableEntries[index] = updatedEntry.copy(
                                 exerciseId = created.id,
                                 matchedName = created.nome,
@@ -627,8 +628,8 @@ fun AiScanPreviewSheet(
                 )
                 pickingIndex = null
             },
-            onAddCustomExercise = { nome, categoria, onCreated ->
-                onAddCustomExercise(nome, categoria) { created ->
+            onAddCustomExercise = { nome, categoria, traits, onCreated ->
+                onAddCustomExercise(nome, categoria, traits) { created ->
                     onCreated(created)
                 }
             },
@@ -661,8 +662,8 @@ fun AiScanPreviewSheet(
                 )
                 isAddingNewExercise = false
             },
-            onAddCustomExercise = { nome, categoria, onCreated ->
-                onAddCustomExercise(nome, categoria) { created ->
+            onAddCustomExercise = { nome, categoria, traits, onCreated ->
+                onAddCustomExercise(nome, categoria, traits) { created ->
                     onCreated(created)
                 }
             },

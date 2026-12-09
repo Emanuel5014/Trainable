@@ -110,6 +110,7 @@ import com.emanuel5014.trainable.ui.components.GymButton
 import com.emanuel5014.trainable.ui.components.GymCard
 import com.emanuel5014.trainable.ui.components.GymIconButton
 import com.emanuel5014.trainable.util.AppVersion
+import com.emanuel5014.trainable.util.backup.DebugTransfer
 import com.emanuel5014.trainable.ui.theme.Error
 import com.emanuel5014.trainable.ui.theme.OnPrimary
 import com.emanuel5014.trainable.ui.theme.OnSurface
@@ -228,6 +229,22 @@ fun SettingsScreen(
         uri?.let {
             viewModel.importDatabase(it) {
                 Toast.makeText(context, "Database imported. Restarting app...", Toast.LENGTH_LONG).show()
+                val intent = Intent(context, MainActivity::class.java)
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                context.startActivity(intent)
+                exitProcess(0)
+            }
+        }
+    }
+
+    // Debug app only: the stable app hands over a fresh backup (DebugTransfer), restored like an imported one
+    val stableTransferLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val uri = result.data?.data
+        if (result.resultCode == android.app.Activity.RESULT_OK && uri != null) {
+            viewModel.importDatabase(uri) {
+                Toast.makeText(context, context.getString(R.string.database_imported), Toast.LENGTH_LONG).show()
                 val intent = Intent(context, MainActivity::class.java)
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 context.startActivity(intent)
@@ -436,6 +453,26 @@ fun SettingsScreen(
                         }
                     }
 
+                    if (DebugTransfer.isDebugApp(context)) {
+                        GymButton(
+                            onClick = {
+                                val request = DebugTransfer.requestIntent(context)
+                                val launched = DebugTransfer.isStableReady(context) &&
+                                    runCatching { stableTransferLauncher.launch(request) }.isSuccess
+                                if (!launched) {
+                                    Toast.makeText(context, context.getString(R.string.debug_transfer_missing), Toast.LENGTH_LONG).show()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = SurfaceContainerHigh,
+                            contentColor = OnSurface
+                        ) {
+                            Icon(Icons.Rounded.CloudSync, contentDescription = null, tint = Primary)
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(stringResource(R.string.debug_transfer_button), fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+
                     GymButton(
                         onClick = { showCsvExport = true },
                         modifier = Modifier.fillMaxWidth(),
@@ -517,6 +554,18 @@ fun SettingsScreen(
                                     color = OnSurfaceVariant
                                 )
                             }
+                            WebPairingCode(currentPin = viewModel::currentWebPin)
+                        }
+
+                        val webBrowsers by viewModel.webBrowsers.collectAsState()
+                        if (webServerState.isRunning || webBrowsers.isNotEmpty()) {
+                            HorizontalDivider(color = Surface.copy(alpha = 0.5f))
+                            WebPairedBrowsers(
+                                browsers = webBrowsers,
+                                onPermissions = viewModel::setWebBrowserPermissions,
+                                onRevoke = viewModel::revokeWebBrowser,
+                                onRevokeAll = viewModel::revokeAllWebBrowsers
+                            )
                         }
                     }
                 }

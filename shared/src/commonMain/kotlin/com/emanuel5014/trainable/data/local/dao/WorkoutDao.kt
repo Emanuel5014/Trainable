@@ -17,6 +17,7 @@ import com.emanuel5014.trainable.data.local.entity.PlanExerciseEntity
 import com.emanuel5014.trainable.data.local.entity.RoutineGroupEntity
 import com.emanuel5014.trainable.data.local.entity.SessionExerciseSwapEntity
 import com.emanuel5014.trainable.data.local.entity.SessionPrescriptionEditEntity
+import com.emanuel5014.trainable.data.local.entity.SessionSetCountEntity
 import com.emanuel5014.trainable.data.local.entity.SetLogEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanImageEntity
@@ -26,7 +27,7 @@ import com.emanuel5014.trainable.data.local.relation.ExerciseSetWithSession
 import com.emanuel5014.trainable.data.local.relation.PlanLastSession
 import com.emanuel5014.trainable.data.local.relation.PlanWithDetails
 import com.emanuel5014.trainable.data.local.relation.SessionWithDetails
-import com.emanuel5014.trainable.data.local.relation.ExerciseLastSet
+import com.emanuel5014.trainable.data.local.relation.ExerciseLastDone
 import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
 import com.emanuel5014.trainable.data.local.relation.SessionWithSets
 import com.emanuel5014.trainable.domain.exercise.CardioProvenance
@@ -280,6 +281,19 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout_sessions WHERE is_finished = 1 ORDER BY timestamp DESC")
     fun getAllSessions(): Flow<List<WorkoutSessionEntity>>
 
+    // What the newcomer's guide follows: a routine, a workout begun, a set logged, a workout finished
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_plans)")
+    fun hasAnyPlan(): Flow<Boolean>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_sessions)")
+    fun hasAnySession(): Flow<Boolean>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM set_logs WHERE is_completed = 1) OR EXISTS(SELECT 1 FROM cardio_logs)")
+    fun hasAnyLoggedSet(): Flow<Boolean>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_sessions WHERE is_finished = 1)")
+    fun hasAnyFinishedSession(): Flow<Boolean>
+
     @Query("SELECT COUNT(DISTINCT ws.id) FROM workout_sessions ws INNER JOIN cardio_logs cl ON ws.id = cl.session_id WHERE ws.is_finished = 1 AND ws.timestamp >= :sinceTimestamp")
     fun getCardioSessionCountSince(sinceTimestamp: Long): Flow<Int>
 
@@ -292,25 +306,24 @@ interface WorkoutDao {
     fun getRecentSessionsWithDetails(limit: Int): Flow<List<SessionWithDetails>>
 
     /**
-     * The completed working sets of every exercise in its last finished workout that was not a deload (see
-     * [ExerciseLastSet]). Two workouts of the same exercise with the same start are both returned.
+     * When each exercise was last done (see [ExerciseLastDone]): its working sets and its cardio sets alike, in finished
+     * workouts that were not a deload.
      */
     @Query("""
-        SELECT sl.exercise_id AS exerciseId, sl.numero_serie AS setNumber, sl.peso_sollevato AS weightKg, sl.reps_effettive AS reps,
-            sl.durata_secondi AS seconds, sl.exercise_type AS exerciseType, sl.rest_timer_seconds AS restSeconds,
-            ws.timestamp AS timestamp
-        FROM set_logs sl
-        INNER JOIN workout_sessions ws ON ws.id = sl.session_id
-        INNER JOIN (
-            SELECT sl2.exercise_id AS lastExerciseId, MAX(ws2.timestamp) AS lastTimestamp
-            FROM set_logs sl2
-            INNER JOIN workout_sessions ws2 ON ws2.id = sl2.session_id
-            WHERE ws2.is_finished = 1 AND ws2.is_deload = 0 AND sl2.is_completed = 1 AND sl2.is_warmup = 0
-            GROUP BY sl2.exercise_id
-        ) AS latest ON latest.lastExerciseId = sl.exercise_id AND latest.lastTimestamp = ws.timestamp
-        WHERE ws.is_finished = 1 AND ws.is_deload = 0 AND sl.is_completed = 1 AND sl.is_warmup = 0
+        SELECT exerciseId, MAX(doneAt) AS timestamp FROM (
+            SELECT sl.exercise_id AS exerciseId, ws.timestamp AS doneAt
+            FROM set_logs sl
+            INNER JOIN workout_sessions ws ON ws.id = sl.session_id
+            WHERE ws.is_finished = 1 AND ws.is_deload = 0 AND sl.is_completed = 1 AND sl.is_warmup = 0
+            UNION ALL
+            SELECT cl.exercise_id AS exerciseId, ws.timestamp AS doneAt
+            FROM cardio_logs cl
+            INNER JOIN workout_sessions ws ON ws.id = cl.session_id
+            WHERE ws.is_finished = 1 AND ws.is_deload = 0 AND cl.is_completed = 1 AND cl.exercise_id IS NOT NULL
+        )
+        GROUP BY exerciseId
     """)
-    fun getExerciseLastSets(): Flow<List<ExerciseLastSet>>
+    suspend fun getExerciseLastDone(): List<ExerciseLastDone>
 
     @Query("SELECT * FROM workout_sessions WHERE is_finished = 0 ORDER BY timestamp DESC")
     fun getUnfinishedSessions(): Flow<List<WorkoutSessionEntity>>
@@ -600,6 +613,103 @@ interface WorkoutDao {
     """)
     fun getLastSessionSetsForExercise(planId: Int, exerciseId: Int, limitSets: Int, since: Long): Flow<List<SetLogEntity>>
 
+    /** As [getLastSessionSetsForExercise], only the sets done on [equipmentId] (the last workout of the routine on it). */
+    @Query("""
+        SELECT sl.* FROM set_logs sl
+        INNER JOIN workout_sessions ws ON sl.session_id = ws.id
+        WHERE ws.plan_id = :planId
+        AND sl.exercise_id = :exerciseId
+        AND sl.equipment_id = :equipmentId
+        AND ws.is_finished = 1
+        AND ws.id = (
+            SELECT ws2.id FROM workout_sessions ws2
+            INNER JOIN set_logs sl2 ON sl2.session_id = ws2.id
+            WHERE ws2.plan_id = :planId
+            AND sl2.exercise_id = :exerciseId
+            AND sl2.equipment_id = :equipmentId
+            AND ws2.is_finished = 1
+            AND ws2.is_deload = 0
+            AND ws2.timestamp >= :since
+            ORDER BY ws2.timestamp DESC, ws2.id DESC
+            LIMIT 1
+        )
+        ORDER BY sl.numero_serie ASC
+        LIMIT :limitSets
+    """)
+    suspend fun getLastSessionSetsOnEquipment(planId: Int, exerciseId: Int, equipmentId: Int, limitSets: Int, since: Long): List<SetLogEntity>
+
+    /** As [getLastFinishedSetsForExercise], only the sets done on [equipmentId], in any routine or quick workout. */
+    @Query("""
+        SELECT sl.* FROM set_logs sl
+        INNER JOIN workout_sessions ws ON sl.session_id = ws.id
+        WHERE sl.exercise_id = :exerciseId
+        AND sl.equipment_id = :equipmentId
+        AND ws.is_finished = 1
+        AND ws.id = (
+            SELECT ws2.id FROM workout_sessions ws2
+            INNER JOIN set_logs sl2 ON sl2.session_id = ws2.id
+            WHERE sl2.exercise_id = :exerciseId
+            AND sl2.equipment_id = :equipmentId
+            AND ws2.is_finished = 1
+            AND ws2.is_deload = 0
+            ORDER BY ws2.timestamp DESC, ws2.id DESC
+            LIMIT 1
+        )
+        ORDER BY sl.numero_serie ASC
+    """)
+    suspend fun getLastFinishedSetsOnEquipment(exerciseId: Int, equipmentId: Int): List<SetLogEntity>
+
+    /**
+     * The last completed working set with a weight of the exercise on any equipment but [equipmentId] (or on none):
+     * what to offer as a start the first time it is done on [equipmentId].
+     */
+    @Query("""
+        SELECT sl.* FROM set_logs sl
+        INNER JOIN workout_sessions ws ON sl.session_id = ws.id
+        WHERE sl.exercise_id = :exerciseId
+        AND (sl.equipment_id IS NULL OR sl.equipment_id != :equipmentId)
+        AND ws.is_finished = 1
+        AND ws.is_deload = 0
+        AND sl.is_completed = 1
+        AND sl.is_warmup = 0
+        AND sl.peso_sollevato > 0
+        ORDER BY ws.timestamp DESC, ws.id DESC, sl.numero_serie ASC
+        LIMIT 1
+    """)
+    suspend fun getLastWorkingSetOffEquipment(exerciseId: Int, equipmentId: Int): SetLogEntity?
+
+    /** The equipment of the last set done of the exercise in a finished workout (null: none, or never done). */
+    @Query("""
+        SELECT sl.equipment_id FROM set_logs sl
+        INNER JOIN workout_sessions ws ON sl.session_id = ws.id
+        WHERE sl.exercise_id = :exerciseId AND ws.is_finished = 1 AND sl.is_completed = 1
+        ORDER BY ws.timestamp DESC, ws.id DESC, sl.numero_serie DESC
+        LIMIT 1
+    """)
+    suspend fun getLastEquipmentForExercise(exerciseId: Int): Int?
+
+    @Query("SELECT equipment_id FROM set_logs WHERE id = :setId")
+    suspend fun getEquipmentOfSet(setId: Int): Int?
+
+    /** The equipment the rows of one exercise of the session (identified by exercise and order) were done on. */
+    @Query("""
+        SELECT equipment_id FROM set_logs
+        WHERE session_id = :sessionId AND exercise_id = :exerciseId AND ordine_esercizio = :order AND equipment_id IS NOT NULL
+        LIMIT 1
+    """)
+    suspend fun getEquipmentOfInstance(sessionId: Int, exerciseId: Int, order: Int): Int?
+
+    /** Moves every row of one exercise of the session (identified by exercise and order) to [equipmentId] (null: none). */
+    @Query("UPDATE set_logs SET equipment_id = :equipmentId WHERE session_id = :sessionId AND exercise_id = :exerciseId AND ordine_esercizio = :order")
+    suspend fun setInstanceEquipment(sessionId: Int, exerciseId: Int, order: Int, equipmentId: Int?)
+
+    @Query("SELECT COUNT(*) FROM set_logs WHERE equipment_id = :equipmentId")
+    suspend fun countSetsOnEquipment(equipmentId: Int): Int
+
+    /** The sets of a deleted piece of equipment go back to "no equipment". */
+    @Query("UPDATE set_logs SET equipment_id = NULL WHERE equipment_id = :equipmentId")
+    suspend fun clearEquipmentFromSets(equipmentId: Int)
+
     @Update
     suspend fun updateSession(session: WorkoutSessionEntity)
 
@@ -640,6 +750,16 @@ interface WorkoutDao {
     suspend fun updateSetOrders(sets: List<SetLogEntity>) {
         sets.forEach { updateSet(it) }
     }
+
+    // --- Sets an exercise of the routine is left with after one was removed during a workout ---
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSetCount(count: SessionSetCountEntity)
+
+    @Query("SELECT * FROM session_set_counts WHERE session_id = :sessionId")
+    suspend fun getSetCountsForSession(sessionId: Int): List<SessionSetCountEntity>
+
+    @Query("DELETE FROM session_set_counts WHERE session_id = :sessionId AND plan_exercise_id = :planExerciseId")
+    suspend fun clearSetCounts(sessionId: Int, planExerciseId: Int)
 
     // --- Prescription edits made during a workout ---
     @Insert

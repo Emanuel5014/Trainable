@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.analytics
 
+import com.emanuel5014.trainable.data.local.entity.ExerciseEquipmentEntity
+import com.emanuel5014.trainable.domain.exercise.EquipmentFilter
+import com.emanuel5014.trainable.domain.exercise.ExerciseChartWidgetId
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.data.local.dao.CategoryVolumeRow
 import com.emanuel5014.trainable.data.local.dao.ConsistencyRow
@@ -245,7 +248,7 @@ class AnalyticsState(
                 } else {
                     AnalyticsTimeRange.OneMonth
                 }
-                analyticsRepository.getExerciseProgressHistory(exerciseId, timeRange.startDate())
+                analyticsRepository.getExerciseProgressHistory(exerciseId, timeRange.startDate(), ExerciseChartWidgetId.equipmentOf(idStr))
                     .map { history -> idStr to history }
             }
 
@@ -417,12 +420,26 @@ class AnalyticsState(
         widgetOrder.update { current ->
             val index = current.indexOf(widgetId)
             if (index == -1) return@update current
-            val parts = widgetId.split("_")
-            val exerciseId = parts[1].toInt()
-            val suffix = if (parts.size >= 4) parts[3] else "${Clock.System.now().toEpochMilliseconds()}"
-            val newId = "exercise_${exerciseId}_${timeRange.name}_$suffix"
+            // The suffix and the equipment of the chart stay
+            val newId = ExerciseChartWidgetId.withRange(widgetId, timeRange.name) { "${Clock.System.now().toEpochMilliseconds()}" }
             val newList = current.toMutableList()
             newList[index] = newId
+            saveWidgetOrder(newList)
+            newList
+        }
+    }
+
+    /** Every piece of equipment of every exercise: an exercise chart offers the ones of its exercise. */
+    val equipment: StateFlow<List<ExerciseEquipmentEntity>> = workoutRepository.getAllEquipment()
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** The exercise chart [widgetId] shows the sets on [filter] only. */
+    fun updateExerciseChartEquipment(widgetId: String, filter: EquipmentFilter) {
+        widgetOrder.update { current ->
+            val index = current.indexOf(widgetId)
+            if (index == -1) return@update current
+            val newList = current.toMutableList()
+            newList[index] = ExerciseChartWidgetId.withEquipment(widgetId, filter) { "${Clock.System.now().toEpochMilliseconds()}" }
             saveWidgetOrder(newList)
             newList
         }
@@ -664,7 +681,8 @@ class AnalyticsState(
                         exerciseId = exerciseId,
                         exerciseName = exerciseName,
                         timeRange = timeRangeWidget,
-                        history = history
+                        history = history,
+                        equipment = ExerciseChartWidgetId.equipmentOf(id)
                     )
                 }
                 id.startsWith("volume_") -> {

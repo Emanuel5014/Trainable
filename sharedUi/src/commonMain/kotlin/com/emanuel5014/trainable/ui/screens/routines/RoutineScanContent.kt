@@ -245,8 +245,8 @@ fun <Metrics> rememberRoutineScanUi(
                         exercises = uiState.availableExercises,
                         categories = uiState.categories,
                         languageCode = languageCode,
-                        onAddCustomExercise = { nome, categoria, onCreated ->
-                            model.detail.addCustomExercise(nome, categoria, onCreated)
+                        onAddCustomExercise = { nome, categoria, traits, onCreated ->
+                            model.detail.addCustomExercise(nome, categoria, traits, onCreated)
                         },
                         onConfirm = { entries, saveImage ->
                             if (saveImage) {

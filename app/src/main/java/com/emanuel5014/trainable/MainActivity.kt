@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable
 
+import com.emanuel5014.trainable.ui.guide.guideCover
+import com.emanuel5014.trainable.ui.guide.LocalGuide
+import com.emanuel5014.trainable.ui.guide.GuideLayer
+import com.emanuel5014.trainable.ui.guide.GuideController
 import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
 import android.content.res.ColorStateList
@@ -67,6 +71,7 @@ import com.emanuel5014.trainable.ui.components.LocalNavBarStyle
 import com.emanuel5014.trainable.ui.navigation.MainNavGraph
 import com.emanuel5014.trainable.ui.navigation.MainTabs
 import com.emanuel5014.trainable.ui.navigation.WorkoutExecution
+import com.emanuel5014.trainable.ui.navigation.openWorkout
 import com.emanuel5014.trainable.ui.screens.onboarding.OnboardingScreen
 import com.emanuel5014.trainable.ui.theme.GymTrackingTheme
 import com.emanuel5014.trainable.ui.theme.SplashColors
@@ -123,6 +128,9 @@ class MainActivity : FragmentActivity() {
 
     @Inject
     lateinit var timerNotificationHelper: TimerNotificationHelper
+
+    @Inject
+    lateinit var webRestoreCoordinator: com.emanuel5014.trainable.webserver.WebRestoreCoordinator
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The system splash screen is drawn before any of the app runs, so it can only use the system's own
@@ -196,6 +204,8 @@ class MainActivity : FragmentActivity() {
             }
         }
         super.onCreate(savedInstanceState)
+        // A restore asked from the web dashboard just ran: the browser hears how it went
+        webRestoreCoordinator.resumeAfterRestart()
         workoutIntentState = intent
         if (intent?.action == UpdateNotifications.ACTION_SHOW_UPDATE) updateManager.openDialog()
 
@@ -296,8 +306,14 @@ class MainActivity : FragmentActivity() {
             val glassNavAction = navBarStyle == NavBarStyle.Expressive && glassSettings.isOn(GlassPart.ActionButtons)
             val recordScreens = glassNavBar || glassNavAction
 
+            // The newcomer's guide: one for the whole app, alive as long as the activity
+            val guide = remember {
+                GuideController(userPreferencesRepository, workoutRepository.guideFacts, lifecycleScope)
+            }
+
             GymTrackingTheme(theme = themeSettings, darkTheme = isDark) {
               CompositionLocalProvider(
+                  LocalGuide provides guide,
                   LocalAdvancedProgramming provides advancedProgramming,
                   LocalRpeSettings provides rpeSettings,
                   LocalExerciseMediaEnabled provides exerciseMediaEnabled,
@@ -347,7 +363,7 @@ class MainActivity : FragmentActivity() {
                             intent.removeExtra("workout_name")
                             workoutIntentState = null
 
-                            navController.navigate(WorkoutExecution(
+                            navController.openWorkout(WorkoutExecution(
                                 planId = planId,
                                 sessionId = sessionId,
                                 quickStart = quickStart,
@@ -400,7 +416,7 @@ class MainActivity : FragmentActivity() {
 
                         AnimatedVisibility(
                             visible = showBottomBar,
-                            modifier = Modifier.align(Alignment.BottomCenter),
+                            modifier = Modifier.align(Alignment.BottomCenter).guideCover("navbar"),
                             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
                         ) {
@@ -435,6 +451,13 @@ class MainActivity : FragmentActivity() {
                                 )
                             }
                         }
+
+                        // Over the screens and the bar, under sheets and dialogs
+                        GuideLayer(
+                            guide = guide,
+                            pagerState = pagerState,
+                            onOpenSettings = { navController.navigate(com.emanuel5014.trainable.ui.navigation.Settings) }
+                        )
                     } else {
                         OnboardingScreen(
                             onFinished = {
@@ -457,6 +480,9 @@ class MainActivity : FragmentActivity() {
                             onDismiss = updateManager::dismissDialog
                         )
                     }
+
+                    // A browser asked to restore a backup: the yes or no is given here, over any screen
+                    com.emanuel5014.trainable.webserver.WebRestoreDialog(webRestoreCoordinator)
 
                     if (plansToImport != null) {
                         ImportConfirmationDialog(

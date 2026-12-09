@@ -26,6 +26,9 @@
     <queries>
         <!-- Health Connect itself, to know whether it is installed (Android 13 and older) -->
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- The stable app and its debug twin, for copying the stable app's data into the debug one (DebugTransfer) -->
+        <package android:name="com.emanuel5014.trainable" />
+        <package android:name="com.emanuel5014.trainable.debug" />
     </queries>
 
     <supports-screens
@@ -180,6 +183,14 @@
         </activity>
 
         <!-- Android 14+: the same page from the system's permission usage screen -->
+        <!-- Hands a fresh backup to the debug app after a confirmation; answers only the developer's signed debug app -->
+        <activity
+            android:name=".util.backup.DebugTransferExportActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:configChanges="locale|layoutDirection|uiMode|orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboardHidden"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity-alias
             android:name="ViewPermissionUsageActivity"
             android:exported="true"

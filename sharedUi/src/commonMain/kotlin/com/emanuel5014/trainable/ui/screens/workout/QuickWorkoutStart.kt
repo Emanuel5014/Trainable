@@ -52,7 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.quick_exercise_count
-import com.emanuel5014.trainable.sharedui.resources.quick_repeat_same_weights
+import com.emanuel5014.trainable.sharedui.resources.quick_repeat_workout
 import com.emanuel5014.trainable.sharedui.resources.quick_set_count
 import com.emanuel5014.trainable.sharedui.resources.quick_start_add
 import com.emanuel5014.trainable.sharedui.resources.quick_start_repeat
@@ -296,7 +296,7 @@ private fun RepeatWorkoutRow(
                     Icon(Icons.Rounded.Replay, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        stringResource(Res.string.quick_repeat_same_weights).uppercaseUi(),
+                        stringResource(Res.string.quick_repeat_workout).uppercaseUi(),
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

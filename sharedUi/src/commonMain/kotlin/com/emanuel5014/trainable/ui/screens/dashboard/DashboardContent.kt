@@ -1,5 +1,13 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.ui.guide.guideStepDone
+import com.emanuel5014.trainable.ui.guide.guideFirstStepsShown
+import com.emanuel5014.trainable.domain.guide.FirstStep
+import com.emanuel5014.trainable.ui.guide.LocalGuide
+import com.emanuel5014.trainable.ui.guide.GuideDestination
+import com.emanuel5014.trainable.ui.guide.FirstStepsCard
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.screens.history.title
 import com.emanuel5014.trainable.ui.screens.history.displayText
 import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_message
@@ -139,13 +147,16 @@ fun DashboardContent(
     var quickWorkoutName by remember { mutableStateOf("") }
     var existingSessionForPlan by remember { mutableStateOf<SessionWithPlanName?>(null) }
 
+    val guide = LocalGuide.current
+    // The Dashboard's less obvious corners are told once the first set is logged, not at the very first launch
+    val pastFirstSet = guideStepDone(FirstStep.Set)
     // With the expressive navbar the quick workout button lives next to it instead of under the actions here
     val showQuickButton = LocalNavBarStyle.current != NavBarStyle.Expressive
     val bottomClearance = navBarBottomClearance()
     val quickWorkoutLabel = stringResource(Res.string.quick_workout)
     NavBarActionEffect(
         page = NavBarPage.Dashboard,
-        action = if (uiState.isLoading) null else NavBarAction.Click(Icons.Rounded.Bolt, quickWorkoutLabel) {
+        action = if (uiState.isLoading) null else NavBarAction.Click(Icons.Rounded.Bolt, quickWorkoutLabel, GuideTip.DashboardQuick) {
             showQuickWorkoutDialog = true
         }
     )
@@ -537,6 +548,21 @@ fun DashboardContent(
                                 )
                                 LiveExerciseList(liveUi, onOpen = open)
                             }
+                            // The newcomer's six steps; the Dashboard knows the workout to pick up again
+                            if (!uiState.isSelectionMode) {
+                                FirstStepsCard(onStep = { step ->
+                                    val open = uiState.unfinishedSessions.firstOrNull()
+                                    when (step) {
+                                        FirstStep.Setup -> {}
+                                        FirstStep.Routine, FirstStep.Workout -> guide?.navigate?.invoke(GuideDestination.Routines)
+                                        FirstStep.Set ->
+                                            if (open != null) onNavigateToWorkout(open.session.planId, open.session.id)
+                                            else guide?.navigate?.invoke(GuideDestination.Routines)
+                                        FirstStep.History -> guide?.navigate?.invoke(GuideDestination.History)
+                                        FirstStep.Backup -> guide?.navigate?.invoke(GuideDestination.Settings)
+                                    }
+                                })
+                            }
                             val onMembershipClick = {
                                 if (uiState.gymMembershipExpiryDate == null) {
                                     showDatePicker = true
@@ -550,12 +576,14 @@ fun DashboardContent(
                                 username = uiState.username,
                                 onClick = onMembershipClick
                             )
-                            WeeklyGoalCard(
-                                isActive = isActive,
-                                workoutsThisWeek = uiState.workoutsThisWeek,
-                                weeklyGoal = uiState.weeklyGoal,
-                                cardioWorkoutsThisWeek = uiState.cardioWorkoutsThisWeek
-                            )
+                            Box(Modifier.guideAnchor(GuideTip.DashboardWidgets, enabled = pastFirstSet)) {
+                                WeeklyGoalCard(
+                                    isActive = isActive,
+                                    workoutsThisWeek = uiState.workoutsThisWeek,
+                                    weeklyGoal = uiState.weeklyGoal,
+                                    cardioWorkoutsThisWeek = uiState.cardioWorkoutsThisWeek
+                                )
+                            }
                         }
 
                         Column(
@@ -590,6 +618,13 @@ fun DashboardContent(
                                     is DashboardAction.Resume -> key(action.session.session.id) {
                                         val session = action.session
                                         val haptic = LocalHapticFeedback.current
+                                        val firstToResume = shownActions.firstOrNull { it is DashboardAction.Resume } == action
+                                        Box(
+                                            Modifier.guideAnchor(
+                                                GuideTip.DashboardResume,
+                                                enabled = firstToResume && uiState.swipeActionsEnabled && !uiState.isSelectionMode
+                                            )
+                                        ) {
                                         SessionSwipeToDelete(
                                             enabled = uiState.swipeActionsEnabled,
                                             onDeleteRequest = { sessionToDelete = session }
@@ -612,13 +647,17 @@ fun DashboardContent(
                                                 }
                                             )
                                         }
+                                        }
                                     }
                                     is DashboardAction.Today -> card(false, false, { startPlan(action.plan) }, null)
                                     is DashboardAction.Suggested -> card(false, false, { startPlan(action.plan) }, null)
                                 }
                             }
                             if (showQuickButton && !workoutMode) {
-                                QuickWorkoutButton(onClick = { showQuickWorkoutDialog = true })
+                                QuickWorkoutButton(
+                                    onClick = { showQuickWorkoutDialog = true },
+                                    modifier = Modifier.guideAnchor(GuideTip.DashboardQuick)
+                                )
                             }
                         }
                     }
@@ -688,6 +727,8 @@ private fun DashboardSimpleHeader(
                     tint = if (useCustomTint) Primary else Color.Unspecified,
                     modifier = Modifier
                         .size(56.dp)
+                        // The logo sits right above the first-steps card: its tip waits until that card is gone
+                        .guideAnchor(GuideTip.DashboardLogo, enabled = guideStepDone(FirstStep.Set) && !guideFirstStepsShown())
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
