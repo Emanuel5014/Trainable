@@ -102,6 +102,9 @@ object BackupSettingsCodec {
         prefs[UserPreferencesRepository.WORKOUT_KEEP_AWAKE]?.let { json.put("workout_keep_awake", it) }
         prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_ALERT]?.let { json.put("workout_live_card_alert", it) }
         prefs[UserPreferencesRepository.DASHBOARD_WORKOUT_MODE]?.let { json.put("dashboard_workout_mode", it) }
+        prefs[UserPreferencesRepository.SCREEN_BACKGROUND_STYLE]?.let { json.put("screen_background_style", it) }
+        prefs[UserPreferencesRepository.SCREEN_BACKGROUND_INTENSITY]?.let { json.put("screen_background_intensity", it.toDouble()) }
+        prefs[UserPreferencesRepository.HOME_WIDGETS]?.let { json.put("home_widgets", it) }
         json.put("starting_weight_enabled", prefs[UserPreferencesRepository.STARTING_WEIGHT_ENABLED] ?: false)
         json.put("reps_from_last_workout", prefs[UserPreferencesRepository.REPS_FROM_LAST_WORKOUT] ?: true)
         prefs[UserPreferencesRepository.DELOAD_WEIGHT_PERCENT]?.let { json.put("deload_weight_percent", it) }
@@ -268,6 +271,13 @@ object BackupSettingsCodec {
             prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_ALERT] = jsonObject.getBoolean("workout_live_card_alert")
         if (jsonObject.has("dashboard_workout_mode"))
             prefs[UserPreferencesRepository.DASHBOARD_WORKOUT_MODE] = jsonObject.getBoolean("dashboard_workout_mode")
+        if (jsonObject.has("screen_background_style"))
+            prefs[UserPreferencesRepository.SCREEN_BACKGROUND_STYLE] = jsonObject.getInt("screen_background_style")
+        if (jsonObject.has("screen_background_intensity"))
+            prefs[UserPreferencesRepository.SCREEN_BACKGROUND_INTENSITY] =
+                jsonObject.getDouble("screen_background_intensity").toFloat().coerceIn(0f, 1f)
+        if (jsonObject.has("home_widgets"))
+            prefs[UserPreferencesRepository.HOME_WIDGETS] = jsonObject.getString("home_widgets")
         if (jsonObject.has("starting_weight_enabled"))
             prefs[UserPreferencesRepository.STARTING_WEIGHT_ENABLED] = jsonObject.getBoolean("starting_weight_enabled")
         if (jsonObject.has("reps_from_last_workout"))

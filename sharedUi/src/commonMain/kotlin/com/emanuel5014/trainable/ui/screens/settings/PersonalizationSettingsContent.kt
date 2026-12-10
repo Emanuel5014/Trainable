@@ -18,6 +18,8 @@ import com.emanuel5014.trainable.sharedui.resources.glass_intensity
 import com.emanuel5014.trainable.sharedui.resources.glass_intensity_desc
 import com.emanuel5014.trainable.sharedui.resources.glass_part_action_buttons
 import com.emanuel5014.trainable.sharedui.resources.glass_part_action_buttons_desc
+import com.emanuel5014.trainable.sharedui.resources.glass_part_cards
+import com.emanuel5014.trainable.sharedui.resources.glass_part_cards_desc
 import com.emanuel5014.trainable.sharedui.resources.glass_part_header_buttons
 import com.emanuel5014.trainable.sharedui.resources.glass_part_header_buttons_desc
 import com.emanuel5014.trainable.sharedui.resources.glass_part_nav_bar
@@ -91,6 +93,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -164,6 +167,7 @@ fun PersonalizationSettingsContent(
     val themeMode by state.themeMode.collectAsState()
     val glassSettings by state.glassSettings.collectAsState()
     val navBarStyle by state.navBarStyle.collectAsState()
+    val screenBackground by state.screenBackground.collectAsState()
 
     Scaffold(
         containerColor = Surface,
@@ -213,6 +217,12 @@ fun PersonalizationSettingsContent(
                     onThemeChange = state::setThemeSettings
                 )
             }
+
+            ScreenBackgroundCard(
+                background = screenBackground,
+                onStyleChange = state::setScreenBackgroundStyle,
+                onIntensityChange = state::setScreenBackgroundIntensity
+            )
 
             LiquidGlassCard(
                 settings = glassSettings,
@@ -298,6 +308,13 @@ private fun LiquidGlassCard(
                     fontWeight = FontWeight.Black
                 )
                 GlassSwitchRow(
+                    icon = Icons.Rounded.ViewAgenda,
+                    title = stringResource(Res.string.glass_part_cards),
+                    description = stringResource(Res.string.glass_part_cards_desc),
+                    checked = GlassPart.Cards in settings.parts,
+                    onCheckedChange = { onPartChange(GlassPart.Cards, it) }
+                )
+                GlassSwitchRow(
                     icon = Icons.Rounded.Dashboard,
                     title = stringResource(Res.string.glass_part_nav_bar),
                     description = stringResource(
@@ -374,15 +391,17 @@ private fun LiquidGlassCard(
     }
 }
 
-/** One 0-100 % level of the glass, saved on release only so dragging does not write to disk every frame. */
+/** One 0-100 % level (of the glass, of the background), saved on release only so dragging does not write to disk every frame. */
 @Composable
-private fun GlassLevelSlider(title: String, description: String, value: Float, onValueChange: (Float) -> Unit) {
+internal fun GlassLevelSlider(title: String, description: String?, value: Float, onValueChange: (Float) -> Unit) {
     var draft by remember(value) { mutableFloatStateOf(value) }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = OnSurface, fontWeight = FontWeight.ExtraBold)
-                Text(description, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
+                if (description != null) {
+                    Text(description, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
+                }
             }
             Text(
                 "${(draft * 100).roundToInt()}%",

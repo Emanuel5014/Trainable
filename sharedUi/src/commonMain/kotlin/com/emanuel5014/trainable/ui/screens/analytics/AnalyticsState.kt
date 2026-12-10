@@ -19,6 +19,12 @@ import com.emanuel5014.trainable.platform.formatLocalDecimals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Clock
+import com.emanuel5014.trainable.data.model.HomeWidget
+import com.emanuel5014.trainable.domain.dashboard.HomeWidgetStats
+import com.emanuel5014.trainable.ui.screens.dashboard.HomeWidgetSource
+import kotlinx.coroutines.flow.first
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import com.emanuel5014.trainable.data.repository.WorkoutRepository
 import com.emanuel5014.trainable.domain.exercise.ExerciseMerges
@@ -363,6 +369,34 @@ class AnalyticsState(
                 error = throwable.message ?: "Errore sconosciuto"
             )
         )
+    }
+
+    /**
+     * The statistics widgets the user did not put on the Dashboard: they live here, each with a way back to the
+     * Dashboard. The same figures as on the Dashboard, from the same source.
+     */
+    private val widgetSource = HomeWidgetSource(
+        analytics = analyticsRepository,
+        prefs = userPreferencesRepository,
+        sessions = workoutRepository.getAllSessions(),
+        today = MutableStateFlow(Clock.System.todayIn(TimeZone.currentSystemDefault())),
+        languageCodes = languageCodes
+    )
+
+    val statWidgets: StateFlow<StatWidgetsUi> = combine(
+        userPreferencesRepository.homeWidgets,
+        widgetSource.stats(),
+        userPreferencesRepository.weightUnit
+    ) { home, stats, unit ->
+        StatWidgetsUi(widgets = HomeWidget.entries.filter { it !in home }, stats = stats, weightUnit = unit)
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), StatWidgetsUi())
+
+    /** Moves [widget] from here to the end of the Dashboard's widgets. */
+    fun moveWidgetToHome(widget: HomeWidget) {
+        scope.launch {
+            val home = userPreferencesRepository.homeWidgets.first()
+            if (widget !in home) userPreferencesRepository.setHomeWidgets(home + widget)
+        }
     }
 
     val uiState: StateFlow<AnalyticsUiState> = combine(
@@ -875,3 +909,10 @@ class AnalyticsState(
         val pushCategories = setOf("Chest", "Shoulders", "Arms")
     }
 }
+
+/** The widgets shown in Statistics (the ones not on the Dashboard) and their figures. */
+data class StatWidgetsUi(
+    val widgets: List<HomeWidget> = emptyList(),
+    val stats: HomeWidgetStats = HomeWidgetStats(),
+    val weightUnit: String = "kg"
+)

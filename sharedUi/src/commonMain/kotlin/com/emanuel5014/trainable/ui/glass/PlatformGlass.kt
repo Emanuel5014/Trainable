@@ -80,6 +80,10 @@ interface PlatformGlass {
     @Composable
     fun GlassToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit, background: Color, enabled: Boolean) {}
 
+    /** The recording the glass cards of a screen frost (its background); null while card glass is off. */
+    @Composable
+    fun rememberCardSource(): CardGlassSource? = null
+
     /** Put inside a sheet or dialog that should open without the blur behind it. */
     @Composable
     fun NoOverlayBlur() {}
@@ -100,6 +104,18 @@ interface GlassSource {
     /** Tinted glass on a floating button over the recorded content. [cornerRadius] null means a pill or a circle. */
     @Composable
     fun bend(modifier: Modifier, tint: Color, cornerRadius: Dp?): Modifier
+}
+
+/**
+ * The background of a screen recorded for the glass cards that scroll over it: put [record] on the background only,
+ * never on the cards, and [frost] on each card.
+ */
+interface CardGlassSource {
+    fun record(modifier: Modifier): Modifier
+
+    /** Frosted glass in [shape] over the recorded background; [body] is the card's own colour, see-through. */
+    @Composable
+    fun frost(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, body: Color): Modifier
 }
 
 private object ClassicGlass : PlatformGlass {

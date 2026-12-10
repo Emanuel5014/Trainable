@@ -208,6 +208,7 @@ fun AnalyticsContent(
     oneRepMaxesEntry: @Composable (Modifier) -> Unit = {}
 ) {
     val uiState by state.uiState.collectAsState()
+    val statWidgets by state.statWidgets.collectAsState()
     val bottomClearance = navBarBottomClearance()
     var showExercisePicker by remember { mutableStateOf(false) }
     var showChartPicker by remember { mutableStateOf(false) }
@@ -284,6 +285,7 @@ fun AnalyticsContent(
                 contentPadding = PaddingValues(bottom = bottomClearance)
             ) {
                 item(key = KEY_HEADER) {
+                    Column {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -302,6 +304,15 @@ fun AnalyticsContent(
                                 .padding(end = ResponsiveSize.cardPadding, top = Spacing.small)
                                 .guideAnchor(GuideTip.AnalyticsReorder)
                         )
+                    }
+                    // The statistics widgets that are not on the Dashboard live here, above the charts
+                    StatWidgetsSection(
+                        ui = statWidgets,
+                        onMoveHome = state::moveWidgetToHome,
+                        modifier = Modifier
+                            .padding(horizontal = ResponsiveSize.horizontalPadding)
+                            .padding(bottom = 16.dp)
+                    )
                     }
                 }
 

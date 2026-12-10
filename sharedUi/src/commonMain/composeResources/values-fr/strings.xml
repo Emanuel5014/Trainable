@@ -2191,4 +2191,43 @@
     <string name="guide_tip_settings_exercises">Tous les exercices</string>
     <string name="guide_tip_settings_exercises_body">La liste complète n'est qu'ici : crée les tiens, modifie-les, ajoute des photos ou vidéos et choisis tes favoris.</string>
     <!-- /Newcomer guide -->
+    <!-- Redesign: dashboard -->
+    <string name="glass_part_cards">Cartes</string>
+    <string name="glass_part_cards_desc">Les cartes du tableau de bord deviennent du verre dépoli sur le fond</string>
+    <string name="screen_background">Arrière-plan</string>
+    <string name="screen_background_desc">Derrière le tableau de bord, aux couleurs de votre thème</string>
+    <string name="background_logo">Logo</string>
+    <string name="background_pattern">Motif</string>
+    <string name="background_aurora">Aurore</string>
+    <string name="background_none">Aucun</string>
+    <string name="screen_background_intensity">Intensité</string>
+    <string name="dashboard_this_week">Cette semaine</string>
+    <string name="membership_until">jusqu'au %1$s</string>
+    <string name="widgets_title">Widgets</string>
+    <string name="widgets_subtitle">Vos chiffres en un coup d'œil</string>
+    <string name="widgets_manage">Gérer les widgets</string>
+    <string name="widgets_sheet_text">Chaque widget n'a qu'une place. L'ajouter au tableau de bord le retire de %1$s ; le retirer l'y renvoie.</string>
+    <string name="widget_on_home">Sur le tableau de bord</string>
+    <string name="widget_in_place">Dans %1$s</string>
+    <string name="widget_add">Ajouter</string>
+    <string name="widget_remove">Retirer</string>
+    <string name="widget_move_home">Déplacer vers le tableau de bord</string>
+    <string name="widgets_home_empty">Aucun widget ici : touchez + pour en apporter depuis %1$s</string>
+    <string name="widget_volume">Volume</string>
+    <string name="widget_record">Record</string>
+    <string name="widget_duration">Durée moyenne</string>
+    <string name="widget_frequency">Séances</string>
+    <string name="widget_volume_caption">7 dernières semaines</string>
+    <string name="widget_duration_caption">7 dernières séances</string>
+    <string name="widget_frequency_caption">Par semaine</string>
+    <string name="widget_frequency_unit">en 7 sem.</string>
+    <string name="widget_minutes_unit">min</string>
+    <string name="widget_week_of">Sem. du %1$s</string>
+    <string name="widget_no_data">Pas encore de données</string>
+    <plurals name="widget_workouts">
+        <item quantity="one">%1$d séance</item>
+        <item quantity="other">%1$d séances</item>
+    </plurals>
+    <string name="dashboard_date">%1$s %2$d %3$s</string>
+    <!-- /Redesign: dashboard -->
 </resources>

@@ -2165,4 +2165,43 @@
     <string name="guide_tip_settings_exercises">All the exercises</string>
     <string name="guide_tip_settings_exercises_body">The full list lives only here: create your own, edit them, add photos or videos and pick your favourites.</string>
     <!-- /Newcomer guide -->
+    <!-- Redesign: dashboard -->
+    <string name="glass_part_cards">Cards</string>
+    <string name="glass_part_cards_desc">The Dashboard cards become frosted glass over the background</string>
+    <string name="screen_background">Background</string>
+    <string name="screen_background_desc">Behind the Dashboard, in your theme's colours</string>
+    <string name="background_logo">Logo</string>
+    <string name="background_pattern">Pattern</string>
+    <string name="background_aurora">Aurora</string>
+    <string name="background_none">None</string>
+    <string name="screen_background_intensity">Intensity</string>
+    <string name="dashboard_this_week">This week</string>
+    <string name="membership_until">until %1$s</string>
+    <string name="widgets_title">Widgets</string>
+    <string name="widgets_subtitle">Your numbers at a glance</string>
+    <string name="widgets_manage">Manage widgets</string>
+    <string name="widgets_sheet_text">Each widget lives in one place. Adding it to the Dashboard moves it from %1$s; removing it puts it back there.</string>
+    <string name="widget_on_home">On the Dashboard</string>
+    <string name="widget_in_place">In %1$s</string>
+    <string name="widget_add">Add</string>
+    <string name="widget_remove">Remove</string>
+    <string name="widget_move_home">Move to the Dashboard</string>
+    <string name="widgets_home_empty">No widgets here: tap + to bring some from %1$s</string>
+    <string name="widget_volume">Volume</string>
+    <string name="widget_record">Record</string>
+    <string name="widget_duration">Average duration</string>
+    <string name="widget_frequency">Workouts</string>
+    <string name="widget_volume_caption">Last 7 weeks</string>
+    <string name="widget_duration_caption">Last 7 workouts</string>
+    <string name="widget_frequency_caption">Per week</string>
+    <string name="widget_frequency_unit">in 7 wks</string>
+    <string name="widget_minutes_unit">min</string>
+    <string name="widget_week_of">Week of %1$s</string>
+    <string name="widget_no_data">No data yet</string>
+    <plurals name="widget_workouts">
+        <item quantity="one">%1$d workout</item>
+        <item quantity="other">%1$d workouts</item>
+    </plurals>
+    <string name="dashboard_date">%1$s, %3$s %2$d</string>
+    <!-- /Redesign: dashboard -->
 </resources>

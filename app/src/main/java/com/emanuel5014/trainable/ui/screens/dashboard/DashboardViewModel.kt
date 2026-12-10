@@ -6,16 +6,19 @@ import androidx.lifecycle.viewModelScope
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutSessionEntity
 import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
+import com.emanuel5014.trainable.data.model.HomeWidget
 import com.emanuel5014.trainable.data.repository.AnalyticsRepository
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import com.emanuel5014.trainable.data.repository.UserRepository
 import com.emanuel5014.trainable.data.repository.WorkoutRepository
+import com.emanuel5014.trainable.util.AppLocaleManager
 import com.emanuel5014.trainable.util.notification.GymMembershipWorker
 import com.emanuel5014.trainable.util.notification.TimerNotificationHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 /** The Android holder of the shared [DashboardState]: Hilt gives it the repositories, the ViewModel its lifetime. */
@@ -26,6 +29,7 @@ class DashboardViewModel @Inject constructor(
     userRepository: UserRepository,
     private val userPrefsRepository: UserPreferencesRepository,
     private val timerNotificationHelper: TimerNotificationHelper,
+    localeManager: AppLocaleManager,
     @ApplicationContext private val context: Context
 ) : ViewModel(), DashboardActions {
 
@@ -49,7 +53,8 @@ class DashboardViewModel @Inject constructor(
         userRepository = userRepository,
         userPrefsRepository = userPrefsRepository,
         scope = viewModelScope,
-        onMembershipSet = { GymMembershipWorker.enqueueImmediateCheck(context) }
+        onMembershipSet = { GymMembershipWorker.enqueueImmediateCheck(context) },
+        languageCodes = localeManager.currentLanguage.map { localeManager.resolveLanguageForCompose(it) }
     )
 
     val uiState: StateFlow<DashboardUiState> = state.uiState
@@ -68,4 +73,6 @@ class DashboardViewModel @Inject constructor(
     override fun deleteSelectedSessions() = state.deleteSelectedSessions()
 
     override fun adjustRest(sessionId: Int, button: RestButton) = state.adjustRest(sessionId, button)
+
+    override fun setWidgetOnHome(widget: HomeWidget, onHome: Boolean) = state.setWidgetOnHome(widget, onHome)
 }

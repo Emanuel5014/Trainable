@@ -8,6 +8,8 @@ import com.emanuel5014.trainable.data.local.dao.DailyVolume
 import com.emanuel5014.trainable.data.local.dao.PeriodExerciseRow
 import com.emanuel5014.trainable.data.local.dao.PeriodMetrics
 import com.emanuel5014.trainable.data.local.dao.PersonalBestRow
+import com.emanuel5014.trainable.data.local.dao.SessionBestWeight
+import com.emanuel5014.trainable.data.local.dao.TrainedExerciseRow
 import com.emanuel5014.trainable.data.local.dao.WeightLogDao
 import com.emanuel5014.trainable.data.local.entity.WeightLogEntity
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +29,12 @@ class AnalyticsRepository(
         analyticsDao.getVolumeHistoryForPlan(planId, startDate)
 
     fun getAllPersonalBests(): Flow<List<PersonalBestRow>> = analyticsDao.getAllPersonalBests()
+
+    fun getMostTrainedWeightedExercise(startDate: Long): Flow<TrainedExerciseRow?> =
+        analyticsDao.getMostTrainedWeightedExercise(startDate)
+
+    fun getRecentBestWeights(exerciseId: Int, limit: Int): Flow<List<SessionBestWeight>> =
+        analyticsDao.getRecentBestWeights(exerciseId, limit)
 
     /** [includeDeload]: deload workouts count as days trained (the "counts for the weekly goal" setting). */
     fun getConsistency(planId: Int, startDate: Long, includeDeload: Boolean = true): Flow<ConsistencyRow?> =

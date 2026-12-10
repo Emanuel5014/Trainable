@@ -2,6 +2,10 @@ package com.emanuel5014.trainable.ui.screens.dashboard
 
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
+import com.emanuel5014.trainable.data.model.HomeWidget
+import com.emanuel5014.trainable.data.model.ScreenBackground
+import com.emanuel5014.trainable.domain.dashboard.HomeWidgetStats
+import com.emanuel5014.trainable.domain.dashboard.WeekDay
 
 data class DashboardUiState(
     val username: String = "Athlete",
@@ -27,6 +31,14 @@ data class DashboardUiState(
     /** The switch: while a workout runs, the dashboard puts the live panel and the exercise list on top. */
     val workoutMode: Boolean = false,
     val restButtons: RestButtons = RestButtons(),
+    /** The seven days of this week, from the week-start setting, marked trained or not. */
+    val weekDays: List<WeekDay> = emptyList(),
+    /** What is drawn behind the Dashboard (the glass cards frost it). */
+    val background: ScreenBackground = ScreenBackground(),
+    /** The statistics widgets on the Dashboard, in order; the others are in Statistics. */
+    val homeWidgets: List<HomeWidget> = HomeWidget.DefaultHome,
+    val widgetStats: HomeWidgetStats = HomeWidgetStats(),
+    val weightUnit: String = "kg",
     val isLoading: Boolean = true
 )
 
@@ -44,4 +56,6 @@ interface DashboardActions {
     fun clearSelection()
     fun deleteSelectedSessions()
     fun adjustRest(sessionId: Int, button: RestButton)
+    /** Puts [widget] on the Dashboard (at the end) or, with [onHome] false, back in Statistics. */
+    fun setWidgetOnHome(widget: HomeWidget, onHome: Boolean)
 }

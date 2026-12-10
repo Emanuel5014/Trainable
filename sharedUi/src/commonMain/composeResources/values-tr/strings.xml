@@ -2163,4 +2163,43 @@
     <string name="guide_tip_settings_exercises">Tüm egzersizler</string>
     <string name="guide_tip_settings_exercises_body">Tam liste yalnızca burada: kendi egzersizlerini oluştur, düzenle, fotoğraf ya da video ekle ve favorilerini seç.</string>
     <!-- /Newcomer guide -->
+    <!-- Redesign: dashboard -->
+    <string name="glass_part_cards">Kartlar</string>
+    <string name="glass_part_cards_desc">Ana sayfa kartları arka planın üzerinde buzlu cama dönüşür</string>
+    <string name="screen_background">Arka plan</string>
+    <string name="screen_background_desc">Ana sayfanın arkasında, temanın renkleriyle</string>
+    <string name="background_logo">Logo</string>
+    <string name="background_pattern">Desen</string>
+    <string name="background_aurora">Aurora</string>
+    <string name="background_none">Yok</string>
+    <string name="screen_background_intensity">Yoğunluk</string>
+    <string name="dashboard_this_week">Bu hafta</string>
+    <string name="membership_until">%1$s tarihine kadar</string>
+    <string name="widgets_title">Widget'lar</string>
+    <string name="widgets_subtitle">Sayıların bir bakışta</string>
+    <string name="widgets_manage">Widget'ları yönet</string>
+    <string name="widgets_sheet_text">Her widget tek bir yerde durur. Ana sayfaya eklersen %1$s bölümünden çıkar; kaldırırsan oraya geri döner.</string>
+    <string name="widget_on_home">Ana sayfada</string>
+    <string name="widget_in_place">%1$s içinde</string>
+    <string name="widget_add">Ekle</string>
+    <string name="widget_remove">Kaldır</string>
+    <string name="widget_move_home">Ana sayfaya taşı</string>
+    <string name="widgets_home_empty">Burada widget yok: %1$s bölümünden getirmek için + simgesine dokun</string>
+    <string name="widget_volume">Hacim</string>
+    <string name="widget_record">Rekor</string>
+    <string name="widget_duration">Ortalama süre</string>
+    <string name="widget_frequency">Antrenmanlar</string>
+    <string name="widget_volume_caption">Son 7 hafta</string>
+    <string name="widget_duration_caption">Son 7 antrenman</string>
+    <string name="widget_frequency_caption">Haftalık</string>
+    <string name="widget_frequency_unit">7 haftada</string>
+    <string name="widget_minutes_unit">dk</string>
+    <string name="widget_week_of">%1$s haftası</string>
+    <string name="widget_no_data">Henüz veri yok</string>
+    <plurals name="widget_workouts">
+        <item quantity="one">%1$d antrenman</item>
+        <item quantity="other">%1$d antrenman</item>
+    </plurals>
+    <string name="dashboard_date">%2$d %3$s %1$s</string>
+    <!-- /Redesign: dashboard -->
 </resources>

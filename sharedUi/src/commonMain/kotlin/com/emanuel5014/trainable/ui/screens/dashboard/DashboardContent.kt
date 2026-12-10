@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
@@ -118,6 +119,21 @@ import com.emanuel5014.trainable.sharedui.resources.valid_thru
 import com.emanuel5014.trainable.sharedui.resources.week_short
 import com.emanuel5014.trainable.sharedui.resources.year_1
 import com.emanuel5014.trainable.ui.util.uppercaseUi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
+import com.emanuel5014.trainable.sharedui.resources.nav_dashboard
+import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
+import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import kotlinx.datetime.todayIn
 
 /**
  * The Dashboard as both apps draw it. The platform owns the state and its changes ([uiState], [actions]); the
@@ -146,6 +162,7 @@ fun DashboardContent(
     var showQuickWorkoutDialog by remember { mutableStateOf(false) }
     var quickWorkoutName by remember { mutableStateOf("") }
     var existingSessionForPlan by remember { mutableStateOf<SessionWithPlanName?>(null) }
+    var showWidgetsSheet by remember { mutableStateOf(false) }
 
     val guide = LocalGuide.current
     // The Dashboard's less obvious corners are told once the first set is logged, not at the very first launch
@@ -491,7 +508,6 @@ fun DashboardContent(
             }
         } else {
             val dashboardActionList = dashboardActions(uiState)
-            val groupSpacing = if (ResponsiveSize.isCompact) Spacing.large else Spacing.doubleLarge
             val weekPillFor: @Composable (WorkoutPlanEntity) -> String? = { plan ->
                 if (advancedProgramming && plan.weeksCount > 1) {
                     stringResource(Res.string.week_short, plan.currentWeek) + "/" + plan.weeksCount
@@ -512,29 +528,57 @@ fun DashboardContent(
             )
             val liveUi = liveSession?.let { LiveWorkoutUi.from(it, uiState.liveSnapshot, liveNow) }
             val workoutMode = uiState.workoutMode && liveUi != null && !uiState.isSelectionMode
-            Scaffold(containerColor = Surface) { paddingValues ->
-                Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-                    // Membership and weekly goal on top, the workouts right under them, quick workout last.
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(ResponsiveSize.cardPadding)
-                            .padding(bottom = bottomClearance)
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(groupSpacing)) {
-                            DashboardSimpleHeader(
-                                onSettingsClick = onNavigateToSettings,
-                                onLogoTripleClick = handleNavigateToPhysicalChecks,
-                                dynamicColor = uiState.dynamicColor,
-                                themePalette = uiState.themePalette,
-                                isSelectionMode = uiState.isSelectionMode,
-                                selectedCount = uiState.selectedSessionIds.size,
-                                onClearSelection = { actions.clearSelection() },
-                                onDeleteSelection = { showBulkDeleteDialog = true }
-                            )
+
+            val colors = rememberRedesignColors()
+            // A copy of the background for the cards to frost; null with the Card glass off (solid cards)
+            val cardGlass = LocalPlatformGlass.current.rememberCardSource()
+            val scroll = rememberScrollState()
+            val density = LocalDensity.current
+            // Three steps as the page scrolls, so nothing in the bar ever overlaps: the veil comes first (the date
+            // goes under the bar after a few dp), then the chip shrinks, and the small title shows only once the
+            // chip is out of its way and the big title has gone under the bar
+            fun progress(from: Dp, length: Dp) =
+                ((scroll.value - with(density) { from.toPx() }) / with(density) { length.toPx() }).coerceIn(0f, 1f)
+            val veilAlpha by remember(density) { derivedStateOf { progress(0.dp, 16.dp) } }
+            val collapse by remember(density) { derivedStateOf { progress(8.dp, 24.dp) } }
+            val smallTitleAlpha by remember(density) { derivedStateOf { progress(28.dp, 12.dp) } }
+            val title = stringResource(Res.string.nav_dashboard)
+            val today = uiState.weekDays.firstOrNull { it.isToday }?.date
+                ?: Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val onMembershipClick = {
+                if (uiState.gymMembershipExpiryDate == null) showDatePicker = true else showMembershipDialog = true
+            }
+
+            // Unfinished workouts first (the followed one as the live card), then the week with the routine to do
+            // next, then the other routine on its own card
+            val resumeActions = dashboardActionList.filterIsInstance<DashboardAction.Resume>().let { list ->
+                if (workoutMode) list.filter { it.session.session.id != liveSession?.session?.id } else list
+            }
+            val routineActions = if (workoutMode) emptyList() else dashboardActionList.filter { it !is DashboardAction.Resume }
+            val nextRoutine = routineActions.firstOrNull()
+
+            Scaffold(containerColor = colors.page) { paddingValues ->
+                val top = paddingValues.calculateTopPadding()
+                Box(modifier = Modifier.fillMaxSize()) {
+                    ScreenBackgroundLayer(
+                        background = uiState.background,
+                        colors = colors,
+                        modifier = Modifier.fillMaxSize().let { base -> cardGlass?.record(base) ?: base }
+                    )
+                    CompositionLocalProvider(LocalCardGlass provides cardGlass) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(scroll)
+                                .padding(top = top + Redesign.TopBarHeight + 12.dp)
+                                .padding(horizontal = Redesign.Margin)
+                                .padding(bottom = paddingValues.calculateBottomPadding() + bottomClearance),
+                            verticalArrangement = Arrangement.spacedBy(Redesign.Gap)
+                        ) {
+                            DashboardHeader(today = today, title = title, colors = colors, titleAlpha = 1f - collapse)
+
                             if (workoutMode && liveUi != null && liveSession != null) {
-                                // Workout mode: the live panel and the exercise list first, the info cards under them
+                                // Workout mode: the live panel and the exercise list first, the rest under them
                                 val open = { onNavigateToWorkout(liveSession.session.planId, liveSession.session.id) }
                                 LiveWorkoutPanel(
                                     ui = liveUi,
@@ -548,6 +592,7 @@ fun DashboardContent(
                                 )
                                 LiveExerciseList(liveUi, onOpen = open)
                             }
+
                             // The newcomer's six steps; the Dashboard knows the workout to pick up again
                             if (!uiState.isSelectionMode) {
                                 FirstStepsCard(onStep = { step ->
@@ -563,195 +608,163 @@ fun DashboardContent(
                                     }
                                 })
                             }
-                            val onMembershipClick = {
-                                if (uiState.gymMembershipExpiryDate == null) {
-                                    showDatePicker = true
-                                } else {
-                                    showMembershipDialog = true
-                                }
-                            }
-                            GymMembershipCard(
-                                isActive = isActive,
-                                expiryDateMillis = uiState.gymMembershipExpiryDate,
-                                username = uiState.username,
-                                onClick = onMembershipClick
-                            )
-                            Box(Modifier.guideAnchor(GuideTip.DashboardWidgets, enabled = pastFirstSet)) {
-                                WeeklyGoalCard(
-                                    isActive = isActive,
-                                    workoutsThisWeek = uiState.workoutsThisWeek,
-                                    weeklyGoal = uiState.weeklyGoal,
-                                    cardioWorkoutsThisWeek = uiState.cardioWorkoutsThisWeek
-                                )
-                            }
-                        }
 
-                        Column(
-                            modifier = Modifier.padding(top = groupSpacing),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-                        ) {
-                            if (dashboardActionList.isEmpty()) NoRoutinesInvite()
-                            // In workout mode the followed workout is the panel on top and nothing new is offered to start
-                            val shownActions = if (workoutMode) dashboardActionList.filter {
-                                it is DashboardAction.Resume && it.session.session.id != liveSession?.session?.id
-                            } else dashboardActionList
-                            shownActions.forEachIndexed { index, action ->
-                                val card: @Composable (Boolean, Boolean, () -> Unit, (() -> Unit)?) -> Unit =
-                                    { selected, selectionMode, onClick, onLongClick ->
-                                        val pill = when (action) {
-                                            is DashboardAction.Resume -> null
-                                            is DashboardAction.Today -> weekPillFor(action.plan)
-                                            is DashboardAction.Suggested -> weekPillFor(action.plan)
-                                        }
-                                        val live = liveUi?.takeIf {
-                                            action is DashboardAction.Resume && action.session.session.id == it.sessionId && !selectionMode
-                                        }
-                                        if (index == 0 && live != null && !workoutMode) {
-                                            LiveWorkoutCard(live, isActive, onClick, onLongClick)
-                                        } else if (index == 0 && !workoutMode) {
-                                            DashboardMainActionCard(action, pill, selected, selectionMode, onClick, onLongClick, isActive = isActive)
-                                        } else {
-                                            DashboardActionRow(action, pill, selected, selectionMode, onClick, onLongClick)
+                            resumeActions.forEachIndexed { index, action ->
+                                key(action.session.session.id) {
+                                    val session = action.session
+                                    val haptic = LocalHapticFeedback.current
+                                    val selected = uiState.selectedSessionIds.contains(session.session.id)
+                                    val onClick = {
+                                        if (uiState.isSelectionMode) actions.toggleSelection(session.session.id)
+                                        else onNavigateToWorkout(session.session.planId, session.session.id)
+                                    }
+                                    val onLongClick = {
+                                        if (!uiState.swipeActionsEnabled || uiState.isSelectionMode) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            actions.toggleSelection(session.session.id)
                                         }
                                     }
-                                when (action) {
-                                    is DashboardAction.Resume -> key(action.session.session.id) {
-                                        val session = action.session
-                                        val haptic = LocalHapticFeedback.current
-                                        val firstToResume = shownActions.firstOrNull { it is DashboardAction.Resume } == action
-                                        Box(
-                                            Modifier.guideAnchor(
-                                                GuideTip.DashboardResume,
-                                                enabled = firstToResume && uiState.swipeActionsEnabled && !uiState.isSelectionMode
-                                            )
-                                        ) {
+                                    val live = liveUi?.takeIf {
+                                        index == 0 && session.session.id == it.sessionId && !uiState.isSelectionMode && !workoutMode
+                                    }
+                                    Box(
+                                        Modifier.guideAnchor(
+                                            GuideTip.DashboardResume,
+                                            enabled = index == 0 && uiState.swipeActionsEnabled && !uiState.isSelectionMode
+                                        )
+                                    ) {
                                         SessionSwipeToDelete(
                                             enabled = uiState.swipeActionsEnabled,
                                             onDeleteRequest = { sessionToDelete = session }
                                         ) {
-                                            card(
-                                                uiState.selectedSessionIds.contains(session.session.id),
-                                                uiState.isSelectionMode,
-                                                {
-                                                    if (uiState.isSelectionMode) {
-                                                        actions.toggleSelection(session.session.id)
-                                                    } else {
-                                                        onNavigateToWorkout(session.session.planId, session.session.id)
-                                                    }
-                                                },
-                                                {
-                                                    if (!uiState.swipeActionsEnabled || uiState.isSelectionMode) {
-                                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                        actions.toggleSelection(session.session.id)
-                                                    }
-                                                }
-                                            )
-                                        }
+                                            if (live != null) {
+                                                LiveWorkoutCard(live, isActive, onClick, onLongClick)
+                                            } else {
+                                                DashboardActionCard(
+                                                    action = action,
+                                                    weekPill = null,
+                                                    colors = colors,
+                                                    isSelected = selected,
+                                                    isSelectionMode = uiState.isSelectionMode,
+                                                    onClick = onClick,
+                                                    onLongClick = onLongClick
+                                                )
+                                            }
                                         }
                                     }
-                                    is DashboardAction.Today -> card(false, false, { startPlan(action.plan) }, null)
-                                    is DashboardAction.Suggested -> card(false, false, { startPlan(action.plan) }, null)
                                 }
                             }
+
+                            WeekCard(
+                                colors = colors,
+                                workoutsThisWeek = uiState.workoutsThisWeek,
+                                weeklyGoal = uiState.weeklyGoal,
+                                cardioThisWeek = uiState.cardioWorkoutsThisWeek,
+                                days = uiState.weekDays,
+                                modifier = Modifier.guideAnchor(GuideTip.DashboardWidgets, enabled = pastFirstSet),
+                                bottom = when {
+                                    nextRoutine != null -> {
+                                        {
+                                            val plan = when (nextRoutine) {
+                                                is DashboardAction.Today -> nextRoutine.plan
+                                                is DashboardAction.Suggested -> nextRoutine.plan
+                                                is DashboardAction.Resume -> null
+                                            }
+                                            DashboardActionLine(
+                                                action = nextRoutine,
+                                                weekPill = plan?.let { weekPillFor(it) },
+                                                colors = colors,
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(Redesign.TileRadius))
+                                                    .clickable { plan?.let(startPlan) }
+                                            )
+                                        }
+                                    }
+                                    dashboardActionList.isEmpty() -> {
+                                        { NoRoutinesInvite() }
+                                    }
+                                    else -> null
+                                }
+                            )
+
+                            routineActions.drop(1).forEach { action ->
+                                val plan = when (action) {
+                                    is DashboardAction.Today -> action.plan
+                                    is DashboardAction.Suggested -> action.plan
+                                    is DashboardAction.Resume -> null
+                                } ?: return@forEach
+                                DashboardActionCard(
+                                    action = action,
+                                    weekPill = weekPillFor(plan),
+                                    colors = colors,
+                                    isSelected = false,
+                                    isSelectionMode = false,
+                                    onClick = { startPlan(plan) },
+                                    onLongClick = null
+                                )
+                            }
+
                             if (showQuickButton && !workoutMode) {
                                 QuickWorkoutButton(
                                     onClick = { showQuickWorkoutDialog = true },
                                     modifier = Modifier.guideAnchor(GuideTip.DashboardQuick)
                                 )
                             }
+
+                            WidgetsSection(
+                                widgets = uiState.homeWidgets,
+                                stats = uiState.widgetStats,
+                                weightUnit = uiState.weightUnit,
+                                colors = colors,
+                                onManage = { showWidgetsSheet = true },
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
                         }
                     }
+
+                    // The page comes back under the bar as the content scrolls beneath it: solid down to the bar's
+                    // bottom edge, so the small title never sits on a card's text, then a short fade
+                    val barBottom = top + Redesign.TopBarHeight + 8.dp
+                    val veil = barBottom + 28.dp
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(veil)
+                            .alpha(veilAlpha)
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to colors.page,
+                                    barBottom / veil to colors.page,
+                                    1f to Color.Transparent
+                                )
+                            )
+                    )
+                    DashboardTopBar(
+                        collapse = collapse,
+                        titleAlpha = smallTitleAlpha,
+                        title = title,
+                        colors = colors,
+                        username = uiState.username,
+                        expiryMillis = uiState.gymMembershipExpiryDate,
+                        isSelectionMode = uiState.isSelectionMode,
+                        selectedCount = uiState.selectedSessionIds.size,
+                        onClearSelection = { actions.clearSelection() },
+                        onDeleteSelection = { showBulkDeleteDialog = true },
+                        onLogoTripleClick = handleNavigateToPhysicalChecks,
+                        onMembershipClick = onMembershipClick,
+                        onSettingsClick = onNavigateToSettings,
+                        modifier = Modifier.padding(top = top)
+                    )
                 }
             }
-        }
-}
 
-@Composable
-private fun DashboardSimpleHeader(
-    onSettingsClick: () -> Unit,
-    onLogoTripleClick: () -> Unit,
-    dynamicColor: Boolean,
-    themePalette: Int = 0,
-    isSelectionMode: Boolean = false,
-    selectedCount: Int = 0,
-    onClearSelection: () -> Unit = {},
-    onDeleteSelection: () -> Unit = {}
-) {
-    if (isSelectionMode) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = Spacing.small),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "$selectedCount ${stringResource(Res.string.selected)}",
-                style = MaterialTheme.typography.headlineMedium,
-                color = OnSurface,
-                fontWeight = FontWeight.Black,
-                letterSpacing = (-1).sp
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GymIconButton(
-                    icon = Icons.Rounded.DeleteSweep,
-                    onClick = onDeleteSelection,
-                    containerColor = SurfaceContainerHigh,
-                    contentColor = Error
-                )
-                GymIconButton(
-                    icon = Icons.Rounded.Close,
-                    onClick = onClearSelection,
-                    containerColor = SurfaceContainerHigh
+            if (showWidgetsSheet) {
+                WidgetsSheet(
+                    onHome = uiState.homeWidgets,
+                    colors = colors,
+                    onToggle = actions::setWidgetOnHome,
+                    onDismiss = { showWidgetsSheet = false }
                 )
             }
         }
-    } else {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = Spacing.small),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val useCustomTint = dynamicColor || themePalette != 0
-                var clickCount by remember { mutableStateOf(0) }
-                var lastClickTime by remember { mutableStateOf(0L) }
-                
-                Icon(
-                    painter = painterResource(if (useCustomTint) Res.drawable.ic_app_logo else Res.drawable.ic_app_logo_static),
-                    contentDescription = "Trainable Logo",
-                    tint = if (useCustomTint) Primary else Color.Unspecified,
-                    modifier = Modifier
-                        .size(56.dp)
-                        // The logo sits right above the first-steps card: its tip waits until that card is gone
-                        .guideAnchor(GuideTip.DashboardLogo, enabled = guideStepDone(FirstStep.Set) && !guideFirstStepsShown())
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            val currentTime = Clock.System.now().toEpochMilliseconds()
-                            if (currentTime - lastClickTime < 500L) {
-                                clickCount++
-                            } else {
-                                clickCount = 1
-                            }
-                            lastClickTime = currentTime
-                            if (clickCount >= 3) {
-                                clickCount = 0
-                                onLogoTripleClick()
-                            }
-                        }
-                )
-            }
-            GymIconButton(
-                icon = Icons.Default.Settings,
-                onClick = onSettingsClick,
-                description = stringResource(Res.string.nav_settings)
-            )
-        }
-    }
 }

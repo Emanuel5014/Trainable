@@ -11,15 +11,19 @@ import com.emanuel5014.trainable.domain.suggestion.WorkoutSuggester
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.emanuel5014.trainable.domain.weekStartMillis
+import com.emanuel5014.trainable.data.model.HomeWidget
+import com.emanuel5014.trainable.domain.dashboard.WeekStrip
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -49,11 +53,13 @@ fun firstDayOfWeek(setting: Int): DayOfWeek = if (setting in 1..7) DayOfWeek(set
  */
 class DashboardState(
     private val data: DashboardData,
-    analyticsRepository: AnalyticsRepository,
+    private val analyticsRepository: AnalyticsRepository,
     userRepository: UserRepository,
     private val userPrefsRepository: UserPreferencesRepository,
     private val scope: CoroutineScope,
-    private val onMembershipSet: () -> Unit = {}
+    private val onMembershipSet: () -> Unit = {},
+    /** The app's language, for the exercise names the widgets show. */
+    languageCodes: Flow<String> = flowOf("en")
 ) : DashboardActions {
 
     /** The day the dashboard is computed for; the state outlives midnight, so the screen refreshes it on resume. */
@@ -133,6 +139,27 @@ class DashboardState(
 
     private val _selectedSessionIds = MutableStateFlow<Set<Int>>(emptySet())
 
+    private val widgetSource = HomeWidgetSource(analyticsRepository, userPrefsRepository, data.allSessions(), today, languageCodes)
+
+    private data class RedesignData(
+        val weekDays: List<com.emanuel5014.trainable.domain.dashboard.WeekDay>,
+        val background: com.emanuel5014.trainable.data.model.ScreenBackground,
+        val homeWidgets: List<HomeWidget>,
+        val stats: com.emanuel5014.trainable.domain.dashboard.HomeWidgetStats,
+        val weightUnit: String
+    )
+
+    /** What the redesigned Dashboard adds: the week's days, the background, the widgets and their figures. */
+    private val redesignData = combine(
+        combine(data.allSessions(), dayAndWeekStart, userPrefsRepository.deloadCountsForGoal) { sessions, (day, setting), deloadCounts ->
+            WeekStrip.days(day, firstDayOfWeek(setting), sessions, TimeZone.currentSystemDefault(), deloadCounts)
+        },
+        userPrefsRepository.screenBackground,
+        userPrefsRepository.homeWidgets,
+        widgetSource.stats(),
+        userPrefsRepository.weightUnit
+    ) { days, background, widgets, stats, unit -> RedesignData(days, background, widgets, stats, unit) }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<DashboardUiState> = combine(
         combine(
@@ -209,6 +236,14 @@ class DashboardState(
                 PrSnapshot("SQUAT", 160.5f, false)
             )
         )
+    }.combine(redesignData) { state, extra ->
+        state.copy(
+            weekDays = extra.weekDays,
+            background = extra.background,
+            homeWidgets = extra.homeWidgets,
+            widgetStats = extra.stats,
+            weightUnit = extra.weightUnit
+        )
     }.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -242,6 +277,14 @@ class DashboardState(
 
     override fun adjustRest(sessionId: Int, button: RestButton) {
         scope.launch { data.adjustRest(sessionId, button) }
+    }
+
+    override fun setWidgetOnHome(widget: HomeWidget, onHome: Boolean) {
+        scope.launch {
+            val current = userPrefsRepository.homeWidgets.first()
+            val next = if (onHome) (current - widget) + widget else current - widget
+            userPrefsRepository.setHomeWidgets(next)
+        }
     }
 
     override fun clearSelection() {

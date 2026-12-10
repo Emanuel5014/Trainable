@@ -2187,4 +2187,43 @@
     <string name="guide_tip_settings_exercises">Todos os exercícios</string>
     <string name="guide_tip_settings_exercises_body">A lista completa só fica aqui: crie os seus, edite, adicione fotos ou vídeos e escolha os favoritos.</string>
     <!-- /Newcomer guide -->
+    <!-- Redesign: dashboard -->
+    <string name="glass_part_cards">Cartões</string>
+    <string name="glass_part_cards_desc">Os cartões do painel viram vidro fosco sobre o fundo</string>
+    <string name="screen_background">Fundo</string>
+    <string name="screen_background_desc">Atrás do painel, nas cores do seu tema</string>
+    <string name="background_logo">Logo</string>
+    <string name="background_pattern">Padrão</string>
+    <string name="background_aurora">Aurora</string>
+    <string name="background_none">Nenhum</string>
+    <string name="screen_background_intensity">Intensidade</string>
+    <string name="dashboard_this_week">Esta semana</string>
+    <string name="membership_until">até %1$s</string>
+    <string name="widgets_title">Widgets</string>
+    <string name="widgets_subtitle">Seus números num relance</string>
+    <string name="widgets_manage">Gerenciar widgets</string>
+    <string name="widgets_sheet_text">Cada widget fica em um só lugar. Ao adicioná-lo ao painel, ele sai de %1$s; ao removê-lo, volta para lá.</string>
+    <string name="widget_on_home">No painel</string>
+    <string name="widget_in_place">Em %1$s</string>
+    <string name="widget_add">Adicionar</string>
+    <string name="widget_remove">Remover</string>
+    <string name="widget_move_home">Mover para o painel</string>
+    <string name="widgets_home_empty">Nenhum widget aqui: toque em + para trazer de %1$s</string>
+    <string name="widget_volume">Volume</string>
+    <string name="widget_record">Recorde</string>
+    <string name="widget_duration">Duração média</string>
+    <string name="widget_frequency">Treinos</string>
+    <string name="widget_volume_caption">Últimas 7 semanas</string>
+    <string name="widget_duration_caption">Últimos 7 treinos</string>
+    <string name="widget_frequency_caption">Por semana</string>
+    <string name="widget_frequency_unit">em 7 sem.</string>
+    <string name="widget_minutes_unit">min</string>
+    <string name="widget_week_of">Sem. %1$s</string>
+    <string name="widget_no_data">Ainda sem dados</string>
+    <plurals name="widget_workouts">
+        <item quantity="one">%1$d treino</item>
+        <item quantity="other">%1$d treinos</item>
+    </plurals>
+    <string name="dashboard_date">%1$s, %2$d de %3$s</string>
+    <!-- /Redesign: dashboard -->
 </resources>

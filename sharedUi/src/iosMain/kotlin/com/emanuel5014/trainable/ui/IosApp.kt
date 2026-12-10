@@ -232,7 +232,8 @@ private fun TrainableIosApp() {
             analyticsRepository = AnalyticsRepository(db.analyticsDao(), db.weightLogDao()),
             userRepository = UserRepository(db.userDao(), db.weightLogDao()),
             userPrefsRepository = preferences,
-            scope = scope
+            scope = scope,
+            languageCodes = kotlinx.coroutines.flow.flowOf(com.emanuel5014.trainable.platform.IosAppLocale.language())
         )
     }
     val routines = remember {

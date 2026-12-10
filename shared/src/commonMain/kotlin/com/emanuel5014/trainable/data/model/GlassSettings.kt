@@ -32,7 +32,10 @@ enum class GlassPart {
     Sliders,
 
     /** Previous / next exercise in the workout's bottom panel, as capsules of glass. */
-    WorkoutNav
+    WorkoutNav,
+
+    /** The cards of the redesigned screens (the Dashboard first): frosted glass over the app background. */
+    Cards
 }
 
 /** The user's Liquid Glass choices from Personalization. Off by default: the app then looks as it always did. */

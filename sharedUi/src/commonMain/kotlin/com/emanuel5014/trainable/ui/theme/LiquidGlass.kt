@@ -211,6 +211,48 @@ fun actionGlassElevation(
 ): FloatingActionButtonElevation =
     if (source == null) default else FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
 
+/**
+ * A copy of a screen's background for the glass cards that scroll over it ([cardGlass]); null when the user has
+ * this part off. Record only the background with [actionGlassSource]: a card must never bend itself.
+ */
+@Composable
+fun rememberCardGlassBackdrop(): LayerBackdrop? {
+    if (!LocalGlassSettings.current.isOn(GlassPart.Cards)) return null
+    val background = MaterialTheme.colorScheme.surface
+    return rememberLayerBackdrop {
+        drawRect(background)
+        drawContent()
+    }
+}
+
+/**
+ * The Liquid Glass of the redesign's cards: the background blurred and lifted in colour behind a see-through
+ * [body], bent by a lens along the rim like every glass of the app, a thin rim of light and a soft shadow. The lens
+ * is always there; the blur follows the user's level. With little or no blur (Android before 12, or the level at 0)
+ * the body grows denser so the background's sharp edges never run through the numbers.
+ */
+@Composable
+fun Modifier.cardGlass(source: Backdrop, shape: Shape, body: Color): Modifier {
+    val glass = LocalGlassSettings.current
+    val amount = glass.intensity
+    val dark = body.luminance() < 0.5f
+    val blurred = if (GlassCanBlur) glass.blurScale.coerceIn(0f, 1f) else 0f
+    val fill = body.copy(alpha = body.alpha * lerp(0.84f, lerp(0.86f, 0.58f, amount), blurred))
+    return drawBackdrop(
+        backdrop = source,
+        shape = { shape },
+        effects = {
+            vibrancy()
+            blur(lerp(16f, 26f, amount).dp.toPx() * glass.blurScale)
+            // A big card bends a wider band of its rim than a button does
+            lens(lerp(14f, 28f, amount).dp.toPx(), lerp(20f, 44f, amount).dp.toPx())
+        },
+        highlight = { Highlight.Default.copy(alpha = if (dark) lerp(0.35f, 0.6f, amount) else lerp(0.7f, 1f, amount)) },
+        shadow = { Shadow(radius = 24.dp, color = Color.Black.copy(alpha = if (dark) 0.25f else 0.08f)) },
+        onDrawSurface = { drawRect(fill) }
+    )
+}
+
 /** What the workout panel frosts: the exercise content beside it, recorded with [actionGlassSource]. */
 val LocalPanelGlassSource = staticCompositionLocalOf<LayerBackdrop?> { null }
 

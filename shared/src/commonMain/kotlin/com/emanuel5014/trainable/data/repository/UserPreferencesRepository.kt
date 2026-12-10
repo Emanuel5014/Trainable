@@ -10,6 +10,9 @@ import com.emanuel5014.trainable.domain.session.DeloadRules
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.data.model.GlassSettings
+import com.emanuel5014.trainable.data.model.HomeWidget
+import com.emanuel5014.trainable.data.model.ScreenBackground
+import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
 import com.emanuel5014.trainable.data.model.NavBarStyle
 import com.emanuel5014.trainable.data.model.ThemeSettings
 import com.emanuel5014.trainable.data.model.ThemeSource
@@ -66,6 +69,7 @@ class UserPreferencesRepository(
         val GLASS_SEARCH_BARS = booleanPreferencesKey("glass_search_bars")
         val GLASS_SLIDERS = booleanPreferencesKey("glass_sliders")
         val GLASS_WORKOUT_NAV = booleanPreferencesKey("glass_workout_nav")
+        val GLASS_CARDS = booleanPreferencesKey("glass_cards")
 
         fun glassPartKey(part: GlassPart) = when (part) {
             GlassPart.NavBar -> GLASS_NAV_BAR
@@ -78,6 +82,7 @@ class UserPreferencesRepository(
             GlassPart.SearchBars -> GLASS_SEARCH_BARS
             GlassPart.Sliders -> GLASS_SLIDERS
             GlassPart.WorkoutNav -> GLASS_WORKOUT_NAV
+            GlassPart.Cards -> GLASS_CARDS
         }
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val DYNAMIC_COLOR_SEED = intPreferencesKey("dynamic_color_seed")
@@ -223,6 +228,11 @@ class UserPreferencesRepository(
     val WORKOUT_LIVE_CARD_STATE = stringPreferencesKey("workout_live_card_state")
     /** Workout mode of the dashboard: while a workout runs, a big panel with the rest and its buttons goes on top. */
     val DASHBOARD_WORKOUT_MODE = booleanPreferencesKey("dashboard_workout_mode")
+    /** The background of the redesigned screens (ScreenBackgroundStyle id) and the strength of its colours (0..1). */
+    val SCREEN_BACKGROUND_STYLE = intPreferencesKey("screen_background_style")
+    val SCREEN_BACKGROUND_INTENSITY = floatPreferencesKey("screen_background_intensity")
+    /** The statistics widgets on the Dashboard, in order (HomeWidget keys, comma separated); the others are in Statistics. */
+    val HOME_WIDGETS = stringPreferencesKey("home_widgets")
     /** What the open workout last announced (current set, progress), so the dashboard can show it once the workout is closed. */
     val LIVE_WORKOUT_SNAPSHOT = stringPreferencesKey("live_workout_snapshot")
     /** Each of the two time buttons on its own: with both off the timers carry neither. On by default. */
@@ -810,6 +820,31 @@ class UserPreferencesRepository(
 
     val dashboardWorkoutMode: Flow<Boolean> = dataStore.data
         .map { preferences -> preferences[DASHBOARD_WORKOUT_MODE] ?: false }
+
+    val screenBackground: Flow<ScreenBackground> = dataStore.data
+        .map { preferences ->
+            ScreenBackground(
+                style = ScreenBackgroundStyle.fromId(preferences[SCREEN_BACKGROUND_STYLE]),
+                intensity = (preferences[SCREEN_BACKGROUND_INTENSITY] ?: ScreenBackground.DEFAULT_INTENSITY).coerceIn(0f, 1f)
+            )
+        }
+        .distinctUntilChanged()
+
+    suspend fun setScreenBackgroundStyle(style: ScreenBackgroundStyle) {
+        dataStore.edit { preferences -> preferences[SCREEN_BACKGROUND_STYLE] = style.id }
+    }
+
+    suspend fun setScreenBackgroundIntensity(intensity: Float) {
+        dataStore.edit { preferences -> preferences[SCREEN_BACKGROUND_INTENSITY] = intensity.coerceIn(0f, 1f) }
+    }
+
+    val homeWidgets: Flow<List<HomeWidget>> = dataStore.data
+        .map { preferences -> HomeWidget.decode(preferences[HOME_WIDGETS]) }
+        .distinctUntilChanged()
+
+    suspend fun setHomeWidgets(widgets: List<HomeWidget>) {
+        dataStore.edit { preferences -> preferences[HOME_WIDGETS] = HomeWidget.encode(widgets) }
+    }
 
     suspend fun setDashboardWorkoutMode(enabled: Boolean) {
         dataStore.edit { preferences ->

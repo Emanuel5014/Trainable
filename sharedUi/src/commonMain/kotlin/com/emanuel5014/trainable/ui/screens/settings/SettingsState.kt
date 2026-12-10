@@ -5,6 +5,8 @@ import com.emanuel5014.trainable.data.repository.UserRepository
 import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.data.model.GlassSettings
 import com.emanuel5014.trainable.data.model.NavBarStyle
+import com.emanuel5014.trainable.data.model.ScreenBackground
+import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
 import com.emanuel5014.trainable.data.model.ThemeSettings
 import com.emanuel5014.trainable.domain.rpe.RpeScale
 import com.emanuel5014.trainable.util.PlateCalculator
@@ -471,6 +473,21 @@ class SettingsState(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = GlassSettings()
     )
+
+    /** What is drawn behind the redesigned screens (the Dashboard first), and how strongly. */
+    val screenBackground = userPrefsRepository.screenBackground.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = ScreenBackground()
+    )
+
+    fun setScreenBackgroundStyle(style: ScreenBackgroundStyle) {
+        scope.launch { userPrefsRepository.setScreenBackgroundStyle(style) }
+    }
+
+    fun setScreenBackgroundIntensity(intensity: Float) {
+        scope.launch { userPrefsRepository.setScreenBackgroundIntensity(intensity) }
+    }
 
     fun setAdvancedProgrammingEnabled(enabled: Boolean) {
         scope.launch {
