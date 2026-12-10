@@ -105,6 +105,8 @@ object BackupSettingsCodec {
         prefs[UserPreferencesRepository.SCREEN_BACKGROUND_STYLE]?.let { json.put("screen_background_style", it) }
         prefs[UserPreferencesRepository.SCREEN_BACKGROUND_INTENSITY]?.let { json.put("screen_background_intensity", it.toDouble()) }
         prefs[UserPreferencesRepository.HOME_WIDGETS]?.let { json.put("home_widgets", it) }
+        prefs[UserPreferencesRepository.PROFILE_AVATAR_STYLE]?.let { json.put("profile_avatar_style", it) }
+        prefs[UserPreferencesRepository.MEMBERSHIP_CARD_DECORATION]?.let { json.put("membership_card_decoration", it) }
         json.put("starting_weight_enabled", prefs[UserPreferencesRepository.STARTING_WEIGHT_ENABLED] ?: false)
         json.put("reps_from_last_workout", prefs[UserPreferencesRepository.REPS_FROM_LAST_WORKOUT] ?: true)
         prefs[UserPreferencesRepository.DELOAD_WEIGHT_PERCENT]?.let { json.put("deload_weight_percent", it) }
@@ -278,6 +280,12 @@ object BackupSettingsCodec {
                 jsonObject.getDouble("screen_background_intensity").toFloat().coerceIn(0f, 1f)
         if (jsonObject.has("home_widgets"))
             prefs[UserPreferencesRepository.HOME_WIDGETS] = jsonObject.getString("home_widgets")
+        // The photos are files of the device, not in the backup: without them the avatar, the card and the background
+        // fall back to the initials, the card's shapes and the logo until a photo is picked again
+        if (jsonObject.has("profile_avatar_style"))
+            prefs[UserPreferencesRepository.PROFILE_AVATAR_STYLE] = jsonObject.getInt("profile_avatar_style")
+        if (jsonObject.has("membership_card_decoration"))
+            prefs[UserPreferencesRepository.MEMBERSHIP_CARD_DECORATION] = jsonObject.getInt("membership_card_decoration")
         if (jsonObject.has("starting_weight_enabled"))
             prefs[UserPreferencesRepository.STARTING_WEIGHT_ENABLED] = jsonObject.getBoolean("starting_weight_enabled")
         if (jsonObject.has("reps_from_last_workout"))

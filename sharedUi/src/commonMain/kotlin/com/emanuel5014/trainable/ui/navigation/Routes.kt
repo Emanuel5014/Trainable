@@ -62,6 +62,10 @@ object AiSettings
 @Serializable
 object PersonalizationSettings
 
+/** Settings › Profile: avatar, nickname and the membership card's look. */
+@Serializable
+object ProfileSettings
+
 @Serializable
 object NotificationSettings
 

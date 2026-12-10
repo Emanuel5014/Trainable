@@ -121,7 +121,7 @@ private fun actionStyle(action: DashboardAction): ActionStyle {
     val scheme = MaterialTheme.colorScheme
     return when (action) {
         is DashboardAction.Resume -> {
-            // Same light/dark rule and gradient strength as GymMembershipCard
+            // Same light/dark rule and gradient strength as the membership card (MembershipCard)
             val isDark = with(scheme.surface) { red + green + blue < 1.5f }
             ActionStyle(
                 container = ResumeAmber, content = ResumeInk, accent = ResumeInk, onAccent = ResumeAmber,

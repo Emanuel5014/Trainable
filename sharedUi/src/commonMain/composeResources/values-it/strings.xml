@@ -2191,10 +2191,8 @@
     <string name="glass_part_cards">Card</string>
     <string name="glass_part_cards_desc">Le card della Dashboard diventano vetro smerigliato sopra lo sfondo</string>
     <string name="screen_background">Sfondo</string>
-    <string name="screen_background_desc">Dietro la Dashboard, nei colori del tuo tema</string>
+    <string name="screen_background_desc">Dietro la Dashboard: il logo nei colori del tuo tema o una tua foto</string>
     <string name="background_logo">Logo</string>
-    <string name="background_pattern">Motivo</string>
-    <string name="background_aurora">Aurora</string>
     <string name="background_none">Nessuno</string>
     <string name="screen_background_intensity">Intensità</string>
     <string name="dashboard_this_week">Questa settimana</string>
@@ -2226,4 +2224,39 @@
     </plurals>
     <string name="dashboard_date">%1$s %2$d %3$s</string>
     <!-- /Redesign: dashboard -->
+    <!-- Redesign: membership card and profile -->
+    <string name="membership_title">Abbonamento</string>
+    <string name="membership_status_active">Attivo</string>
+    <string name="membership_status_unset">Da impostare</string>
+    <string name="membership_valid_until">Valido fino al %1$s</string>
+    <string name="membership_expired_on">Scaduto il %1$s</string>
+    <string name="membership_no_expiry">Aggiungi la data di scadenza</string>
+    <string name="membership_expires_today">scade oggi</string>
+    <string name="membership_customize">Personalizza la tessera</string>
+    <string name="profile_title">Profilo</string>
+    <string name="profile_subtitle">Foto, nickname e sfondo della tessera. Le modifiche si vedono subito qui sotto.</string>
+    <string name="profile_photo">Foto profilo</string>
+    <string name="profile_change_photo">Cambia foto</string>
+    <string name="profile_photo_text">Scegli una foto dalla libreria oppure usa le iniziali.</string>
+    <string name="avatar_initials">Iniziali</string>
+    <string name="avatar_photo">Foto</string>
+    <string name="nickname">Nickname</string>
+    <string name="nickname_placeholder">Il tuo nickname</string>
+    <string name="nickname_text">Si vede sulla tessera e nella Home.</string>
+    <string name="nickname_clear">Cancella il nickname</string>
+    <string name="card_background">Sfondo della tessera</string>
+    <string name="card_deco_default">Predefinito</string>
+    <string name="card_deco_logo">Logo</string>
+    <string name="card_deco_photo">Foto</string>
+    <string name="profile_reset">Ripristina profilo</string>
+    <string name="profile_reset_text">Torni alle iniziali e allo sfondo predefinito della tessera. Nickname e foto restano.</string>
+    <string name="background_photo">Foto</string>
+    <plurals name="membership_expires_in">
+        <item quantity="one">scade tra %1$d giorno</item>
+        <item quantity="many">scade tra %1$d giorni</item>
+        <item quantity="other">scade tra %1$d giorni</item>
+    </plurals>
+    <string name="membership_choose_date">Scegli una data</string>
+    <string name="membership_remove">Rimuovi abbonamento</string>
+    <!-- /Redesign: membership card and profile -->
 </resources>

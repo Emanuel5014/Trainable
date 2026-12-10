@@ -2195,10 +2195,8 @@
     <string name="glass_part_cards">Cartes</string>
     <string name="glass_part_cards_desc">Les cartes du tableau de bord deviennent du verre dépoli sur le fond</string>
     <string name="screen_background">Arrière-plan</string>
-    <string name="screen_background_desc">Derrière le tableau de bord, aux couleurs de votre thème</string>
+    <string name="screen_background_desc">Derrière le Dashboard : le logo aux couleurs de ton thème ou une de tes photos</string>
     <string name="background_logo">Logo</string>
-    <string name="background_pattern">Motif</string>
-    <string name="background_aurora">Aurore</string>
     <string name="background_none">Aucun</string>
     <string name="screen_background_intensity">Intensité</string>
     <string name="dashboard_this_week">Cette semaine</string>
@@ -2230,4 +2228,39 @@
     </plurals>
     <string name="dashboard_date">%1$s %2$d %3$s</string>
     <!-- /Redesign: dashboard -->
+    <!-- Redesign: membership card and profile -->
+    <string name="membership_title">Abonnement</string>
+    <string name="membership_status_active">Actif</string>
+    <string name="membership_status_unset">Non définie</string>
+    <string name="membership_valid_until">Valable jusqu'au %1$s</string>
+    <string name="membership_expired_on">Expiré le %1$s</string>
+    <string name="membership_no_expiry">Ajoute la date d'expiration</string>
+    <string name="membership_expires_today">expire aujourd'hui</string>
+    <string name="membership_customize">Personnaliser la carte</string>
+    <string name="profile_title">Profil</string>
+    <string name="profile_subtitle">Photo, pseudo et fond de la carte. Les changements s'affichent tout de suite ci-dessous.</string>
+    <string name="profile_photo">Photo de profil</string>
+    <string name="profile_change_photo">Changer la photo</string>
+    <string name="profile_photo_text">Choisis une photo dans ta galerie, ou utilise tes initiales.</string>
+    <string name="avatar_initials">Initiales</string>
+    <string name="avatar_photo">Photo</string>
+    <string name="nickname">Pseudo</string>
+    <string name="nickname_placeholder">Ton pseudo</string>
+    <string name="nickname_text">Visible sur la carte et sur l'Accueil.</string>
+    <string name="nickname_clear">Effacer le pseudo</string>
+    <string name="card_background">Fond de la carte</string>
+    <string name="card_deco_default">Par défaut</string>
+    <string name="card_deco_logo">Logo</string>
+    <string name="card_deco_photo">Photo</string>
+    <string name="profile_reset">Réinitialiser le profil</string>
+    <string name="profile_reset_text">Retour à tes initiales et au fond par défaut de la carte. Ton pseudo et tes photos restent.</string>
+    <string name="background_photo">Photo</string>
+    <plurals name="membership_expires_in">
+        <item quantity="one">expire dans %1$d jour</item>
+        <item quantity="many">expire dans %1$d jours</item>
+        <item quantity="other">expire dans %1$d jours</item>
+    </plurals>
+    <string name="membership_choose_date">Choisir une date</string>
+    <string name="membership_remove">Supprimer l'abonnement</string>
+    <!-- /Redesign: membership card and profile -->
 </resources>

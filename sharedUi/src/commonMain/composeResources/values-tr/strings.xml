@@ -2167,10 +2167,8 @@
     <string name="glass_part_cards">Kartlar</string>
     <string name="glass_part_cards_desc">Ana sayfa kartları arka planın üzerinde buzlu cama dönüşür</string>
     <string name="screen_background">Arka plan</string>
-    <string name="screen_background_desc">Ana sayfanın arkasında, temanın renkleriyle</string>
+    <string name="screen_background_desc">Panonun arkasında: temanın renklerinde logo ya da kendi fotoğrafın</string>
     <string name="background_logo">Logo</string>
-    <string name="background_pattern">Desen</string>
-    <string name="background_aurora">Aurora</string>
     <string name="background_none">Yok</string>
     <string name="screen_background_intensity">Yoğunluk</string>
     <string name="dashboard_this_week">Bu hafta</string>
@@ -2202,4 +2200,38 @@
     </plurals>
     <string name="dashboard_date">%2$d %3$s %1$s</string>
     <!-- /Redesign: dashboard -->
+    <!-- Redesign: membership card and profile -->
+    <string name="membership_title">Üyelik</string>
+    <string name="membership_status_active">Aktif</string>
+    <string name="membership_status_unset">Ayarlanmadı</string>
+    <string name="membership_valid_until">%1$s tarihine kadar geçerli</string>
+    <string name="membership_expired_on">%1$s tarihinde sona erdi</string>
+    <string name="membership_no_expiry">Bitiş tarihini ekle</string>
+    <string name="membership_expires_today">bugün sona eriyor</string>
+    <string name="membership_customize">Kartı özelleştir</string>
+    <string name="profile_title">Profil</string>
+    <string name="profile_subtitle">Fotoğraf, takma ad ve kart arka planı. Değişiklikler hemen aşağıda görünür.</string>
+    <string name="profile_photo">Profil fotoğrafı</string>
+    <string name="profile_change_photo">Fotoğrafı değiştir</string>
+    <string name="profile_photo_text">Galeriden bir fotoğraf seç ya da baş harflerini kullan.</string>
+    <string name="avatar_initials">Baş harfler</string>
+    <string name="avatar_photo">Fotoğraf</string>
+    <string name="nickname">Takma ad</string>
+    <string name="nickname_placeholder">Takma adın</string>
+    <string name="nickname_text">Kartta ve Ana sayfada görünür.</string>
+    <string name="nickname_clear">Takma adı temizle</string>
+    <string name="card_background">Kart arka planı</string>
+    <string name="card_deco_default">Varsayılan</string>
+    <string name="card_deco_logo">Logo</string>
+    <string name="card_deco_photo">Fotoğraf</string>
+    <string name="profile_reset">Profili sıfırla</string>
+    <string name="profile_reset_text">Baş harflerine ve kartın varsayılan arka planına dönersin. Takma ad ve fotoğraflar kalır.</string>
+    <string name="background_photo">Fotoğraf</string>
+    <plurals name="membership_expires_in">
+        <item quantity="one">%1$d gün içinde sona eriyor</item>
+        <item quantity="other">%1$d gün içinde sona eriyor</item>
+    </plurals>
+    <string name="membership_choose_date">Tarih seç</string>
+    <string name="membership_remove">Üyeliği kaldır</string>
+    <!-- /Redesign: membership card and profile -->
 </resources>

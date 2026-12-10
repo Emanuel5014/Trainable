@@ -221,7 +221,8 @@ fun PersonalizationSettingsContent(
             ScreenBackgroundCard(
                 background = screenBackground,
                 onStyleChange = state::setScreenBackgroundStyle,
-                onIntensityChange = state::setScreenBackgroundIntensity
+                onIntensityChange = state::setScreenBackgroundIntensity,
+                onPhotoSaved = state::setScreenBackgroundPhoto
             )
 
             LiquidGlassCard(

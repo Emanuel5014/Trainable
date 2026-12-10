@@ -2169,10 +2169,8 @@
     <string name="glass_part_cards">Cards</string>
     <string name="glass_part_cards_desc">The Dashboard cards become frosted glass over the background</string>
     <string name="screen_background">Background</string>
-    <string name="screen_background_desc">Behind the Dashboard, in your theme's colours</string>
+    <string name="screen_background_desc">Behind the Dashboard: the logo in your theme's colours or a photo of yours</string>
     <string name="background_logo">Logo</string>
-    <string name="background_pattern">Pattern</string>
-    <string name="background_aurora">Aurora</string>
     <string name="background_none">None</string>
     <string name="screen_background_intensity">Intensity</string>
     <string name="dashboard_this_week">This week</string>
@@ -2204,4 +2202,38 @@
     </plurals>
     <string name="dashboard_date">%1$s, %3$s %2$d</string>
     <!-- /Redesign: dashboard -->
+    <!-- Redesign: membership card and profile -->
+    <string name="membership_title">Membership</string>
+    <string name="membership_status_active">Active</string>
+    <string name="membership_status_unset">Not set</string>
+    <string name="membership_valid_until">Valid until %1$s</string>
+    <string name="membership_expired_on">Expired on %1$s</string>
+    <string name="membership_no_expiry">Add the expiry date</string>
+    <string name="membership_expires_today">expires today</string>
+    <string name="membership_customize">Customize the card</string>
+    <string name="profile_title">Profile</string>
+    <string name="profile_subtitle">Photo, nickname and card background. Changes show right away below.</string>
+    <string name="profile_photo">Profile photo</string>
+    <string name="profile_change_photo">Change photo</string>
+    <string name="profile_photo_text">Pick a photo from your library, or use your initials.</string>
+    <string name="avatar_initials">Initials</string>
+    <string name="avatar_photo">Photo</string>
+    <string name="nickname">Nickname</string>
+    <string name="nickname_placeholder">Your nickname</string>
+    <string name="nickname_text">Shown on the card and on the Home.</string>
+    <string name="nickname_clear">Clear the nickname</string>
+    <string name="card_background">Card background</string>
+    <string name="card_deco_default">Default</string>
+    <string name="card_deco_logo">Logo</string>
+    <string name="card_deco_photo">Photo</string>
+    <string name="profile_reset">Reset profile</string>
+    <string name="profile_reset_text">Back to your initials and the card\'s default background. Your nickname and photos stay.</string>
+    <string name="background_photo">Photo</string>
+    <plurals name="membership_expires_in">
+        <item quantity="one">expires in %1$d day</item>
+        <item quantity="other">expires in %1$d days</item>
+    </plurals>
+    <string name="membership_choose_date">Choose a date</string>
+    <string name="membership_remove">Remove membership</string>
+    <!-- /Redesign: membership card and profile -->
 </resources>

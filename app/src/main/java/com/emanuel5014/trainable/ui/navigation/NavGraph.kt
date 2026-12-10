@@ -26,6 +26,7 @@ import com.emanuel5014.trainable.ui.screens.settings.JournalTagsScreen
 import com.emanuel5014.trainable.ui.screens.settings.HistoryImportScreen
 import com.emanuel5014.trainable.ui.screens.settings.WorkoutSettingsScreen
 import com.emanuel5014.trainable.ui.screens.settings.AiSettingsScreen
+import com.emanuel5014.trainable.ui.screens.settings.ProfileSettingsScreen
 import com.emanuel5014.trainable.ui.screens.settings.PersonalizationSettingsScreen
 import com.emanuel5014.trainable.ui.screens.settings.NotificationSettingsScreen
 import com.emanuel5014.trainable.ui.screens.settings.DonorsScreen
@@ -63,6 +64,7 @@ fun MainNavGraph(
                 onNavigateToExercises = { navController.navigate(Exercises) },
                 onNavigateToAiSettings = { navController.navigate(AiSettings) },
                 onNavigateToPersonalizationSettings = { navController.navigate(PersonalizationSettings) },
+                onNavigateToProfile = { navController.navigate(ProfileSettings) },
                 onNavigateToNotificationSettings = { navController.navigate(NotificationSettings) },
                 onNavigateToDonors = { navController.navigate(Donors) },
                 onNavigateToImportHistory = { navController.navigate(ImportHistory) }
@@ -107,6 +109,11 @@ fun MainNavGraph(
         }
         composable<PersonalizationSettings> {
             PersonalizationSettingsScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        composable<ProfileSettings> {
+            ProfileSettingsScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }

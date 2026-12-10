@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -46,6 +45,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.model.GlassPart
+import com.emanuel5014.trainable.data.model.ProfileLook
+import com.emanuel5014.trainable.ui.profile.ProfileAvatar
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
 import com.emanuel5014.trainable.domain.guide.FirstStep
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.dashboard_date
@@ -90,6 +93,8 @@ internal fun DashboardTopBar(
     title: String,
     colors: RedesignColors,
     username: String,
+    profile: ProfileLook,
+    avatarPhoto: ImageBitmap?,
     expiryMillis: Long?,
     isSelectionMode: Boolean,
     selectedCount: Int,
@@ -151,6 +156,8 @@ internal fun DashboardTopBar(
                 textAlpha = (1f - collapse * 2f).coerceIn(0f, 1f),
                 colors = colors,
                 username = username,
+                profile = profile,
+                avatarPhoto = avatarPhoto,
                 expiryMillis = expiryMillis,
                 onClick = onMembershipClick
             )
@@ -229,7 +236,7 @@ private fun Modifier.topControlSurface(colors: RedesignColors): Modifier =
     else clip(CircleShape).background(colors.cardHigh)
 
 @Composable
-private fun TopCircleButton(
+internal fun TopCircleButton(
     icon: ImageVector,
     description: String?,
     colors: RedesignColors,
@@ -248,8 +255,8 @@ private fun TopCircleButton(
 }
 
 /**
- * The gym membership as a chip: the avatar with the user's initial, the name and until when it is valid. Tapping it
- * opens the membership dialog (or the date picker when none is set).
+ * The gym membership as a chip: the user's avatar (in red once the membership is over), the name and until when
+ * it is valid. Tapping it opens the membership sheet.
  */
 @Composable
 private fun MembershipChip(
@@ -257,6 +264,8 @@ private fun MembershipChip(
     textAlpha: Float,
     colors: RedesignColors,
     username: String,
+    profile: ProfileLook,
+    avatarPhoto: ImageBitmap?,
     expiryMillis: Long?,
     onClick: () -> Unit
 ) {
@@ -276,19 +285,17 @@ private fun MembershipChip(
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(if (expired) Brush.linearGradient(listOf(Error, Error)) else colors.gradient),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = username.trim().take(1).uppercaseUi(),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = if (expired) Color.White else colors.onGradientStart
+        if (expired) {
+            ProfileAvatar(
+                look = profile,
+                name = username,
+                photo = avatarPhoto,
+                size = 36.dp,
+                fill = SolidColor(Error),
+                ink = Color.White
             )
+        } else {
+            ProfileAvatar(look = profile, name = username, photo = avatarPhoto, size = 36.dp, colors = colors)
         }
         if (textAlpha > 0f) {
             Spacer(Modifier.width(8.dp))

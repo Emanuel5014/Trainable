@@ -30,10 +30,19 @@ import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.data.model.ScreenBackground
 import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.background_aurora
 import com.emanuel5014.trainable.sharedui.resources.background_logo
 import com.emanuel5014.trainable.sharedui.resources.background_none
-import com.emanuel5014.trainable.sharedui.resources.background_pattern
+import com.emanuel5014.trainable.sharedui.resources.background_photo
+import com.emanuel5014.trainable.sharedui.resources.profile_change_photo
+import com.emanuel5014.trainable.ui.components.GymButton
+import com.emanuel5014.trainable.ui.profile.ProfilePhoto
+import com.emanuel5014.trainable.ui.profile.rememberProfilePhoto
+import com.emanuel5014.trainable.ui.profile.rememberProfilePhotoChooser
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import com.emanuel5014.trainable.sharedui.resources.screen_background
 import com.emanuel5014.trainable.sharedui.resources.screen_background_desc
 import com.emanuel5014.trainable.sharedui.resources.screen_background_intensity
@@ -48,16 +57,20 @@ import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The background of the redesigned screens: four small screens to pick from, each drawn with the real layer in
- * the theme's colours, and how strong it is.
+ * The background of the redesigned screens: the logo, a photo of the user's or nothing, as three small screens drawn
+ * with the real layer in the theme's colours, and how strong it is. Picking the photo with none yet opens the
+ * library; once picked it can be replaced.
  */
 @Composable
 internal fun ScreenBackgroundCard(
     background: ScreenBackground,
     onStyleChange: (ScreenBackgroundStyle) -> Unit,
-    onIntensityChange: (Float) -> Unit
+    onIntensityChange: (Float) -> Unit,
+    onPhotoSaved: (stamp: Long) -> Unit
 ) {
     val colors = rememberRedesignColors()
+    val photo = rememberProfilePhoto(ProfilePhoto.Background, background.photo)
+    val choosePhoto = rememberProfilePhotoChooser(ProfilePhoto.Background, onPhotoSaved)
     GymCard(containerColor = SurfaceContainerHigh) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -83,29 +96,47 @@ internal fun ScreenBackgroundCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 ScreenBackgroundStyle.entries.forEach { style ->
-                    val selected = style == background.style
+                    val missingPhoto = style == ScreenBackgroundStyle.Photo && photo == null
+                    val selected = style == background.style && !missingPhoto
                     val label = stringResource(style.label())
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(16.dp))
-                            .selectable(selected = selected, role = Role.RadioButton) { onStyleChange(style) },
+                            .selectable(selected = selected, role = Role.RadioButton) {
+                                if (missingPhoto) choosePhoto() else onStyleChange(style)
+                            },
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         val shape = RoundedCornerShape(14.dp)
-                        ScreenBackgroundLayer(
-                            background = ScreenBackground(style, background.intensity),
-                            colors = colors,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(390f / 844f)
-                                .clip(shape)
-                                .border(
-                                    width = if (selected) 2.5.dp else 1.dp,
-                                    color = if (selected) Primary else OnSurface.copy(alpha = 0.12f),
-                                    shape = shape
-                                )
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            ScreenBackgroundLayer(
+                                // Without a photo yet the tile is the plain page with a + on it
+                                background = ScreenBackground(
+                                    if (missingPhoto) ScreenBackgroundStyle.None else style,
+                                    background.intensity
+                                ),
+                                colors = colors,
+                                photo = photo,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(390f / 844f)
+                                    .clip(shape)
+                                    .border(
+                                        width = if (selected) 2.5.dp else 1.dp,
+                                        color = if (selected) Primary else OnSurface.copy(alpha = 0.12f),
+                                        shape = shape
+                                    )
+                            )
+                            if (missingPhoto) {
+                                Box(
+                                    modifier = Modifier.size(36.dp).clip(CircleShape).background(Primary.copy(alpha = 0.16f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, tint = Primary, modifier = Modifier.size(20.dp))
+                                }
+                            }
+                        }
                         Text(
                             label,
                             style = MaterialTheme.typography.labelMedium,
@@ -116,6 +147,19 @@ internal fun ScreenBackgroundCard(
                             modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
                         )
                     }
+                }
+            }
+
+            if (background.style == ScreenBackgroundStyle.Photo && photo != null) {
+                GymButton(
+                    onClick = choosePhoto,
+                    containerColor = Primary.copy(alpha = 0.12f),
+                    contentColor = Primary,
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.profile_change_photo), fontWeight = FontWeight.ExtraBold)
                 }
             }
 
@@ -134,7 +178,6 @@ internal fun ScreenBackgroundCard(
 
 private fun ScreenBackgroundStyle.label() = when (this) {
     ScreenBackgroundStyle.Logo -> Res.string.background_logo
-    ScreenBackgroundStyle.Pattern -> Res.string.background_pattern
-    ScreenBackgroundStyle.Aurora -> Res.string.background_aurora
+    ScreenBackgroundStyle.Photo -> Res.string.background_photo
     ScreenBackgroundStyle.None -> Res.string.background_none
 }

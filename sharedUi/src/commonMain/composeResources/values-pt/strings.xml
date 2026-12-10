@@ -2191,10 +2191,8 @@
     <string name="glass_part_cards">Cartões</string>
     <string name="glass_part_cards_desc">Os cartões do painel viram vidro fosco sobre o fundo</string>
     <string name="screen_background">Fundo</string>
-    <string name="screen_background_desc">Atrás do painel, nas cores do seu tema</string>
+    <string name="screen_background_desc">Atrás do Dashboard: o logo nas cores do seu tema ou uma foto sua</string>
     <string name="background_logo">Logo</string>
-    <string name="background_pattern">Padrão</string>
-    <string name="background_aurora">Aurora</string>
     <string name="background_none">Nenhum</string>
     <string name="screen_background_intensity">Intensidade</string>
     <string name="dashboard_this_week">Esta semana</string>
@@ -2226,4 +2224,39 @@
     </plurals>
     <string name="dashboard_date">%1$s, %2$d de %3$s</string>
     <!-- /Redesign: dashboard -->
+    <!-- Redesign: membership card and profile -->
+    <string name="membership_title">Assinatura</string>
+    <string name="membership_status_active">Ativa</string>
+    <string name="membership_status_unset">Sem data</string>
+    <string name="membership_valid_until">Válida até %1$s</string>
+    <string name="membership_expired_on">Venceu em %1$s</string>
+    <string name="membership_no_expiry">Adicione a data de vencimento</string>
+    <string name="membership_expires_today">vence hoje</string>
+    <string name="membership_customize">Personalizar o cartão</string>
+    <string name="profile_title">Perfil</string>
+    <string name="profile_subtitle">Foto, apelido e fundo do cartão. As mudanças aparecem na hora aqui embaixo.</string>
+    <string name="profile_photo">Foto de perfil</string>
+    <string name="profile_change_photo">Trocar foto</string>
+    <string name="profile_photo_text">Escolha uma foto da galeria ou use suas iniciais.</string>
+    <string name="avatar_initials">Iniciais</string>
+    <string name="avatar_photo">Foto</string>
+    <string name="nickname">Apelido</string>
+    <string name="nickname_placeholder">Seu apelido</string>
+    <string name="nickname_text">Aparece no cartão e no Início.</string>
+    <string name="nickname_clear">Apagar o apelido</string>
+    <string name="card_background">Fundo do cartão</string>
+    <string name="card_deco_default">Padrão</string>
+    <string name="card_deco_logo">Logo</string>
+    <string name="card_deco_photo">Foto</string>
+    <string name="profile_reset">Redefinir perfil</string>
+    <string name="profile_reset_text">Volta às suas iniciais e ao fundo padrão do cartão. Apelido e fotos ficam.</string>
+    <string name="background_photo">Foto</string>
+    <plurals name="membership_expires_in">
+        <item quantity="one">vence em %1$d dia</item>
+        <item quantity="many">vence em %1$d dias</item>
+        <item quantity="other">vence em %1$d dias</item>
+    </plurals>
+    <string name="membership_choose_date">Escolher uma data</string>
+    <string name="membership_remove">Remover assinatura</string>
+    <!-- /Redesign: membership card and profile -->
 </resources>

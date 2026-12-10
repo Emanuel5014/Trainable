@@ -27,6 +27,7 @@ import com.emanuel5014.trainable.ui.navigation.Settings
 import com.emanuel5014.trainable.ui.navigation.WorkoutExecution
 import com.emanuel5014.trainable.ui.navigation.openWorkout
 import com.emanuel5014.trainable.ui.navigation.PhysicalCheck
+import com.emanuel5014.trainable.ui.navigation.ProfileSettings
 import com.emanuel5014.trainable.ui.navigation.Report
 import com.emanuel5014.trainable.ui.screens.analytics.AnalyticsScreen
 import com.emanuel5014.trainable.ui.screens.dashboard.DashboardScreen
@@ -84,6 +85,7 @@ fun MainPagerScreen(
                     navController.openWorkout(WorkoutExecution(quickStart = true, workoutName = name))
                 },
                 onNavigateToPhysicalChecks = { navController.navigate(PhysicalCheck) },
+                onNavigateToProfile = { navController.navigate(ProfileSettings) },
                 onLogSet = { planId, sessionId, token ->
                     navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId, logSet = token))
                 }

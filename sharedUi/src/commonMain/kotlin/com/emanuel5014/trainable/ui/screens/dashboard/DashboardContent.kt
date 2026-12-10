@@ -42,7 +42,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -96,28 +95,20 @@ import kotlin.time.Instant
 import com.emanuel5014.trainable.sharedui.resources.ic_app_logo
 import com.emanuel5014.trainable.sharedui.resources.ic_app_logo_static
 import com.emanuel5014.trainable.sharedui.resources.cancel
-import com.emanuel5014.trainable.sharedui.resources.choose_custom_date
 import com.emanuel5014.trainable.sharedui.resources.delete
 import com.emanuel5014.trainable.sharedui.resources.delete_session
 import com.emanuel5014.trainable.sharedui.resources.delete_session_message
 import com.emanuel5014.trainable.sharedui.resources.existing_workout_message
 import com.emanuel5014.trainable.sharedui.resources.gym_membership
-import com.emanuel5014.trainable.sharedui.resources.month_1
-import com.emanuel5014.trainable.sharedui.resources.months_3
-import com.emanuel5014.trainable.sharedui.resources.months_6
 import com.emanuel5014.trainable.sharedui.resources.nav_settings
-import com.emanuel5014.trainable.sharedui.resources.quick_renewal
 import com.emanuel5014.trainable.sharedui.resources.quick_workout
 import com.emanuel5014.trainable.sharedui.resources.quick_workout_name_hint
-import com.emanuel5014.trainable.sharedui.resources.remove_membership
 import com.emanuel5014.trainable.sharedui.resources.resume_workout
 import com.emanuel5014.trainable.sharedui.resources.save
 import com.emanuel5014.trainable.sharedui.resources.selected
 import com.emanuel5014.trainable.sharedui.resources.start
 import com.emanuel5014.trainable.sharedui.resources.tap_to_set
-import com.emanuel5014.trainable.sharedui.resources.valid_thru
 import com.emanuel5014.trainable.sharedui.resources.week_short
-import com.emanuel5014.trainable.sharedui.resources.year_1
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -132,6 +123,11 @@ import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
+import com.emanuel5014.trainable.data.model.AvatarStyle
+import com.emanuel5014.trainable.data.model.CardDecoration
+import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
+import com.emanuel5014.trainable.ui.profile.ProfilePhoto
+import com.emanuel5014.trainable.ui.profile.rememberProfilePhoto
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import kotlinx.datetime.todayIn
 
@@ -150,12 +146,14 @@ fun DashboardContent(
     onNavigateToWorkout: (planId: Int?, sessionId: Int?) -> Unit,
     onNavigateToQuickWorkout: (name: String?) -> Unit,
     onNavigateToPhysicalChecks: () -> Unit,
+    /** The Profile page in Settings, where the membership card's look is chosen. */
+    onNavigateToProfile: () -> Unit,
     /** "Serie fatta" in workout mode: open the workout, which ticks the set of [token] if it is still the one to do. */
     onLogSet: (planId: Int, sessionId: Int, token: String) -> Unit = { planId, sessionId, _ -> onNavigateToWorkout(planId, sessionId) }
 ) {
     val handleNavigateToPhysicalChecks = onNavigateToPhysicalChecks
     val advancedProgramming = com.emanuel5014.trainable.ui.components.LocalAdvancedProgramming.current
-    var showMembershipDialog by remember { mutableStateOf(false) }
+    var showMembershipSheet by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var sessionToDelete by remember { mutableStateOf<SessionWithPlanName?>(null) }
     var showBulkDeleteDialog by remember { mutableStateOf(false) }
@@ -250,156 +248,6 @@ fun DashboardContent(
                     modifier = Modifier.height(48.dp)
                 ) {
                     Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            titleContentColor = OnSurface,
-            textContentColor = OnSurfaceVariant
-        )
-    }
-
-    if (showMembershipDialog) {
-        AlertDialog(
-            onDismissRequest = { showMembershipDialog = false },
-            title = {
-                Text(
-                    text = stringResource(Res.string.gym_membership).uppercaseUi(),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
-                    color = OnSurface
-                )
-            },
-            text = {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    val currentExpiry = uiState.gymMembershipExpiryDate
-                    if (currentExpiry != null) {
-                        Text(
-                            text = "${stringResource(Res.string.valid_thru)} ${DateFormatter.format(currentExpiry)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = OnSurfaceVariant,
-                            fontWeight = FontWeight.Bold
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(Res.string.tap_to_set),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = OnSurfaceVariant
-                        )
-                    }
-                    
-                    Text(
-                        text = stringResource(Res.string.quick_renewal).uppercaseUi(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Primary,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.sp
-                    )
-                    
-                    val options = listOf(
-                        Pair(Res.string.month_1, 1),
-                        Pair(Res.string.months_3, 3),
-                        Pair(Res.string.months_6, 6),
-                        Pair(Res.string.year_1, 12)
-                    )
-                    
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (i in 0 until options.size step 2) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                for (j in 0..1) {
-                                    if (i + j < options.size) {
-                                        val option = options[i + j]
-                                            GymButton(
-                                                onClick = {
-                                                    val now = Clock.System.now().toEpochMilliseconds()
-                                                    val baseTime = if (currentExpiry != null && currentExpiry > now) {
-                                                        currentExpiry
-                                                    } else {
-                                                        now
-                                                    }
-                                                    val baseLocalDate = Instant.fromEpochMilliseconds(baseTime)
-                                                        .toLocalDateTime(TimeZone.UTC)
-                                                        .date
-                                                    val newExpiry = baseLocalDate.plus(option.second, DateTimeUnit.MONTH)
-                                                        .atStartOfDayIn(TimeZone.UTC)
-                                                        .toEpochMilliseconds()
-                                                    actions.setGymMembershipExpiryDate(newExpiry)
-                                                    showMembershipDialog = false
-                                                },
-                                                containerColor = Primary,
-                                                contentColor = OnPrimary,
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .height(48.dp)
-                                            ) {
-                                            Text(
-                                                text = "+ ${stringResource(option.first)}",
-                                                fontWeight = FontWeight.Bold,
-                                                style = MaterialTheme.typography.bodyMedium
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    
-                    HorizontalDivider(color = Surface.copy(alpha = 0.5f))
-                    
-                    GymButton(
-                        onClick = {
-                            showMembershipDialog = false
-                            showDatePicker = true
-                        },
-                        containerColor = Primary,
-                        contentColor = OnPrimary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.choose_custom_date).uppercaseUi(),
-                            fontWeight = FontWeight.ExtraBold,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                    
-                    if (currentExpiry != null) {
-                        GymButton(
-                            onClick = {
-                                actions.setGymMembershipExpiryDate(null)
-                                showMembershipDialog = false
-                            },
-                            containerColor = Error.copy(alpha = 0.1f),
-                            contentColor = Error,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(20.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(Res.string.remove_membership).uppercaseUi(),
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showMembershipDialog = false }) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.Bold)
                 }
             },
             containerColor = SurfaceContainerHigh,
@@ -545,9 +393,14 @@ fun DashboardContent(
             val title = stringResource(Res.string.nav_dashboard)
             val today = uiState.weekDays.firstOrNull { it.isToday }?.date
                 ?: Clock.System.todayIn(TimeZone.currentSystemDefault())
-            val onMembershipClick = {
-                if (uiState.gymMembershipExpiryDate == null) showDatePicker = true else showMembershipDialog = true
-            }
+            val onMembershipClick = { showMembershipSheet = true }
+            val profile = uiState.profile
+            // Each photo is read only while it is in use
+            val avatarPhoto = rememberProfilePhoto(ProfilePhoto.Avatar, if (profile.avatar == AvatarStyle.Photo) profile.avatarPhoto else 0L)
+            val backgroundPhoto = rememberProfilePhoto(
+                ProfilePhoto.Background,
+                if (uiState.background.style == ScreenBackgroundStyle.Photo) uiState.background.photo else 0L
+            )
 
             // Unfinished workouts first (the followed one as the live card), then the week with the routine to do
             // next, then the other routine on its own card
@@ -563,6 +416,7 @@ fun DashboardContent(
                     ScreenBackgroundLayer(
                         background = uiState.background,
                         colors = colors,
+                        photo = backgroundPhoto,
                         modifier = Modifier.fillMaxSize().let { base -> cardGlass?.record(base) ?: base }
                     )
                     CompositionLocalProvider(LocalCardGlass provides cardGlass) {
@@ -745,6 +599,8 @@ fun DashboardContent(
                         title = title,
                         colors = colors,
                         username = uiState.username,
+                        profile = profile,
+                        avatarPhoto = avatarPhoto,
                         expiryMillis = uiState.gymMembershipExpiryDate,
                         isSelectionMode = uiState.isSelectionMode,
                         selectedCount = uiState.selectedSessionIds.size,
@@ -758,6 +614,32 @@ fun DashboardContent(
                 }
             }
 
+            if (showMembershipSheet) {
+                val cardPhoto = rememberProfilePhoto(
+                    ProfilePhoto.Card,
+                    if (profile.decoration == CardDecoration.Photo) profile.cardPhoto else 0L
+                )
+                MembershipSheet(
+                    look = profile,
+                    name = uiState.username,
+                    expiryMillis = uiState.gymMembershipExpiryDate,
+                    avatarPhoto = avatarPhoto,
+                    cardPhoto = cardPhoto,
+                    colors = colors,
+                    onRenew = { months -> actions.setGymMembershipExpiryDate(renewedExpiry(uiState.gymMembershipExpiryDate, months)) },
+                    onChooseDate = {
+                        showMembershipSheet = false
+                        showDatePicker = true
+                    },
+                    onRemove = { actions.setGymMembershipExpiryDate(null) },
+                    onCustomize = {
+                        showMembershipSheet = false
+                        onNavigateToProfile()
+                    },
+                    onDismiss = { showMembershipSheet = false }
+                )
+            }
+
             if (showWidgetsSheet) {
                 WidgetsSheet(
                     onHome = uiState.homeWidgets,
@@ -767,4 +649,19 @@ fun DashboardContent(
                 )
             }
         }
+}
+
+/**
+ * The expiry after a quick renewal of [months]: counted from the current expiry while it still runs, from today
+ * once it is over or was never set. Stored at the day's UTC midnight, as the date picker stores it.
+ */
+private fun renewedExpiry(current: Long?, months: Int): Long {
+    val now = Clock.System.now().toEpochMilliseconds()
+    val base = if (current != null && current > now) current else now
+    return Instant.fromEpochMilliseconds(base)
+        .toLocalDateTime(TimeZone.UTC)
+        .date
+        .plus(months, DateTimeUnit.MONTH)
+        .atStartOfDayIn(TimeZone.UTC)
+        .toEpochMilliseconds()
 }

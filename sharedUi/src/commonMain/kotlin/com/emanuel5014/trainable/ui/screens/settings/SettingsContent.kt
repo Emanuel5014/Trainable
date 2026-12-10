@@ -21,7 +21,6 @@ import com.emanuel5014.trainable.sharedui.resources.ai_section_title
 import com.emanuel5014.trainable.sharedui.resources.ai_settings_desc
 import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.emanuel5014.trainable.sharedui.resources.edit
-import com.emanuel5014.trainable.sharedui.resources.edit_username
 import com.emanuel5014.trainable.sharedui.resources.exercises_manage_desc
 import com.emanuel5014.trainable.sharedui.resources.exercises_title
 import com.emanuel5014.trainable.sharedui.resources.member_since
@@ -90,7 +89,6 @@ import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DocumentScanner
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -99,7 +97,6 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -120,8 +117,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -144,6 +139,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.ui.semantics.Role
+import com.emanuel5014.trainable.data.model.AvatarStyle
+import com.emanuel5014.trainable.sharedui.resources.profile_title
+import com.emanuel5014.trainable.ui.profile.ProfileAvatar
+import com.emanuel5014.trainable.ui.profile.ProfilePhoto
+import com.emanuel5014.trainable.ui.profile.rememberProfilePhoto
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.theme.Shapes
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -159,7 +163,6 @@ import com.emanuel5014.trainable.ui.theme.Primary
 import com.emanuel5014.trainable.ui.theme.Surface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.Card
@@ -180,6 +183,8 @@ fun SettingsContent(
     onNavigateToExercises: () -> Unit,
     onNavigateToAiSettings: () -> Unit,
     onNavigateToPersonalizationSettings: () -> Unit,
+    /** Settings › Profile: avatar, nickname and the membership card's look. */
+    onNavigateToProfile: () -> Unit,
     onNavigateToNotificationSettings: () -> Unit,
     languageUi: @Composable () -> Unit = {},
     platformSections: @Composable () -> Unit = {},
@@ -238,71 +243,40 @@ fun SettingsContent(
             verticalArrangement = Arrangement.spacedBy(32.dp)
         ) {
             SettingsSection(title = stringResource(Res.string.profile)) {
-                var showEditUsernameDialog by remember { mutableStateOf(false) }
-
-                if (showEditUsernameDialog) {
-                    var newUsername by remember { mutableStateOf(currentUser?.username ?: "") }
-                    AlertDialog(
-                        modifier = Modifier.imePadding(),
-                        onDismissRequest = { showEditUsernameDialog = false },
-                        containerColor = SurfaceContainerHigh,
-                        title = { Text(stringResource(Res.string.edit_username), fontWeight = FontWeight.ExtraBold, color = OnSurface) },
-                        text = {
-                            OutlinedTextField(
-                                value = newUsername,
-                                onValueChange = { newUsername = it },
-                                label = { Text(stringResource(Res.string.username)) },
-                                singleLine = true,
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = Primary,
-                                    unfocusedBorderColor = OnSurfaceVariant
-                                )
-                            )
-                        },
-                        confirmButton = {
-                            TextButton(
-                                onClick = {
-                                    if (newUsername.isNotBlank()) {
-                                        state.updateUsername(newUsername)
-                                        showEditUsernameDialog = false
-                                    }
-                                }
-                            ) {
-                                Text(stringResource(Res.string.save).uppercaseUi(), color = Primary)
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showEditUsernameDialog = false }) {
-                                Text(stringResource(Res.string.cancel).uppercaseUi(), color = OnSurfaceVariant)
-                            }
-                        }
-                    )
-                }
-
+                val profileLook by state.profileLook.collectAsState()
+                val name = currentUser?.username ?: "Athlete"
+                val avatarPhoto = rememberProfilePhoto(
+                    ProfilePhoto.Avatar,
+                    if (profileLook.avatar == AvatarStyle.Photo) profileLook.avatarPhoto else 0L
+                )
+                val profileLabel = stringResource(Res.string.profile_title)
                 GymCard(
                     containerColor = SurfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(Shapes.extraLarge)
+                        .clickable(role = Role.Button, onClickLabel = profileLabel, onClick = onNavigateToProfile)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(Surface),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.Person, contentDescription = null, tint = Primary, modifier = Modifier.size(32.dp))
-                        }
+                        ProfileAvatar(
+                            look = profileLook,
+                            name = name,
+                            photo = avatarPhoto,
+                            size = 64.dp,
+                            colors = rememberRedesignColors()
+                        )
                         Spacer(modifier = Modifier.width(20.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = currentUser?.username ?: "Athlete",
+                                text = name,
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = OnSurface,
-                                fontWeight = FontWeight.ExtraBold
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
                             Text(
                                 text = stringResource(Res.string.member_since, currentUser?.dataIscrizione?.let { com.emanuel5014.trainable.ui.util.DateFormatter.format(it) } ?: stringResource(Res.string.today)),
@@ -310,9 +284,7 @@ fun SettingsContent(
                                 color = OnSurfaceVariant
                             )
                         }
-                        IconButton(onClick = { showEditUsernameDialog = true }) {
-                            Icon(Icons.Rounded.Edit, contentDescription = stringResource(Res.string.edit), tint = OnSurfaceVariant)
-                        }
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = OnSurfaceVariant)
                     }
                 }
             }

@@ -3,6 +3,7 @@ package com.emanuel5014.trainable.ui.screens.dashboard
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
 import com.emanuel5014.trainable.data.model.HomeWidget
+import com.emanuel5014.trainable.data.model.ProfileLook
 import com.emanuel5014.trainable.data.model.ScreenBackground
 import com.emanuel5014.trainable.domain.dashboard.HomeWidgetStats
 import com.emanuel5014.trainable.domain.dashboard.WeekDay
@@ -18,6 +19,8 @@ data class DashboardUiState(
     val unfinishedSessions: List<SessionWithPlanName> = emptyList(),
     val prSnapshots: List<PrSnapshot> = emptyList(),
     val gymMembershipExpiryDate: Long? = null,
+    /** How the user shows up in the chip and on the membership card. */
+    val profile: ProfileLook = ProfileLook(),
     val dynamicColor: Boolean = true,
     val themePalette: Int = 0,
     val floatingNavBar: Boolean = false,

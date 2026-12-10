@@ -8,7 +8,10 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.emanuel5014.trainable.domain.session.DeloadRules
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.emanuel5014.trainable.data.model.AvatarStyle
+import com.emanuel5014.trainable.data.model.CardDecoration
 import com.emanuel5014.trainable.data.model.GlassPart
+import com.emanuel5014.trainable.data.model.ProfileLook
 import com.emanuel5014.trainable.data.model.GlassSettings
 import com.emanuel5014.trainable.data.model.HomeWidget
 import com.emanuel5014.trainable.data.model.ScreenBackground
@@ -231,6 +234,14 @@ class UserPreferencesRepository(
     /** The background of the redesigned screens (ScreenBackgroundStyle id) and the strength of its colours (0..1). */
     val SCREEN_BACKGROUND_STYLE = intPreferencesKey("screen_background_style")
     val SCREEN_BACKGROUND_INTENSITY = floatPreferencesKey("screen_background_intensity")
+    /** When the background photo was last replaced (0 = none): the photo is a file of the app, not in the preferences. */
+    val SCREEN_BACKGROUND_PHOTO = androidx.datastore.preferences.core.longPreferencesKey("screen_background_photo")
+    /** The look of the profile and the membership card: AvatarStyle and CardDecoration ids. */
+    val PROFILE_AVATAR_STYLE = intPreferencesKey("profile_avatar_style")
+    val MEMBERSHIP_CARD_DECORATION = intPreferencesKey("membership_card_decoration")
+    /** When the avatar photo and the card photo were last replaced (0 = none); the photos are files of the app. */
+    val PROFILE_AVATAR_PHOTO = androidx.datastore.preferences.core.longPreferencesKey("profile_avatar_photo")
+    val MEMBERSHIP_CARD_PHOTO = androidx.datastore.preferences.core.longPreferencesKey("membership_card_photo")
     /** The statistics widgets on the Dashboard, in order (HomeWidget keys, comma separated); the others are in Statistics. */
     val HOME_WIDGETS = stringPreferencesKey("home_widgets")
     /** What the open workout last announced (current set, progress), so the dashboard can show it once the workout is closed. */
@@ -825,10 +836,59 @@ class UserPreferencesRepository(
         .map { preferences ->
             ScreenBackground(
                 style = ScreenBackgroundStyle.fromId(preferences[SCREEN_BACKGROUND_STYLE]),
-                intensity = (preferences[SCREEN_BACKGROUND_INTENSITY] ?: ScreenBackground.DEFAULT_INTENSITY).coerceIn(0f, 1f)
+                intensity = (preferences[SCREEN_BACKGROUND_INTENSITY] ?: ScreenBackground.DEFAULT_INTENSITY).coerceIn(0f, 1f),
+                photo = preferences[SCREEN_BACKGROUND_PHOTO] ?: 0L
             )
         }
         .distinctUntilChanged()
+
+    /** A new background photo was saved: the screens read it again. */
+    suspend fun setScreenBackgroundPhoto(stamp: Long) {
+        dataStore.edit { preferences -> preferences[SCREEN_BACKGROUND_PHOTO] = stamp }
+    }
+
+    val profileLook: Flow<ProfileLook> = dataStore.data
+        .map { preferences ->
+            ProfileLook(
+                avatar = AvatarStyle.fromId(preferences[PROFILE_AVATAR_STYLE]),
+                decoration = CardDecoration.fromId(preferences[MEMBERSHIP_CARD_DECORATION]),
+                avatarPhoto = preferences[PROFILE_AVATAR_PHOTO] ?: 0L,
+                cardPhoto = preferences[MEMBERSHIP_CARD_PHOTO] ?: 0L
+            )
+        }
+        .distinctUntilChanged()
+
+    suspend fun setAvatarStyle(style: AvatarStyle) {
+        dataStore.edit { preferences -> preferences[PROFILE_AVATAR_STYLE] = style.id }
+    }
+
+    suspend fun setCardDecoration(decoration: CardDecoration) {
+        dataStore.edit { preferences -> preferences[MEMBERSHIP_CARD_DECORATION] = decoration.id }
+    }
+
+    /** A new avatar photo was saved: it becomes the avatar. */
+    suspend fun setAvatarPhoto(stamp: Long) {
+        dataStore.edit { preferences ->
+            preferences[PROFILE_AVATAR_PHOTO] = stamp
+            preferences[PROFILE_AVATAR_STYLE] = AvatarStyle.Photo.id
+        }
+    }
+
+    /** A new card photo was saved: it becomes the card's background. */
+    suspend fun setCardPhoto(stamp: Long) {
+        dataStore.edit { preferences ->
+            preferences[MEMBERSHIP_CARD_PHOTO] = stamp
+            preferences[MEMBERSHIP_CARD_DECORATION] = CardDecoration.Photo.id
+        }
+    }
+
+    /** Back to the initials and the card's shapes; the photos stay, to pick again. */
+    suspend fun resetProfileLook() {
+        dataStore.edit { preferences ->
+            preferences.remove(PROFILE_AVATAR_STYLE)
+            preferences.remove(MEMBERSHIP_CARD_DECORATION)
+        }
+    }
 
     suspend fun setScreenBackgroundStyle(style: ScreenBackgroundStyle) {
         dataStore.edit { preferences -> preferences[SCREEN_BACKGROUND_STYLE] = style.id }

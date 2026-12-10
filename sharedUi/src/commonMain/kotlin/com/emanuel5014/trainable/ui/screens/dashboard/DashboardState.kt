@@ -144,6 +144,7 @@ class DashboardState(
     private data class RedesignData(
         val weekDays: List<com.emanuel5014.trainable.domain.dashboard.WeekDay>,
         val background: com.emanuel5014.trainable.data.model.ScreenBackground,
+        val profile: com.emanuel5014.trainable.data.model.ProfileLook,
         val homeWidgets: List<HomeWidget>,
         val stats: com.emanuel5014.trainable.domain.dashboard.HomeWidgetStats,
         val weightUnit: String
@@ -154,11 +155,11 @@ class DashboardState(
         combine(data.allSessions(), dayAndWeekStart, userPrefsRepository.deloadCountsForGoal) { sessions, (day, setting), deloadCounts ->
             WeekStrip.days(day, firstDayOfWeek(setting), sessions, TimeZone.currentSystemDefault(), deloadCounts)
         },
-        userPrefsRepository.screenBackground,
+        combine(userPrefsRepository.screenBackground, userPrefsRepository.profileLook) { background, profile -> background to profile },
         userPrefsRepository.homeWidgets,
         widgetSource.stats(),
         userPrefsRepository.weightUnit
-    ) { days, background, widgets, stats, unit -> RedesignData(days, background, widgets, stats, unit) }
+    ) { days, (background, profile), widgets, stats, unit -> RedesignData(days, background, profile, widgets, stats, unit) }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<DashboardUiState> = combine(
@@ -240,6 +241,7 @@ class DashboardState(
         state.copy(
             weekDays = extra.weekDays,
             background = extra.background,
+            profile = extra.profile,
             homeWidgets = extra.homeWidgets,
             widgetStats = extra.stats,
             weightUnit = extra.weightUnit

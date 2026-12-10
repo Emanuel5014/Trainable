@@ -5,6 +5,9 @@ import com.emanuel5014.trainable.data.repository.UserRepository
 import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.data.model.GlassSettings
 import com.emanuel5014.trainable.data.model.NavBarStyle
+import com.emanuel5014.trainable.data.model.AvatarStyle
+import com.emanuel5014.trainable.data.model.CardDecoration
+import com.emanuel5014.trainable.data.model.ProfileLook
 import com.emanuel5014.trainable.data.model.ScreenBackground
 import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
 import com.emanuel5014.trainable.data.model.ThemeSettings
@@ -16,6 +19,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** The settings stored on either device; platform backup, language and notification services stay in their app. */
 class SettingsState(
@@ -489,6 +494,48 @@ class SettingsState(
         scope.launch { userPrefsRepository.setScreenBackgroundIntensity(intensity) }
     }
 
+    /** A new background photo was saved: it becomes the background. */
+    fun setScreenBackgroundPhoto(stamp: Long) {
+        scope.launch {
+            userPrefsRepository.setScreenBackgroundPhoto(stamp)
+            userPrefsRepository.setScreenBackgroundStyle(ScreenBackgroundStyle.Photo)
+        }
+    }
+
+    /** The avatar and the membership card's look (Settings › Profile). */
+    val profileLook = userPrefsRepository.profileLook.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = ProfileLook()
+    )
+
+    /** For the live card in Settings › Profile. */
+    val membershipExpiry = userPrefsRepository.gymMembershipExpiryDate.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = null
+    )
+
+    fun setAvatarStyle(style: AvatarStyle) {
+        scope.launch { userPrefsRepository.setAvatarStyle(style) }
+    }
+
+    fun setAvatarPhoto(stamp: Long) {
+        scope.launch { userPrefsRepository.setAvatarPhoto(stamp) }
+    }
+
+    fun setCardDecoration(decoration: CardDecoration) {
+        scope.launch { userPrefsRepository.setCardDecoration(decoration) }
+    }
+
+    fun setCardPhoto(stamp: Long) {
+        scope.launch { userPrefsRepository.setCardPhoto(stamp) }
+    }
+
+    fun resetProfileLook() {
+        scope.launch { userPrefsRepository.resetProfileLook() }
+    }
+
     fun setAdvancedProgrammingEnabled(enabled: Boolean) {
         scope.launch {
             userPrefsRepository.setAdvancedProgrammingEnabled(enabled)
@@ -866,10 +913,15 @@ class SettingsState(
         }
     }
 
+    /** One rename at a time, in the order asked: the Profile page saves the nickname at every letter. */
+    private val renameLock = Mutex()
+
     fun updateUsername(newUsername: String) {
         scope.launch {
-            currentUser.value?.let { user ->
-                userRepository.updateUser(user.copy(username = newUsername))
+            renameLock.withLock {
+                currentUser.value?.let { user ->
+                    userRepository.updateUser(user.copy(username = newUsername))
+                }
             }
         }
     }

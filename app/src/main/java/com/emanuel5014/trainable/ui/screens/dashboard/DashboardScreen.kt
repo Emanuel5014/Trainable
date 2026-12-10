@@ -15,6 +15,7 @@ fun DashboardScreen(
     onNavigateToWorkout: (planId: Int?, sessionId: Int?) -> Unit,
     onNavigateToQuickWorkout: (name: String?) -> Unit,
     onNavigateToPhysicalChecks: () -> Unit,
+    onNavigateToProfile: () -> Unit,
     onLogSet: (planId: Int, sessionId: Int, token: String) -> Unit,
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
@@ -31,6 +32,7 @@ fun DashboardScreen(
         onNavigateToQuickWorkout = onNavigateToQuickWorkout,
         // The section asks for the fingerprint itself (PhysicalCheckGate), once
         onNavigateToPhysicalChecks = onNavigateToPhysicalChecks,
+        onNavigateToProfile = onNavigateToProfile,
         onLogSet = onLogSet
     )
 }

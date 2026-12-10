@@ -89,6 +89,8 @@ import com.emanuel5014.trainable.ui.navigation.JournalTags
 import com.emanuel5014.trainable.ui.navigation.Exercises
 import com.emanuel5014.trainable.ui.navigation.AiSettings
 import com.emanuel5014.trainable.ui.navigation.PersonalizationSettings
+import com.emanuel5014.trainable.ui.navigation.ProfileSettings
+import com.emanuel5014.trainable.ui.screens.settings.ProfileSettingsContent
 import com.emanuel5014.trainable.ui.navigation.NotificationSettings
 import kotlinx.coroutines.flow.flowOf
 import com.emanuel5014.trainable.ui.screens.analytics.AnalyticsContent
@@ -183,6 +185,7 @@ internal fun IosNavGraph(
                     onNavigateToExercises = { navController.navigate(Exercises) },
                     onNavigateToAiSettings = { navController.navigate(AiSettings) },
                     onNavigateToPersonalizationSettings = { navController.navigate(PersonalizationSettings) },
+                    onNavigateToProfile = { navController.navigate(ProfileSettings) },
                     onNavigateToNotificationSettings = { navController.navigate(NotificationSettings) },
                     languageUi = { IosLanguageSetting() },
                     platformSections = { IosDataSection(onNavigateToImportHistory = { navController.navigate(ImportHistory) }) },
@@ -252,6 +255,11 @@ internal fun IosNavGraph(
                     // Every part, Overlays included (blur behind sheets and dialogs, IosOverlayGlass.kt)
                     glassParts = com.emanuel5014.trainable.data.model.GlassPart.entries.toSet(),
                     overlaysDescription = Res.string.glass_part_overlays_desc_ios)
+            }
+            composable<ProfileSettings> {
+                val scope = rememberCoroutineScope()
+                val state = remember { SettingsState(IosAppGraph.users, IosAppGraph.preferences, scope) }
+                ProfileSettingsContent(onNavigateBack = { navController.popBackStack() }, state = state)
             }
             composable<NotificationSettings> {
                 val scope = rememberCoroutineScope()
@@ -408,7 +416,8 @@ private fun IosMainTabs(
                     navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId, logSet = token))
                 },
                 // The section asks for Face ID / Touch ID itself (PhysicalCheckGate), once
-                onNavigateToPhysicalChecks = { navController.navigate(PhysicalCheck) }
+                onNavigateToPhysicalChecks = { navController.navigate(PhysicalCheck) },
+                onNavigateToProfile = { navController.navigate(ProfileSettings) }
             )
             1 -> RoutineListContent(
                 state = routines,
