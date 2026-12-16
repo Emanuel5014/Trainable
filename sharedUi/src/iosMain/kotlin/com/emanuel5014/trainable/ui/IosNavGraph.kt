@@ -458,6 +458,7 @@ private fun IosMainTabs(
             3 -> AnalyticsContent(
                 state = analytics,
                 hapticEnabled = hapticEnabled,
+                onOpenSettings = { routineScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.Settings) } },
                 oneRepMaxesEntry = { modifier ->
                     IosOneRepMaxesEntry(modifier = modifier, onClick = { navController.navigate(OneRepMaxes) })
                 }

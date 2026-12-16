@@ -55,15 +55,12 @@ import com.emanuel5014.trainable.sharedui.resources.heart_title
 import com.emanuel5014.trainable.sharedui.resources.heart_total_kcal
 import com.emanuel5014.trainable.sharedui.resources.heart_zones
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerLow
-import org.jetbrains.compose.resources.stringResource
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import org.jetbrains.compose.resources.stringResource
 
 /** The heart's own red, the same in every theme: the heart icon and the curve. */
 internal val HeartRed = Color(0xFFE5484D)
@@ -94,20 +91,21 @@ fun HeartRateCard(
     message: HeartCardMessage?,
     modifier: Modifier = Modifier
 ) {
+    val colors = rememberRedesignColors()
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(SurfaceContainerHigh)
+            .clip(RoundedCornerShape(28.dp))
+            .background(colors.rowBackground)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        HeartHeader(source = data?.source, syncing = syncing, onRefresh = onRefresh.takeIf { data != null })
+        HeartHeader(colors, source = data?.source, syncing = syncing, onRefresh = onRefresh.takeIf { data != null })
         if (data != null) {
-            HeartData(data, maxHeartRate)
+            HeartData(data, maxHeartRate, colors)
         } else if (message != null) {
             Column {
-                Text(message.text, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
+                Text(message.text, style = MaterialTheme.typography.bodySmall, color = colors.onVariant)
                 if (message.action != null && message.onAction != null && !syncing) {
                     TextButton(onClick = message.onAction) {
                         Text(message.action, fontWeight = FontWeight.Bold)
@@ -119,7 +117,7 @@ fun HeartRateCard(
 }
 
 @Composable
-private fun HeartHeader(source: String?, syncing: Boolean, onRefresh: (() -> Unit)?) {
+private fun HeartHeader(colors: RedesignColors, source: String?, syncing: Boolean, onRefresh: (() -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier.size(34.dp).clip(CircleShape).background(HeartRed.copy(alpha = 0.16f)),
@@ -132,13 +130,13 @@ private fun HeartHeader(source: String?, syncing: Boolean, onRefresh: (() -> Uni
                 stringResource(Res.string.heart_title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.ExtraBold,
-                color = OnSurface
+                color = colors.on
             )
             if (source != null) {
                 Text(
                     stringResource(Res.string.heart_source, source),
                     style = MaterialTheme.typography.labelSmall,
-                    color = OnSurfaceVariant,
+                    color = colors.onVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -150,14 +148,14 @@ private fun HeartHeader(source: String?, syncing: Boolean, onRefresh: (() -> Uni
                 modifier = Modifier
                     .size(34.dp)
                     .clip(CircleShape)
-                    .background(SurfaceContainerHighest)
+                    .background(colors.track)
                     .clickable(onClick = onRefresh),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Rounded.Refresh,
                     contentDescription = stringResource(Res.string.heart_refresh),
-                    tint = OnSurfaceVariant,
+                    tint = colors.onVariant,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -166,16 +164,17 @@ private fun HeartHeader(source: String?, syncing: Boolean, onRefresh: (() -> Uni
 }
 
 @Composable
-private fun HeartData(data: SessionHeartDataEntity, maxHeartRate: Int) {
+private fun HeartData(data: SessionHeartDataEntity, maxHeartRate: Int, colors: RedesignColors) {
     val points = remember(data.samples) { HeartMath.decode(data.samples) }
     val durationSeconds = ((data.windowEnd - data.windowStart) / 1000L).toInt().coerceAtLeast(1)
     val kcal = data.activeKcal ?: data.totalKcal
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        HeartTile(data.avgBpm?.toString() ?: "–", stringResource(Res.string.heart_avg), Modifier.weight(1f))
-        HeartTile(data.maxBpm?.toString() ?: "–", stringResource(Res.string.heart_max), Modifier.weight(1f))
+        HeartTile(colors, data.avgBpm?.toString() ?: "–", stringResource(Res.string.heart_avg), Modifier.weight(1f))
+        HeartTile(colors, data.maxBpm?.toString() ?: "–", stringResource(Res.string.heart_max), Modifier.weight(1f))
         if (kcal != null) {
             HeartTile(
+                colors,
                 kcal.roundToInt().toString(),
                 stringResource(if (data.activeKcal != null) Res.string.heart_active_kcal else Res.string.heart_total_kcal),
                 Modifier.weight(1f)
@@ -192,14 +191,14 @@ private fun HeartData(data: SessionHeartDataEntity, maxHeartRate: Int) {
                 // The curve is averaged into buckets: the labels name the real highest and lowest reading
                 highestLabel = data.maxBpm,
                 lowestLabel = data.minBpm,
-                labelColor = OnSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().height(84.dp)
+                labelColor = colors.onVariant,
+                modifier = Modifier.fillMaxWidth().height(104.dp)
             )
             Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, end = CURVE_LABEL_GUTTER)) {
                 val style = MaterialTheme.typography.labelSmall
-                Text("0:00", style = style, color = OnSurfaceVariant, modifier = Modifier.weight(1f))
-                Text(clock(durationSeconds / 2), style = style, color = OnSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                Text(clock(durationSeconds), style = style, color = OnSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                Text("0:00", style = style, color = colors.onVariant, modifier = Modifier.weight(1f))
+                Text(clock(durationSeconds / 2), style = style, color = colors.onVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                Text(clock(durationSeconds), style = style, color = colors.onVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
             }
         }
 
@@ -209,13 +208,13 @@ private fun HeartData(data: SessionHeartDataEntity, maxHeartRate: Int) {
         if (total > 0 && total * 2 >= durationSeconds) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    stringResource(Res.string.heart_zones).uppercaseUi(),
+                    stringResource(Res.string.heart_zones).let { if (colors.material) it else it.uppercaseUi() },
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp,
-                    color = OnSurfaceVariant
+                    color = colors.onVariant
                 )
-                ZoneBar(zones, height = 10.dp, empty = SurfaceContainerLow)
+                ZoneBar(zones, height = 10.dp, empty = colors.track)
                 Row(modifier = Modifier.fillMaxWidth()) {
                     zones.forEachIndexed { index, seconds ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
@@ -229,7 +228,7 @@ private fun HeartData(data: SessionHeartDataEntity, maxHeartRate: Int) {
                                 minutes(seconds),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
-                                color = if (seconds > 0) OnSurface else OnSurfaceVariant
+                                color = if (seconds > 0) colors.on else colors.onVariant
                             )
                         }
                     }
@@ -240,19 +239,19 @@ private fun HeartData(data: SessionHeartDataEntity, maxHeartRate: Int) {
 }
 
 @Composable
-private fun HeartTile(value: String, label: String, modifier: Modifier = Modifier) {
+private fun HeartTile(colors: RedesignColors, value: String, label: String, modifier: Modifier = Modifier) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(SurfaceContainerLow)
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.rowBackground)
             .padding(horizontal = 6.dp, vertical = 10.dp)
     ) {
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = OnSurface, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = colors.on, maxLines = 1)
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
-            color = OnSurfaceVariant,
+            color = colors.onVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center

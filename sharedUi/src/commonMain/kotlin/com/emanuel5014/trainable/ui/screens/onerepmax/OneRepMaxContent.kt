@@ -1,34 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.onerepmax
 
-import com.emanuel5014.trainable.sharedui.resources.one_rep_max_delete_message
-import com.emanuel5014.trainable.sharedui.resources.one_rep_max_delete_title
-import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDeleteDialog
-import com.emanuel5014.trainable.ui.util.bodyPadding
-import com.emanuel5014.trainable.ui.util.scrollEndInset
-import com.emanuel5014.trainable.ui.util.plusBottom
-import com.emanuel5014.trainable.sharedui.resources.Res
-import org.jetbrains.compose.resources.stringResource
-import com.emanuel5014.trainable.sharedui.resources.add_one_rep_max
-import com.emanuel5014.trainable.sharedui.resources.estimated_one_rep_max_short
-import com.emanuel5014.trainable.sharedui.resources.one_rep_max_current
-import com.emanuel5014.trainable.sharedui.resources.one_rep_max_delete_entry
-import com.emanuel5014.trainable.sharedui.resources.one_rep_max_history
-import com.emanuel5014.trainable.sharedui.resources.one_rep_maxes
-import com.emanuel5014.trainable.sharedui.resources.one_rep_maxes_empty_desc
-import com.emanuel5014.trainable.sharedui.resources.one_rep_maxes_empty_title
-import com.emanuel5014.trainable.sharedui.resources.one_rep_maxes_subtitle
-import com.emanuel5014.trainable.sharedui.resources.percent_table
-import com.emanuel5014.trainable.sharedui.resources.source_estimated
-import com.emanuel5014.trainable.sharedui.resources.source_imported
-import com.emanuel5014.trainable.sharedui.resources.source_manual
-import com.emanuel5014.trainable.sharedui.resources.source_tested
-import com.emanuel5014.trainable.ui.glass.actionGlass
-import com.emanuel5014.trainable.ui.glass.actionGlassContainer
-import com.emanuel5014.trainable.ui.glass.actionGlassElevation
-import com.emanuel5014.trainable.ui.glass.actionGlassSource
-import com.emanuel5014.trainable.ui.glass.rememberActionGlassSource
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,31 +10,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -72,39 +35,73 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.data.local.entity.OneRepMaxEntity
 import com.emanuel5014.trainable.domain.prescription.LoadCalculator
-import com.emanuel5014.trainable.ui.components.EmptyState
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.add_one_rep_max
+import com.emanuel5014.trainable.sharedui.resources.back
+import com.emanuel5014.trainable.sharedui.resources.estimated_one_rep_max_short
+import com.emanuel5014.trainable.sharedui.resources.one_rep_max_chart_later
+import com.emanuel5014.trainable.sharedui.resources.one_rep_max_current
+import com.emanuel5014.trainable.sharedui.resources.one_rep_max_delete_entry
+import com.emanuel5014.trainable.sharedui.resources.one_rep_max_delete_message
+import com.emanuel5014.trainable.sharedui.resources.one_rep_max_delete_title
+import com.emanuel5014.trainable.sharedui.resources.one_rep_max_history
+import com.emanuel5014.trainable.sharedui.resources.one_rep_max_rounded
+import com.emanuel5014.trainable.sharedui.resources.one_rep_maxes
+import com.emanuel5014.trainable.sharedui.resources.one_rep_maxes_empty_title
+import com.emanuel5014.trainable.sharedui.resources.one_rep_maxes_text
+import com.emanuel5014.trainable.sharedui.resources.percent_table
+import com.emanuel5014.trainable.sharedui.resources.source_estimated
+import com.emanuel5014.trainable.sharedui.resources.source_imported
+import com.emanuel5014.trainable.sharedui.resources.source_manual
+import com.emanuel5014.trainable.sharedui.resources.source_tested
+import com.emanuel5014.trainable.sharedui.resources.tab_analytics
 import com.emanuel5014.trainable.ui.components.ExercisePickerBottomSheet
-import com.emanuel5014.trainable.ui.components.GymCard
-import com.emanuel5014.trainable.ui.components.GymIconButton
 import com.emanuel5014.trainable.ui.components.OneRepMaxDialog
-import com.emanuel5014.trainable.ui.components.PrescriptionPill
-import com.emanuel5014.trainable.ui.components.ScreenHeader
+import com.emanuel5014.trainable.ui.components.analytics.BigFigure
+import com.emanuel5014.trainable.ui.components.analytics.ChangeChip
+import com.emanuel5014.trainable.ui.components.analytics.ChangeTone
+import com.emanuel5014.trainable.ui.components.analytics.Sparkline
+import com.emanuel5014.trainable.ui.components.analytics.TrendChart
+import com.emanuel5014.trainable.ui.components.analytics.tenths
+import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDeleteDialog
 import com.emanuel5014.trainable.ui.components.formatWeight
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Shapes
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainer
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.Tertiary
+import com.emanuel5014.trainable.ui.glass.actionGlass
+import com.emanuel5014.trainable.ui.glass.actionGlassContainer
+import com.emanuel5014.trainable.ui.glass.actionGlassElevation
+import com.emanuel5014.trainable.ui.glass.actionGlassSource
+import com.emanuel5014.trainable.ui.glass.rememberActionGlassSource
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignCard
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.RedesignText
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetLabel
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.TopCircleButton
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.redesign.sheet
+import com.emanuel5014.trainable.ui.screens.analytics.AnalyticsChartPoint
+import com.emanuel5014.trainable.ui.screens.analytics.DeleteCircle
 import com.emanuel5014.trainable.ui.util.DateFormatter
+import com.emanuel5014.trainable.ui.util.bodyPadding
+import com.emanuel5014.trainable.ui.util.plusBottom
+import com.emanuel5014.trainable.ui.util.scrollEndInset
 import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.util.WeightUnitConverter
+import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OneRepMaxContent(
     onNavigateBack: () -> Unit,
@@ -119,62 +116,49 @@ fun OneRepMaxContent(
     var dialogExerciseId by remember { mutableStateOf<Int?>(null) }
     var detailExerciseId by remember { mutableStateOf<Int?>(null) }
 
+    val colors = rememberRedesignColors()
     val actionGlass = rememberActionGlassSource()
     Scaffold(
-        containerColor = Surface,
+        containerColor = colors.page,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { showPicker = true },
-                containerColor = actionGlassContainer(actionGlass, Primary),
-                contentColor = OnPrimary,
+                containerColor = actionGlassContainer(actionGlass, colors.action),
+                contentColor = colors.onAction,
                 shape = CircleShape,
                 elevation = actionGlassElevation(actionGlass),
-                modifier = Modifier.actionGlass(actionGlass, Primary),
+                modifier = Modifier.actionGlass(actionGlass, colors.action),
                 icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text(stringResource(Res.string.add_one_rep_max).uppercaseUi(), fontWeight = FontWeight.ExtraBold) }
+                text = { Text(stringResource(Res.string.add_one_rep_max), fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp) }
             )
         }
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().actionGlassSource(actionGlass).padding(padding.bodyPadding()),
-            contentPadding = PaddingValues(bottom = 120.dp).plusBottom(padding.scrollEndInset()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                ScreenHeader(
-                    title = stringResource(Res.string.one_rep_maxes),
-                    subtitle = stringResource(Res.string.one_rep_maxes_subtitle),
-                    navigationIcon = {
-                        GymIconButton(
-                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                            onClick = onNavigateBack,
-                            containerColor = Color.Transparent,
-                            contentColor = OnSurface,
-                            description = "Back"
-                        )
-                    },
-                    titleInRow = true,
-                    titleStyle = MaterialTheme.typography.headlineLarge
-                )
-            }
-            if (!state.isLoading && state.rows.isEmpty()) {
-                item {
-                    EmptyState(
-                        icon = Icons.Rounded.EmojiEvents,
-                        title = stringResource(Res.string.one_rep_maxes_empty_title),
-                        description = stringResource(Res.string.one_rep_maxes_empty_desc),
-                        modifier = Modifier.height(420.dp)
-                    )
+        RedesignText {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().actionGlassSource(actionGlass).padding(padding.bodyPadding()),
+                contentPadding = PaddingValues(start = Redesign.Margin, end = Redesign.Margin, top = 4.dp, bottom = 120.dp).plusBottom(padding.scrollEndInset()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item(key = "header") { Header(colors, onNavigateBack) }
+                if (!state.isLoading && state.rows.isEmpty()) item(key = "empty") {
+                    RedesignCard(body = colors.cardMid, modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(Modifier.size(56.dp).background(colors.track, CircleShape), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = colors.on, modifier = Modifier.size(26.dp))
+                            }
+                            Text(
+                                stringResource(Res.string.one_rep_maxes_empty_title), fontSize = 18.sp, lineHeight = 23.sp,
+                                fontWeight = FontWeight.Bold, color = colors.on, textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                 }
-            }
-            items(state.rows, key = { it.exerciseId }) { row ->
-                OneRepMaxRowCard(
-                    row = row,
-                    languageCode = languageCode,
-                    weightUnit = state.weightUnit,
-                    onClick = { detailExerciseId = row.exerciseId },
-                    modifier = Modifier.padding(horizontal = ResponsiveSize.horizontalPadding)
-                )
+                items(state.rows, key = { it.exerciseId }) { row ->
+                    OneRepMaxCard(row, languageCode, state.weightUnit, colors) { detailExerciseId = row.exerciseId }
+                }
             }
         }
     }
@@ -220,6 +204,7 @@ fun OneRepMaxContent(
                 languageCode = languageCode,
                 weightUnit = state.weightUnit,
                 roundingIncrement = state.roundingIncrement,
+                colors = colors,
                 onDismiss = { detailExerciseId = null },
                 onAdd = { dialogExerciseId = exerciseId },
                 onDelete = { controller.delete(it) }
@@ -229,66 +214,71 @@ fun OneRepMaxContent(
 }
 
 @Composable
-private fun OneRepMaxRowCard(
-    row: OneRepMaxRow,
-    languageCode: String,
-    weightUnit: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    GymCard(
-        modifier = modifier.fillMaxWidth().clip(Shapes.extraLarge).clickable(onClick = onClick),
-        containerColor = SurfaceContainer
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
+private fun Header(colors: RedesignColors, onNavigateBack: () -> Unit) {
+    Column(Modifier.padding(bottom = 8.dp)) {
+        TopCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.back), colors, onClick = onNavigateBack)
+        val eyebrow = stringResource(Res.string.tab_analytics)
+        Text(
+            text = if (colors.material) eyebrow else eyebrow.uppercaseUi(),
+            fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (colors.material) FontWeight.Medium else FontWeight(650),
+            letterSpacing = if (colors.material) 0.1.sp else 1.4.sp, color = colors.accent,
+            modifier = Modifier.padding(top = 20.dp)
+        )
+        Text(
+            text = stringResource(Res.string.one_rep_maxes), fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Medium,
+            letterSpacing = (-1.2).sp, color = colors.on, maxLines = 1, modifier = Modifier.semantics { heading() }
+        )
+        Text(
+            stringResource(Res.string.one_rep_maxes_text), fontSize = 15.sp, lineHeight = 21.sp, color = colors.onVariant,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+    }
+}
+
+/** One exercise: its 1RM today, when and how it came, how it moved since the one before. */
+@Composable
+private fun OneRepMaxCard(row: OneRepMaxRow, languageCode: String, weightUnit: String, colors: RedesignColors, onClick: () -> Unit) {
+    RedesignCard(body = colors.cardHigh, radius = 28.dp, modifier = Modifier.fillMaxWidth(), onClick = onClick) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
                 Text(
-                    text = ExerciseTranslations.translate(row.exerciseName, languageCode),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = OnSurface
+                    ExerciseTranslations.translate(row.exerciseName, languageCode), fontSize = 16.sp, lineHeight = 21.sp,
+                    fontWeight = FontWeight.Bold, color = colors.on, maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
+                BigFigure(WeightUnitConverter.format(WeightUnitConverter.convertDisplay(row.current.weightKg, weightUnit)), weightUnit, colors, size = 32.sp)
                 Text(
-                    text = formatWeight(row.current.weightKg, weightUnit),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = OnSurface,
-                    fontWeight = FontWeight.Black
+                    "${sourceLabel(row.current.source)} \u00B7 ${DateFormatter.format(row.current.date)}", fontSize = 13.sp, lineHeight = 18.sp,
+                    fontWeight = FontWeight.Medium, color = colors.onVariant
                 )
-                Text(
-                    text = listOfNotNull(
-                        "${sourceLabel(row.current.source)} ${DateFormatter.format(row.current.date)}",
-                        row.estimatedKg?.let { stringResource(Res.string.estimated_one_rep_max_short, formatWeight(it, weightUnit)) }
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = OnSurfaceVariant
-                )
+                row.estimatedKg?.let {
+                    Text(
+                        stringResource(Res.string.estimated_one_rep_max_short, formatWeight(it, weightUnit)), fontSize = 13.sp, lineHeight = 18.sp,
+                        fontWeight = FontWeight.Medium, color = colors.onVariant
+                    )
+                }
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.previousKg?.let { previous ->
                     val delta = row.current.weightKg - previous
-                    if (delta != 0f) {
-                        val sign = if (delta > 0) "+" else "−"
-                        PrescriptionPill(
-                            text = sign + formatWeight(kotlin.math.abs(delta), weightUnit),
-                            containerColor = if (delta > 0) Tertiary.copy(alpha = 0.18f) else Error.copy(alpha = 0.12f),
-                            contentColor = if (delta > 0) Tertiary else Error
-                        )
-                    }
+                    if (delta != 0f) ChangeChip(
+                        (if (delta > 0) "+" else "\u2212") + formatWeight(kotlin.math.abs(delta), weightUnit),
+                        if (delta > 0) ChangeTone.Up else ChangeTone.Down, colors
+                    )
                 }
-                if (row.history.size >= 2) {
-                    TrendSparkline(values = row.history.map { it.weightKg }, modifier = Modifier.size(width = 72.dp, height = 32.dp))
-                }
+                Sparkline(row.history.map { it.weightKg }, colors.accent, Modifier.size(width = 72.dp, height = 32.dp))
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** An exercise's 1RM in full: how it went, the loads its percentages come to, every value with its way out. */
 @Composable
 private fun OneRepMaxDetailSheet(
     row: OneRepMaxRow,
     languageCode: String,
     weightUnit: String,
     roundingIncrement: Float,
+    colors: RedesignColors,
     onDismiss: () -> Unit,
     onAdd: () -> Unit,
     onDelete: (OneRepMaxEntity) -> Unit
@@ -305,126 +295,85 @@ private fun OneRepMaxDetailSheet(
             onDismiss = { entryToDelete = null }
         )
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Surface,
-        tonalElevation = 0.dp
+    val name = ExerciseTranslations.translate(row.exerciseName, languageCode)
+    val display: (Float) -> Float = { WeightUnitConverter.convertDisplay(it, weightUnit) }
+    RedesignSheet(
+        colors = colors,
+        onDismiss = onDismiss,
+        header = { SheetTitle(name, colors) },
+        footer = {
+            SheetButton(stringResource(Res.string.add_one_rep_max), colors, Modifier.weight(1f), icon = Icons.Rounded.Add, main = true, onClick = onAdd)
+        }
     ) {
+        Column(Modifier.padding(horizontal = 8.dp)) {
+            Text(
+                stringResource(Res.string.one_rep_max_current), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant
+            )
+            BigFigure(WeightUnitConverter.format(display(row.current.weightKg)), weightUnit, colors, size = 52.sp, color = colors.accent)
+        }
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = ResponsiveSize.cardPadding)
-                .padding(bottom = ResponsiveSize.cardPadding)
-                .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.rowBackground).padding(16.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(Res.string.one_rep_max_current).uppercaseUi(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Primary,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    text = ExerciseTranslations.translate(row.exerciseName, languageCode),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = OnSurface,
-                    fontWeight = FontWeight.Black
-                )
-                Text(
-                    text = formatWeight(row.current.weightKg, weightUnit),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = Primary,
-                    fontWeight = FontWeight.Black
-                )
-            }
+            if (row.history.size >= 2) TrendChart(
+                points = row.history.map { AnalyticsChartPoint(it.date, display(it.weightKg), it.id) },
+                colors = colors, name = name, value = { WeightUnitConverter.formatWithUnit(it, weightUnit) }, axis = ::tenths,
+                ground = colors.rowBackground.compositeOver(colors.sheet)
+            ) else Text(
+                stringResource(Res.string.one_rep_max_chart_later), fontSize = 14.sp, lineHeight = 20.sp, color = colors.onVariant,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
+            )
+        }
 
-            if (row.history.size >= 2) {
-                Surface(shape = Shapes.medium, color = SurfaceContainer) {
-                    TrendSparkline(
-                        values = row.history.map { it.weightKg },
-                        modifier = Modifier.fillMaxWidth().height(120.dp).padding(16.dp),
-                        strokeWidth = 4f
-                    )
-                }
-            }
-
-            // Percentage table, like the one at the bottom of a PL notebook page
-            SectionTitle(stringResource(Res.string.percent_table))
-            val table = LoadCalculator.percentTable(row.current.weightKg, weightUnit, roundingIncrement, (60..100 step 5).toList().reversed())
-            Surface(shape = Shapes.medium, color = SurfaceContainer) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    table.chunked(2).forEach { pair ->
-                        Row {
-                            pair.forEach { (percent, kg) ->
-                                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = "$percent%",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = OnSurfaceVariant,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        modifier = Modifier.width(52.dp)
-                                    )
-                                    Text(
-                                        text = formatWeight(kg, weightUnit),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = OnSurface,
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
-                                }
-                            }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-
-            SectionTitle(stringResource(Res.string.one_rep_max_history))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.history.reversed().forEach { entry ->
-                    Surface(shape = Shapes.medium, color = SurfaceContainerHigh) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(formatWeight(entry.weightKg, weightUnit), style = MaterialTheme.typography.titleMedium, color = OnSurface, fontWeight = FontWeight.ExtraBold)
+        // Percentage table, like the one at the bottom of a powerlifter's notebook page
+        SheetLabel(stringResource(Res.string.percent_table), colors, Modifier.padding(top = 10.dp))
+        val table = LoadCalculator.percentTable(row.current.weightKg, weightUnit, roundingIncrement, (60..100 step 5).toList().reversed())
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.rowBackground).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            table.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { (percent, kg) ->
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val full = percent == 100
+                            Box(Modifier.size(44.dp).background(if (full) colors.action else colors.track, CircleShape), contentAlignment = Alignment.Center) {
                                 Text(
-                                    "${sourceLabel(entry.source)} · ${DateFormatter.format(entry.date)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = OnSurfaceVariant
+                                    "$percent%", fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold,
+                                    color = if (full) colors.onAction else colors.on, maxLines = 1
                                 )
                             }
-                            IconButton(onClick = { entryToDelete = entry }) {
-                                Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.one_rep_max_delete_entry), tint = Error)
-                            }
+                            Text(formatWeight(kg, weightUnit), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = colors.on)
                         }
                     }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
+        }
 
-            com.emanuel5014.trainable.ui.components.GymButton(
-                onClick = onAdd,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Rounded.Add, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(Res.string.add_one_rep_max).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
+        if (roundingIncrement > 0f) Text(
+            stringResource(Res.string.one_rep_max_rounded, WeightUnitConverter.formatWithUnit(roundingIncrement, weightUnit)),
+            fontSize = 13.sp, lineHeight = 18.sp, color = colors.onVariant, modifier = Modifier.padding(horizontal = 8.dp)
+        )
+
+        SheetLabel(stringResource(Res.string.one_rep_max_history), colors, Modifier.padding(top = 10.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.rowBackground)) {
+            row.history.reversed().forEachIndexed { i, entry ->
+                if (i > 0) Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(colors.separator))
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(formatWeight(entry.weightKg, weightUnit), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = colors.on)
+                        Text(
+                            "${sourceLabel(entry.source)} \u00B7 ${DateFormatter.format(entry.date)}", fontSize = 13.sp, lineHeight = 17.sp, color = colors.onVariant
+                        )
+                    }
+                    DeleteCircle(colors, description = stringResource(Res.string.one_rep_max_delete_entry)) { entryToDelete = entry }
+                }
             }
         }
     }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text.uppercaseUi(),
-        style = MaterialTheme.typography.labelMedium,
-        color = OnSurfaceVariant,
-        fontWeight = FontWeight.Black
-    )
 }
 
 @Composable
@@ -436,27 +385,3 @@ private fun sourceLabel(source: String): String = stringResource(
         else -> Res.string.source_manual
     }
 )
-
-/** Minimal line chart of 1RM values over time (oldest → newest). */
-@Composable
-private fun TrendSparkline(values: List<Float>, modifier: Modifier = Modifier, strokeWidth: Float = 3f) {
-    val color = Primary
-    Box(modifier = modifier) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            if (values.size < 2) return@Canvas
-            val min = values.min()
-            val max = values.max()
-            val range = (max - min).takeIf { it > 0f } ?: 1f
-            val stepX = size.width / (values.size - 1)
-            val points = values.mapIndexed { i, v ->
-                Offset(i * stepX, size.height - (v - min) / range * size.height)
-            }
-            val path = Path().apply {
-                moveTo(points.first().x, points.first().y)
-                points.drop(1).forEach { lineTo(it.x, it.y) }
-            }
-            drawPath(path, color, style = Stroke(width = strokeWidth * density, cap = StrokeCap.Round))
-            drawCircle(color, radius = strokeWidth * density * 1.4f, center = points.last())
-        }
-    }
-}

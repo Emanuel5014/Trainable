@@ -5,6 +5,7 @@ import com.emanuel5014.trainable.data.local.dao.AnalyticsDao
 import com.emanuel5014.trainable.data.local.dao.CategoryVolumeRow
 import com.emanuel5014.trainable.data.local.dao.ConsistencyRow
 import com.emanuel5014.trainable.data.local.dao.DailyVolume
+import com.emanuel5014.trainable.data.local.dao.ExerciseProgressRow
 import com.emanuel5014.trainable.data.local.dao.PeriodExerciseRow
 import com.emanuel5014.trainable.data.local.dao.PeriodMetrics
 import com.emanuel5014.trainable.data.local.dao.PersonalBestRow
@@ -54,6 +55,9 @@ class AnalyticsRepository(
     fun getExerciseProgressHistory(exerciseId: Int, startDate: Long, equipment: EquipmentFilter = EquipmentFilter.All) =
         if (equipment == EquipmentFilter.All) analyticsDao.getExerciseProgressHistory(exerciseId, startDate)
         else analyticsDao.getExerciseProgressHistoryOn(exerciseId, startDate, equipment.sqlMode, equipment.sqlEquipmentId)
+
+    fun getExerciseProgressSince(startDate: Long): Flow<List<ExerciseProgressRow>> =
+        analyticsDao.getExerciseProgressSince(startDate)
 
     fun getPeriodMetrics(startDate: Long, endDate: Long, includeDeload: Boolean = true): Flow<PeriodMetrics> =
         analyticsDao.getPeriodMetrics(startDate, endDate, includeDeload)

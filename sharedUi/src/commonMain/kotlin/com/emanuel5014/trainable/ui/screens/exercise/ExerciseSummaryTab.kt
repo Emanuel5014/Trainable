@@ -12,13 +12,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
@@ -32,14 +28,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +48,7 @@ import com.emanuel5014.trainable.domain.exercise.ExerciseKind
 import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.domain.exercise.ProgressMetric
 import com.emanuel5014.trainable.domain.exercise.ProgressPeriod
+import com.emanuel5014.trainable.platform.formatLocalDecimals
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.analytics_estimated_1rm_short
 import com.emanuel5014.trainable.sharedui.resources.analytics_no_data_range
@@ -81,26 +77,31 @@ import com.emanuel5014.trainable.sharedui.resources.exercise_record_short_reps_s
 import com.emanuel5014.trainable.sharedui.resources.exercise_record_short_reps_set
 import com.emanuel5014.trainable.sharedui.resources.volume
 import com.emanuel5014.trainable.ui.components.DeletedExercisePill
-import com.emanuel5014.trainable.ui.components.GymCard
 import com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi
-import com.emanuel5014.trainable.ui.components.analytics.AnalyticsLineChart
+import com.emanuel5014.trainable.ui.components.analytics.BigFigure
+import com.emanuel5014.trainable.ui.components.analytics.ChartTicks
+import com.emanuel5014.trainable.ui.components.analytics.TrendChart
+import com.emanuel5014.trainable.ui.components.analytics.axisNumber
+import com.emanuel5014.trainable.ui.components.analytics.tenths
 import com.emanuel5014.trainable.ui.components.distanceValueText
 import com.emanuel5014.trainable.ui.components.setValueText
+import com.emanuel5014.trainable.ui.redesign.RedesignCard
+import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
+import com.emanuel5014.trainable.ui.redesign.RedesignText
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.screens.history.displayText
-import com.emanuel5014.trainable.ui.theme.OnPrimary
 import com.emanuel5014.trainable.ui.theme.OnSurface
 import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
 import com.emanuel5014.trainable.ui.theme.Primary
 import com.emanuel5014.trainable.ui.theme.Shapes
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import com.emanuel5014.trainable.ui.util.DateFormatter
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 import com.emanuel5014.trainable.util.WeightUnitConverter
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import kotlin.time.Clock
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Riepilogo tab: what the exercise is, the last time it was done, its records and its progress. A tap on the last
@@ -398,88 +399,53 @@ private fun ProgressCard(history: ExerciseHistory, weightUnit: String) {
     val shown = remember(history, metric, period, weightUnit) {
         period.keep(history.progressPoints(metric), now).map { it.copy(value = WeightUnitConverter.convertDisplay(it.value, weightUnit)) }
     }
-    GymCard(containerColor = SurfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
-        SectionTitle(stringResource(Res.string.exercise_progress_title), Modifier.padding(bottom = 2.dp))
-        Text(
-            text = shown.lastOrNull()?.let { WeightUnitConverter.formatWithUnit(it.value, weightUnit) } ?: "–",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = OnSurface
-        )
-        SegmentedChoice(
-            options = listOf(
-                ProgressMetric.E1RM to stringResource(Res.string.exercise_progress_metric_1rm),
-                ProgressMetric.TOP_WEIGHT to stringResource(Res.string.exercise_progress_metric_max),
-                ProgressMetric.VOLUME to stringResource(Res.string.volume)
-            ),
-            selected = metric,
-            onSelect = { metric = it },
-            modifier = Modifier.padding(top = 12.dp)
-        )
-        if (shown.isEmpty()) {
-            Text(
-                text = stringResource(Res.string.analytics_no_data_range),
-                style = MaterialTheme.typography.bodyMedium,
-                color = OnSurfaceVariant,
-                modifier = Modifier.padding(vertical = 32.dp)
+    val colors = rememberRedesignColors()
+    val whole = metric == ProgressMetric.VOLUME
+    val figure: (Float) -> String = { if (whole) formatLocalDecimals(it.toDouble(), 0) else tenths(it) }
+    RedesignText {
+        RedesignCard(body = colors.cardHigh, modifier = Modifier.fillMaxWidth()) {
+            SectionTitle(stringResource(Res.string.exercise_progress_title), Modifier.padding(bottom = 2.dp))
+            BigFigure(shown.lastOrNull()?.let { figure(it.value) } ?: "\u2013", if (shown.isEmpty()) "" else weightUnit, colors, size = 34.sp)
+            RedesignSwitch(
+                options = listOf(
+                    ProgressMetric.E1RM to stringResource(Res.string.exercise_progress_metric_1rm),
+                    ProgressMetric.TOP_WEIGHT to stringResource(Res.string.exercise_progress_metric_max),
+                    ProgressMetric.VOLUME to stringResource(Res.string.volume)
+                ),
+                selected = metric,
+                onSelect = { metric = it },
+                colors = colors,
+                modifier = Modifier.padding(top = 10.dp)
             )
-        } else {
-            AnalyticsLineChart(
-                points = shown,
-                modifier = Modifier.padding(top = 8.dp),
-                showValueLabels = shown.size <= MAX_LABELLED_POINTS
-            )
-        }
-        SegmentedChoice(
-            options = listOf(
-                ProgressPeriod.THREE_MONTHS to stringResource(Res.string.exercise_progress_period_3m),
-                ProgressPeriod.SIX_MONTHS to stringResource(Res.string.exercise_progress_period_6m),
-                ProgressPeriod.YEAR to stringResource(Res.string.exercise_progress_period_1y),
-                ProgressPeriod.ALL to stringResource(Res.string.exercise_progress_period_all)
-            ),
-            selected = period,
-            onSelect = { period = it },
-            modifier = Modifier.padding(top = 12.dp)
-        )
-    }
-}
-
-/** A small one-of-many choice inside a card: a track with the chosen option filled. */
-@Composable
-private fun <T> SegmentedChoice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(CircleShape)
-            .background(SurfaceContainerHighest)
-            .padding(3.dp)
-            .selectableGroup()
-    ) {
-        options.forEach { (value, label) ->
-            val on = value == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 40.dp)
-                    .clip(CircleShape)
-                    .background(if (on) Primary else Color.Transparent)
-                    .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(value) })
-                    .padding(horizontal = 6.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                val style = MaterialTheme.typography.labelLarge
+            if (shown.isEmpty()) {
                 Text(
-                    text = label,
-                    style = style,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = if (on) OnPrimary else OnSurfaceVariant,
-                    maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp)
+                    text = stringResource(Res.string.analytics_no_data_range),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onVariant,
+                    modifier = Modifier.padding(vertical = 32.dp)
+                )
+            } else {
+                TrendChart(
+                    points = remember(shown) { ChartTicks.bestOfWeeks(shown) },
+                    colors = colors,
+                    name = stringResource(Res.string.exercise_progress_title),
+                    value = { "${figure(it)} $weightUnit" },
+                    axis = ::axisNumber,
+                    modifier = Modifier.padding(top = 14.dp)
                 )
             }
+            RedesignSwitch(
+                options = listOf(
+                    ProgressPeriod.THREE_MONTHS to stringResource(Res.string.exercise_progress_period_3m),
+                    ProgressPeriod.SIX_MONTHS to stringResource(Res.string.exercise_progress_period_6m),
+                    ProgressPeriod.YEAR to stringResource(Res.string.exercise_progress_period_1y),
+                    ProgressPeriod.ALL to stringResource(Res.string.exercise_progress_period_all)
+                ),
+                selected = period,
+                onSelect = { period = it },
+                colors = colors,
+                modifier = Modifier.padding(top = 14.dp)
+            )
         }
     }
 }
-
-/** Past this many sessions the value badges of the chart overlap, so it is drawn without them. */
-private const val MAX_LABELLED_POINTS = 8

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -154,6 +155,8 @@ fun RedesignSheet(
                 Modifier
                     .fillMaxWidth()
                     .border(0.5.dp, rim, shape)
+                    // A field in the sheet stays over the keyboard, with the sheet's body behind it
+                    .imePadding()
             ) {
                 Box(
                     Modifier

@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.util
 
+import com.emanuel5014.trainable.platform.IosAppLocale
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateFormatterNoStyle
@@ -14,7 +15,7 @@ actual fun formatShortTime(timestampMillis: Long): String {
 }
 
 actual fun formatDayMonth(timestampMillis: Long): String {
-    val formatter = NSDateFormatter()
+    val formatter = NSDateFormatter().apply { locale = IosAppLocale.formattingLocale() }
     formatter.dateFormat = "dd MMM"
     return formatter.stringFromDate(NSDate.dateWithTimeIntervalSince1970(timestampMillis / 1000.0))
 }

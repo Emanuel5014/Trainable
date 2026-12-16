@@ -118,7 +118,8 @@ fun MainPagerScreen(
                 onOpenAnalytics = { scope.launch { pagerState.animateScrollToPage(NavBarPage.Analytics) } }
             )
             3 -> AnalyticsScreen(
-                onNavigateToOneRepMaxes = { navController.navigate(com.emanuel5014.trainable.ui.navigation.OneRepMaxes) }
+                onNavigateToOneRepMaxes = { navController.navigate(com.emanuel5014.trainable.ui.navigation.OneRepMaxes) },
+                onOpenSettings = { scope.launch { pagerState.animateScrollToPage(NavBarPage.Settings) } }
             )
             NavBarPage.Settings -> if (rememberSettingsReady(pagerState)) SettingsScreen(
                 onNavigateToWorkoutSettings = { navController.navigate(WorkoutSettings) },

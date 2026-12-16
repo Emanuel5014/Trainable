@@ -1,265 +1,154 @@
 package com.emanuel5014.trainable.ui.screens.analytics
 
-import com.emanuel5014.trainable.ui.guide.guideAnchor
-import com.emanuel5014.trainable.ui.guide.GuideTip
-import com.emanuel5014.trainable.sharedui.resources.equipment_without
-import com.emanuel5014.trainable.sharedui.resources.equipment_all
-import com.emanuel5014.trainable.ui.components.ExerciseFilterOption
-import com.emanuel5014.trainable.ui.components.ExerciseFilterBar
-import com.emanuel5014.trainable.data.local.entity.ExerciseEquipmentEntity
-import com.emanuel5014.trainable.domain.exercise.EquipmentFilter
-import com.emanuel5014.trainable.ui.components.pickerBottomInset
-import com.emanuel5014.trainable.ui.components.PickerSheetInsets
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.components.CategoryAvatar
-import com.emanuel5014.trainable.ui.components.SelectedCheckBadge
-import com.emanuel5014.trainable.ui.components.ExerciseRow
-import com.emanuel5014.trainable.ui.components.pickerGroup
-import com.emanuel5014.trainable.ui.components.ExerciseEmptyState
-import com.emanuel5014.trainable.ui.components.PickerRowGap
-import com.emanuel5014.trainable.ui.components.ExerciseSearchField
-import com.emanuel5014.trainable.ui.components.ExercisePickerHeader
-import com.emanuel5014.trainable.sharedui.resources.body_weight_delete_message
-import com.emanuel5014.trainable.sharedui.resources.body_weight_delete_title
-import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDeleteDialog
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import com.emanuel5014.trainable.data.local.dao.CategoryVolumeRow
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.DateRange
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.Insights
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
-import kotlin.math.abs
-import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.analytics_choose_exercises
+import com.emanuel5014.trainable.sharedui.resources.analytics_subtitle
+import com.emanuel5014.trainable.sharedui.resources.charts_empty
+import com.emanuel5014.trainable.sharedui.resources.charts_pick_exercise
+import com.emanuel5014.trainable.sharedui.resources.charts_yours
+import com.emanuel5014.trainable.sharedui.resources.nav_settings
+import com.emanuel5014.trainable.sharedui.resources.new_chart
+import com.emanuel5014.trainable.sharedui.resources.tab_analytics
 import com.emanuel5014.trainable.ui.components.BottomBarManager
-import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
+import com.emanuel5014.trainable.ui.components.LocalAdvancedProgramming
+import com.emanuel5014.trainable.ui.components.NavBarAction
+import com.emanuel5014.trainable.ui.components.NavBarActionEffect
+import com.emanuel5014.trainable.ui.components.NavBarPage
 import com.emanuel5014.trainable.ui.components.navBarBottomClearance
 import com.emanuel5014.trainable.ui.components.navBarCarriesActions
-import com.emanuel5014.trainable.sharedui.resources.new_chart
-import com.emanuel5014.trainable.ui.components.NavBarPage
-import com.emanuel5014.trainable.ui.components.NavBarActionEffect
-import com.emanuel5014.trainable.ui.components.NavBarAction
 import com.emanuel5014.trainable.ui.components.rememberLazyListReorderState
 import com.emanuel5014.trainable.ui.components.reorderGestures
 import com.emanuel5014.trainable.ui.components.reorderableItem
-import com.emanuel5014.trainable.ui.components.ScreenHeader
-import com.emanuel5014.trainable.ui.components.analytics.AnalyticsLineChart
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Spacing
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import com.emanuel5014.trainable.ui.theme.Tertiary
-import com.emanuel5014.trainable.ui.util.DateFormatter
-import com.emanuel5014.trainable.util.WeightUnitConverter
-import kotlin.math.absoluteValue
-
-import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.ui.guide.GuideTip
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignCard
+import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
+import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
+import com.emanuel5014.trainable.ui.redesign.SectionHeader
+import com.emanuel5014.trainable.ui.redesign.SectionTopBar
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.TopBarProgress
+import com.emanuel5014.trainable.ui.redesign.TopBarVeil
+import com.emanuel5014.trainable.ui.redesign.TopCircleButton
+import com.emanuel5014.trainable.ui.redesign.rememberSectionLook
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import com.emanuel5014.trainable.platform.formatLocalDecimals
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.plus
-import kotlinx.datetime.minus
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
-import kotlin.time.Instant
-import com.emanuel5014.trainable.sharedui.resources.add
-import com.emanuel5014.trainable.sharedui.resources.analytics_body_weight
-import com.emanuel5014.trainable.sharedui.resources.analytics_body_weight_history
-import com.emanuel5014.trainable.sharedui.resources.analytics_category_volume
-import com.emanuel5014.trainable.sharedui.resources.analytics_choose_exercises
-import com.emanuel5014.trainable.sharedui.resources.analytics_clear
-import com.emanuel5014.trainable.sharedui.resources.analytics_clear_search
-import com.emanuel5014.trainable.sharedui.resources.analytics_day_fri
-import com.emanuel5014.trainable.sharedui.resources.analytics_day_mon
-import com.emanuel5014.trainable.sharedui.resources.analytics_day_sat
-import com.emanuel5014.trainable.sharedui.resources.analytics_day_sun
-import com.emanuel5014.trainable.sharedui.resources.analytics_day_thu
-import com.emanuel5014.trainable.sharedui.resources.analytics_day_tue
-import com.emanuel5014.trainable.sharedui.resources.analytics_day_wed
-import com.emanuel5014.trainable.sharedui.resources.analytics_estimated_1rm
-import com.emanuel5014.trainable.sharedui.resources.analytics_estimated_1rm_short
-import com.emanuel5014.trainable.sharedui.resources.analytics_max_progress
-import com.emanuel5014.trainable.sharedui.resources.analytics_no_data_range
-import com.emanuel5014.trainable.sharedui.resources.analytics_record_reps
-import com.emanuel5014.trainable.sharedui.resources.analytics_remove
-import com.emanuel5014.trainable.sharedui.resources.analytics_select_date
-import com.emanuel5014.trainable.sharedui.resources.analytics_select_exercises_desc
-import com.emanuel5014.trainable.sharedui.resources.analytics_selected_count
-import com.emanuel5014.trainable.sharedui.resources.analytics_subtitle
-import com.emanuel5014.trainable.sharedui.resources.analytics_time_period_comparison
-import com.emanuel5014.trainable.sharedui.resources.analytics_time_range
-import com.emanuel5014.trainable.sharedui.resources.analytics_time_range_all
-import com.emanuel5014.trainable.sharedui.resources.analytics_title
-import com.emanuel5014.trainable.sharedui.resources.analytics_total_volume
-import com.emanuel5014.trainable.sharedui.resources.analytics_training_days
-import com.emanuel5014.trainable.sharedui.resources.analytics_volume_settings
-import com.emanuel5014.trainable.sharedui.resources.analytics_workouts_this_month
-import com.emanuel5014.trainable.sharedui.resources.cancel
-import com.emanuel5014.trainable.sharedui.resources.compare_avg_weight
-import com.emanuel5014.trainable.sharedui.resources.compare_exercises_detail
-import com.emanuel5014.trainable.sharedui.resources.compare_sessions
-import com.emanuel5014.trainable.sharedui.resources.compare_sets
-import com.emanuel5014.trainable.sharedui.resources.compare_volume
-import com.emanuel5014.trainable.sharedui.resources.compare_vs
-import com.emanuel5014.trainable.sharedui.resources.confirm
-import com.emanuel5014.trainable.sharedui.resources.save
-import com.emanuel5014.trainable.sharedui.resources.search_exercises
-import com.emanuel5014.trainable.sharedui.resources.sets
-import com.emanuel5014.trainable.sharedui.resources.training_plans
-import com.emanuel5014.trainable.sharedui.resources.workout_logs
-import com.emanuel5014.trainable.ui.util.uppercaseUi
-import com.emanuel5014.trainable.ui.util.lowercaseUi
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The Statistics page. On top what the app reads out of the workouts, over one period chosen for all of it: the
+ * strength in an exercise, the sets per muscle, how the exercises are going. Under it the charts the user adds, each
+ * with a period of its own, in the order they are dragged to.
+ */
 @Composable
 fun AnalyticsContent(
     state: AnalyticsState,
     hapticEnabled: Boolean = true,
+    onOpenSettings: () -> Unit = {},
     oneRepMaxesEntry: @Composable (Modifier) -> Unit = {}
 ) {
     val uiState by state.uiState.collectAsState()
+    val overview by state.overview.collectAsState()
     val statWidgets by state.statWidgets.collectAsState()
+    val background by state.background.collectAsState()
+    val weekStart by state.weekStart.collectAsState()
+    val equipment by state.equipment.collectAsState()
     val bottomClearance = navBarBottomClearance()
-    var showExercisePicker by remember { mutableStateOf(false) }
-    var showChartPicker by remember { mutableStateOf(false) }
+    val weightUnit = uiState.weightUnit
+
     var showGallery by rememberSaveable { mutableStateOf(false) }
+    var pickStrength by remember { mutableStateOf(false) }
+    var pickRecords by remember { mutableStateOf(false) }
+    var pickChart by remember { mutableStateOf(false) }
+    var logWeight by remember { mutableStateOf(false) }
+    var addRoutine by remember { mutableStateOf(false) }
+    var editRoutineId by remember { mutableStateOf<String?>(null) }
+    val newChart = stringResource(Res.string.new_chart)
     NavBarActionEffect(
         page = NavBarPage.Analytics,
-        action = NavBarAction.Click(Icons.Rounded.Add, stringResource(Res.string.new_chart), GuideTip.AnalyticsReorder) { showGallery = true }
+        action = NavBarAction.Click(Icons.Rounded.Add, newChart, GuideTip.AnalyticsReorder) { showGallery = true }
     )
-    // Widget count when an add was requested; the list scrolls to the newest widget only if it grew
-    var sizeAtAdd by remember { mutableStateOf<Int?>(null) }
-    var pendingScrollToProgress by remember { mutableStateOf(false) }
+
     val scope = rememberCoroutineScope()
-    val focusManager = LocalFocusManager.current
-    val lazyListState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val reorderState = rememberLazyListReorderState(
-        lazyListState = lazyListState,
+    val listState = rememberLazyListState()
+    val reorder = rememberLazyListReorderState(
+        lazyListState = listState,
         keys = { uiState.widgets.map { it.id } },
         hapticEnabled = hapticEnabled,
         onCommit = { newOrder -> state.reorderWidgets(newOrder.filterIsInstance<String>()) }
     )
+    val parts = AnalyticsParts(
+        muscles = overview.muscles.isNotEmpty(),
+        trends = overview.trends.any { it.points.size >= 2 },
+        oneRepMaxes = LocalAdvancedProgramming.current,
+        stats = statWidgets.widgets.isNotEmpty(),
+        progressCards = uiState.showProgressCards
+    )
+    val keys by rememberUpdatedState(analyticsListKeys(parts, uiState.widgets.map { it.id }))
 
-    val showOneRepMaxes = com.emanuel5014.trainable.ui.components.LocalAdvancedProgramming.current
-    val isAnalyticsEmpty = uiState.widgets.isEmpty() && !uiState.showProgressCards
-    val listKeys = { analyticsListKeys(showOneRepMaxes, uiState.showProgressCards, uiState.widgets.map { it.id }) }
-    val weightUnit = uiState.weightUnit
-    var showVolumeSettings by remember { mutableStateOf<String?>(null) }
-    var showAddVolumeDialog by remember { mutableStateOf(false) }
-    var showAddCategoryVolumeDialog by remember { mutableStateOf(false) }
+    val look = rememberSectionLook(background)
+    val colors = look.colors
+    val density = LocalDensity.current
+    val bar = remember(density, listState) {
+        TopBarProgress {
+            if (listState.firstVisibleItemIndex > 0) 1000f else with(density) { listState.firstVisibleItemScrollOffset.toDp().value }
+        }
+    }
+    // A part scrolled to stops under the top bar rather than behind it: the list's own top padding sees to that
+    val scrollTo: suspend (String) -> Unit = { key -> keys.indexOf(key).takeIf { it >= 0 }?.let { listState.animateScrollToItem(it) } }
 
+    // Widget count when an add was requested; the list scrolls to the newest widget only if it grew
+    var sizeAtAdd by remember { mutableStateOf<Int?>(null) }
+    var scrollToRecords by remember { mutableStateOf(false) }
     LaunchedEffect(uiState.widgets.size, uiState.showProgressCards) {
         val target = when {
-            pendingScrollToProgress && uiState.showProgressCards -> KEY_PROGRESS_CARDS
+            scrollToRecords && uiState.showProgressCards -> KEY_PROGRESS_CARDS
             shouldScrollToNewWidget(sizeAtAdd, uiState.widgets.size) -> uiState.widgets.lastOrNull()?.id
             else -> null
         }
         // Any change of the list ends a pending add, also one that added nothing
         if (sizeAtAdd != uiState.widgets.size) sizeAtAdd = null
-        pendingScrollToProgress = false
-        if (target == null) return@LaunchedEffect
-        val index = listKeys().indexOf(target)
-        if (index >= 0) lazyListState.animateScrollToItem(index)
+        scrollToRecords = false
+        if (target != null) scrollTo(target)
     }
 
-    // Hide the navbar and lock the tab pager while a widget is being dragged
-    DisposableEffect(reorderState.isDragging) {
-        if (reorderState.isDragging) {
+    // Hide the navbar and lock the tab pager while a chart is being dragged
+    DisposableEffect(reorder.isDragging) {
+        if (reorder.isDragging) {
             BottomBarManager.isVisibleOverride = false
             BottomBarManager.swipeLocked = true
         }
@@ -268,2264 +157,230 @@ fun AnalyticsContent(
             BottomBarManager.swipeLocked = false
         }
     }
+    LaunchedEffect(reorder.isDragging) { if (reorder.isDragging) reorder.driveWhileDragging() }
 
-    LaunchedEffect(reorderState.isDragging) {
-        if (reorderState.isDragging) reorderState.driveWhileDragging()
+    val title = stringResource(Res.string.tab_analytics)
+    val strengthId = overview.strengthExerciseId
+    val strengthName = remember(strengthId, overview.trends, uiState.personalBests) {
+        overview.strength?.name ?: uiState.personalBests.firstOrNull { it.exerciseId == strengthId }?.exerciseName
     }
+    val side = Modifier.padding(horizontal = Redesign.Margin)
 
-    Scaffold(containerColor = Surface) { paddingValues ->
-        if (uiState.isLoading) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                GymLoadingIndicator()
-            }
-        } else {
-            // Items below are emitted in exactly analyticsListKeys(...) order (scroll-to relies on it).
-            LazyColumn(
-                state = lazyListState,
-                userScrollEnabled = !reorderState.isDragging,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() }
-                    ) { focusManager.clearFocus() }
-                    .reorderGestures(reorderState),
-                contentPadding = PaddingValues(bottom = bottomClearance)
+    Scaffold(containerColor = colors.page) { paddingValues ->
+        val top = paddingValues.calculateTopPadding()
+        Box(Modifier.fillMaxSize()) {
+            ScreenBackgroundLayer(
+                background = look.background,
+                colors = colors,
+                photo = look.photo,
+                modifier = Modifier.fillMaxSize().let { base -> look.cardGlass?.record(base) ?: base }
+            )
+            CompositionLocalProvider(
+                LocalCardGlass provides look.cardGlass,
+                LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)
             ) {
-                item(key = KEY_HEADER) {
-                    Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            ScreenHeader(
-                                title = stringResource(Res.string.analytics_title),
-                                subtitle = stringResource(Res.string.analytics_subtitle),
-                                icon = Icons.Rounded.Insights
-                            )
-                        }
-                        // The navbar's own button does this, unless the bar has none
-                        if (!navBarCarriesActions()) AddWidgetHeaderButton(
-                            onClick = { showGallery = true },
-                            modifier = Modifier
-                                .padding(end = ResponsiveSize.cardPadding, top = Spacing.small)
-                                .guideAnchor(GuideTip.AnalyticsReorder)
-                        )
-                    }
-                    // The statistics widgets that are not on the Dashboard live here, above the charts
-                    StatWidgetsSection(
-                        ui = statWidgets,
-                        onMoveHome = state::moveWidgetToHome,
-                        modifier = Modifier
-                            .padding(horizontal = ResponsiveSize.horizontalPadding)
-                            .padding(bottom = 16.dp)
+                // Items below are emitted in exactly analyticsListKeys(...) order (scroll-to relies on it)
+                LazyColumn(
+                    state = listState,
+                    userScrollEnabled = !reorder.isDragging,
+                    modifier = Modifier.fillMaxSize().reorderGestures(reorder),
+                    contentPadding = PaddingValues(
+                        top = top + Redesign.TopBarHeight + 12.dp,
+                        bottom = paddingValues.calculateBottomPadding() + bottomClearance
                     )
-                    }
-                }
-
-                if (showOneRepMaxes) {
-                    item(key = KEY_ONE_REP_MAXES) {
-                        oneRepMaxesEntry(
-                            Modifier.padding(horizontal = ResponsiveSize.horizontalPadding).padding(bottom = 12.dp)
-                        )
-                    }
-                }
-
-                if (isAnalyticsEmpty) {
-                    item(key = "empty") {
-                        AnalyticsEmptyState(
-                            onAdd = { showGallery = true },
-                            modifier = Modifier.fillParentMaxHeight(0.7f)
-                        )
-                    }
-                } else {
-                    if (uiState.showProgressCards) {
-                        item(key = KEY_PROGRESS_CARDS) {
-                            ExerciseCarouselSection(
-                                selectedExercises = uiState.personalBests.filter { it.exerciseId in uiState.selectedExerciseIds },
-                                weightUnit = weightUnit,
-                                onEditClick = { showExercisePicker = true },
-                                onRemove = { state.toggleProgressCards() }
+                ) {
+                    item(key = KEY_HEADER) {
+                        Column(side.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                            SectionHeader(
+                                eyebrow = stringResource(Res.string.analytics_subtitle),
+                                title = title,
+                                next = stringResource(Res.string.nav_settings),
+                                onNext = onOpenSettings,
+                                colors = colors,
+                                titleAlpha = { bar.bigTitle }
+                            )
+                            RedesignSwitch(
+                                options = OverviewPeriod.entries.map { it to stringResource(it.label) },
+                                selected = overview.period,
+                                onSelect = state::selectOverviewPeriod,
+                                colors = colors,
+                                onPage = true
                             )
                         }
                     }
-
-                    val displayedWidgets = reorderState.ordered(uiState.widgets) { it.id }
-                    items(displayedWidgets, key = { it.id }) { widget ->
-                        val isDragging = reorderState.isDragged(widget.id)
-                        val isRecentlyDropped = reorderState.isSettling(widget.id)
-                        // The sections draw their own card elevation and border while held
-                        val dragModifier = reorderableItem(
-                            state = reorderState,
-                            key = widget.id,
-                            shape = RoundedCornerShape(20.dp),
-                            ghostInsetX = ResponsiveSize.cardPadding,
-                            ghostInsetY = Spacing.medium
+                    item(key = KEY_STRENGTH) {
+                        StrengthCard(overview, strengthName, weightUnit, colors, { pickStrength = true }, side.fillMaxWidth().padding(bottom = 16.dp))
+                    }
+                    if (parts.muscles) item(key = KEY_MUSCLES) {
+                        MusclesCard(overview.muscles, colors, side.fillMaxWidth().padding(bottom = 16.dp))
+                    }
+                    if (parts.trends) item(key = KEY_TRENDS) {
+                        TrendsSection(
+                            ui = overview, weightUnit = weightUnit, colors = colors, note = look.note,
+                            onSelect = { id ->
+                                state.selectOverviewExercise(id)
+                                scope.launch { scrollTo(KEY_HEADER) }
+                            },
+                            modifier = side.padding(top = 12.dp, bottom = 16.dp)
                         )
-
-                        when (widget) {
-                            is AnalyticsWidget.BodyWeight -> {
-                                BodyWeightChartSection(
-                                    modifier = dragModifier,
-                                    isDragging = isDragging,
-                                    isRecentlyMoved = isRecentlyDropped,
-                                    bodyWeightHistory = widget.history,
-                                    timeRange = widget.timeRange,
-                                    bodyWeightInput = uiState.bodyWeightInput,
-                                    weightUnit = weightUnit,
-                                    onBodyWeightInputChanged = state::onBodyWeightInputChanged,
-                                    onSubmitWeight = state::submitWeight,
-                                    onRemove = { state.removeWidget(widget.id) },
-                                    onDeleteWeight = state::deleteWeightLog,
-                                    onPeriodChange = state::updateBodyWeightChart
-                                )
+                    }
+                    if (parts.oneRepMaxes) item(key = KEY_ONE_REP_MAXES) { oneRepMaxesEntry(side.padding(bottom = 16.dp)) }
+                    // The statistics widgets that are not on the Dashboard live here
+                    if (parts.stats) item(key = KEY_STATS) {
+                        StatWidgetsSection(statWidgets, colors, state::moveWidgetToHome, side.padding(top = 12.dp, bottom = 16.dp))
+                    }
+                    item(key = KEY_CHARTS) {
+                        Column(side.padding(top = 12.dp, bottom = 4.dp)) {
+                            PartTitle(stringResource(Res.string.charts_yours), null, colors, look.note)
+                            if (!uiState.isLoading && uiState.widgets.isEmpty() && !uiState.showProgressCards) RedesignCard(
+                                body = colors.cardMid, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                            ) {
+                                CardNote(stringResource(Res.string.charts_empty), colors)
+                                SheetButton(newChart, look.solid, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add) { showGallery = true }
                             }
-                            is AnalyticsWidget.Calendar -> {
-                                WorkoutCalendarSection(
-                                    modifier = dragModifier,
-                                    isDragging = isDragging,
-                                    isRecentlyMoved = isRecentlyDropped,
-                                    workoutDates = widget.workoutDates,
-                                    onRemove = { state.removeWidget(widget.id) }
+                        }
+                    }
+                    if (parts.progressCards) item(key = KEY_PROGRESS_CARDS) {
+                        RecordsSection(
+                            exercises = uiState.personalBests.filter { it.exerciseId in uiState.selectedExerciseIds },
+                            weightUnit = weightUnit,
+                            colors = colors,
+                            onEdit = { pickRecords = true },
+                            onRemove = state::toggleProgressCards,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                        )
+                    }
+                    items(reorder.ordered(uiState.widgets) { it.id }, key = { it.id }) { widget ->
+                        val held = reorder.isDragged(widget.id) || reorder.isSettling(widget.id)
+                        val remove = { state.removeWidget(widget.id) }
+                        Box(
+                            reorderableItem(
+                                state = reorder, key = widget.id, shape = RoundedCornerShape(Redesign.CardRadius),
+                                ghostInsetX = Redesign.Margin, ghostInsetY = 8.dp
+                            ).then(side).padding(vertical = 8.dp)
+                        ) {
+                            when (widget) {
+                                is AnalyticsWidget.BodyWeight ->
+                                    BodyWeightCard(widget, weightUnit, colors, held, { logWeight = true }, remove, state::updateBodyWeightChart)
+                                is AnalyticsWidget.Calendar -> CalendarCard(widget.workoutDates, weekStart, colors, held, remove)
+                                is AnalyticsWidget.Exercise -> ExerciseChartCard(
+                                    widget = widget, weightUnit = weightUnit,
+                                    equipmentOptions = remember(equipment, widget.exerciseId) { equipment.filter { it.exerciseId == widget.exerciseId } },
+                                    colors = colors, held = held, onRemove = remove,
+                                    onPeriodChange = { state.updateExerciseChart(widget.id, it) },
+                                    onEquipmentChange = { state.updateExerciseChartEquipment(widget.id, it) }
                                 )
-                            }
-                            is AnalyticsWidget.Exercise -> {
-                                val allEquipment by state.equipment.collectAsState()
-                                ExerciseChartSection(
-                                    equipmentOptions = allEquipment.filter { it.exerciseId == widget.exerciseId },
-                                    equipment = widget.equipment,
-                                    onEquipmentChange = { state.updateExerciseChartEquipment(widget.id, it) },
-                                    modifier = dragModifier,
-                                    isDragging = isDragging,
-                                    isRecentlyMoved = isRecentlyDropped,
-                                    exerciseName = widget.exerciseName,
-                                    timeRange = widget.timeRange,
-                                    history = widget.history,
-                                    weightUnit = weightUnit,
-                                    onRemove = { state.removeWidget(widget.id) },
-                                    onPeriodChange = { state.updateExerciseChart(widget.id, it) }
-                                )
-                            }
-                            is AnalyticsWidget.Volume -> {
-                                VolumeChartSection(
-                                    modifier = dragModifier,
-                                    isDragging = isDragging,
-                                    isRecentlyMoved = isRecentlyDropped,
-                                    planName = widget.planName,
-                                    timeRange = widget.timeRange,
-                                    history = widget.history,
-                                    weightUnit = weightUnit,
-                                    onRemove = { state.removeWidget(widget.id) },
-                                    onEdit = { showVolumeSettings = widget.id },
+                                is AnalyticsWidget.Volume -> VolumeChartCard(
+                                    widget, weightUnit, colors, held, onEdit = { editRoutineId = widget.id }, onRemove = remove,
                                     onPeriodChange = { state.updateVolumeChart(widget.id, widget.planId, it) }
                                 )
-                            }
-                            is AnalyticsWidget.CategoryVolume -> {
-                                CategoryVolumeChartSection(
-                                    modifier = dragModifier,
-                                    isDragging = isDragging,
-                                    isRecentlyMoved = isRecentlyDropped,
-                                    history = widget.history,
-                                    timeRange = widget.timeRange,
-                                    startDate = widget.startDate,
-                                    weightUnit = weightUnit,
-                                    onRemove = { state.removeWidget(widget.id) },
-                                    onPeriodChange = state::updateCategoryVolumeChart
-                                )
-                            }
-                            is AnalyticsWidget.TimePeriodComparison -> {
-                                TimePeriodComparisonSection(
-                                    modifier = dragModifier,
-                                    isDragging = isDragging,
-                                    isRecentlyMoved = isRecentlyDropped,
-                                    period1Name = widget.period1Name,
-                                    period2Name = widget.period2Name,
-                                    period1DateRange = widget.period1DateRange,
-                                    period2DateRange = widget.period2DateRange,
-                                    period1Metrics = widget.period1Metrics,
-                                    period2Metrics = widget.period2Metrics,
-                                    period1Exercises = widget.period1Exercises,
-                                    period2Exercises = widget.period2Exercises,
-                                    weightUnit = weightUnit,
-                                    summaryParts = widget.summaryParts,
-                                    timeRange = widget.timeRange,
-                                    onRemove = { state.removeWidget(widget.id) },
-                                    onPeriodChange = state::updateTimePeriodComparison
-                                )
+                                is AnalyticsWidget.CategoryVolume -> MusclesChartCard(widget, colors, held, remove, state::updateCategoryVolumeChart)
+                                is AnalyticsWidget.TimePeriodComparison ->
+                                    ComparisonCard(widget, weightUnit, colors, held, remove, state::updateTimePeriodComparison)
                             }
                         }
                     }
+                }
 
-                    item(key = KEY_ADD_TILE) {
-                        AddWidgetTile(
-                            onClick = { showGallery = true },
-                            modifier = Modifier
-                                .padding(horizontal = ResponsiveSize.cardPadding)
-                                .padding(top = Spacing.small, bottom = Spacing.medium)
-                        )
+                TopBarVeil(top, { bar.veil }, colors)
+                SectionTopBar(title, { bar.smallTitle }, colors, Modifier.padding(top = top)) {
+                    // The navbar's own button does this, unless the bar has none
+                    if (!navBarCarriesActions()) Row(Modifier.align(Alignment.CenterEnd)) {
+                        TopCircleButton(
+                            Icons.Rounded.Add, newChart, colors, Modifier.guideAnchor(GuideTip.AnalyticsReorder)
+                        ) { showGallery = true }
                     }
                 }
             }
         }
+    }
 
-        if (showGallery) {
-            AnalyticsWidgetGallery(
-                entries = galleryEntries(uiState.widgets, uiState.showProgressCards),
-                onPick = { type ->
-                    showGallery = false
-                    when (type) {
-                        GalleryWidget.Calendar -> { sizeAtAdd = uiState.widgets.size; state.addCalendarChart() }
-                        GalleryWidget.BodyWeight -> { sizeAtAdd = uiState.widgets.size; state.addBodyWeightChart() }
-                        GalleryWidget.ProgressCards -> { pendingScrollToProgress = true; state.toggleProgressCards() }
-                        GalleryWidget.PeriodComparison -> {
-                            sizeAtAdd = uiState.widgets.size
-                            state.addTimePeriodComparison(AnalyticsTimeRange.OneMonth)
-                        }
-                        GalleryWidget.CategoryVolume -> showAddCategoryVolumeDialog = true
-                        GalleryWidget.Volume -> showAddVolumeDialog = true
-                        GalleryWidget.ExerciseChart -> showChartPicker = true
-                    }
-                },
-                onShowPresent = { key ->
-                    showGallery = false
-                    val index = listKeys().indexOf(key)
-                    if (index >= 0) scope.launch { lazyListState.animateScrollToItem(index) }
-                },
-                onDismiss = { showGallery = false }
-            )
-        }
-
-        if (showExercisePicker) {
-            ExercisePickerBottomSheet(
-                allExercises = uiState.personalBests,
-                selectedIds = uiState.selectedExerciseIds,
-                onDismiss = { showExercisePicker = false },
-                onToggleSelection = state::toggleExerciseSelection,
-                onClearAll = state::clearExerciseSelection
-            )
-        }
-
-        if (showChartPicker) {
-            val existingExerciseIds = uiState.widgets
-                .filterIsInstance<AnalyticsWidget.Exercise>()
-                .map { it.exerciseId }
-                .toSet()
-            ExercisePickerBottomSheet(
-                allExercises = uiState.personalBests,
-                selectedIds = existingExerciseIds,
-                onDismiss = { showChartPicker = false },
-                onToggleSelection = { id ->
-                    if (id !in existingExerciseIds) {
-                        sizeAtAdd = uiState.widgets.size
-                        state.addExerciseChart(id)
-                    }
-                },
-                onClearAll = {
-                    state.removeAllExerciseCharts()
+    if (showGallery) ChartGallerySheet(
+        entries = galleryEntries(uiState.widgets, uiState.showProgressCards),
+        colors = look.solid,
+        onPick = { type ->
+            showGallery = false
+            sizeAtAdd = uiState.widgets.size
+            when (type) {
+                GalleryWidget.Calendar -> state.addCalendarChart()
+                GalleryWidget.BodyWeight -> state.addBodyWeightChart()
+                GalleryWidget.ProgressCards -> {
+                    scrollToRecords = true
+                    state.toggleProgressCards()
                 }
-            )
-        }
-
-        if (showVolumeSettings != null) {
-            val widgetId = showVolumeSettings!!
-            val widget = uiState.widgets.find { it.id == widgetId } as? AnalyticsWidget.Volume
-            if (widget != null) {
-                VolumeSettingsBottomSheet(
-                    allPlans = uiState.allPlans,
-                    currentPlanId = widget.planId,
-                    currentTimeRange = widget.timeRange,
-                    onDismiss = { showVolumeSettings = null },
-                    onConfirm = { planId, timeRange ->
-                        state.updateVolumeChart(widgetId, planId, timeRange)
-                        showVolumeSettings = null
-                    }
-                )
+                GalleryWidget.PeriodComparison -> state.addTimePeriodComparison(AnalyticsTimeRange.OneMonth)
+                GalleryWidget.CategoryVolume -> state.addCategoryVolumeChart(AnalyticsTimeRange.OneWeek)
+                GalleryWidget.Volume -> addRoutine = true
+                GalleryWidget.ExerciseChart -> pickChart = true
             }
-        }
-
-        if (showAddVolumeDialog) {
-            val activePlan = uiState.allPlans.find { it.nome == uiState.activePlanName }
-            val planId = activePlan?.id ?: uiState.allPlans.firstOrNull()?.id ?: -1
-            VolumeSettingsBottomSheet(
-                allPlans = uiState.allPlans,
-                currentPlanId = planId,
-                currentTimeRange = AnalyticsTimeRange.OneMonth,
-                onDismiss = { showAddVolumeDialog = false },
-                onConfirm = { selectedPlanId, selectedTimeRange ->
+        },
+        onShowPresent = { key ->
+            showGallery = false
+            scope.launch { scrollTo(key) }
+        },
+        onDismiss = { showGallery = false }
+    )
+    if (pickStrength) ChartExercisesSheet(
+        title = stringResource(Res.string.charts_pick_exercise),
+        exercises = uiState.personalBests,
+        selectedIds = setOfNotNull(strengthId),
+        colors = look.solid,
+        onPick = state::selectOverviewExercise,
+        onDismiss = { pickStrength = false }
+    )
+    if (pickChart) {
+        val charts = uiState.widgets.filterIsInstance<AnalyticsWidget.Exercise>()
+        ChartExercisesSheet(
+            title = stringResource(Res.string.charts_pick_exercise),
+            exercises = uiState.personalBests,
+            selectedIds = charts.mapTo(HashSet()) { it.exerciseId },
+            colors = look.solid,
+            onPick = { id ->
+                // An exercise has one chart: picking it again goes to it
+                val present = charts.firstOrNull { it.exerciseId == id }
+                if (present != null) scope.launch { scrollTo(present.id) }
+                else {
                     sizeAtAdd = uiState.widgets.size
-                    state.addVolumeChart(selectedPlanId, selectedTimeRange)
-                    showAddVolumeDialog = false
+                    state.addExerciseChart(id)
                 }
-            )
-        }
-
-        if (showAddCategoryVolumeDialog) {
-            CategoryVolumeSettingsBottomSheet(
-                currentTimeRange = AnalyticsTimeRange.OneWeek,
-                onDismiss = { showAddCategoryVolumeDialog = false },
-                onConfirm = { timeRange ->
-                    sizeAtAdd = uiState.widgets.size
-                    state.addCategoryVolumeChart(timeRange)
-                    showAddCategoryVolumeDialog = false
-                }
-            )
-        }
-    }
-}
-
-@Composable
-fun ExerciseCarouselSection(
-    selectedExercises: List<PersonalBestUiModel>,
-    weightUnit: String,
-    onEditClick: () -> Unit,
-    onRemove: (() -> Unit)? = null
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = Spacing.medium)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = ResponsiveSize.cardPadding, end = ResponsiveSize.cardPadding, bottom = Spacing.medium),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(Res.string.analytics_max_progress),
-                style = MaterialTheme.typography.labelMedium,
-                color = OnSurfaceVariant,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            WidgetHeaderActions(null, {}, widgetMenuActions(onEdit = onEditClick, onRemove = onRemove))
-        }
-
-        if (selectedExercises.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp)
-                    .padding(Spacing.medium)
-                    .clip(RoundedCornerShape(Spacing.medium))
-                    .background(SurfaceContainerHigh),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        Icons.Rounded.FitnessCenter,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                    )
-                    Spacer(modifier = Modifier.height(Spacing.small))
-                    Text(
-                        stringResource(Res.string.analytics_select_exercises_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = Spacing.large)
-                    )
-                    TextButton(onClick = onEditClick) {
-                        Text(stringResource(Res.string.analytics_choose_exercises))
-                    }
-                }
-            }
-        } else {
-            val pagerState = rememberPagerState(pageCount = { selectedExercises.size })
-
-            Column(modifier = Modifier.fillMaxWidth()) {
-                HorizontalPager(
-                    state = pagerState,
-                    contentPadding = PaddingValues(horizontal = ResponsiveSize.horizontalPadding),
-                    pageSpacing = Spacing.small,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                ) { page ->
-                    val exercise = selectedExercises[page]
-
-                    Box(
-                        modifier = Modifier
-                            .graphicsLayer {
-                                val pageOffset = (
-                                        (pagerState.currentPage - page) + pagerState
-                                            .currentPageOffsetFraction
-                                        ).absoluteValue
-
-                                alpha = lerp(
-                                    start = 0.5f,
-                                    stop = 1f,
-                                    fraction = 1f - pageOffset.coerceIn(0f, 1f)
-                                )
-
-                                scaleY = lerp(
-                                    start = 0.85f,
-                                    stop = 1f,
-                                    fraction = 1f - pageOffset.coerceIn(0f, 1f)
-                                )
-                            }
-                    ) {
-                        ExerciseCarouselItem(exercise = exercise, weightUnit = weightUnit)
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .padding(top = Spacing.medium)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        repeat(selectedExercises.size) { iteration ->
-                            val isSelected = pagerState.currentPage == iteration
-                            val width by animateDpAsState(if (isSelected) 16.dp else 6.dp, label = "indicator_width")
-                            val color by animateColorAsState(if (isSelected) Primary else OnSurfaceVariant.copy(alpha = 0.3f), label = "indicator_color")
-
-                            Box(
-                                modifier = Modifier
-                                    .height(6.dp)
-                                    .width(width)
-                                    .clip(CircleShape)
-                                    .background(color)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun BodyWeightChartSection(
-    modifier: Modifier = Modifier,
-    isDragging: Boolean = false,
-    isRecentlyMoved: Boolean = false,
-    bodyWeightHistory: List<AnalyticsChartPoint>,
-    timeRange: AnalyticsTimeRange,
-    bodyWeightInput: String,
-    weightUnit: String,
-    onBodyWeightInputChanged: (String) -> Unit,
-    onSubmitWeight: (Long) -> Unit,
-    onRemove: (() -> Unit)? = null,
-    onDeleteWeight: ((Int) -> Unit)? = null,
-    onPeriodChange: (AnalyticsTimeRange) -> Unit = {}
-) {
-    val elevation by animateDpAsState(
-        targetValue = if (isDragging) 14.dp else if (isRecentlyMoved) 8.dp else 2.dp,
-        label = "body_weight_card_elevation"
-    )
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ResponsiveSize.cardPadding, vertical = Spacing.medium)
-            .border(
-                width = if (isDragging || isRecentlyMoved) 1.dp else 0.dp,
-                color = Primary.copy(alpha = if (isDragging) 0.5f else 0.22f),
-                shape = RoundedCornerShape(20.dp)
-            ),
-        colors = CardDefaults.cardColors(containerColor = SurfaceContainerHigh),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = elevation)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.medium)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(Res.string.analytics_body_weight),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = OnSurfaceVariant,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                WidgetHeaderActions(timeRange, onPeriodChange, widgetMenuActions(onEdit = null, onRemove = onRemove))
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.small))
-
-            if (bodyWeightHistory.isNotEmpty()) {
-                val latestWeight = bodyWeightHistory.lastOrNull()?.value
-                val firstWeight = bodyWeightHistory.firstOrNull()?.value
-                val weightChangePercent = if (latestWeight != null && firstWeight != null && firstWeight != 0f) {
-                    ((latestWeight - firstWeight) / firstWeight) * 100f
-                } else null
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = Spacing.medium),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Column {
-                        Text(
-                            text = latestWeight?.let { WeightUnitConverter.formatWithUnit(it, weightUnit) } ?: "-",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Primary
-                        )
-                        if (weightChangePercent != null && weightChangePercent != 0f) {
-                            Text(
-                                text = formatAnalyticsChange(weightChangePercent),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (weightChangePercent < 0) Tertiary else Primary
-                            )
-                        }
-                    }
-                }
-
-                AnalyticsLineChart(
-                    points = bodyWeightHistory,
-                    modifier = Modifier.fillMaxWidth(),
-                    lineColor = Primary,
-                    fillColor = Primary.copy(alpha = 0.14f)
-                )
-
-                Spacer(modifier = Modifier.height(Spacing.medium))
-
-                var showHistory by remember { mutableStateOf(false) }
-                val recentEntries = bodyWeightHistory.takeLast(5).reversed()
-                // Each row's X asks first: the weight is gone for good
-                var weightToDelete by remember { mutableStateOf<AnalyticsChartPoint?>(null) }
-                weightToDelete?.let { entry ->
-                    ConfirmDeleteDialog(
-                        title = stringResource(Res.string.body_weight_delete_title),
-                        message = stringResource(
-                            Res.string.body_weight_delete_message,
-                            WeightUnitConverter.formatWithUnit(entry.value, weightUnit),
-                            DateFormatter.formatShort(entry.timestamp)
-                        ),
-                        onConfirm = {
-                            weightToDelete = null
-                            onDeleteWeight?.invoke(entry.id)
-                        },
-                        onDismiss = { weightToDelete = null }
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { showHistory = !showHistory }
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(Res.string.analytics_body_weight_history),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Primary,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Icon(
-                        imageVector = if (showHistory) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                        contentDescription = null,
-                        tint = Primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                androidx.compose.animation.AnimatedVisibility(visible = showHistory) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        recentEntries.forEachIndexed { index, entry ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(SurfaceContainerHighest.copy(alpha = 0.5f))
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = DateFormatter.formatShort(entry.timestamp),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = OnSurfaceVariant,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = WeightUnitConverter.formatWithUnit(entry.value, weightUnit),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = OnSurface
-                                    )
-                                    if (onDeleteWeight != null && entry.id > 0) {
-                                        IconButton(
-                                            onClick = { weightToDelete = entry },
-                                            modifier = Modifier.size(28.dp)
-                                        ) {
-                                            Icon(
-                                                Icons.Rounded.Clear,
-                                                contentDescription = stringResource(Res.string.analytics_remove),
-                                                tint = Error.copy(alpha = 0.7f),
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(Spacing.small))
-            }
-
-            var showDatePicker by remember { mutableStateOf(false) }
-            val datePickerState = rememberDatePickerState(
-                initialSelectedDateMillis = Clock.System.now().toEpochMilliseconds()
-            )
-            val selectedDate = datePickerState.selectedDateMillis ?: Clock.System.now().toEpochMilliseconds()
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = { showDatePicker = true },
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = SurfaceContainerHighest,
-                        contentColor = Primary
-                    ),
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        Icons.Rounded.DateRange,
-                        contentDescription = stringResource(Res.string.analytics_select_date),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                OutlinedTextField(
-                    value = bodyWeightInput,
-                    onValueChange = onBodyWeightInputChanged,
-                    label = { Text(DateFormatter.formatShort(selectedDate)) },
-                    suffix = { Text(weightUnit) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                    keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
-                )
-                IconButton(
-                    onClick = { onSubmitWeight(selectedDate) },
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = Primary,
-                        contentColor = OnPrimary
-                    ),
-                    modifier = Modifier.size(56.dp)
-                ) {
-                    Icon(Icons.Rounded.Check, contentDescription = stringResource(Res.string.save))
-                }
-            }
-
-            if (showDatePicker) {
-                DatePickerDialog(
-                    onDismissRequest = { showDatePicker = false },
-                    confirmButton = {
-                        TextButton(onClick = { showDatePicker = false }) {
-                            Text(stringResource(Res.string.confirm))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showDatePicker = false }) {
-                            Text(stringResource(Res.string.cancel))
-                        }
-                    },
-                    colors = DatePickerDefaults.colors(
-                        containerColor = Surface,
-                        titleContentColor = OnSurface,
-                        headlineContentColor = OnSurface,
-                        weekdayContentColor = OnSurfaceVariant,
-                        subheadContentColor = OnSurfaceVariant,
-                        yearContentColor = OnSurface,
-                        currentYearContentColor = Primary,
-                        selectedYearContentColor = OnPrimary,
-                        selectedDayContentColor = OnPrimary,
-                        selectedDayContainerColor = Primary,
-                        todayContentColor = Primary,
-                        todayDateBorderColor = Primary,
-                        dayContentColor = OnSurface,
-                        dayInSelectionRangeContentColor = OnSurface,
-                        dayInSelectionRangeContainerColor = Primary.copy(alpha = 0.12f)
-                    )
-                ) {
-                    DatePicker(state = datePickerState)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun ExerciseChartSection(
-    modifier: Modifier = Modifier,
-    isDragging: Boolean = false,
-    isRecentlyMoved: Boolean = false,
-    exerciseName: String,
-    timeRange: AnalyticsTimeRange,
-    history: List<AnalyticsChartPoint>,
-    weightUnit: String,
-    onRemove: (() -> Unit)? = null,
-    onPeriodChange: (AnalyticsTimeRange) -> Unit = {},
-    /** The cables or machines of the exercise: with any, the chart can show the sets on one of them. */
-    equipmentOptions: List<ExerciseEquipmentEntity> = emptyList(),
-    equipment: EquipmentFilter = EquipmentFilter.All,
-    onEquipmentChange: (EquipmentFilter) -> Unit = {}
-) {
-    val elevation by animateDpAsState(
-        targetValue = if (isDragging) 14.dp else if (isRecentlyMoved) 8.dp else 2.dp,
-        label = "exercise_card_elevation"
-    )
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ResponsiveSize.cardPadding, vertical = Spacing.medium)
-            .border(
-                width = if (isDragging || isRecentlyMoved) 1.dp else 0.dp,
-                color = Primary.copy(alpha = if (isDragging) 0.5f else 0.22f),
-                shape = RoundedCornerShape(20.dp)
-            ),
-        colors = CardDefaults.cardColors(containerColor = SurfaceContainerHigh),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = elevation)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.medium)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = exerciseName,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = OnSurfaceVariant,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                WidgetHeaderActions(timeRange, onPeriodChange, widgetMenuActions(onEdit = null, onRemove = onRemove))
-            }
-
-            if (equipmentOptions.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(Spacing.small))
-                ExerciseFilterBar(
-                    options = buildList {
-                        add(ExerciseFilterOption(stringResource(Res.string.equipment_all), equipment == EquipmentFilter.All) { onEquipmentChange(EquipmentFilter.All) })
-                        equipmentOptions.forEach { item ->
-                            add(ExerciseFilterOption(item.name, (equipment as? EquipmentFilter.Item)?.id == item.id) { onEquipmentChange(EquipmentFilter.Item(item.id)) })
-                        }
-                        add(ExerciseFilterOption(stringResource(Res.string.equipment_without), equipment == EquipmentFilter.None) { onEquipmentChange(EquipmentFilter.None) })
-                    }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.medium))
-
-            if (history.isNotEmpty()) {
-                val latest = history.last().value
-                val first = history.first().value
-                val changePercent = if (first != 0f) ((latest - first) / first) * 100f else 0f
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = Spacing.medium),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Column {
-                        Text(
-                            text = WeightUnitConverter.formatWithUnit(latest, weightUnit),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Primary
-                        )
-                        Text(
-                            text = stringResource(Res.string.analytics_estimated_1rm_short),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                        )
-                        if (changePercent != 0f) {
-                            Text(
-                                text = formatAnalyticsChange(changePercent),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (changePercent > 0) Primary else Tertiary
-                            )
-                        }
-                    }
-                }
-
-                AnalyticsLineChart(
-                    points = history,
-                    modifier = Modifier.fillMaxWidth(),
-                    lineColor = Primary,
-                    fillColor = Primary.copy(alpha = 0.14f)
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        stringResource(Res.string.analytics_no_data_range),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = OnSurfaceVariant.copy(alpha = 0.6f)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun ExerciseCarouselItem(exercise: PersonalBestUiModel, weightUnit: String) {
-    val displayWeight = WeightUnitConverter.convertDisplay(exercise.maxWeightKg, weightUnit)
-    val estimated1RM = calculateEpley1RM(displayWeight, exercise.reps)
-
-    Card(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(RoundedCornerShape(24.dp)),
-        colors = CardDefaults.cardColors(containerColor = SurfaceContainerHigh)
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.Transparent,
-                                Primary.copy(alpha = 0.05f)
-                            )
-                        )
-                    )
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(Spacing.medium),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = exercise.category.uppercaseUi(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Primary,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = exercise.exerciseName,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black,
-                        maxLines = 2
-                    )
-                }
-
-                Column {
-                    Row(
-                        verticalAlignment = Alignment.Bottom
-                    ) {
-                        Text(
-                            text = WeightUnitConverter.format(displayWeight),
-                            style = MaterialTheme.typography.displaySmall,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = weightUnit,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(bottom = 8.dp, start = 4.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Text(
-                        text = stringResource(Res.string.analytics_record_reps, exercise.reps),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(Spacing.medium))
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Primary)
-                            .padding(vertical = 12.dp, horizontal = 16.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.analytics_estimated_1rm),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = OnPrimary.copy(alpha = 0.8f)
-                            )
-                            Text(
-                                text = WeightUnitConverter.formatWithUnit(estimated1RM, weightUnit),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = OnPrimary,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * Picks the exercises whose records (or charts) the analytics show: several at once, each tap putting one in or out.
- * The same look as the other exercise pickers: joined rows with the shape of the muscle group, a check in its place
- * once picked.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ExercisePickerBottomSheet(
-    allExercises: List<PersonalBestUiModel>,
-    selectedIds: Set<Int>,
-    onDismiss: () -> Unit,
-    onToggleSelection: (Int) -> Unit,
-    onClearAll: () -> Unit,
-    onConfirmAdd: (() -> Unit)? = null
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var searchQuery by remember { mutableStateOf("") }
-
-    val filteredExercises = remember(searchQuery, allExercises) {
-        if (searchQuery.isBlank()) {
-            allExercises
-        } else {
-            allExercises.filter {
-                it.exerciseName.contains(searchQuery, ignoreCase = true) ||
-                it.category.contains(searchQuery, ignoreCase = true)
-            }
-        }
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Surface,
-        contentWindowInsets = PickerSheetInsets,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(vertical = 12.dp)
-                    .size(width = 32.dp, height = 4.dp)
-                    .clip(CircleShape)
-                    .background(OnSurfaceVariant.copy(alpha = 0.4f))
-            )
-        }
-    ) {
-        val bottomInset = pickerBottomInset()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = ResponsiveSize.cardPadding)
-        ) {
-            Row(verticalAlignment = Alignment.Top) {
-                Box(modifier = Modifier.weight(1f)) {
-                    ExercisePickerHeader(
-                        eyebrow = stringResource(Res.string.analytics_selected_count, selectedIds.size),
-                        title = stringResource(Res.string.analytics_choose_exercises)
-                    )
-                }
-                if (selectedIds.isNotEmpty()) {
-                    TextButton(onClick = onClearAll) {
-                        Icon(Icons.Rounded.Clear, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = stringResource(Res.string.analytics_clear), fontWeight = FontWeight.ExtraBold)
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.medium))
-            ExerciseSearchField(query = searchQuery, onQueryChange = { searchQuery = it })
-
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .heightIn(min = 160.dp),
-                verticalArrangement = Arrangement.spacedBy(PickerRowGap),
-                contentPadding = PaddingValues(
-                    top = Spacing.medium,
-                    bottom = if (onConfirmAdd == null) ResponsiveSize.cardPadding + bottomInset else 0.dp
-                )
-            ) {
-                if (filteredExercises.isEmpty()) {
-                    item(key = "empty") { ExerciseEmptyState() }
-                }
-                pickerGroup(filteredExercises, "exercise", { it.exerciseId }) { exercise, shape ->
-                    val isSelected = exercise.exerciseId in selectedIds
-                    ExerciseRow(
-                        name = exercise.exerciseName,
-                        category = exercise.category,
-                        onClick = { onToggleSelection(exercise.exerciseId) },
-                        thumbnail = {
-                            if (isSelected) SelectedCheckBadge()
-                            else CategoryAvatar(exercise.categoryKey, exercise.category)
-                        },
-                        containerColor = if (isSelected) Primary.copy(alpha = 0.16f) else SurfaceContainerHigh,
-                        shape = shape,
-                        modifier = Modifier.semantics { selected = isSelected }
-                    )
-                }
-            }
-
-            if (onConfirmAdd != null) {
-                Spacer(modifier = Modifier.height(Spacing.medium))
-                GymButton(
-                    onClick = onConfirmAdd,
-                    enabled = selectedIds.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth().padding(bottom = ResponsiveSize.cardPadding + bottomInset)
-                ) {
-                    Text(stringResource(Res.string.add).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun VolumeChartSection(
-    modifier: Modifier = Modifier,
-    isDragging: Boolean = false,
-    isRecentlyMoved: Boolean = false,
-    planName: String,
-    timeRange: AnalyticsTimeRange,
-    history: List<AnalyticsChartPoint>,
-    weightUnit: String,
-    onRemove: (() -> Unit)? = null,
-    onEdit: (() -> Unit)? = null,
-    onPeriodChange: (AnalyticsTimeRange) -> Unit = {}
-) {
-    val elevation by animateDpAsState(
-        targetValue = if (isDragging) 14.dp else if (isRecentlyMoved) 8.dp else 2.dp,
-        label = "volume_card_elevation"
-    )
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ResponsiveSize.cardPadding, vertical = Spacing.medium)
-            .border(
-                width = if (isDragging || isRecentlyMoved) 1.dp else 0.dp,
-                color = Primary.copy(alpha = if (isDragging) 0.5f else 0.22f),
-                shape = RoundedCornerShape(20.dp)
-            ),
-        colors = CardDefaults.cardColors(containerColor = SurfaceContainerHigh),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = elevation)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.medium)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(Res.string.analytics_total_volume),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = OnSurfaceVariant,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = planName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                WidgetHeaderActions(timeRange, onPeriodChange, widgetMenuActions(onEdit = onEdit, onRemove = onRemove))
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.medium))
-
-            if (history.isNotEmpty()) {
-                val latest = history.last().value
-                val first = history.first().value
-                val changePercent = if (first != 0f) ((latest - first) / first) * 100f else 0f
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = Spacing.medium),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Column {
-                        Text(
-                            text = WeightUnitConverter.formatWithUnit(latest, weightUnit),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Primary
-                        )
-                        if (changePercent != 0f) {
-                            Text(
-                                text = formatAnalyticsChange(changePercent),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (changePercent > 0) Primary else Tertiary
-                            )
-                        }
-                    }
-                }
-
-                AnalyticsLineChart(
-                    points = history,
-                    modifier = Modifier.fillMaxWidth(),
-                    lineColor = Primary,
-                    fillColor = Primary.copy(alpha = 0.14f)
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        stringResource(Res.string.analytics_no_data_range),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = OnSurfaceVariant.copy(alpha = 0.6f)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun VolumeSettingsBottomSheet(
-    allPlans: List<WorkoutPlanEntity>,
-    currentPlanId: Int,
-    currentTimeRange: AnalyticsTimeRange,
-    onDismiss: () -> Unit,
-    onConfirm: (Int, AnalyticsTimeRange) -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var selectedPlanId by remember { mutableStateOf(currentPlanId) }
-    var selectedTimeRange by remember { mutableStateOf(currentTimeRange) }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Surface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.medium)
-                .padding(bottom = 32.dp)
-        ) {
-            Text(
-                text = stringResource(Res.string.analytics_volume_settings),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.padding(bottom = Spacing.medium)
-            )
-
-            Text(
-                text = stringResource(Res.string.training_plans),
-                style = MaterialTheme.typography.labelLarge,
-                color = Primary,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = Spacing.small)
-            )
-
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp)
-            ) {
-                items(allPlans) { plan ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (selectedPlanId == plan.id) Primary.copy(alpha = 0.1f) else Color.Transparent)
-                            .clickable { selectedPlanId = plan.id }
-                            .padding(Spacing.medium),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(20.dp)
-                                .border(2.dp, Primary, CircleShape)
-                                .padding(4.dp)
-                                .clip(CircleShape)
-                                .background(if (selectedPlanId == plan.id) Primary else Color.Transparent)
-                        )
-                        Spacer(modifier = Modifier.width(Spacing.medium))
-                        Text(
-                            text = plan.nome,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (selectedPlanId == plan.id) FontWeight.Bold else FontWeight.Normal
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.medium))
-
-            Text(
-                text = stringResource(Res.string.analytics_time_range),
-                style = MaterialTheme.typography.labelLarge,
-                color = Primary,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = Spacing.small)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.small)
-            ) {
-                AnalyticsTimeRange.values().forEach { range ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (selectedTimeRange == range) Primary else SurfaceContainerHigh)
-                            .clickable { selectedTimeRange = range }
-                            .padding(vertical = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(range.labelResId),
-                            color = if (selectedTimeRange == range) OnPrimary else MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.large))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Primary)
-                    .clickable { onConfirm(selectedPlanId, selectedTimeRange) }
-                    .padding(vertical = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(Res.string.confirm),
-                    color = OnPrimary,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CategoryVolumeSettingsBottomSheet(
-    currentTimeRange: AnalyticsTimeRange,
-    onDismiss: () -> Unit,
-    onConfirm: (AnalyticsTimeRange) -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var selectedTimeRange by remember { mutableStateOf(currentTimeRange) }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Surface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.medium)
-                .padding(bottom = 32.dp)
-        ) {
-            Text(
-                text = stringResource(Res.string.analytics_category_volume),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.padding(bottom = Spacing.medium)
-            )
-
-            Text(
-                text = stringResource(Res.string.analytics_time_range),
-                style = MaterialTheme.typography.labelLarge,
-                color = Primary,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = Spacing.small)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.small)
-            ) {
-                AnalyticsTimeRange.values().forEach { range ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (selectedTimeRange == range) Primary else SurfaceContainerHigh)
-                            .clickable { selectedTimeRange = range }
-                            .padding(vertical = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(range.labelResId),
-                            color = if (selectedTimeRange == range) OnPrimary else MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.large))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Primary)
-                    .clickable { onConfirm(selectedTimeRange) }
-                    .padding(vertical = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(Res.string.confirm),
-                    color = OnPrimary,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-}
-
-fun calculateEpley1RM(weight: Float, reps: Int): Float =
-    com.emanuel5014.trainable.domain.prescription.LoadCalculator.epley(weight, reps)
-
-@Composable
-fun WorkoutCalendarSection(
-    modifier: Modifier = Modifier,
-    isDragging: Boolean = false,
-    isRecentlyMoved: Boolean = false,
-    workoutDates: List<Long>,
-    onRemove: (() -> Unit)? = null
-) {
-    var currentMonth by remember { mutableStateOf(Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.let { LocalDate(it.year, it.month, 1) }) }
-
-    val elevation by animateDpAsState(
-        targetValue = if (isDragging) 14.dp else if (isRecentlyMoved) 8.dp else 2.dp,
-        label = "calendar_card_elevation"
-    )
-
-    // Today's date to highlight today
-    val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
-
-    // 42 days grid calculations (6 weeks of 7 days)
-    val days = remember(currentMonth) {
-        val list = mutableListOf<LocalDate>()
-        val firstDay = currentMonth
-        val firstDayOfWeek = (firstDay.dayOfWeek.ordinal + 1) // 1 = Monday, 7 = Sunday
-        val leadingDays = firstDayOfWeek - 1
-
-        // Start from Monday of the week containing the 1st of the month
-        val startDate = firstDay.minus(leadingDays, DateTimeUnit.DAY)
-
-        for (i in 0 until 42) {
-            list.add(startDate.plus(i, DateTimeUnit.DAY))
-        }
-        list
-    }
-
-    // Group workouts in the system's timezone to LocalDate format for extremely fast contains() lookup
-    val workoutLocalDates = remember(workoutDates) {
-        workoutDates.map {
-            Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.currentSystemDefault()).date
-        }.toSet()
-    }
-
-    // Total workouts in the selected month
-    val workoutsInMonthCount = remember(currentMonth, workoutLocalDates) {
-        workoutLocalDates.count { date ->
-            date.year == currentMonth.year && date.month == currentMonth.month
-        }
-    }
-
-    val monthDisplayName = remember(currentMonth) {
-        analyticsMonthTitle(currentMonth.year, currentMonth.month.ordinal + 1)
-    }
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ResponsiveSize.cardPadding, vertical = Spacing.medium)
-            .border(
-                width = if (isDragging || isRecentlyMoved) 1.dp else 0.dp,
-                color = Primary.copy(alpha = if (isDragging) 0.5f else 0.22f),
-                shape = RoundedCornerShape(20.dp)
-            ),
-        colors = CardDefaults.cardColors(containerColor = SurfaceContainerHigh),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = elevation)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.medium)
-        ) {
-            // Header: Month Title & Left/Right Arrows
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(Res.string.workout_logs).uppercaseUi(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = OnSurfaceVariant,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = monthDisplayName,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black,
-                        color = Primary
-                    )
-                    Text(
-                        text = stringResource(Res.string.analytics_workouts_this_month, workoutsInMonthCount),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = OnSurfaceVariant.copy(alpha = 0.7f),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                // Left & Right Navigation Buttons
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    IconButton(
-                        onClick = { currentMonth = currentMonth.minus(1, DateTimeUnit.MONTH) },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                            contentDescription = "Previous Month",
-                            tint = Primary,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = { currentMonth = currentMonth.plus(1, DateTimeUnit.MONTH) },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = "Next Month",
-                            tint = Primary,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                    WidgetHeaderActions(null, {}, widgetMenuActions(onEdit = null, onRemove = onRemove))
-                }
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.medium))
-
-            // Day of Week Header Row (Lun, Mar, Mer, Gio, Ven, Sab, Dom)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                val dayHeaders = listOf(
-                    stringResource(Res.string.analytics_day_mon),
-                    stringResource(Res.string.analytics_day_tue),
-                    stringResource(Res.string.analytics_day_wed),
-                    stringResource(Res.string.analytics_day_thu),
-                    stringResource(Res.string.analytics_day_fri),
-                    stringResource(Res.string.analytics_day_sat),
-                    stringResource(Res.string.analytics_day_sun)
-                )
-                dayHeaders.forEach { header ->
-                    Text(
-                        text = header,
-                        modifier = Modifier.width(36.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = OnSurfaceVariant.copy(alpha = 0.6f),
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.small))
-
-            // 6 Rows of 7 Days Grid
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                repeat(6) { weekIndex ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceAround
-                    ) {
-                        repeat(7) { dayIndex ->
-                            val cellDate = days[weekIndex * 7 + dayIndex]
-                            val isCurrentMonth = cellDate.month == currentMonth.month
-                            val hasWorkout = workoutLocalDates.contains(cellDate)
-                            val isToday = cellDate == today
-
-                            val cellModifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .then(
-                                    when {
-                                        hasWorkout -> Modifier.background(Primary)
-                                        isToday -> Modifier.border(1.5.dp, Primary, CircleShape)
-                                        else -> Modifier
-                                    }
-                                )
-
-                            Box(
-                                modifier = cellModifier,
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = cellDate.day.toString(),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = if (hasWorkout || isToday) FontWeight.Bold else FontWeight.Normal,
-                                    color = when {
-                                        hasWorkout -> OnPrimary
-                                        !isCurrentMonth -> OnSurfaceVariant.copy(alpha = 0.25f)
-                                        else -> MaterialTheme.colorScheme.onSurface
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun CategoryVolumeChartSection(
-    modifier: Modifier = Modifier,
-    isDragging: Boolean = false,
-    isRecentlyMoved: Boolean = false,
-    history: List<CategoryVolumeRow>,
-    timeRange: AnalyticsTimeRange,
-    startDate: Long,
-    weightUnit: String,
-    onRemove: (() -> Unit)? = null,
-    onPeriodChange: (AnalyticsTimeRange) -> Unit = {}
-) {
-    val elevation by animateDpAsState(
-        targetValue = if (isDragging) 14.dp else if (isRecentlyMoved) 8.dp else 2.dp,
-        label = "category_volume_card_elevation"
-    )
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ResponsiveSize.cardPadding, vertical = Spacing.medium)
-            .border(
-                width = if (isDragging || isRecentlyMoved) 1.dp else 0.dp,
-                color = Primary.copy(alpha = if (isDragging) 0.5f else 0.22f),
-                shape = RoundedCornerShape(20.dp)
-            ),
-        colors = CardDefaults.cardColors(containerColor = SurfaceContainerHigh),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = elevation)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.medium)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(Res.string.analytics_category_volume),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = OnSurfaceVariant,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    val endDate = Clock.System.now().toEpochMilliseconds()
-                    val dateRangeText = if (timeRange == AnalyticsTimeRange.All) {
-                        stringResource(Res.string.analytics_time_range_all)
-                    } else {
-                        "${DateFormatter.formatShort(startDate)} - ${DateFormatter.formatShort(endDate)}"
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Primary.copy(alpha = 0.12f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = dateRangeText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Primary,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                }
-                WidgetHeaderActions(timeRange, onPeriodChange, widgetMenuActions(onEdit = null, onRemove = onRemove))
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.medium))
-
-            if (history.isNotEmpty()) {
-                val maxVolume = history.maxOfOrNull { it.volume } ?: 1f
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-                ) {
-                    history.forEach { row ->
-                        val progress = if (maxVolume > 0f) row.volume / maxVolume else 0f
-
-                        val animatedProgress by animateFloatAsState(
-                            targetValue = progress,
-                            animationSpec = spring(stiffness = Spring.StiffnessLow),
-                            label = "category_volume_progress"
-                        )
-
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = row.category,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "${row.volume.toInt()} ${stringResource(Res.string.sets).lowercaseUi()}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Primary
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(10.dp)
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                         .fillMaxWidth(animatedProgress)
-                                         .fillMaxHeight()
-                                         .clip(RoundedCornerShape(5.dp))
-                                         .background(
-                                             Brush.horizontalGradient(
-                                                 colors = listOf(
-                                                     Primary.copy(alpha = 0.7f),
-                                                     Primary
-                                                 )
-                                             )
-                                         )
-                                 )
-                            }
-                        }
-                    }
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        stringResource(Res.string.analytics_no_data_range),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = OnSurfaceVariant.copy(alpha = 0.6f)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun TimePeriodComparisonSection(
-    modifier: Modifier = Modifier,
-    isDragging: Boolean = false,
-    isRecentlyMoved: Boolean = false,
-    period1Name: String,
-    period2Name: String,
-    period1DateRange: String,
-    period2DateRange: String,
-    period1Metrics: PeriodComparisonMetrics,
-    period2Metrics: PeriodComparisonMetrics,
-    period1Exercises: List<PeriodExerciseComparison>,
-    period2Exercises: List<PeriodExerciseComparison>,
-    weightUnit: String,
-    summaryParts: List<SummaryPart> = emptyList(),
-    timeRange: AnalyticsTimeRange = AnalyticsTimeRange.OneMonth,
-    onRemove: (() -> Unit)? = null,
-    onPeriodChange: (AnalyticsTimeRange) -> Unit = {}
-) {
-    val elevation by animateDpAsState(
-        targetValue = if (isDragging) 14.dp else if (isRecentlyMoved) 8.dp else 2.dp,
-        label = "comparison_card_elevation"
-    )
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ResponsiveSize.cardPadding, vertical = Spacing.medium)
-            .border(
-                width = if (isDragging || isRecentlyMoved) 1.dp else 0.dp,
-                color = Primary.copy(alpha = if (isDragging) 0.5f else 0.22f),
-                shape = RoundedCornerShape(20.dp)
-            ),
-        colors = CardDefaults.cardColors(containerColor = SurfaceContainerHigh),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = elevation)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.medium)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(Res.string.analytics_time_period_comparison),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = OnSurfaceVariant,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                WidgetHeaderActions(timeRange, onPeriodChange, widgetMenuActions(onEdit = null, onRemove = onRemove))
-            }
-
-            // Summary row
-            if (summaryParts.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(Spacing.small))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    summaryParts.forEach { part ->
-                        val isPositive = part.deltaPercent > 0.01f
-                        val isNegative = part.deltaPercent < -0.01f
-                        val badgeBgColor = when {
-                            isPositive -> Primary.copy(alpha = 0.12f)
-                            isNegative -> Error.copy(alpha = 0.12f)
-                            else -> OnSurfaceVariant.copy(alpha = 0.08f)
-                        }
-                        val badgeContentColor = when {
-                            isPositive -> Primary
-                            isNegative -> Error
-                            else -> OnSurfaceVariant
-                        }
-                        val icon = when {
-                            isPositive -> Icons.Rounded.ArrowUpward
-                            isNegative -> Icons.Rounded.ArrowDownward
-                            else -> Icons.Rounded.Remove
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(badgeBgColor)
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = badgeContentColor,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Text(
-                                    text = "${formatAnalyticsChange(part.deltaPercent, 0, percent = false)}% ${part.label}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = badgeContentColor,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.medium))
-
-            // Period headers with date ranges
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = period1Name,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Primary,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = period1DateRange,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = OnSurfaceVariant.copy(alpha = 0.7f)
-                    )
-                }
-                Text(
-                    text = "VS",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = OnSurfaceVariant,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = period2Name,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Tertiary,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = period2DateRange,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = OnSurfaceVariant.copy(alpha = 0.7f)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.medium))
-
-            // Metrics with visual bars
-            ComparisonMetricBar(
-                label = stringResource(Res.string.compare_volume),
-                value1 = period1Metrics.volume,
-                value2 = period2Metrics.volume,
-                format = { WeightUnitConverter.formatWithUnit(WeightUnitConverter.convertDisplay(it, weightUnit), weightUnit) }
-            )
-            ComparisonMetricBar(
-                label = stringResource(Res.string.compare_sessions),
-                value1 = period1Metrics.sessionCount.toFloat(),
-                value2 = period2Metrics.sessionCount.toFloat(),
-                format = { formatLocalDecimals(it.toDouble(), 0) }
-            )
-            ComparisonMetricBar(
-                label = stringResource(Res.string.compare_sets),
-                value1 = period1Metrics.setCount.toFloat(),
-                value2 = period2Metrics.setCount.toFloat(),
-                format = { formatLocalDecimals(it.toDouble(), 0) }
-            )
-            ComparisonMetricBar(
-                label = stringResource(Res.string.analytics_training_days),
-                value1 = period1Metrics.trainingDays.toFloat(),
-                value2 = period2Metrics.trainingDays.toFloat(),
-                format = { formatLocalDecimals(it.toDouble(), 0) }
-            )
-            ComparisonMetricBar(
-                label = stringResource(Res.string.compare_avg_weight),
-                value1 = period1Metrics.avgWeight,
-                value2 = period2Metrics.avgWeight,
-                format = { WeightUnitConverter.formatWithUnit(WeightUnitConverter.convertDisplay(it, weightUnit), weightUnit) }
-            )
-
-            if (period1Exercises.isNotEmpty() || period2Exercises.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(Spacing.medium))
-                HorizontalDivider(color = SurfaceContainerHighest)
-                Spacer(modifier = Modifier.height(Spacing.medium))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(Res.string.compare_exercises_detail),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = OnSurfaceVariant,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = "1RM",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = OnSurfaceVariant.copy(alpha = 0.6f),
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Spacer(modifier = Modifier.height(Spacing.small))
-
-                val allExerciseNames = (period1Exercises.map { it.exerciseName } + period2Exercises.map { it.exerciseName }).distinct()
-                val sortedExercises = allExerciseNames
-                    .map { name ->
-                        val p1 = period1Exercises.find { it.exerciseName == name }?.max1rm ?: 0f
-                        val p2 = period2Exercises.find { it.exerciseName == name }?.max1rm ?: 0f
-                        val diffPercent = if (p2 != 0f) ((p1 - p2) / p2) * 100f else 0f
-                        Triple(name, p1, diffPercent)
-                    }
-                    .sortedByDescending { it.third }
-                    .take(5)
-                sortedExercises.forEach { (name, value1, _) ->
-                    val p2 = period2Exercises.find { it.exerciseName == name }?.max1rm ?: 0f
-                    ComparisonExerciseRow(
-                        exerciseName = name,
-                        value1 = value1,
-                        value2 = p2,
-                        weightUnit = weightUnit
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ComparisonMetricBar(
-    label: String,
-    value1: Float,
-    value2: Float,
-    format: (Float) -> String
-) {
-    val diff = value1 - value2
-    val diffPercent = if (value2 != 0f) (diff / value2) * 100f else 0f
-
-    val maxValue = maxOf(value1, value2, 0.01f)
-    val progress1 = (value1 / maxValue).coerceIn(0f, 1f)
-    val progress2 = (value2 / maxValue).coerceIn(0f, 1f)
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp)
-    ) {
-        // Label + Badge
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = OnSurface,
-                fontWeight = FontWeight.Bold
-            )
-
-            val isNeutral = abs(diffPercent) < 0.1f
-            val isPositive = diffPercent >= 0.1f
-            val badgeBgColor = when {
-                isPositive -> Primary.copy(alpha = 0.12f)
-                isNeutral -> OnSurfaceVariant.copy(alpha = 0.08f)
-                else -> Error.copy(alpha = 0.12f)
-            }
-            val badgeContentColor = when {
-                isPositive -> Primary
-                isNeutral -> OnSurfaceVariant
-                else -> Error
-            }
-            val icon = when {
-                isPositive -> Icons.Rounded.ArrowUpward
-                isNeutral -> Icons.Rounded.Remove
-                else -> Icons.Rounded.ArrowDownward
-            }
-
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(badgeBgColor)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = badgeContentColor,
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Text(
-                        text = formatAnalyticsChange(diffPercent),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = badgeContentColor
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(Spacing.small))
-
-        // Side-by-side formatted values
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = format(value1),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = Primary
-            )
-            Text(
-                text = stringResource(Res.string.compare_vs),
-                style = MaterialTheme.typography.labelSmall,
-                color = OnSurfaceVariant,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = format(value2),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = Tertiary
-            )
-        }
-
-        Spacer(modifier = Modifier.height(Spacing.small))
-
-        // Stacked progress bars with gradients
-        // Bar 1: Primary
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(3.dp))
-                .background(SurfaceContainerHighest)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(progress1)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(Primary.copy(alpha = 0.7f), Primary)
-                        )
-                    )
-            )
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        // Bar 2: Tertiary
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(3.dp))
-                .background(SurfaceContainerHighest)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(progress2)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(Tertiary.copy(alpha = 0.7f), Tertiary)
-                        )
-                    )
-            )
-        }
-    }
-}
-
-@Composable
-private fun ComparisonMetricRow(
-    label: String,
-    value1: String,
-    value2: String
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = value1,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            color = Primary,
-            modifier = Modifier.weight(1f),
-            textAlign = TextAlign.Start
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = OnSurfaceVariant,
-            modifier = Modifier.weight(1f),
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = value2,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            color = Tertiary,
-            modifier = Modifier.weight(1f),
-            textAlign = TextAlign.End
+            },
+            onDismiss = { pickChart = false }
         )
     }
-}
-
-@Composable
-private fun ComparisonExerciseRow(
-    exerciseName: String,
-    value1: Float,
-    value2: Float,
-    weightUnit: String
-) {
-    val diff = value1 - value2
-    val diffPercent = if (value2 != 0f) (diff / value2) * 100f else 0f
-
-    val isNeutral = abs(diffPercent) < 0.1f
-    val isPositive = !isNeutral && diff > 0
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = exerciseName,
-            style = MaterialTheme.typography.bodyMedium,
-            color = OnSurface,
-            modifier = Modifier.weight(1f)
+    if (pickRecords) ChartExercisesSheet(
+        title = stringResource(Res.string.analytics_choose_exercises),
+        exercises = uiState.personalBests,
+        selectedIds = uiState.selectedExerciseIds,
+        colors = look.solid,
+        onPick = state::toggleExerciseSelection,
+        onClear = state::clearExerciseSelection,
+        onDismiss = { pickRecords = false }
+    )
+    if (logWeight) {
+        val log by state.weightLog.collectAsState()
+        BodyWeightSheet(
+            input = uiState.bodyWeightInput, log = log, weightUnit = weightUnit, colors = look.solid,
+            onInputChange = state::onBodyWeightInputChanged, onSave = state::submitWeight, onDelete = state::deleteWeightLog,
+            onDismiss = { logWeight = false }
         )
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = "${WeightUnitConverter.format(WeightUnitConverter.convertDisplay(value1, weightUnit))}${weightUnit}",
-                style = MaterialTheme.typography.labelSmall,
-                color = OnSurfaceVariant,
-                fontWeight = FontWeight.Medium
-            )
-
-            val badgeBgColor = when {
-                isPositive -> Primary.copy(alpha = 0.12f)
-                isNeutral -> OnSurfaceVariant.copy(alpha = 0.08f)
-                else -> Error.copy(alpha = 0.12f)
-            }
-            val badgeContentColor = when {
-                isPositive -> Primary
-                isNeutral -> OnSurfaceVariant
-                else -> Error
-            }
-            val icon = when {
-                isPositive -> Icons.Rounded.ArrowUpward
-                isNeutral -> Icons.Rounded.Remove
-                else -> Icons.Rounded.ArrowDownward
-            }
-
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(badgeBgColor)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = badgeContentColor,
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Text(
-                        text = if (isNeutral) "0.0%" else formatAnalyticsChange(diffPercent),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = badgeContentColor
-                    )
-                }
-            }
+    }
+    if (addRoutine) RoutineChartSheet(
+        plans = uiState.allPlans,
+        planId = (uiState.allPlans.find { it.nome == uiState.activePlanName } ?: uiState.allPlans.firstOrNull())?.id ?: -1,
+        period = AnalyticsTimeRange.OneMonth,
+        isNew = true,
+        colors = look.solid,
+        onDismiss = { addRoutine = false },
+        onConfirm = { plan, range ->
+            sizeAtAdd = uiState.widgets.size
+            state.addVolumeChart(plan, range)
         }
+    )
+    (uiState.widgets.firstOrNull { it.id == editRoutineId } as? AnalyticsWidget.Volume)?.let { widget ->
+        RoutineChartSheet(
+            plans = uiState.allPlans, planId = widget.planId, period = widget.timeRange, isNew = false, colors = look.solid,
+            onDismiss = { editRoutineId = null },
+            onConfirm = { plan, range -> state.updateVolumeChart(widget.id, plan, range) }
+        )
     }
 }
