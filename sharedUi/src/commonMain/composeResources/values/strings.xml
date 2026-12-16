@@ -368,7 +368,6 @@
     <string name="clear_filters">Clear Filters</string>
     <string name="edit_session">Edit Session?</string>
     <string name="edit_session_message">Edit this workout session to modify exercises, sets, and weights.</string>
-    <string name="history_title">HISTORY</string>
     <string name="mini_set_parts_label">Mini-sets (e.g. 2+1+1)</string>
     <string name="no_exercises_in_session_detail">No exercises tracked in this session.</string>
     <string name="no_history_description_screen">Complete your first workout to see it here.</string>
@@ -2155,7 +2154,7 @@
     <string name="guide_tip_history_row_swipe">Swipe a workout</string>
     <string name="guide_tip_history_row_swipe_body">Right to edit it, left to delete it. Tap it to see every set.</string>
     <string name="guide_tip_history_compare">Compare two workouts</string>
-    <string name="guide_tip_history_compare_body">Hold one, pick another and see them side by side.</string>
+    <string name="guide_tip_history_compare_body">Hold one, choose Select, then tap another to see them side by side.</string>
     <string name="guide_tip_history_add">Forgot to log one?</string>
     <string name="guide_tip_history_add_body">From here you add a workout or a cardio session you already did, with its date.</string>
     <string name="guide_tip_analytics_reorder">Your own page</string>
@@ -2272,4 +2271,12 @@
     <string name="live_pill_back">Back to the workout: %1$s</string>
     <string name="membership_manage">Manage membership and card</string>
     <!-- /Redesign: style, bar and home -->
+    <string name="history_log">Workout log</string>
+    <string name="history_open_summary">Open summary</string>
+    <string name="history_select">Select</string>
+    <string name="history_best_set">best %1$s</string>
+    <string name="history_volume_vs">%1$s volume vs %2$s</string>
+    <string name="history_pr_count">%1$d PR</string>
+    <string name="history_hide_sets">Hide the sets</string>
+    <string name="history_save_as_routine">Save as routine</string>
 </resources>

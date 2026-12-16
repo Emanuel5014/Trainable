@@ -114,7 +114,8 @@ fun MainPagerScreen(
             )
             2 -> HistoryScreen(
                 navController = navController,
-                isVisible = pagerState.currentPage == 2
+                isVisible = pagerState.currentPage == 2,
+                onOpenAnalytics = { scope.launch { pagerState.animateScrollToPage(NavBarPage.Analytics) } }
             )
             3 -> AnalyticsScreen(
                 onNavigateToOneRepMaxes = { navController.navigate(com.emanuel5014.trainable.ui.navigation.OneRepMaxes) }

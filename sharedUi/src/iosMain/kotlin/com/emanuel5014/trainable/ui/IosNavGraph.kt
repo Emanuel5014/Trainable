@@ -234,7 +234,7 @@ internal fun IosNavGraph(
                 IosWorkoutScreen(entry, route.planId, route.sessionId, route.quickStart, route.workoutName, route.logSet,
                     onNavigateBack = { navController.popOnce(entry) },
                     onNavigateToRoutine = { id -> navController.navigate(RoutineDetail(id)) },
-                    programWeek = route.programWeek)
+                    programWeek = route.programWeek, repeatSessionId = route.repeatSessionId)
             }
             composable<PhysicalCheck> { entry ->
                 IosPhysicalCheckScreen(entry) { model ->
@@ -450,6 +450,8 @@ private fun IosMainTabs(
                 share = rememberIosHistoryShareUi(),
                 onEditSession = { sessionId -> navController.navigate(EditWorkoutSession(sessionId)) },
                 onCompareSessions = { first, second -> navController.navigate(CompareSessions(first, second)) },
+                onOpenWorkout = { route -> navController.openWorkout(route) },
+                onOpenAnalytics = { routineScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.Analytics) } },
                 isVisible = pagerState.currentPage == 2,
                 csvExport = rememberIosHistoryCsvQuickExport()
             )

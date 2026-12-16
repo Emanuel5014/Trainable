@@ -2,50 +2,30 @@ package com.emanuel5014.trainable.ui.screens.dashboard
 
 import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.sharedui.resources.home_gym
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.layout.layout
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
@@ -64,7 +44,6 @@ import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.dashboard_date
 import com.emanuel5014.trainable.sharedui.resources.expired
 import com.emanuel5014.trainable.sharedui.resources.gym_membership
-import com.emanuel5014.trainable.sharedui.resources.ic_app_logo
 import com.emanuel5014.trainable.sharedui.resources.membership_until
 import com.emanuel5014.trainable.sharedui.resources.selected
 import com.emanuel5014.trainable.sharedui.resources.tap_to_set
@@ -74,6 +53,10 @@ import com.emanuel5014.trainable.ui.guide.guideFirstStepsShown
 import com.emanuel5014.trainable.ui.guide.guideStepDone
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.SectionHeader
+import com.emanuel5014.trainable.ui.redesign.SectionTopBar
+import com.emanuel5014.trainable.ui.redesign.SelectionTopBar
+import com.emanuel5014.trainable.ui.redesign.TopCircleButton
 import com.emanuel5014.trainable.ui.screens.history.MonthCalendar
 import com.emanuel5014.trainable.ui.theme.Error
 import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
@@ -82,7 +65,6 @@ import com.emanuel5014.trainable.ui.util.DateFormatter
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
@@ -112,48 +94,21 @@ internal fun DashboardTopBar(
     onMembershipClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(Redesign.TopBarHeight)
-            .padding(horizontal = Redesign.Margin)
-    ) {
-        if (isSelectionMode) {
-            Text(
-                text = "$selectedCount ${stringResource(Res.string.selected)}",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = colors.on,
-                maxLines = 1,
-                modifier = Modifier.align(Alignment.CenterStart)
-            )
-            Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TopCircleButton(Icons.Rounded.DeleteSweep, null, colors, tint = Error, onClick = onDeleteSelection)
-                TopCircleButton(Icons.Rounded.Close, null, colors, onClick = onClearSelection)
-            }
-            return@Box
+    if (isSelectionMode) {
+        SelectionTopBar(count = selectedCount, colors = colors, onClear = onClearSelection, modifier = modifier) {
+            TopCircleButton(Icons.Rounded.DeleteSweep, null, colors, tint = Error, onClick = onDeleteSelection)
         }
-
-        GradientLogo(
-            colors = colors,
-            onTripleClick = onLogoTripleClick,
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                // The logo sits right above the first-steps card: its tip waits until that card is gone
-                .guideAnchor(GuideTip.DashboardLogo, enabled = guideStepDone(FirstStep.Set) && !guideFirstStepsShown())
-        )
-
-        Text(
-            text = title,
-            fontSize = 19.sp,
-            lineHeight = 24.sp,
-            fontWeight = FontWeight.Medium,
-            color = colors.on,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            modifier = Modifier.align(Alignment.Center).alpha(titleAlpha)
-        )
-
+        return
+    }
+    SectionTopBar(
+        title = title,
+        titleAlpha = { titleAlpha },
+        colors = colors,
+        modifier = modifier,
+        onLogoTripleClick = onLogoTripleClick,
+        // The logo sits right above the first-steps card: its tip waits until that card is gone
+        logoModifier = Modifier.guideAnchor(GuideTip.DashboardLogo, enabled = guideStepDone(FirstStep.Set) && !guideFirstStepsShown())
+    ) {
         MembershipChip(
             width = lerp(ChipWide, Redesign.TopControl, collapse),
             textAlpha = (1f - collapse * 2f).coerceIn(0f, 1f),
@@ -168,10 +123,7 @@ internal fun DashboardTopBar(
     }
 }
 
-/**
- * The date, and under it the big title of the page with the name of the next tab beside it in grey, cut by the edge of
- * the screen: a tap goes there. They fade with [titleAlpha] as the small title takes over in the bar.
- */
+/** The head of the Dashboard: today's date over the big title. */
 @Composable
 internal fun DashboardHeader(
     today: LocalDate,
@@ -190,69 +142,7 @@ internal fun DashboardHeader(
         today.day,
         months.getOrElse(today.month.ordinal) { "" }
     )
-    Column(modifier) {
-        Text(
-            text = if (colors.material) date else date.uppercaseUi(),
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            fontWeight = if (colors.material) FontWeight.Medium else FontWeight(650),
-            letterSpacing = if (colors.material) 0.1.sp else 1.4.sp,
-            color = colors.accent,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Row(
-            // As wide as it needs: the next title runs past the margin and off the screen
-            modifier = Modifier
-                .graphicsLayer { alpha = titleAlpha() }
-                .layout { measurable, constraints ->
-                    val row = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
-                    layout(constraints.maxWidth, row.height) { row.placeRelative(0, 0) }
-                },
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                text = title, fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1.2).sp,
-                color = colors.on, maxLines = 1, softWrap = false, modifier = Modifier.semantics { heading() }
-            )
-            Text(
-                text = next, fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Normal, letterSpacing = (-1.2).sp,
-                color = colors.onVariant.copy(alpha = 0.55f), maxLines = 1, softWrap = false,
-                modifier = Modifier.clickable(
-                    interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onNext
-                )
-            )
-        }
-    }
-}
-
-/** The app's mark in the theme's gradient; three quick taps open the physical checks. */
-@Composable
-private fun GradientLogo(colors: RedesignColors, onTripleClick: () -> Unit, modifier: Modifier = Modifier) {
-    var clicks by remember { mutableIntStateOf(0) }
-    var lastClick by remember { mutableLongStateOf(0L) }
-    val brush = colors.gradient
-    Icon(
-        painter = painterResource(Res.drawable.ic_app_logo),
-        contentDescription = "Trainable Logo",
-        tint = Color.Black,
-        modifier = modifier
-            .size(36.dp)
-            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-            .drawWithContent {
-                drawContent()
-                drawRect(brush, blendMode = BlendMode.SrcIn)
-            }
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                val now = Clock.System.now().toEpochMilliseconds()
-                clicks = if (now - lastClick < 500L) clicks + 1 else 1
-                lastClick = now
-                if (clicks >= 3) {
-                    clicks = 0
-                    onTripleClick()
-                }
-            }
-    )
+    SectionHeader(eyebrow = date, title = title, next = next, onNext = onNext, colors = colors, titleAlpha = titleAlpha, modifier = modifier)
 }
 
 /** The membership chip: tinted with the accent and ringed by it in Ritmo, only outlined in Material, glass when it is on. */
@@ -262,31 +152,6 @@ private fun Modifier.chipSurface(colors: RedesignColors): Modifier = when {
     colors.material -> border(1.dp, colors.separator, CircleShape).clip(CircleShape)
     else -> background(colors.accent.copy(alpha = if (colors.dark) 0.18f else 0.12f), CircleShape)
         .border(1.dp, colors.accent, CircleShape).clip(CircleShape)
-}
-
-/** The surface of a top control: the header glass when the user has it on, otherwise the card colour. */
-@Composable
-private fun Modifier.topControlSurface(colors: RedesignColors): Modifier =
-    if (LocalGlassSettings.current.isOn(GlassPart.HeaderButtons)) headerGlass().clip(CircleShape)
-    else clip(CircleShape).background(colors.cardHigh)
-
-@Composable
-internal fun TopCircleButton(
-    icon: ImageVector,
-    description: String?,
-    colors: RedesignColors,
-    tint: Color = colors.on,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(Redesign.TopControl)
-            .topControlSurface(colors)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(22.dp))
-    }
 }
 
 /**

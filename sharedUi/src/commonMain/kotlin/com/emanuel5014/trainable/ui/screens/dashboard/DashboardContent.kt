@@ -68,7 +68,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
 import com.emanuel5014.trainable.ui.components.GymButton
@@ -113,20 +112,21 @@ import com.emanuel5014.trainable.ui.redesign.RedesignText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalDensity
 import com.emanuel5014.trainable.sharedui.resources.nav_dashboard
-import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
 import com.emanuel5014.trainable.data.model.AvatarStyle
 import com.emanuel5014.trainable.data.model.CardDecoration
-import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
 import com.emanuel5014.trainable.ui.profile.ProfilePhoto
 import com.emanuel5014.trainable.ui.profile.rememberProfilePhoto
-import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import kotlinx.datetime.todayIn
+
+import com.emanuel5014.trainable.ui.redesign.PreviewBlur
+import com.emanuel5014.trainable.ui.redesign.TopBarProgress
+import com.emanuel5014.trainable.ui.redesign.TopBarVeil
+import com.emanuel5014.trainable.ui.redesign.rememberSectionLook
 
 /**
  * The Dashboard as both apps draw it. The platform owns the state and its changes ([uiState], [actions]); the
@@ -379,28 +379,16 @@ fun DashboardContent(
             val liveUi = liveSession?.let { LiveWorkoutUi.from(it, uiState.liveSnapshot, liveNow) }
             val workoutMode = uiState.workoutMode && liveUi != null && !uiState.isSelectionMode
 
-            val look = rememberRedesignColors()
-            // Material draws nothing behind its tonal cards
-            val background = if (look.material) uiState.background.copy(style = ScreenBackgroundStyle.None) else uiState.background
-            // A copy of the background for the cards to frost: in glass with the Card glass on, otherwise just blurred,
-            // and only when something is drawn there (solid cards without)
-            val lens = LocalPlatformGlass.current.rememberCardSource()
-            val frost = if (lens == null && background.style != ScreenBackgroundStyle.None) LocalPlatformGlass.current.rememberFrostSource() else null
-            val cardGlass = lens ?: frost
-            val colors = if (frost == null) look else remember(look) {
-                look.copy(cardMid = look.cardVeil, cardHigh = look.cardVeil, tile = look.tile.copy(alpha = 0.86f))
-            }
+            val section = rememberSectionLook(uiState.background)
+            val look = section.solid
+            val colors = section.colors
+            val cardGlass = section.cardGlass
             val scroll = rememberScrollState()
             val density = LocalDensity.current
-            // Three steps as the page scrolls, so nothing in the bar ever overlaps: the veil comes first (the date
-            // goes under the bar after a few dp), then the chip shrinks, and the small title shows only once the
-            // chip is out of its way and the big title has gone under the bar
-            fun progress(from: Dp, length: Dp) =
-                ((scroll.value - with(density) { from.toPx() }) / with(density) { length.toPx() }).coerceIn(0f, 1f)
-            val veilAlpha by remember(density) { derivedStateOf { progress(0.dp, 16.dp) } }
-            val collapse by remember(density) { derivedStateOf { progress(8.dp, 24.dp) } }
-            val smallTitleAlpha by remember(density) { derivedStateOf { progress(28.dp, 12.dp) } }
-            val bigTitleAlpha = { 1f - progress(10.dp, 28.dp) }
+            val bar = remember(density, scroll) { TopBarProgress { with(density) { scroll.value.toDp().value } } }
+            val collapse by remember(bar) { derivedStateOf { bar.collapse } }
+            val smallTitleAlpha by remember(bar) { derivedStateOf { bar.smallTitle } }
+            val bigTitleAlpha = { bar.bigTitle }
             val title = stringResource(Res.string.nav_dashboard)
             val today = uiState.weekDays.firstOrNull { it.isToday }?.date
                 ?: Clock.System.todayIn(TimeZone.currentSystemDefault())
@@ -408,10 +396,6 @@ fun DashboardContent(
             val profile = uiState.profile
             // Each photo is read only while it is in use
             val avatarPhoto = rememberProfilePhoto(ProfilePhoto.Avatar, if (profile.avatar == AvatarStyle.Photo) profile.avatarPhoto else 0L)
-            val backgroundPhoto = rememberProfilePhoto(
-                ProfilePhoto.Background,
-                if (background.style == ScreenBackgroundStyle.Photo) background.photo else 0L
-            )
 
             // Unfinished workouts first (the followed one as the live card), then the week with the routine to do
             // next, then the other routine on its own card
@@ -486,9 +470,9 @@ fun DashboardContent(
                         }
                 ) {
                     ScreenBackgroundLayer(
-                        background = background,
+                        background = section.background,
                         colors = colors,
-                        photo = backgroundPhoto,
+                        photo = section.photo,
                         modifier = Modifier.fillMaxSize().let { base -> cardGlass?.record(base) ?: base }
                     )
                     CompositionLocalProvider(
@@ -636,6 +620,7 @@ fun DashboardContent(
                             }
 
                             WidgetsSection(
+                                note = section.note,
                                 widgets = uiState.homeWidgets,
                                 stats = uiState.widgetStats,
                                 weightUnit = uiState.weightUnit,
@@ -646,23 +631,7 @@ fun DashboardContent(
                         }
                     }
 
-                    // The page comes back under the bar as the content scrolls beneath it: solid down to the bar's
-                    // bottom edge, so the small title never sits on a card's text, then a short fade
-                    val barBottom = top + Redesign.TopBarHeight + 8.dp
-                    val veil = barBottom + 28.dp
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(veil)
-                            .alpha(veilAlpha)
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to colors.page,
-                                    barBottom / veil to colors.page,
-                                    1f to Color.Transparent
-                                )
-                            )
-                    )
+                    TopBarVeil(top = top, alpha = { bar.veil }, colors = colors)
                     RedesignText {
                         DashboardTopBar(
                             collapse = collapse,

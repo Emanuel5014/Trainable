@@ -368,7 +368,6 @@
     <string name="clear_filters">Filter löschen</string>
     <string name="edit_session">Sitzung bearbeiten?</string>
     <string name="edit_session_message">Bearbeite diese Trainingssitzung, um Übungen, Sätze und Gewichte zu ändern.</string>
-    <string name="history_title">VERLAUF</string>
     <string name="mini_set_parts_label">Minisätze (z. B. 2+1+1)</string>
     <string name="no_exercises_in_session_detail">Keine Übungen in dieser Sitzung aufgezeichnet.</string>
     <string name="no_history_description_screen">Schließe dein erstes Training ab, um es hier zu sehen.</string>
@@ -2154,7 +2153,7 @@
     <string name="guide_tip_history_row_swipe">Training wischen</string>
     <string name="guide_tip_history_row_swipe_body">Nach rechts bearbeiten, nach links löschen. Tippe darauf, um alle Sätze zu sehen.</string>
     <string name="guide_tip_history_compare">Zwei Trainings vergleichen</string>
-    <string name="guide_tip_history_compare_body">Halte eines gedrückt, wähle ein zweites und sieh beide nebeneinander.</string>
+    <string name="guide_tip_history_compare_body">Halte eines gedrückt, wähle Auswählen und tippe auf ein zweites: So siehst du beide nebeneinander.</string>
     <string name="guide_tip_history_add">Eines vergessen?</string>
     <string name="guide_tip_history_add_body">Hier fügst du ein bereits absolviertes Training oder Cardio mit Datum hinzu.</string>
     <string name="guide_tip_analytics_reorder">Deine eigene Seite</string>
@@ -2271,4 +2270,12 @@
     <string name="live_pill_back">Zurück zum Training: %1$s</string>
     <string name="membership_manage">Mitgliedschaft und Karte verwalten</string>
     <!-- /Redesign: style, bar and home -->
+    <string name="history_log">Trainingsprotokoll</string>
+    <string name="history_open_summary">Übersicht öffnen</string>
+    <string name="history_select">Auswählen</string>
+    <string name="history_best_set">beste %1$s</string>
+    <string name="history_volume_vs">%1$s Volumen vs. %2$s</string>
+    <string name="history_pr_count">%1$d PR</string>
+    <string name="history_hide_sets">Sätze ausblenden</string>
+    <string name="history_save_as_routine">Als Routine speichern</string>
 </resources>

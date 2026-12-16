@@ -25,13 +25,15 @@ fun Modifier.redesignPress(
     onClickLabel: String? = null,
     onLongClickLabel: String? = null,
     onLongClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ): Modifier {
     val material = LocalAppLook.current.appStyle == AppStyle.Material
     val interaction = remember { MutableInteractionSource() }
-    return pressShrink(interaction, enabled = !material).combinedClickable(
+    return pressShrink(interaction, enabled = !material && enabled).combinedClickable(
         interactionSource = interaction,
         indication = if (material) LocalIndication.current else null,
+        enabled = enabled,
         role = role,
         onClickLabel = onClickLabel,
         onLongClickLabel = onLongClickLabel,

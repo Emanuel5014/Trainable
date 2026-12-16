@@ -371,7 +371,6 @@
     <string name="clear_filters">Limpiar Filtros</string>
     <string name="edit_session">¿Editar Sesión?</string>
     <string name="edit_session_message">Edita esta sesión de entrenamiento para modificar ejercicios, series y pesos.</string>
-    <string name="history_title">HISTORIAL</string>
     <string name="mini_set_parts_label">Mini-series (p. ej. 2+1+1)</string>
     <string name="no_exercises_in_session_detail">No hay ejercicios registrados en esta sesión.</string>
     <string name="no_history_description_screen">Completa tu primer entrenamiento para verlo aquí.</string>
@@ -2177,7 +2176,7 @@
     <string name="guide_tip_history_row_swipe">Desliza un entrenamiento</string>
     <string name="guide_tip_history_row_swipe_body">A la derecha lo editas, a la izquierda lo eliminas. Tócalo para ver todas las series.</string>
     <string name="guide_tip_history_compare">Compara dos entrenamientos</string>
-    <string name="guide_tip_history_compare_body">Mantén pulsado uno, elige otro y míralos lado a lado.</string>
+    <string name="guide_tip_history_compare_body">Mantén pulsado uno, elige Seleccionar y toca otro: los verás lado a lado.</string>
     <string name="guide_tip_history_add">¿Olvidaste registrar uno?</string>
     <string name="guide_tip_history_add_body">Desde aquí añades un entrenamiento o un cardio ya hecho, con su fecha.</string>
     <string name="guide_tip_analytics_reorder">Tu propia página</string>
@@ -2295,4 +2294,12 @@
     <string name="live_pill_back">Volver al entreno: %1$s</string>
     <string name="membership_manage">Gestionar abono y tarjeta</string>
     <!-- /Redesign: style, bar and home -->
+    <string name="history_log">Registro de entrenamientos</string>
+    <string name="history_open_summary">Abrir resumen</string>
+    <string name="history_select">Seleccionar</string>
+    <string name="history_best_set">mejor %1$s</string>
+    <string name="history_volume_vs">%1$s de volumen vs. %2$s</string>
+    <string name="history_pr_count">%1$d PR</string>
+    <string name="history_hide_sets">Ocultar las series</string>
+    <string name="history_save_as_routine">Guardar como rutina</string>
 </resources>

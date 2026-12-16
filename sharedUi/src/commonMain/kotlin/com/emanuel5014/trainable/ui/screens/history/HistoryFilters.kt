@@ -28,6 +28,12 @@ data class HistoryFilters(
     fun isActive(journalEnabled: Boolean): Boolean =
         planId != null || groupId != null || startDate != null || endDate != null || (journalEnabled && journal.isActive)
 
+    /** How many filters narrow the list: one for the routine, one for the dates, one for each choice of the journal. */
+    fun activeCount(journalEnabled: Boolean): Int =
+        (if (planId != null || groupId != null) 1 else 0) +
+            (if (startDate != null || endDate != null) 1 else 0) +
+            (if (journalEnabled) journal.tagIds.size + journal.ratingBuckets.size + (if (journal.onlyWithNote) 1 else 0) else 0)
+
     /** The same filters on any routine. */
     fun anyRoutine(): HistoryFilters = copy(planId = null, groupId = null)
 

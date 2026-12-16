@@ -1,26 +1,20 @@
 package com.emanuel5014.trainable.ui.screens.history
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.rounded.FileDownload
-import androidx.compose.material3.CircularProgressIndicator
-import com.emanuel5014.trainable.sharedui.resources.csv_export_title
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -30,48 +24,44 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.local.entity.RoutineGroupEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.data.local.entity.isArchived
@@ -82,6 +72,7 @@ import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.active_routines
 import com.emanuel5014.trainable.sharedui.resources.archived_routines_header
 import com.emanuel5014.trainable.sharedui.resources.clear_date
+import com.emanuel5014.trainable.sharedui.resources.csv_export_title
 import com.emanuel5014.trainable.sharedui.resources.filters
 import com.emanuel5014.trainable.sharedui.resources.history_filter_any_time
 import com.emanuel5014.trainable.sharedui.resources.history_filter_count
@@ -111,31 +102,33 @@ import com.emanuel5014.trainable.sharedui.resources.no_routine
 import com.emanuel5014.trainable.sharedui.resources.routine_group_none
 import com.emanuel5014.trainable.sharedui.resources.routine_group_routines
 import com.emanuel5014.trainable.sharedui.resources.search_routines
-import com.emanuel5014.trainable.ui.components.GymButton
 import com.emanuel5014.trainable.ui.components.GymInputField
-import com.emanuel5014.trainable.ui.components.SheetFormFooter
 import com.emanuel5014.trainable.ui.components.journal.TagChip
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetLabel
+import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.screens.routines.GroupSwatch
 import com.emanuel5014.trainable.ui.screens.routines.formatMonthRange
 import com.emanuel5014.trainable.ui.screens.routines.routineGroupColors
 import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnPrimary
 import com.emanuel5014.trainable.ui.theme.OnSurface
 import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
 import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import com.emanuel5014.trainable.ui.util.DateFormatter
-import kotlinx.coroutines.launch
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
-import kotlin.time.Instant
-import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /** From this many routines the picker gets a search field; below it the folded groups keep the list short. */
 private const val SEARCH_MIN_ROUTINES = 20
@@ -166,142 +159,90 @@ fun HistoryFilterBottomSheet(
     /** A CSV is being written: the button waits. */
     exportingCsv: Boolean = false
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
-    fun close() {
-        scope.launch { sheetState.hide() }.invokeOnCompletion { if (!sheetState.isVisible) onDismiss() }
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Surface,
-        tonalElevation = 0.dp,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(vertical = 12.dp)
-                    .size(width = 32.dp, height = 4.dp)
-                    .clip(CircleShape)
-                    .background(OnSurfaceVariant.copy(alpha = 0.4f))
+    val colors = rememberRedesignColors()
+    RedesignSheet(
+        colors = colors,
+        onDismiss = onDismiss,
+        header = {
+            FilterHeader(
+                shown = counts.shown,
+                total = counts.total,
+                canReset = filters.isActive(journalEnabled),
+                colors = colors,
+                onReset = { onFiltersChanged(HistoryFilters()) }
             )
-        }
+        },
+        footer = { close ->
+            if (onExportCsv != null) {
+                // Saves what the list shows, so it waits while the filters leave nothing
+                SheetRoundButton(
+                    Icons.Rounded.FileDownload, stringResource(Res.string.csv_export_title), colors,
+                    enabled = counts.shown > 0, busy = exportingCsv, onClick = onExportCsv
+                )
+            }
+            SheetButton(
+                label = if (counts.shown == 0) stringResource(Res.string.history_filter_none_shown)
+                else pluralStringResource(Res.plurals.history_filter_show, counts.shown, counts.shown),
+                colors = colors,
+                modifier = Modifier.weight(1f),
+                main = true,
+                onClick = close
+            )
+        },
+        spacing = 0.dp
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .padding(horizontal = 20.dp)
-            ) {
-                item(key = "header") {
-                    FilterHeader(
-                        shown = counts.shown,
-                        total = counts.total,
-                        canReset = filters.isActive(journalEnabled),
-                        onReset = { onFiltersChanged(HistoryFilters()) }
-                    )
-                }
-                item(key = "routines") {
-                    RoutineSection(
-                        filters = filters,
-                        counts = counts,
-                        availablePlans = availablePlans,
-                        routineGroups = routineGroups,
-                        hasUnassignedSessions = hasUnassignedSessions,
-                        onFiltersChanged = onFiltersChanged
-                    )
-                }
-                item(key = "period") {
-                    PeriodSection(
-                        filters = filters,
-                        counts = counts,
-                        onFiltersChanged = onFiltersChanged,
-                        onCustomRangeClick = onCustomRangeClick
-                    )
-                }
-                if (journalEnabled) {
-                    item(key = "journal") {
-                        JournalSection(
-                            journalFilters = filters.journal,
-                            ratingEnabled = ratingEnabled,
-                            availableTags = availableTags,
-                            onJournalFiltersChanged = { onFiltersChanged(filters.copy(journal = it)) }
-                        )
-                    }
-                }
-                item(key = "end") { Spacer(modifier = Modifier.height(16.dp)) }
-            }
-
-            SheetFormFooter(horizontalPadding = 20.dp) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (onExportCsv != null) {
-                        // Saves what the list shows, so it waits while the filters leave nothing
-                        val exportLabel = stringResource(Res.string.csv_export_title)
-                        GymButton(
-                            onClick = onExportCsv,
-                            enabled = counts.shown > 0 && !exportingCsv,
-                            containerColor = SurfaceContainerHigh,
-                            contentColor = OnSurface,
-                            contentPadding = PaddingValues(0.dp),
-                            modifier = Modifier
-                                .width(if (ResponsiveSize.isCompact) 56.dp else 64.dp)
-                                .semantics { contentDescription = exportLabel }
-                        ) {
-                            if (exportingCsv) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Primary)
-                            else Icon(Icons.Rounded.FileDownload, contentDescription = null, tint = Primary)
-                        }
-                    }
-                    GymButton(onClick = ::close, modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (counts.shown == 0) stringResource(Res.string.history_filter_none_shown).uppercaseUi()
-                            else pluralStringResource(Res.plurals.history_filter_show, counts.shown, counts.shown).uppercaseUi(),
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                }
-            }
+        RoutineSection(
+            filters = filters,
+            counts = counts,
+            availablePlans = availablePlans,
+            routineGroups = routineGroups,
+            hasUnassignedSessions = hasUnassignedSessions,
+            onFiltersChanged = onFiltersChanged
+        )
+        PeriodSection(
+            filters = filters,
+            counts = counts,
+            onFiltersChanged = onFiltersChanged,
+            onCustomRangeClick = onCustomRangeClick
+        )
+        if (journalEnabled) {
+            JournalSection(
+                journalFilters = filters.journal,
+                ratingEnabled = ratingEnabled,
+                availableTags = availableTags,
+                onJournalFiltersChanged = { onFiltersChanged(filters.copy(journal = it)) }
+            )
         }
     }
 }
 
 @Composable
-private fun FilterHeader(shown: Int, total: Int, canReset: Boolean, onReset: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(Res.string.filters),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black,
-                color = OnSurface
-            )
-            Text(
-                text = pluralStringResource(Res.plurals.history_filter_count, total, shown, total),
-                style = MaterialTheme.typography.bodyMedium,
-                color = OnSurfaceVariant
-            )
-        }
-        if (canReset) {
-            TextButton(onClick = onReset) {
-                Text(stringResource(Res.string.history_filter_reset), color = Error, fontWeight = FontWeight.ExtraBold)
-            }
+private fun RowScope.FilterHeader(shown: Int, total: Int, canReset: Boolean, colors: RedesignColors, onReset: () -> Unit) {
+    Column(modifier = Modifier.weight(1f)) {
+        SheetTitle(stringResource(Res.string.filters), colors)
+        Text(
+            text = pluralStringResource(Res.plurals.history_filter_count, total, shown, total),
+            fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        )
+    }
+    if (canReset) {
+        Box(
+            modifier = Modifier
+                .height(Redesign.TopControl)
+                .clip(CircleShape)
+                .redesignPress(role = Role.Button, onClick = onReset)
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(stringResource(Res.string.history_filter_reset), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, color = Error)
         }
     }
 }
 
 @Composable
-internal fun SectionLabel(text: String) {
-    Text(
-        text = text.uppercaseUi(),
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Black,
-        color = OnSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 10.dp)
-    )
-}
+internal fun SectionLabel(text: String) =
+    SheetLabel(text, rememberRedesignColors(), Modifier.padding(top = 20.dp, bottom = 10.dp))
 
 /** Corners of a row in a joined list: round at its ends, tight where rows touch. */
 internal fun joinedShape(index: Int, count: Int): RoundedCornerShape {
@@ -416,7 +357,7 @@ internal fun RoutinePickerSection(
                         }
                     }
                 } else null,
-                containerColor = SurfaceContainerHigh,
+                containerColor = rememberRedesignColors().track,
                 modifier = Modifier.padding(bottom = 10.dp)
             )
         }
@@ -472,6 +413,7 @@ private fun RoutineBlockHead(
     shape: RoundedCornerShape,
     onToggle: () -> Unit
 ) {
+    val colors = rememberRedesignColors()
     val monthNames = remember { MonthCalendar.shortMonthNames() }
     val title = when (block.kind) {
         RoutineBlockKind.Group -> block.group?.name.orEmpty()
@@ -493,8 +435,8 @@ private fun RoutineBlockHead(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(SurfaceContainerHigh)
-            .clickable(role = Role.Button, onClick = onToggle)
+            .background(colors.rowBackground)
+            .redesignPress(role = Role.Button, onClick = onToggle)
             .heightIn(min = 64.dp)
             .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -565,8 +507,8 @@ private fun RoutineBlockContent(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(SurfaceContainerHigh)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .background(rememberRedesignColors().rowBackground)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         val group = block.group
@@ -595,12 +537,13 @@ private fun RoutineBlockContent(
 
 @Composable
 private fun NoRoutineRow(label: String, workouts: Int, selected: Boolean, shape: RoundedCornerShape, onClick: () -> Unit) {
+    val colors = rememberRedesignColors()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (selected) Primary.copy(alpha = 0.14f) else SurfaceContainerHigh)
-            .clickable(role = Role.Checkbox, onClick = onClick)
+            .background(if (selected) colors.accent.copy(alpha = 0.14f) else colors.rowBackground)
+            .redesignPress(role = Role.Checkbox, onClick = onClick)
             .semantics { this.selected = selected }
             .heightIn(min = 56.dp)
             .padding(start = 16.dp, end = 16.dp),
@@ -630,6 +573,7 @@ private fun PeriodSection(
     onFiltersChanged: (HistoryFilters) -> Unit,
     onCustomRangeClick: () -> Unit
 ) {
+    val colors = rememberRedesignColors()
     val zone = remember { TimeZone.currentSystemDefault() }
     val today = remember { Clock.System.todayIn(zone) }
     val currentYear = today.year
@@ -664,27 +608,28 @@ private fun PeriodSection(
 
         // The year whose months the grid shows
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp),
+            modifier = Modifier
+                .padding(top = 8.dp, bottom = 8.dp)
+                .fillMaxWidth()
+                .background(colors.rowBackground, RoundedCornerShape(28.dp))
+                .padding(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = { shownYear-- }, enabled = shownYear > firstYear) {
-                Icon(Icons.Rounded.ChevronLeft, contentDescription = stringResource(Res.string.history_filter_previous_year))
-            }
+            YearButton(Icons.Rounded.ChevronLeft, stringResource(Res.string.history_filter_previous_year), shownYear > firstYear, colors) { shownYear-- }
             Text(
                 text = shownYear.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Black,
-                color = OnSurface,
+                fontSize = 22.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.Medium,
+                color = colors.on,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center
             )
-            IconButton(onClick = { shownYear++ }, enabled = shownYear < currentYear) {
-                Icon(Icons.Rounded.ChevronRight, contentDescription = stringResource(Res.string.history_filter_next_year))
-            }
+            YearButton(Icons.Rounded.ChevronRight, stringResource(Res.string.history_filter_next_year), shownYear < currentYear, colors) { shownYear++ }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (rowStart in 0 until 12 step 4) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (month in rowStart until rowStart + 4) {
                         val selected = pickedMonth == (shownYear to month)
                         MonthCell(
@@ -708,71 +653,80 @@ private fun PeriodSection(
 }
 
 @Composable
+private fun YearButton(icon: ImageVector, label: String, enabled: Boolean, colors: RedesignColors, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .alpha(if (enabled) 1f else 0.35f)
+            .size(Redesign.TopControl)
+            .clip(CircleShape)
+            .background(colors.track)
+            .redesignPress(role = Role.Button, enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Icon(icon, contentDescription = label, tint = colors.on, modifier = Modifier.size(22.dp)) }
+}
+
+@Composable
 private fun MonthCell(name: String, workouts: Int, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = rememberRedesignColors()
     // A month without workouts cannot be picked: it would only empty the list
     val enabled = workouts > 0 || selected
-    val content = when {
-        selected -> OnPrimary
-        enabled -> OnSurface
-        else -> OnSurfaceVariant.copy(alpha = 0.45f)
-    }
+    val ink = if (selected) colors.onAction else colors.on
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-                when {
-                    selected -> Primary
-                    enabled -> SurfaceContainerHigh
-                    else -> SurfaceContainerHigh.copy(alpha = 0.45f)
-                }
-            )
-            .clickable(enabled = enabled, role = Role.Checkbox, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.35f)
+            .clip(RoundedCornerShape(22.dp))
+            .background(if (selected) colors.action else colors.rowBackground)
+            .redesignPress(role = Role.Checkbox, enabled = enabled, onClick = onClick)
             .semantics { this.selected = selected }
-            .heightIn(min = 56.dp)
+            .heightIn(min = 64.dp)
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
     ) {
-        Text(text = name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = content, maxLines = 1)
+        Text(name, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1)
         Text(
             text = if (workouts > 0) workouts.toString() else "–",
-            style = MaterialTheme.typography.labelSmall,
-            color = if (selected) OnPrimary.copy(alpha = 0.8f) else content.copy(alpha = if (enabled) 0.7f else 1f)
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (selected) ink.copy(alpha = 0.8f) else colors.onVariant
         )
     }
 }
 
 @Composable
 internal fun CustomRangeRow(range: String?, onClick: () -> Unit, onClear: () -> Unit) {
+    val colors = rememberRedesignColors()
     val active = range != null
     Row(
         modifier = Modifier
-            .padding(top = 10.dp)
+            .padding(top = 8.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(if (active) Primary.copy(alpha = 0.14f) else SurfaceContainerHigh)
-            .clickable(onClick = onClick)
+            .clip(RoundedCornerShape(28.dp))
+            .background(if (active) colors.accent.copy(alpha = 0.14f) else colors.rowBackground)
+            .redesignPress(role = Role.Button, onClick = onClick)
             .heightIn(min = 56.dp)
-            .padding(start = 16.dp, end = 4.dp),
+            .padding(start = 18.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = if (active) Primary else OnSurfaceVariant, modifier = Modifier.size(20.dp))
+        Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = if (active) colors.accent else colors.onVariant, modifier = Modifier.size(22.dp))
         Text(
             text = range ?: stringResource(Res.string.history_filter_custom_range),
-            style = MaterialTheme.typography.titleMedium,
+            fontSize = 15.sp,
+            lineHeight = 20.sp,
             fontWeight = FontWeight.Bold,
-            color = if (active) Primary else OnSurface,
+            color = if (active) colors.accent else colors.on,
             modifier = Modifier.weight(1f)
         )
         if (active) {
             val clearLabel = stringResource(Res.string.clear_date)
             IconButton(onClick = onClear, modifier = Modifier.semantics { contentDescription = clearLabel }) {
-                Icon(Icons.Rounded.Close, contentDescription = null, tint = Primary, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.Close, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
             }
         } else {
-            Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = OnSurfaceVariant)
+            Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = colors.onVariant)
             }
         }
     }
@@ -878,12 +832,15 @@ internal fun ChipGroup(label: String?, content: @Composable () -> Unit) {
                 modifier = Modifier.padding(start = 4.dp)
             )
         }
-        // No vertical spacing: each chip already reserves a 48dp touch target around its 32dp body
+        // No vertical spacing: each chip brings its own
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
     }
 }
 
-/** A filter chip; [count] (how many workouts it leaves) follows the label in a lighter weight. */
+/**
+ * A filter chip; [count] (how many workouts it leaves) follows the label in its own circle. Ritmo's are pills filled
+ * with the accent when picked; Material's keep their outline and take the secondary container.
+ */
 @Composable
 internal fun FilterOptionChip(
     label: String,
@@ -892,42 +849,43 @@ internal fun FilterOptionChip(
     leadingIcon: ImageVector? = null,
     onClick: () -> Unit
 ) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = {
-            Text(
-                text = buildAnnotatedString {
-                    append(label)
-                    if (count != null) {
-                        append("  ")
-                        withStyle(SpanStyle(fontWeight = FontWeight.Normal, color = (if (selected) Primary else OnSurfaceVariant).copy(alpha = 0.7f))) {
-                            append(count.toString())
-                        }
-                    }
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        leadingIcon = when {
-            selected -> { { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } }
-            leadingIcon != null -> { { Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } }
-            else -> null
-        },
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = SurfaceContainerHighest,
-            selectedContainerColor = Primary.copy(alpha = 0.18f),
-            selectedLabelColor = Primary,
-            selectedLeadingIconColor = Primary,
-            labelColor = OnSurface,
-            iconColor = OnSurfaceVariant
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = Color.Transparent,
-            selectedBorderColor = Primary.copy(alpha = 0.35f)
+    val colors = rememberRedesignColors()
+    val shape = if (colors.material) RoundedCornerShape(8.dp) else CircleShape
+    val body = when {
+        !selected -> if (colors.material) Color.Transparent else colors.track
+        colors.material -> colors.done
+        else -> colors.action
+    }
+    val ink = when {
+        !selected -> colors.on
+        colors.material -> colors.onDone
+        else -> colors.onAction
+    }
+    Row(
+        modifier = Modifier
+            // The room between two lines of chips, whatever row they wrap in
+            .padding(vertical = 4.dp)
+            .clip(shape)
+            .background(body)
+            .then(if (colors.material && !selected) Modifier.border(1.dp, colors.separator, shape) else Modifier)
+            .redesignPress(role = Role.Checkbox, onClick = onClick)
+            .semantics { this.selected = selected }
+            .height(if (colors.material) 40.dp else Redesign.TopControl)
+            .padding(start = 16.dp, end = if (count != null) 10.dp else 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val icon = if (selected) Icons.Rounded.Check else leadingIcon
+        if (icon != null) Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
+        Text(
+            label, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight(650), color = ink,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
         )
-    )
+        if (count != null) {
+            Box(
+                modifier = Modifier.height(24.dp).widthIn(min = 24.dp).background(ink.copy(alpha = 0.12f), CircleShape).padding(horizontal = 6.dp),
+                contentAlignment = Alignment.Center
+            ) { Text(count.toString(), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1) }
+        }
+    }
 }

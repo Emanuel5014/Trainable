@@ -371,7 +371,6 @@
     <string name="clear_filters">Cancella Filtri</string>
     <string name="edit_session">Modifica Sessione?</string>
     <string name="edit_session_message">Modifica questa sessione di allenamento per cambiare esercizi, serie e pesi.</string>
-    <string name="history_title">STORICO</string>
     <string name="mini_set_parts_label">Mini-serie (es. 2+1+1)</string>
     <string name="no_exercises_in_session_detail">Nessun esercizio registrato in questa sessione.</string>
     <string name="no_history_description_screen">Completa il tuo primo allenamento per vederlo qui.</string>
@@ -2177,7 +2176,7 @@
     <string name="guide_tip_history_row_swipe">Scorri un allenamento</string>
     <string name="guide_tip_history_row_swipe_body">A destra lo modifichi, a sinistra lo elimini. Toccalo per vedere tutte le serie.</string>
     <string name="guide_tip_history_compare">Confronta due allenamenti</string>
-    <string name="guide_tip_history_compare_body">Tienine premuto uno, scegline un altro e li vedi fianco a fianco.</string>
+    <string name="guide_tip_history_compare_body">Tienine premuto uno, scegli Seleziona, poi toccane un altro: li vedi fianco a fianco.</string>
     <string name="guide_tip_history_add">Te ne sei dimenticato uno?</string>
     <string name="guide_tip_history_add_body">Da qui aggiungi un allenamento o un cardio già fatto, con la sua data.</string>
     <string name="guide_tip_analytics_reorder">La pagina la decidi tu</string>
@@ -2295,4 +2294,12 @@
     <string name="live_pill_back">Torna all'allenamento: %1$s</string>
     <string name="membership_manage">Gestisci abbonamento e tessera</string>
     <!-- /Redesign: style, bar and home -->
+    <string name="history_log">Registro allenamenti</string>
+    <string name="history_open_summary">Apri riepilogo</string>
+    <string name="history_select">Seleziona</string>
+    <string name="history_best_set">migliore %1$s</string>
+    <string name="history_volume_vs">%1$s di volume vs %2$s</string>
+    <string name="history_pr_count">%1$d PR</string>
+    <string name="history_hide_sets">Nascondi le serie</string>
+    <string name="history_save_as_routine">Salva come scheda</string>
 </resources>

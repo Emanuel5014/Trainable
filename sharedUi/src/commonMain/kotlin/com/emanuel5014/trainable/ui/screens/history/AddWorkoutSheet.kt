@@ -1,9 +1,10 @@
 package com.emanuel5014.trainable.ui.screens.history
 
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.redesign.sheet
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.active_routines
 import com.emanuel5014.trainable.sharedui.resources.add_empty_workout
-import com.emanuel5014.trainable.sharedui.resources.add_workout
 import com.emanuel5014.trainable.sharedui.resources.add_workout_last_done
 import com.emanuel5014.trainable.sharedui.resources.archived_routines_header
 import com.emanuel5014.trainable.sharedui.resources.custom_workout
@@ -12,7 +13,6 @@ import com.emanuel5014.trainable.sharedui.resources.no_active_routines
 import com.emanuel5014.trainable.sharedui.resources.no_active_routines_message
 import com.emanuel5014.trainable.sharedui.resources.no_results_filters
 import com.emanuel5014.trainable.sharedui.resources.search_routines
-import com.emanuel5014.trainable.sharedui.resources.select_plan_to_add
 import com.emanuel5014.trainable.sharedui.resources.show_archived_routines
 import com.emanuel5014.trainable.sharedui.resources.add_workout_exercise_count
 import androidx.compose.animation.core.animateFloatAsState
@@ -73,13 +73,11 @@ import com.emanuel5014.trainable.ui.components.GymInputField
 import com.emanuel5014.trainable.ui.theme.OnSurface
 import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
 import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.Surface as SheetBackground
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerLow
 import com.emanuel5014.trainable.ui.util.DateFormatter
 import com.emanuel5014.trainable.ui.components.LocalPlanImage
 import com.emanuel5014.trainable.ui.util.uppercaseUi
+
 
 /**
  * The "add workout" sheet of the history: an empty workout on top, then the routines the way they are meant to be
@@ -96,6 +94,7 @@ fun AddWorkoutSheetContent(
     onPlanSelected: (Int) -> Unit,
     onEmptyWorkoutClick: () -> Unit
 ) {
+    val colors = rememberRedesignColors()
     val items = remember(plans, summaries, lastDoneByPlan, languageCode) {
         plans.map { plan ->
             val summary = summaries[plan.id]
@@ -118,8 +117,8 @@ fun AddWorkoutSheetContent(
     val archivedVisible = archivedOpen || activeQuery.isNotEmpty()
 
     val listState = rememberLazyListState()
-    // The search stays pinned under the title and the empty-workout row: typing brings the results up under it
-    val searchIndex = 2
+    // The search stays pinned under the empty-workout row: typing brings the results up under it
+    val searchIndex = 1
     LaunchedEffect(activeQuery) {
         if (activeQuery.isNotEmpty()) listState.scrollToItem(searchIndex)
     }
@@ -130,25 +129,6 @@ fun AddWorkoutSheetContent(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        item(key = "title") {
-            Column(
-                modifier = Modifier.padding(bottom = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = stringResource(Res.string.add_workout),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Black,
-                    color = OnSurface
-                )
-                Text(
-                    text = stringResource(Res.string.select_plan_to_add),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = OnSurfaceVariant
-                )
-            }
-        }
-
         item(key = "empty-workout") { EmptyWorkoutRow(onClick = onEmptyWorkoutClick) }
 
         if (showSearch) {
@@ -156,7 +136,7 @@ fun AddWorkoutSheetContent(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(SheetBackground)
+                        .background(colors.sheet)
                         .padding(vertical = 6.dp)
                 ) {
                     GymInputField(
@@ -179,7 +159,7 @@ fun AddWorkoutSheetContent(
                                 }
                             }
                         } else null,
-                        containerColor = SurfaceContainerHighest
+                        containerColor = colors.track
                     )
                 }
             }
@@ -332,8 +312,7 @@ private fun PlanRow(item: AddWorkoutPlan, archived: Boolean, onClick: () -> Unit
     val plan = item.plan
     TappableCard(
         onClick = onClick,
-        // The routines in use stand out a little more than the archived ones
-        containerColor = if (archived) SurfaceContainerLow else SurfaceContainerHigh
+        containerColor = rememberRedesignColors().rowBackground
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -343,7 +322,7 @@ private fun PlanRow(item: AddWorkoutPlan, archived: Boolean, onClick: () -> Unit
                 modifier = Modifier
                     .size(52.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(if (archived) SurfaceContainerHighest else Primary.copy(alpha = 0.1f)),
+                    .background(if (archived) SurfaceContainerHighest else rememberRedesignColors().tile),
                 contentAlignment = Alignment.Center
             ) {
                 val planImage = LocalPlanImage.current
@@ -354,7 +333,7 @@ private fun PlanRow(item: AddWorkoutPlan, archived: Boolean, onClick: () -> Unit
                     Icon(
                         if (archived) Icons.Rounded.Archive else Icons.AutoMirrored.Rounded.Notes,
                         contentDescription = null,
-                        tint = if (archived) OnSurfaceVariant else Primary,
+                        tint = if (archived) OnSurfaceVariant else rememberRedesignColors().onTile,
                         modifier = Modifier.size(24.dp)
                     )
                 }

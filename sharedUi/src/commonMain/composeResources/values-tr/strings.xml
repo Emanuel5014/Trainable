@@ -368,7 +368,6 @@
     <string name="clear_filters">Filtreleri Temizle</string>
     <string name="edit_session">Seans Düzenlensin mi?</string>
     <string name="edit_session_message">Egzersizleri, setleri ve ağırlıkları değiştirmek için bu antrenman seansını düzenle.</string>
-    <string name="history_title">GEÇMİŞ</string>
     <string name="mini_set_parts_label">Mini setler (örn. 2+1+1)</string>
     <string name="no_exercises_in_session_detail">Bu seansta kaydedilmiş egzersiz yok.</string>
     <string name="no_history_description_screen">Burada görmek için ilk antrenmanını tamamla.</string>
@@ -2153,7 +2152,7 @@
     <string name="guide_tip_history_row_swipe">Bir antrenmanı kaydır</string>
     <string name="guide_tip_history_row_swipe_body">Sağa düzenler, sola siler. Tüm setleri görmek için dokun.</string>
     <string name="guide_tip_history_compare">İki antrenmanı karşılaştır</string>
-    <string name="guide_tip_history_compare_body">Birini basılı tut, bir diğerini seç ve yan yana gör.</string>
+    <string name="guide_tip_history_compare_body">Birine basılı tut, Seç'e dokun, sonra başka birine dokun: ikisini yan yana gör.</string>
     <string name="guide_tip_history_add">Birini kaydetmeyi unuttun mu?</string>
     <string name="guide_tip_history_add_body">Buradan daha önce yaptığın bir antrenmanı ya da kardiyoyu tarihiyle eklersin.</string>
     <string name="guide_tip_analytics_reorder">Kendi sayfan</string>
@@ -2270,4 +2269,12 @@
     <string name="live_pill_back">Antrenmana dön: %1$s</string>
     <string name="membership_manage">Üyeliği ve kartı yönet</string>
     <!-- /Redesign: style, bar and home -->
+    <string name="history_log">Antrenman günlüğü</string>
+    <string name="history_open_summary">Özeti aç</string>
+    <string name="history_select">Seç</string>
+    <string name="history_best_set">en iyi %1$s</string>
+    <string name="history_volume_vs">%2$s gününe göre %1$s hacim</string>
+    <string name="history_pr_count">%1$d PR</string>
+    <string name="history_hide_sets">Setleri gizle</string>
+    <string name="history_save_as_routine">Program olarak kaydet</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.components.journal
 
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.journal_edit
 import com.emanuel5014.trainable.sharedui.resources.journal_row_empty
@@ -102,13 +104,15 @@ fun JournalDetail(
     note: String?,
     onTagClick: (Int) -> Unit,
     onEdit: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    shape: Shape = Shapes.medium,
+    containerColor: Color = SurfaceContainerHigh
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(Shapes.medium)
-            .background(SurfaceContainerHigh)
+            .clip(shape)
+            .background(containerColor)
             .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(8.dp)

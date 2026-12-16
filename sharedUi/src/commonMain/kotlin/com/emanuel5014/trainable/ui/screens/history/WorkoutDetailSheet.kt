@@ -1,94 +1,91 @@
 package com.emanuel5014.trainable.ui.screens.history
 
-import androidx.compose.foundation.layout.FlowRow
-import com.emanuel5014.trainable.ui.theme.OnSecondaryContainer
-import com.emanuel5014.trainable.ui.theme.SecondaryContainer
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.automirrored.rounded.TrendingDown
-import com.emanuel5014.trainable.sharedui.resources.deload_sheet_desc
-import com.emanuel5014.trainable.sharedui.resources.deload_workout
-import com.emanuel5014.trainable.ui.screens.settings.SettingsSwitch
-import com.emanuel5014.trainable.ui.components.deload.DeloadBadge
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.Notes
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LibraryAdd
-import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.data.local.entity.CardioExerciseLogs
 import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
-import com.emanuel5014.trainable.domain.exercise.CardioNames
 import com.emanuel5014.trainable.data.local.entity.SessionPrescriptionEditEntity
-import com.emanuel5014.trainable.data.local.entity.forRun
-import com.emanuel5014.trainable.data.local.entity.groupedByExercise
 import com.emanuel5014.trainable.data.local.entity.isArchived
 import com.emanuel5014.trainable.data.local.relation.SessionWithDetails
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.sharedui.resources.save_as_routine
-import com.emanuel5014.trainable.sharedui.resources.share
-import com.emanuel5014.trainable.sharedui.resources.edit
 import com.emanuel5014.trainable.sharedui.resources.cancel
+import com.emanuel5014.trainable.sharedui.resources.compare_exercises
+import com.emanuel5014.trainable.sharedui.resources.deload_sheet_desc
+import com.emanuel5014.trainable.sharedui.resources.deload_workout
 import com.emanuel5014.trainable.sharedui.resources.distance
+import com.emanuel5014.trainable.sharedui.resources.edit
+import com.emanuel5014.trainable.sharedui.resources.exercise_history_pr
+import com.emanuel5014.trainable.sharedui.resources.exercise_history_show_sets
+import com.emanuel5014.trainable.sharedui.resources.history_hide_sets
+import com.emanuel5014.trainable.sharedui.resources.history_save_as_routine
+import com.emanuel5014.trainable.sharedui.resources.history_volume_vs
 import com.emanuel5014.trainable.sharedui.resources.no_exercises_in_session_detail
+import com.emanuel5014.trainable.sharedui.resources.physical_check_compare_cd
+import com.emanuel5014.trainable.sharedui.resources.quick_repeat_workout
 import com.emanuel5014.trainable.sharedui.resources.routine_archived_badge
 import com.emanuel5014.trainable.sharedui.resources.set_number
 import com.emanuel5014.trainable.sharedui.resources.sets
+import com.emanuel5014.trainable.sharedui.resources.share
 import com.emanuel5014.trainable.sharedui.resources.share_duration
-import com.emanuel5014.trainable.sharedui.resources.share_volume
-import com.emanuel5014.trainable.sharedui.resources.superset
+import com.emanuel5014.trainable.sharedui.resources.volume
 import com.emanuel5014.trainable.sharedui.resources.week_short
+import com.emanuel5014.trainable.sharedui.resources.widget_record
 import com.emanuel5014.trainable.ui.components.DeletedExercisePill
-import com.emanuel5014.trainable.ui.components.GymIconButton
-import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
 import com.emanuel5014.trainable.ui.components.LocalAdvancedProgramming
 import com.emanuel5014.trainable.ui.components.LocalPrescriptionText
 import com.emanuel5014.trainable.ui.components.LocalRpeSettings
@@ -98,284 +95,278 @@ import com.emanuel5014.trainable.ui.components.ProgramEditPill
 import com.emanuel5014.trainable.ui.components.RestoreExerciseDialog
 import com.emanuel5014.trainable.ui.components.SetLogBadges
 import com.emanuel5014.trainable.ui.components.cardioSetValueText
+import com.emanuel5014.trainable.ui.components.deload.DeloadBadge
+import com.emanuel5014.trainable.ui.components.distanceLocalText
 import com.emanuel5014.trainable.ui.components.journal.JournalDetail
 import com.emanuel5014.trainable.ui.components.setValueText
-import com.emanuel5014.trainable.ui.screens.routines.routineRowCorners
-import com.emanuel5014.trainable.ui.screens.routines.toShape
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetLabel
+import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.screens.settings.SettingsSwitch
 import com.emanuel5014.trainable.ui.theme.OnSurface
 import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
 import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerLow
+import com.emanuel5014.trainable.ui.util.clockTime
 import com.emanuel5014.trainable.ui.util.fullDate
-import org.jetbrains.compose.resources.stringResource
+import com.emanuel5014.trainable.ui.util.shortMonthName
 import com.emanuel5014.trainable.ui.util.uppercaseUi
+import kotlin.math.roundToInt
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.stringResource
 
-/** One run of an exercise in a workout: the same exercise done again later is a run of its own. */
-private data class ExerciseWithSets(
-    val exercise: com.emanuel5014.trainable.data.local.entity.ExerciseEntity,
-    val sets: MutableList<com.emanuel5014.trainable.data.local.relation.SetWithExercise>
-)
-
-/** Exercise runs shown together: one run, or the runs of one superset. */
-private data class HistoryBlock(
-    val supersetId: String?,
-    val exercises: List<ExerciseWithSets>
-)
-
-/** A strength block or a cardio activity, in workout order. */
-private sealed interface UnifiedHistoryItem {
-    val order: Int
-    data class Strength(val block: HistoryBlock, override val order: Int) : UnifiedHistoryItem
-    data class Cardio(val cardio: CardioExerciseLogs, override val order: Int) : UnifiedHistoryItem
-}
-
-/** What an opened workout shows: its exercise runs (for [forExerciseOf]) and the items in workout order. */
-private data class HistoryWorkoutItems(
-    val runs: List<ExerciseWithSets>,
-    val items: List<UnifiedHistoryItem>
-)
-
-/** The program edits made to one exercise of a session; an exercise done twice has the edits of each run on its own. */
-private fun List<SessionPrescriptionEditEntity>.forExerciseOf(block: ExerciseWithSets, all: List<ExerciseWithSets>) = forRun(
-    exerciseId = block.exercise.id,
-    order = block.sets.first().setLog.ordineEsercizio,
-    runOrders = all.filter { it.exercise.id == block.exercise.id }.map { it.sets.first().setLog.ordineEsercizio }
-)
-
-/** Sets → exercise runs → superset blocks → items sorted together with the cardio activities. */
-private fun historyWorkoutItems(details: SessionWithDetails): HistoryWorkoutItems {
-    val sortedSets = details.sets.sortedWith(
-        compareBy(
-            { it.setLog.ordineEsercizio },
-            { it.setLog.numeroSerie }
-        )
-    )
-
-    // 1. Group sets by exercise while preserving order
-    val exercisesWithSets = mutableListOf<ExerciseWithSets>()
-    sortedSets.forEach { setWithEx ->
-        val existing = exercisesWithSets.find { it.exercise.id == setWithEx.exercise.id && it.sets.first().setLog.ordineEsercizio == setWithEx.setLog.ordineEsercizio }
-        if (existing != null) {
-            existing.sets.add(setWithEx)
-        } else {
-            exercisesWithSets.add(ExerciseWithSets(setWithEx.exercise, mutableListOf(setWithEx)))
-        }
-    }
-
-    // 2. Group exercises into blocks by supersetId
-    val blocks = mutableListOf<HistoryBlock>()
-    var currentSupersetId: String? = null
-    var currentBlock = mutableListOf<ExerciseWithSets>()
-
-    exercisesWithSets.forEach { item ->
-        val sid = item.sets.first().setLog.supersetId
-        if (sid != null) {
-            if (sid == currentSupersetId) {
-                currentBlock.add(item)
-            } else {
-                if (currentBlock.isNotEmpty()) {
-                    blocks.add(HistoryBlock(currentSupersetId, currentBlock.toList()))
-                    currentBlock = mutableListOf()
-                }
-                currentSupersetId = sid
-                currentBlock.add(item)
-            }
-        } else {
-            if (currentBlock.isNotEmpty()) {
-                blocks.add(HistoryBlock(currentSupersetId, currentBlock.toList()))
-                currentBlock = mutableListOf()
-            }
-            currentSupersetId = null
-            blocks.add(HistoryBlock(null, listOf(item)))
-        }
-    }
-    if (currentBlock.isNotEmpty()) {
-        blocks.add(HistoryBlock(currentSupersetId, currentBlock.toList()))
-    }
-
-    // 3. Strength blocks and cardio activities in workout order
-    val unifiedItems = mutableListOf<UnifiedHistoryItem>()
-    blocks.forEach { block ->
-        val ord = block.exercises.firstOrNull()?.sets?.firstOrNull()?.setLog?.ordineEsercizio ?: 0
-        unifiedItems.add(UnifiedHistoryItem.Strength(block, ord))
-    }
-    details.cardio.groupedByExercise().forEach { cardio ->
-        unifiedItems.add(UnifiedHistoryItem.Cardio(cardio, cardio.order))
-    }
-
-    return HistoryWorkoutItems(runs = exercisesWithSets, items = unifiedItems.sortedBy { it.order })
-}
-
-/** The opened workout: header, numbers, journal and every exercise, in a sheet over the history list. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The opened workout: its day, the numbers, every exercise (a tap shows its sets) and what can be done with it. The
+ * heart rate, the journal and the deload switch come after the exercises.
+ */
 @Composable
 internal fun WorkoutDetailSheet(
     sessionDetails: SessionWithDetails,
-    details: SessionWithDetails?,
     planName: String,
     languageCode: String,
     exercises: Map<Int, ExerciseEntity>,
     weightUnit: String,
+    colors: RedesignColors,
+    /** The exercises that set a record in this workout. */
+    records: Set<Int>,
+    /** The workout of the same routine before this one, to say how the volume moved; null when there is none. */
+    previous: SessionWithDetails?,
     showJournal: Boolean,
-    showEdit: Boolean,
     onShare: (() -> Unit)?,
     onEdit: () -> Unit,
+    /** Puts this workout beside another one; null leaves the button out. */
+    onCompare: (() -> Unit)?,
+    /** Does this workout again; null for one still running. */
+    onRepeat: (() -> Unit)?,
     onEditJournal: () -> Unit,
     onTagClick: (Int) -> Unit,
     onRestoreExercise: (Int) -> Unit,
     onDismiss: () -> Unit,
-    /** The heart-rate card, under the numbers; it adds its own bottom gap when it shows. */
+    /** The heart-rate card; it draws nothing when there is nothing to say. */
     heartSection: (@Composable () -> Unit)? = null,
     /** Saves the workout as a routine; null when it already belongs to one (only quick workouts offer it). */
     onSaveAsRoutine: (() -> Unit)? = null,
     /** Marks the workout as a deload or back; null hides the switch (a workout still running). */
     onSetDeload: ((Boolean) -> Unit)? = null
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val session = sessionDetails.session
-    val summary = remember(details ?: sessionDetails) { historyRowSummary(details ?: sessionDetails) }
-    val cardioDistanceText = com.emanuel5014.trainable.ui.components.distanceLocalText(summary.cardioKm)
-    val workoutItems = remember(details) { details?.let { historyWorkoutItems(it) } }
+    val summary = remember(sessionDetails) { historyRowSummary(sessionDetails) }
+    val workout = remember(sessionDetails) { historyWorkoutItems(sessionDetails) }
+    // What leaves the sheet happens once it has slid away
+    var afterClose by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val footer: (@Composable RowScope.(close: () -> Unit) -> Unit)? = if (onRepeat == null && onShare == null) null else { close ->
+        if (onRepeat != null) {
+            SheetButton(
+                stringResource(Res.string.quick_repeat_workout), colors, Modifier.weight(1f), icon = Icons.Rounded.Replay, main = true
+            ) { afterClose = onRepeat; close() }
+        }
+        if (onShare != null) {
+            if (onRepeat != null) SheetRoundButton(Icons.Rounded.Share, stringResource(Res.string.share), colors) { afterClose = onShare; close() }
+            else SheetButton(stringResource(Res.string.share), colors, Modifier.weight(1f), icon = Icons.Rounded.Share, main = true) { afterClose = onShare; close() }
+        }
+    }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Surface,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(vertical = 12.dp)
-                    .size(width = 32.dp, height = 4.dp)
-                    .clip(CircleShape)
-                    .background(OnSurfaceVariant.copy(alpha = 0.4f))
+    RedesignSheet(
+        colors = colors,
+        onDismiss = {
+            onDismiss()
+            afterClose?.invoke()
+        },
+        header = { WorkoutSheetHeader(sessionDetails, planName, languageCode, summary.isCardioOnly, colors) },
+        footer = footer,
+        spacing = 16.dp
+    ) { close ->
+        fun leave(then: () -> Unit) {
+            afterClose = then
+            close()
+        }
+        WorkoutPills(sessionDetails)
+
+        val durationLabel = stringResource(Res.string.share_duration)
+        val distanceLabel = stringResource(Res.string.distance)
+        val volumeLabel = stringResource(Res.string.volume)
+        val setsLabel = stringResource(Res.string.sets)
+        val recordLabel = stringResource(Res.string.widget_record)
+        val recordUnit = stringResource(Res.string.exercise_history_pr)
+        val distance = distanceLocalText(summary.cardioKm)
+        val tiles = buildList {
+            summary.durationMs?.let { add(StatTile(durationLabel, formatSessionDuration(it), "")) }
+            if (summary.isCardioOnly) {
+                if (summary.cardioKm > 0f) add(StatTile.of(distanceLabel, distance))
+            } else {
+                if (summary.volumeKg > 0f) add(StatTile.of(volumeLabel, formatVolume(summary.volumeKg, weightUnit)))
+                if (summary.sets > 0) add(StatTile(setsLabel, summary.sets.toString(), ""))
+                if (session.isFinished && !session.isDeload) add(StatTile(recordLabel, records.size.toString(), recordUnit))
+            }
+        }
+        if (tiles.isNotEmpty()) WorkoutStatTiles(tiles, colors)
+
+        val lines = workoutExerciseLines(workout, exercises, languageCode, weightUnit)
+        if (lines.isEmpty()) {
+            Text(
+                text = stringResource(Res.string.no_exercises_in_session_detail),
+                fontSize = 14.sp, lineHeight = 20.sp, color = colors.onVariant, modifier = Modifier.padding(horizontal = 6.dp)
+            )
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SheetLabel(
+                    stringResource(Res.string.compare_exercises), colors, Modifier.padding(bottom = 2.dp),
+                    trailing = volumeChange(sessionDetails, previous)?.let { (percent, since) ->
+                        {
+                            Text(
+                                text = stringResource(Res.string.history_volume_vs, (if (percent > 0) "+" else "") + "$percent%", since),
+                                fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold,
+                                color = if (percent > 0) colors.accent else colors.onVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                )
+                // The same exercise done twice sets its record once: the pill goes on its first row
+                val marked = mutableSetOf<Int>()
+                lines.forEachIndexed { index, line ->
+                    ExerciseLineCard(
+                        number = index + 1,
+                        line = line,
+                        record = line.exerciseId != null && line.run != null && line.exerciseId in records && marked.add(line.exerciseId),
+                        colors = colors,
+                        isDeleted = line.run?.exercise?.isDeleted ?: (line.cardio?.first?.exerciseId?.let { exercises[it]?.isDeleted } == true),
+                        onRestoreExercise = onRestoreExercise,
+                        programEdits = line.run?.let { sessionDetails.prescriptionEdits.forExerciseOf(it, workout.runs) }.orEmpty(),
+                        weightUnit = weightUnit
+                    )
+                }
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SheetButton(stringResource(Res.string.edit), colors, Modifier.weight(1f), icon = Icons.Rounded.Edit) { leave(onEdit) }
+            if (onCompare != null) {
+                SheetButton(
+                    stringResource(Res.string.physical_check_compare_cd), colors, Modifier.weight(1f), icon = Icons.AutoMirrored.Rounded.CompareArrows
+                ) { leave(onCompare) }
+            }
+        }
+        if (onSaveAsRoutine != null) {
+            SheetButton(
+                stringResource(Res.string.history_save_as_routine), colors, Modifier.fillMaxWidth(), icon = Icons.Rounded.LibraryAdd
+            ) { leave(onSaveAsRoutine) }
+        }
+
+        heartSection?.invoke()
+        if (showJournal) {
+            JournalDetail(
+                rating = session.rating,
+                tags = sessionDetails.tags,
+                note = session.journalNote,
+                onTagClick = { tagId -> leave { onTagClick(tagId) } },
+                onEdit = onEditJournal,
+                shape = RowShape,
+                containerColor = colors.rowBackground
             )
         }
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(
-                start = ResponsiveSize.horizontalPadding,
-                end = ResponsiveSize.horizontalPadding,
-                // The sheet already keeps its content above the navigation bar (its default content insets
-                // take safeDrawing bottom and consume it), so only the 16 dp is added here
-                bottom = 16.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            item(key = "header") {
-                WorkoutSheetHeader(
-                    planName = planName,
-                    timestamp = session.timestamp,
-                    programWeek = session.programWeek,
-                    isPlanArchived = sessionDetails.plan.isArchived,
-                    isDeload = session.isDeload,
-                    showEdit = showEdit,
-                    onEdit = onEdit,
-                    onShare = onShare,
-                    modifier = Modifier.padding(bottom = 13.dp)
-                )
-            }
+        if (onSetDeload != null) DeloadSwitchCard(checked = session.isDeload, colors = colors, onCheckedChange = onSetDeload)
+    }
+}
 
-            val tiles = buildList {
-                summary.durationMs?.let { add(StatTile(formatSessionDuration(it), Res.string.share_duration)) }
-                if (summary.isCardioOnly) {
-                    if (summary.cardioKm > 0f) {
-                        add(StatTile(cardioDistanceText, Res.string.distance))
-                    }
-                } else {
-                    if (summary.sets > 0) add(StatTile(summary.sets.toString(), Res.string.sets))
-                    if (summary.volumeKg > 0f) add(StatTile(formatVolume(summary.volumeKg, weightUnit), Res.string.share_volume))
-                }
-            }
-            if (tiles.isNotEmpty()) {
-                item(key = "stats") {
-                    WorkoutStatTiles(tiles, Modifier.padding(bottom = 13.dp))
-                }
-            }
+private val RowShape = RoundedCornerShape(28.dp)
 
-            if (onSetDeload != null) {
-                item(key = "deload") {
-                    DeloadSwitchCard(
-                        checked = session.isDeload,
-                        onCheckedChange = onSetDeload,
-                        modifier = Modifier.padding(bottom = 13.dp)
-                    )
-                }
-            }
+/** How much the volume moved from [previous], in whole percent, and its day; null when there is nothing to compare. */
+@Composable
+private fun volumeChange(details: SessionWithDetails, previous: SessionWithDetails?): Pair<Int, String>? {
+    if (previous == null || details.session.isDeload || previous.session.isDeload) return null
+    val percent = remember(details, previous) {
+        val now = historyRowSummary(details).volumeKg
+        val before = historyRowSummary(previous).volumeKg
+        if (now <= 0f || before <= 0f) null else ((now / before - 1f) * 100f).roundToInt()
+    } ?: return null
+    val date = Instant.fromEpochMilliseconds(previous.session.timestamp).toLocalDateTime(TimeZone.currentSystemDefault())
+    return percent to "${date.day} ${shortMonthName(date.month.number)}"
+}
 
-            if (onSaveAsRoutine != null) {
-                item(key = "save_as_routine") {
-                    GymButton(
-                        onClick = onSaveAsRoutine,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 13.dp)
+/** A tile with what kind of workout it was, the day and the time, and the name. */
+@Composable
+private fun WorkoutSheetHeader(details: SessionWithDetails, planName: String, languageCode: String, cardioOnly: Boolean, colors: RedesignColors) {
+    Box(Modifier.size(44.dp).background(colors.tile, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+        Icon(
+            if (cardioOnly) Icons.AutoMirrored.Rounded.DirectionsRun else Icons.Rounded.FitnessCenter,
+            contentDescription = null, tint = colors.onTile, modifier = Modifier.size(22.dp)
+        )
+    }
+    Column(Modifier.padding(start = 12.dp)) {
+        val timestamp = details.session.timestamp
+        Text(
+            text = remember(timestamp, languageCode) { fullDate(timestamp) + " · " + clockTime(timestamp) },
+            fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = colors.accent,
+            maxLines = 2, overflow = TextOverflow.Ellipsis
+        )
+        SheetTitle(planName, colors)
+    }
+}
+
+/** The week of the program, the archived routine and the deload, when there is any of them. */
+@Composable
+private fun WorkoutPills(details: SessionWithDetails) {
+    val week = details.session.programWeek?.takeIf { LocalAdvancedProgramming.current }
+    if (week == null && !details.plan.isArchived && !details.session.isDeload) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(horizontal = 6.dp)) {
+        if (week != null) {
+            PrescriptionPill(
+                text = stringResource(Res.string.week_short, week),
+                containerColor = Primary.copy(alpha = 0.12f),
+                contentColor = Primary,
+                emphasized = true
+            )
+        }
+        if (details.plan.isArchived) ArchivedRoutineBadge()
+        if (details.session.isDeload) DeloadBadge()
+    }
+}
+
+private class StatTile(val label: String, val value: String, val unit: String) {
+    companion object {
+        /** "6.1 t" as a big number with its unit after it. */
+        fun of(label: String, text: String) = StatTile(label, text.substringBeforeLast(' '), text.substringAfterLast(' ', ""))
+    }
+}
+
+/** The numbers of the workout, four in two rows. */
+@Composable
+private fun WorkoutStatTiles(tiles: List<StatTile>, colors: RedesignColors) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Three share one row: a lone one under two would stretch across the sheet
+        tiles.chunked(if (tiles.size == 3) 3 else 2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { tile ->
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(colors.rowBackground, RoundedCornerShape(22.dp))
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Icon(Icons.Rounded.LibraryAdd, contentDescription = null, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Text(stringResource(Res.string.save_as_routine), fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                    }
-                }
-            }
-
-            if (heartSection != null) {
-                item(key = "heart") { heartSection() }
-            }
-
-            if (showJournal) {
-                item(key = "journal") {
-                    JournalDetail(
-                        rating = session.rating,
-                        tags = sessionDetails.tags,
-                        note = session.journalNote,
-                        onTagClick = onTagClick,
-                        onEdit = onEditJournal,
-                        modifier = Modifier.padding(bottom = 13.dp)
-                    )
-                }
-            }
-
-            when {
-                details == null || workoutItems == null -> item(key = "loading") {
-                    Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
-                        GymLoadingIndicator(size = 24.dp)
-                    }
-                }
-                details.sets.isEmpty() && details.cardio.isEmpty() -> item(key = "empty") {
-                    Text(
-                        text = stringResource(Res.string.no_exercises_in_session_detail),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = OnSurfaceVariant
-                    )
-                }
-                else -> {
-                    val count = workoutItems.items.size
-                    itemsIndexed(workoutItems.items) { index, item ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(routineRowCorners(index, count).toShape())
-                                .background(SurfaceContainerLow)
-                                .padding(14.dp)
-                        ) {
-                            when (item) {
-                                is UnifiedHistoryItem.Strength -> StrengthBlockContent(
-                                    block = item.block,
-                                    runs = workoutItems.runs,
-                                    prescriptionEdits = details.prescriptionEdits,
-                                    languageCode = languageCode,
-                                    weightUnit = weightUnit,
-                                    onRestoreExercise = onRestoreExercise
-                                )
-                                is UnifiedHistoryItem.Cardio -> HistoryCardioBlock(
-                                    cardioLogs = item.cardio,
-                                    exercises = exercises,
-                                    languageCode = languageCode,
-                                    onRestoreExercise = onRestoreExercise
-                                )
-                            }
+                        Text(
+                            text = if (colors.material) tile.label else tile.label.uppercaseUi(),
+                            fontSize = if (colors.material) 12.sp else 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold,
+                            letterSpacing = if (colors.material) 0.1.sp else 0.6.sp, color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                tile.value, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp,
+                                color = colors.on, maxLines = 1, modifier = Modifier.alignByBaseline()
+                            )
+                            if (tile.unit.isNotEmpty()) Text(
+                                tile.unit, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant,
+                                maxLines = 1, modifier = Modifier.alignByBaseline()
+                            )
                         }
                     }
                 }
@@ -384,215 +375,30 @@ internal fun WorkoutDetailSheet(
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun WorkoutSheetHeader(
-    planName: String,
-    timestamp: Long,
-    programWeek: Int?,
-    isPlanArchived: Boolean,
-    isDeload: Boolean,
-    showEdit: Boolean,
-    onEdit: () -> Unit,
-    onShare: (() -> Unit)?,
-    modifier: Modifier = Modifier
-) {
-    val advancedProgramming = LocalAdvancedProgramming.current
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            // The pills go under the name when they do not fit beside it, instead of squeezing it
-            FlowRow(
-                itemVerticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = planName,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = OnSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (advancedProgramming && programWeek != null) {
-                    PrescriptionPill(
-                        text = stringResource(Res.string.week_short, programWeek),
-                        containerColor = Primary.copy(alpha = 0.12f),
-                        contentColor = Primary,
-                        emphasized = true
-                    )
-                }
-                if (isPlanArchived) {
-                    ArchivedRoutineBadge()
-                }
-                if (isDeload) {
-                    DeloadBadge()
-                }
-            }
-            Text(
-                text = fullDate(timestamp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = OnSurfaceVariant
-            )
-        }
-        if (showEdit) {
-            GymIconButton(
-                icon = Icons.Rounded.Edit,
-                onClick = onEdit,
-                description = stringResource(Res.string.edit),
-                containerColor = SurfaceContainerHigh,
-                contentColor = Primary
-            )
-        }
-        if (onShare != null) {
-            GymIconButton(
-                icon = Icons.Rounded.Share,
-                onClick = onShare,
-                description = stringResource(Res.string.share),
-                containerColor = Primary.copy(alpha = 0.1f),
-                contentColor = Primary
-            )
-        }
-    }
-}
-
-private data class StatTile(val value: String, val label: org.jetbrains.compose.resources.StringResource)
-
-@Composable
-private fun WorkoutStatTiles(tiles: List<StatTile>, modifier: Modifier = Modifier) {
-    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        tiles.forEach { tile ->
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(SurfaceContainerHigh)
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
-            ) {
-                Text(
-                    text = tile.value,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = OnSurface,
-                    maxLines = 1
-                )
-                Text(
-                    text = stringResource(tile.label),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = OnSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-/** A strength block in its card: one exercise, or a superset with a thin line along its exercises. */
-@Composable
-private fun StrengthBlockContent(
-    block: HistoryBlock,
-    runs: List<ExerciseWithSets>,
-    prescriptionEdits: List<SessionPrescriptionEditEntity>,
-    languageCode: String,
-    weightUnit: String,
-    onRestoreExercise: (Int) -> Unit
-) {
-    if (block.supersetId == null) {
-        block.exercises.forEachIndexed { exIndex, exWithSets ->
-            HistoryExerciseGroup(
-                exWithSets = exWithSets,
-                isSuperset = false,
-                languageCode = languageCode,
-                weightUnit = weightUnit,
-                modifier = Modifier.padding(bottom = if (exIndex < block.exercises.lastIndex) 16.dp else 0.dp),
-                programEdits = prescriptionEdits.forExerciseOf(exWithSets, runs),
-                onRestoreExercise = onRestoreExercise
-            )
-        }
-        return
-    }
-    HistorySupersetLabel(Modifier.padding(bottom = 10.dp))
-    val barColor = MaterialTheme.colorScheme.outlineVariant
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .drawBehind {
-                val width = 2.dp.toPx()
-                drawRoundRect(
-                    color = barColor,
-                    size = Size(width, size.height),
-                    cornerRadius = CornerRadius(width / 2, width / 2)
-                )
-            }
-            .padding(start = 10.dp)
-    ) {
-        block.exercises.forEachIndexed { exIndex, exWithSets ->
-            HistoryExerciseGroup(
-                exWithSets = exWithSets,
-                isSuperset = true,
-                languageCode = languageCode,
-                weightUnit = weightUnit,
-                modifier = Modifier.padding(bottom = if (exIndex < block.exercises.lastIndex) 16.dp else 0.dp),
-                programEdits = prescriptionEdits.forExerciseOf(exWithSets, runs),
-                onRestoreExercise = onRestoreExercise
-            )
-        }
-    }
-}
-
-/** The "SUPERSET" label with its link icon, on top of a superset block. */
-@Composable
-private fun HistorySupersetLabel(modifier: Modifier = Modifier) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-    ) {
-        Icon(
-            Icons.Rounded.Link,
-            contentDescription = null,
-            tint = Primary,
-            modifier = Modifier.size(14.dp)
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            text = stringResource(Res.string.superset),
-            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-            color = Primary,
-            fontWeight = FontWeight.Black
-        )
-    }
-}
-
 /**
- * One exercise run: its name (deleted from the list → greyed with a restore pill; changed during the workout → the
- * last program edit), then one line per set: number · value · badges (the badges go under the value only when the
- * line is too short), with the set note under it.
+ * One exercise of the workout: its number, the name, how many sets and the best one. A tap opens its sets under it,
+ * with their badges and notes, what was changed in the program during the workout and, for an exercise deleted from
+ * the library, the way to bring it back.
  */
 @Composable
-private fun HistoryExerciseGroup(
-    exWithSets: ExerciseWithSets,
-    isSuperset: Boolean,
-    languageCode: String,
-    weightUnit: String,
-    modifier: Modifier = Modifier,
+private fun ExerciseLineCard(
+    number: Int,
+    line: WorkoutExerciseLine,
+    record: Boolean,
+    colors: RedesignColors,
+    isDeleted: Boolean,
+    onRestoreExercise: (Int) -> Unit,
     /** Changes made to the prescription of this exercise during the workout, oldest first. */
-    programEdits: List<SessionPrescriptionEditEntity> = emptyList(),
-    /** Adds an exercise deleted from the exercise list back to it. */
-    onRestoreExercise: (Int) -> Unit = {}
+    programEdits: List<SessionPrescriptionEditEntity>,
+    weightUnit: String
 ) {
-    val exerciseName = ExerciseTranslations.translate(exWithSets.exercise.nome, languageCode)
-    val isDeleted = exWithSets.exercise.isDeleted
+    var open by rememberSaveable { mutableStateOf(false) }
     var showRestoreDialog by remember { mutableStateOf(false) }
-    if (showRestoreDialog) {
+    if (showRestoreDialog && line.exerciseId != null) {
         RestoreExerciseDialog(
-            exerciseNames = listOf(exerciseName),
+            exerciseNames = listOf(line.name),
             onRestore = {
-                onRestoreExercise(exWithSets.exercise.id)
+                onRestoreExercise(line.exerciseId)
                 showRestoreDialog = false
             },
             onSkip = { showRestoreDialog = false },
@@ -603,78 +409,117 @@ private fun HistoryExerciseGroup(
     var showProgramEdits by remember { mutableStateOf(false) }
     if (showProgramEdits) {
         ProgramEditHistoryDialog(
-            exerciseName = exerciseName,
+            exerciseName = line.name,
             edits = programEdits,
             weightUnit = weightUnit,
             onDismiss = { showProgramEdits = false }
         )
     }
-    Column(modifier = modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = exerciseName.uppercaseUi(),
-                style = MaterialTheme.typography.labelLarge,
-                // Deleted from the exercise list: still in the history, greyed out
-                color = if (isDeleted) OnSurfaceVariant.copy(alpha = 0.7f) else Primary,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.sp,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-            if (isDeleted) {
-                DeletedExercisePill(Modifier.clickable { showRestoreDialog = true })
+    val turn by animateFloatAsState(if (open) 180f else 0f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth), label = "exerciseOpen")
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RowShape)
+            .background(colors.rowBackground)
+            .animateContentSize(tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .redesignPress(
+                    role = Role.Button,
+                    onClickLabel = stringResource(if (open) Res.string.history_hide_sets else Res.string.exercise_history_show_sets)
+                ) { open = !open }
+                .heightIn(min = 56.dp)
+                .padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(36.dp).background(colors.tile, CircleShape), contentAlignment = Alignment.Center) {
+                Text("$number", fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, color = colors.onTile)
             }
-            programEdits.lastOrNull()?.let { edit ->
-                ProgramEditPill(edit, Modifier.clickable { showProgramEdits = true })
+            Column(Modifier.weight(1f)) {
+                Text(
+                    line.name, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold,
+                    // Deleted from the exercise list: still in the history, greyed out
+                    color = if (isDeleted) colors.onVariant.copy(alpha = 0.7f) else colors.on,
+                    maxLines = if (open) 3 else 1, overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    line.meta, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (record) RecordPill(colors = colors, trophy = true)
+            Icon(
+                Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = colors.onVariant,
+                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = turn }
+            )
+        }
+        if (open) {
+            Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 16.dp, bottom = 14.dp)) {
+                if (isDeleted || programEdits.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+                        if (isDeleted) DeletedExercisePill(Modifier.clickable { showRestoreDialog = true })
+                        programEdits.lastOrNull()?.let { edit -> ProgramEditPill(edit, Modifier.clickable { showProgramEdits = true }) }
+                    }
+                }
+                line.run?.let { StrengthSets(it, weightUnit) }
+                line.cardio?.let { CardioSets(it) }
             }
         }
-        Spacer(modifier = Modifier.height(4.dp))
-        exWithSets.sets.sortedBy { it.setLog.numeroSerie }.forEach { setWithEx ->
-            val set = setWithEx.setLog
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 3.dp)
-            ) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = set.numeroSerie.toString(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = OnSurfaceVariant,
-                        // On the value's first line, also when taller badges centre the value on the line
-                        modifier = Modifier.width(24.dp).alignByBaseline()
-                    )
-                    SetValueLine(
-                        modifier = Modifier.weight(1f).alignByBaseline(),
-                        value = {
-                            Text(
-                                text = setValueText(set, weightUnit),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = OnSurface
-                            )
-                        },
-                        badges = { SetLogBadges(set = set) }
-                    )
-                }
-                if (!set.note.isNullOrBlank()) {
-                    Row(
-                        modifier = Modifier.padding(top = 2.dp, start = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.Notes,
-                            contentDescription = null,
-                            tint = OnSurfaceVariant.copy(alpha = 0.5f),
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
+    }
+}
+
+/** One line per set: number · value · badges (under the value only when the line is too short), the note under it. */
+@Composable
+private fun StrengthSets(exWithSets: ExerciseWithSets, weightUnit: String) {
+    exWithSets.sets.sortedBy { it.setLog.numeroSerie }.forEach { setWithEx ->
+        val set = setWithEx.setLog
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 3.dp)
+        ) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = set.numeroSerie.toString(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnSurfaceVariant,
+                    // On the value's first line, also when taller badges centre the value on the line
+                    modifier = Modifier.width(24.dp).alignByBaseline()
+                )
+                SetValueLine(
+                    modifier = Modifier.weight(1f).alignByBaseline(),
+                    value = {
                         Text(
-                            text = set.note.orEmpty(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = OnSurfaceVariant,
-                            fontStyle = FontStyle.Italic
+                            text = setValueText(set, weightUnit),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = OnSurface
                         )
-                    }
+                    },
+                    badges = { SetLogBadges(set = set) }
+                )
+            }
+            if (!set.note.isNullOrBlank()) {
+                Row(
+                    modifier = Modifier.padding(top = 2.dp, start = 24.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.Notes,
+                        contentDescription = null,
+                        tint = OnSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.size(12.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = set.note.orEmpty(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = OnSurfaceVariant,
+                        fontStyle = FontStyle.Italic
+                    )
                 }
             }
         }
@@ -782,108 +627,60 @@ internal fun cardioIcon(categoria: String): ImageVector {
     }
 }
 
-/**
- * A cardio activity: its name (its exercise deleted from the list → greyed with a restore pill, like a strength
- * exercise), then one line (distance, time) or one line per set, with the notes.
- */
+/** A cardio activity: one line (distance, time) or one line per set, with the notes. */
 @Composable
-private fun HistoryCardioBlock(
-    cardioLogs: CardioExerciseLogs,
-    exercises: Map<Int, ExerciseEntity>,
-    languageCode: String,
-    modifier: Modifier = Modifier,
-    /** Adds an exercise deleted from the exercise list back to it. */
-    onRestoreExercise: (Int) -> Unit = {}
-) {
+private fun CardioSets(cardioLogs: CardioExerciseLogs) {
     val cardio = cardioLogs.first
     val cardioSets = cardioLogs.sets
-    val translatedTitle = CardioNames.of(cardio, exercises, languageCode)
-    // Only a row linked to an exercise can be greyed: an unlinked one shows as before
-    val linkedExercise = cardio.exerciseId?.let { exercises[it] }
-    val isDeleted = linkedExercise?.isDeleted == true
-    var showRestoreDialog by remember { mutableStateOf(false) }
-    if (showRestoreDialog && linkedExercise != null) {
-        RestoreExerciseDialog(
-            exerciseNames = listOf(translatedTitle),
-            onRestore = {
-                onRestoreExercise(linkedExercise.id)
-                showRestoreDialog = false
-            },
-            onSkip = { showRestoreDialog = false },
-            onDismiss = { showRestoreDialog = false },
-            skipLabel = stringResource(Res.string.cancel)
-        )
-    }
     val rpeScale = LocalRpeSettings.current.scale
     val rpeText = LocalPrescriptionText.current
     fun rpeSuffix(rpe: Float?) = rpe?.let { " · " + rpeText.rpeBadge(it, rpeScale) }.orEmpty()
-    Column(modifier = modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // Deleted from the exercise list: still in the history, greyed out
-            val titleColor = if (isDeleted) OnSurfaceVariant.copy(alpha = 0.7f) else Primary
-            Icon(cardioIcon(translatedTitle), contentDescription = null, tint = titleColor, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = translatedTitle.uppercaseUi(),
-                style = MaterialTheme.typography.labelLarge,
-                color = titleColor,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.sp,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-            if (isDeleted) {
-                Spacer(modifier = Modifier.width(8.dp))
-                DeletedExercisePill(Modifier.clickable { showRestoreDialog = true })
+    if (cardioSets.size > 1) {
+        // Several sets read like the sets of an exercise
+        cardioSets.forEachIndexed { index, set ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp, horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(Res.string.set_number, index + 1),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnSurfaceVariant
+                )
+                Text(
+                    text = cardioSetValueText(set) + rpeSuffix(set.rpe),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = OnSurface
+                )
             }
+            set.note?.takeIf { it.isNotBlank() }?.let { CardioHistoryNote(it) }
         }
-        Spacer(modifier = Modifier.height(4.dp))
-        if (cardioSets.size > 1) {
-            // Several sets read like the sets of an exercise
-            cardioSets.forEachIndexed { index, set ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp, horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(Res.string.set_number, index + 1),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = OnSurfaceVariant
-                    )
-                    Text(
-                        text = cardioSetValueText(set) + rpeSuffix(set.rpe),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = OnSurface
-                    )
-                }
-                set.note?.takeIf { it.isNotBlank() }?.let { CardioHistoryNote(it) }
-            }
-        } else Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = com.emanuel5014.trainable.ui.components.distanceLocalText(cardio.distanza),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = OnSurface
-            )
-            Text(
-                text = run {
-                    val h = cardio.durataSecondi / 3600
-                    val m = (cardio.durataSecondi % 3600) / 60
-                    val s = cardio.durataSecondi % 60
-                    (if (h > 0) "${h}h ${m}m ${s}s" else "${m}m ${s}s") + rpeSuffix(cardio.rpe)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = OnSurfaceVariant
-            )
-        }
-        if (cardioSets.size == 1) cardio.note?.takeIf { it.isNotBlank() }?.let { CardioHistoryNote(it) }
+    } else Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = com.emanuel5014.trainable.ui.components.distanceLocalText(cardio.distanza),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = OnSurface
+        )
+        Text(
+            text = run {
+                val h = cardio.durataSecondi / 3600
+                val m = (cardio.durataSecondi % 3600) / 60
+                val s = cardio.durataSecondi % 60
+                (if (h > 0) "${h}h ${m}m ${s}s" else "${m}m ${s}s") + rpeSuffix(cardio.rpe)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = OnSurfaceVariant
+        )
     }
+    if (cardioSets.size == 1) cardio.note?.takeIf { it.isNotBlank() }?.let { CardioHistoryNote(it) }
 }
 
 /** The note of a cardio set, under it. */
@@ -899,40 +696,23 @@ private fun CardioHistoryNote(note: String) {
     }
 }
 
-/**
- * "Deload workout": the switch that takes a workout out of statistics, records and autofill (see DeloadRules), on the
- * secondary container so it reads as a state of the workout, not an action.
- */
+/** "Deload workout": the switch that takes a workout out of statistics, records and autofill (see DeloadRules). */
 @Composable
-private fun DeloadSwitchCard(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+private fun DeloadSwitchCard(checked: Boolean, colors: RedesignColors, onCheckedChange: (Boolean) -> Unit) {
     Row(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(SecondaryContainer)
+            .clip(RowShape)
+            .background(colors.rowBackground)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.TrendingDown,
-            contentDescription = null,
-            tint = OnSecondaryContainer,
-            modifier = Modifier.size(24.dp)
-        )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = stringResource(Res.string.deload_workout),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = OnSurface
-            )
-            Text(
-                text = stringResource(Res.string.deload_sheet_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = OnSecondaryContainer
-            )
+        Icon(Icons.AutoMirrored.Rounded.TrendingDown, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(22.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(Res.string.deload_workout), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)
+            Text(stringResource(Res.string.deload_sheet_desc), fontSize = 12.sp, lineHeight = 16.sp, color = colors.onVariant)
         }
         SettingsSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }

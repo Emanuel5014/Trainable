@@ -371,7 +371,6 @@
     <string name="clear_filters">Limpar Filtros</string>
     <string name="edit_session">Editar Sessão?</string>
     <string name="edit_session_message">Edite esta sessão de treino para modificar exercícios, séries e pesos.</string>
-    <string name="history_title">HISTÓRICO</string>
     <string name="mini_set_parts_label">Mini-séries (ex. 2+1+1)</string>
     <string name="no_exercises_in_session_detail">Nenhum exercício registrado nesta sessão.</string>
     <string name="no_history_description_screen">Conclua seu primeiro treino para vê-lo aqui.</string>
@@ -2177,7 +2176,7 @@
     <string name="guide_tip_history_row_swipe">Deslize um treino</string>
     <string name="guide_tip_history_row_swipe_body">Para a direita edita, para a esquerda exclui. Toque para ver todas as séries.</string>
     <string name="guide_tip_history_compare">Compare dois treinos</string>
-    <string name="guide_tip_history_compare_body">Segure um, escolha outro e veja lado a lado.</string>
+    <string name="guide_tip_history_compare_body">Mantém um premido, escolhe Selecionar e toca noutro: vês os dois lado a lado.</string>
     <string name="guide_tip_history_add">Esqueceu de registrar um?</string>
     <string name="guide_tip_history_add_body">Daqui você adiciona um treino ou um cardio já feito, com a data.</string>
     <string name="guide_tip_analytics_reorder">Sua própria página</string>
@@ -2295,4 +2294,12 @@
     <string name="live_pill_back">Voltar ao treino: %1$s</string>
     <string name="membership_manage">Gerenciar assinatura e cartão</string>
     <!-- /Redesign: style, bar and home -->
+    <string name="history_log">Registro de treinos</string>
+    <string name="history_open_summary">Abrir resumo</string>
+    <string name="history_select">Selecionar</string>
+    <string name="history_best_set">melhor %1$s</string>
+    <string name="history_volume_vs">%1$s de volume vs. %2$s</string>
+    <string name="history_pr_count">%1$d PR</string>
+    <string name="history_hide_sets">Ocultar as séries</string>
+    <string name="history_save_as_routine">Salvar como rotina</string>
 </resources>

@@ -1,6 +1,20 @@
 package com.emanuel5014.trainable.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.Stable
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -142,6 +156,10 @@ object QuickSwipeMath {
             else -> QuickSwipeIntent.ROW
         }
 
+    /** Where a row that resists is when the finger is at [finger] px: with it up to [threshold], at half its pace after. */
+    fun resisted(finger: Float, threshold: Float): Float =
+        if (abs(finger) <= threshold) finger else (threshold + (abs(finger) - threshold) / 2f) * if (finger < 0f) -1f else 1f
+
     /**
      * Decides what lifting the finger does to a row moved by [offsetDp] (signed). [velocityDpPerS] is the signed
      * release speed along the same axis.
@@ -157,51 +175,62 @@ object QuickSwipeMath {
 
 /**
  * One quick action of a row: its icon, the label read by screen readers, and the colour pair it is drawn with
- * ([color] for the shape, [onColor] for the icon on it, [container] for the flood behind).
+ * ([color] for the shape, [onColor] for the icon on it, [container] and [onContainer] for the flood behind).
  */
 data class QuickSwipeAction(
     val icon: ImageVector,
     val label: String,
     val color: Color,
     val onColor: Color,
-    val container: Color
+    val container: Color,
+    val onContainer: Color = onColor
 )
 
 /** Delete in the theme's error colours. */
 @Composable
 fun quickSwipeDanger(icon: ImageVector, label: String): QuickSwipeAction = with(MaterialTheme.colorScheme) {
-    QuickSwipeAction(icon, label, error, onError, errorContainer)
+    QuickSwipeAction(icon, label, error, onError, errorContainer, onErrorContainer)
 }
 
 /** Archive, edit and the other non-destructive actions in the theme's primary colours. */
 @Composable
 fun quickSwipePrimary(icon: ImageVector, label: String): QuickSwipeAction = with(MaterialTheme.colorScheme) {
-    QuickSwipeAction(icon, label, primary, onPrimary, primaryContainer)
+    QuickSwipeAction(icon, label, primary, onPrimary, primaryContainer, onPrimaryContainer)
 }
 
-/** Where the icon sits, measured from the edge the row uncovers. */
-private val IconInset = 40.dp
+/** Where a row under the finger is, for what draws it: read in the layout or drawing phase, never recomposing. */
+@Stable
+class QuickSwipeState internal constructor() {
+    /** How far the row has gone, in px; positive to the right. */
+    var offset by mutableFloatStateOf(0f)
+        internal set
+    var width by mutableIntStateOf(0)
+        internal set
+
+    /** Far enough: lifting the finger now fires the action. */
+    var armed by mutableStateOf(false)
+        internal set
+
+    /** Which side was last uncovered (-1 right, 1 left), so what springs back keeps its side at 0. */
+    var side by mutableFloatStateOf(1f)
+        internal set
+    internal var settleJob: Job? = null
+}
 
 /**
- * A row with quick swipe actions that leaves fast flicks to the main tabs (see [QuickSwipeMath]).
- *
- * Replaces SwipeToDismissBox, which fired after 56dp or on any flick over 125dp/s and so took most tab swipes that
- * started on a row. A null action turns that direction off.
- *
- * Behind the row the action's icon sits in a Material shape that grows and turns with the finger. Past the
- * threshold it pops into a cookie that keeps turning and pulsing while its container colour floods the row from the
- * icon; firing the action sends out a ring as the row springs back. All of it is drawn, so dragging never recomposes.
+ * The gesture of a row with quick actions, its size and its actions for screen readers, all in one modifier. With
+ * [resisting] the row trails behind the finger past the threshold. [onFired] runs as the action fires, before it.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun QuickSwipeBox(
+private fun rememberQuickSwipe(
+    state: QuickSwipeState,
     startToEnd: QuickSwipeAction?,
     endToStart: QuickSwipeAction?,
     onSwiped: (SwipeToDismissBoxValue) -> Unit,
-    shape: Shape,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
+    settle: AnimationSpec<Float>,
+    resisting: Boolean = false,
+    onFired: () -> Unit = {}
+): Modifier {
     val pagerHost = LocalMainPager.current
     val pager = pagerHost?.state
     val pagerFling = pager?.let { PagerDefaults.flingBehavior(it) }
@@ -209,30 +238,12 @@ fun QuickSwipeBox(
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val haptic = LocalHapticFeedback.current
     val hapticEnabled by LocalHapticsSetting.current.collectAsState(initial = true)
-    val reduceMotion = rememberReduceMotion()
     val scope = rememberCoroutineScope()
     val currentOnSwiped by rememberUpdatedState(onSwiped)
+    val currentOnFired by rememberUpdatedState(onFired)
     val currentHaptic by rememberUpdatedState(hapticEnabled)
     val enableStartToEnd = startToEnd != null
     val enableEndToStart = endToStart != null
-
-    var offsetX by remember { mutableFloatStateOf(0f) }
-    var width by remember { mutableIntStateOf(0) }
-    var armed by remember { mutableStateOf(false) }
-    val settleJob = remember { arrayOfNulls<Job>(1) }
-
-    // Drawn values: read only in drawBehind
-    val flood = remember { Animatable(0f) }
-    val pop = remember { Animatable(1f) }
-    val burst = remember { Animatable(1f) }
-    var spin by remember { mutableFloatStateOf(0f) }
-    // Which side was last uncovered (-1 right, 1 left), so the ring and the spring back keep their side at 0
-    var side by remember { mutableFloatStateOf(1f) }
-
-    val surface = MaterialTheme.colorScheme.surfaceContainerLow
-    val startPainter = startToEnd?.let { rememberVectorPainter(it.icon) }
-    val endPainter = endToStart?.let { rememberVectorPainter(it.icon) }
-    val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
 
     fun directionOf(dx: Float): SwipeToDismissBoxValue =
         if ((dx > 0f) != isRtl) SwipeToDismissBoxValue.StartToEnd else SwipeToDismissBoxValue.EndToStart
@@ -244,40 +255,11 @@ fun QuickSwipeBox(
     }
 
     fun settleRow() {
-        settleJob[0]?.cancel()
-        val from = offsetX
+        state.settleJob?.cancel()
+        val from = state.offset
         if (from == 0f) return
-        settleJob[0] = scope.launch {
-            animate(from, 0f, animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)) { value, _ ->
-                offsetX = value
-            }
-        }
-    }
-
-    // Past the threshold: the shape pops, floods the row and keeps turning; back under it, everything settles
-    LaunchedEffect(armed) {
-        launch {
-            flood.animateTo(
-                if (armed) 1f else 0f,
-                spring(dampingRatio = 0.75f, stiffness = if (armed) 260f else 400f)
-            )
-        }
-        if (reduceMotion) return@LaunchedEffect
-        if (armed) {
-            launch {
-                pop.snapTo(1.22f)
-                pop.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 500f))
-            }
-            var last = withFrameNanos { it }
-            while (isActive) {
-                withFrameNanos { now ->
-                    spin += (now - last) / 1_000_000_000f * 126f
-                    last = now
-                }
-            }
-        } else {
-            pop.snapTo(0.92f)
-            pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 500f))
+        state.settleJob = scope.launch {
+            animate(from, 0f, animationSpec = settle) { value, _ -> state.offset = value }
         }
     }
 
@@ -286,10 +268,10 @@ fun QuickSwipeBox(
      * scope, so it finishes even if this row leaves the screen or its gesture is cut short meanwhile.
      */
     fun settlePager(velocity: Float) {
-        val state = pager ?: return
+        val tabs = pager ?: return
         val fling = pagerFling ?: return
         (pagerHost?.scope ?: scope).launch {
-            state.scroll { with(fling) { performFling(velocity) } }
+            tabs.scroll { with(fling) { performFling(velocity) } }
         }
     }
 
@@ -311,9 +293,11 @@ fun QuickSwipeBox(
             } ?: return@awaitEachGesture
             tracker.addPointerInputChange(start)
 
-            settleJob[0]?.cancel()
+            state.settleJob?.cancel()
             val canPage = pager != null && pagerFling != null && !BottomBarManager.swipeLocked
-            val thresholdPx = QuickSwipeMath.actionThresholdDp(width.toFloat().toDp()) * density.density
+            val thresholdPx = QuickSwipeMath.actionThresholdDp(state.width.toFloat().toDp()) * density.density
+            // How far the finger is, which the row may trail behind
+            var finger = state.offset
             val openingDirection = directionOf(overSlop)
             var intent = QuickSwipeIntent.UNDECIDED
             var travel = 0f
@@ -321,17 +305,18 @@ fun QuickSwipeBox(
             var pendingPagerDelta = 0f
 
             fun moveRow(dx: Float) {
-                val raw = offsetX + dx
-                val maxEnd = if (hasAction(SwipeToDismissBoxValue.StartToEnd)) width.toFloat() else 0f
-                val maxStart = if (hasAction(SwipeToDismissBoxValue.EndToStart)) width.toFloat() else 0f
+                val raw = finger + dx
+                val maxEnd = if (hasAction(SwipeToDismissBoxValue.StartToEnd)) state.width.toFloat() else 0f
+                val maxStart = if (hasAction(SwipeToDismissBoxValue.EndToStart)) state.width.toFloat() else 0f
                 // In RTL the start side is on the right, so the bounds swap
                 val upper = if (isRtl) maxStart else maxEnd
                 val lower = if (isRtl) -maxEnd else -maxStart
-                offsetX = raw.coerceIn(lower, upper)
-                if (offsetX != 0f) side = if (offsetX > 0f) 1f else -1f
-                val nowArmed = abs(offsetX) >= thresholdPx
-                if (nowArmed != armed) {
-                    armed = nowArmed
+                finger = raw.coerceIn(lower, upper)
+                state.offset = if (resisting) QuickSwipeMath.resisted(finger, thresholdPx) else finger
+                if (finger != 0f) state.side = if (finger > 0f) 1f else -1f
+                val nowArmed = abs(finger) >= thresholdPx
+                if (nowArmed != state.armed) {
+                    state.armed = nowArmed
                     if (currentHaptic) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 }
             }
@@ -372,18 +357,15 @@ fun QuickSwipeBox(
                 val velocityX = if (ended) tracker.calculateVelocity().x else 0f
                 val outcome = when (intent) {
                     QuickSwipeIntent.PAGE -> QuickSwipeRelease.PAGE
-                    else -> QuickSwipeMath.release(offsetX.toDp(), thresholdPx.toDp(), velocityX.toDp(), canPage)
+                    else -> QuickSwipeMath.release(finger.toDp(), thresholdPx.toDp(), velocityX.toDp(), canPage)
                 }
                 released = true
-                armed = false
+                state.armed = false
                 when (outcome) {
                     QuickSwipeRelease.ACTION -> {
-                        if (!reduceMotion) scope.launch {
-                            burst.snapTo(0f)
-                            burst.animateTo(1f, tween(600, easing = FastOutSlowInEasing))
-                        }
+                        currentOnFired()
                         if (stoppedPager) settlePager(0f)
-                        currentOnSwiped(directionOf(offsetX))
+                        currentOnSwiped(directionOf(finger))
                     }
                     QuickSwipeRelease.PAGE -> settlePager(pagerDelta(velocityX))
                     QuickSwipeRelease.BACK -> if (stoppedPager) settlePager(0f)
@@ -392,7 +374,7 @@ fun QuickSwipeBox(
             } finally {
                 // Cut short (the row's actions changed, it left the screen...): nothing may stay half way
                 if (!released) {
-                    armed = false
+                    state.armed = false
                     if (stoppedPager || intent == QuickSwipeIntent.PAGE) settlePager(0f)
                     settleRow()
                 }
@@ -408,17 +390,96 @@ fun QuickSwipeBox(
         )
     }
 
-    Box(modifier = modifier.onSizeChanged { width = it.width }.then(gestures).then(a11y)) {
+    return Modifier.onSizeChanged { state.width = it.width }.then(gestures).then(a11y)
+}
+
+/** Where the icon sits, measured from the edge the row uncovers. */
+private val IconInset = 40.dp
+
+/**
+ * A row with quick swipe actions that leaves fast flicks to the main tabs (see [QuickSwipeMath]).
+ *
+ * Replaces SwipeToDismissBox, which fired after 56dp or on any flick over 125dp/s and so took most tab swipes that
+ * started on a row. A null action turns that direction off.
+ *
+ * Behind the row the action's icon sits in a Material shape that grows and turns with the finger. Past the
+ * threshold it pops into a cookie that keeps turning and pulsing while its container colour floods the row from the
+ * icon; firing the action sends out a ring as the row springs back. All of it is drawn, so dragging never recomposes.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun QuickSwipeBox(
+    startToEnd: QuickSwipeAction?,
+    endToStart: QuickSwipeAction?,
+    onSwiped: (SwipeToDismissBoxValue) -> Unit,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val reduceMotion = rememberReduceMotion()
+    val scope = rememberCoroutineScope()
+    val state = remember { QuickSwipeState() }
+
+    // Drawn values: read only in drawBehind
+    val flood = remember { Animatable(0f) }
+    val pop = remember { Animatable(1f) }
+    val burst = remember { Animatable(1f) }
+    var spin by remember { mutableFloatStateOf(0f) }
+
+    val surface = MaterialTheme.colorScheme.surfaceContainerLow
+    val startPainter = startToEnd?.let { rememberVectorPainter(it.icon) }
+    val endPainter = endToStart?.let { rememberVectorPainter(it.icon) }
+    val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
+    val swipe = rememberQuickSwipe(
+        state, startToEnd, endToStart, onSwiped,
+        settle = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
+        onFired = {
+            if (!reduceMotion) scope.launch {
+                burst.snapTo(0f)
+                burst.animateTo(1f, tween(600, easing = FastOutSlowInEasing))
+            }
+        }
+    )
+
+    // Past the threshold: the shape pops, floods the row and keeps turning; back under it, everything settles
+    LaunchedEffect(state.armed) {
+        launch {
+            flood.animateTo(
+                if (state.armed) 1f else 0f,
+                spring(dampingRatio = 0.75f, stiffness = if (state.armed) 260f else 400f)
+            )
+        }
+        if (reduceMotion) return@LaunchedEffect
+        if (state.armed) {
+            launch {
+                pop.snapTo(1.22f)
+                pop.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 500f))
+            }
+            var last = withFrameNanos { it }
+            while (isActive) {
+                withFrameNanos { now ->
+                    spin += (now - last) / 1_000_000_000f * 126f
+                    last = now
+                }
+            }
+        } else {
+            pop.snapTo(0.92f)
+            pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 500f))
+        }
+    }
+
+    Box(modifier = modifier.then(swipe)) {
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .clip(shape)
                 .drawBehind {
-                    val x = offsetX
+                    val x = state.offset
                     val ring = burst.value
                     val ringRunning = ring < 1f
                     if (abs(x) < 0.5f && !ringRunning) return@drawBehind
-                    val leftSide = (if (x != 0f) x > 0f else side > 0f)
+                    val leftSide = (if (x != 0f) x > 0f else state.side > 0f)
                     // A finger moving right uncovers the left edge: that is StartToEnd in LTR, EndToStart in RTL
                     val startSide = leftSide != isRtl
                     val action = (if (startSide) startToEnd else endToStart) ?: return@drawBehind
@@ -433,9 +494,95 @@ fun QuickSwipeBox(
                     )
                 }
         )
-        Box(modifier = Modifier.offset { IntOffset(offsetX.roundToInt(), 0) }) {
+        Box(modifier = Modifier.offset { IntOffset(state.offset.roundToInt(), 0) }) {
             content()
         }
+    }
+}
+
+private val ShrinkGap = 6.dp
+private val ShrinkFade = 32.dp
+private val ShrinkIcon = 24.dp
+
+/**
+ * A card with quick swipe actions whose text never moves: its [surface] draws back from the finger's side and the
+ * action grows as a pill in the room it leaves, the two always filling the row together. Where the surface has gone
+ * the content fades out. Past the threshold the pill lights up and the finger meets resistance. Fast flicks go to the
+ * main tabs, as in [QuickSwipeBox].
+ */
+@Composable
+fun ShrinkSwipeBox(
+    startToEnd: QuickSwipeAction?,
+    endToStart: QuickSwipeAction?,
+    onSwiped: (SwipeToDismissBoxValue) -> Unit,
+    radius: Dp,
+    modifier: Modifier = Modifier,
+    /** Fills the box it is given: the card's body, in its own shape. */
+    surface: @Composable () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val state = remember { QuickSwipeState() }
+    val swipe = rememberQuickSwipe(
+        state, startToEnd, endToStart, onSwiped, settle = tween(380, easing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)), resisting = true
+    )
+    val lit by animateFloatAsState(if (state.armed) 1f else 0f, tween(160), label = "swipeLit")
+    val startPainter = startToEnd?.let { rememberVectorPainter(it.icon) }
+    val endPainter = endToStart?.let { rememberVectorPainter(it.icon) }
+    Box(modifier.then(swipe)) {
+        // The card's body, without the side the finger has opened
+        Box(
+            Modifier
+                .matchParentSize()
+                .layout { measurable, constraints ->
+                    val x = state.offset.roundToInt()
+                    val body = measurable.measure(Constraints.fixed((constraints.maxWidth - abs(x)).coerceAtLeast(0), constraints.maxHeight))
+                    layout(constraints.maxWidth, constraints.maxHeight) { body.place(x.coerceAtLeast(0), 0) }
+                }
+        ) { surface() }
+        Box(
+            Modifier
+                .matchParentSize()
+                .drawBehind {
+                    val x = state.offset
+                    val room = abs(x) - ShrinkGap.toPx()
+                    if (room <= 1f) return@drawBehind
+                    val left = x > 0f
+                    val startSide = left != isRtl
+                    val action = (if (startSide) startToEnd else endToStart) ?: return@drawBehind
+                    val painter = (if (startSide) startPainter else endPainter) ?: return@drawBehind
+                    val from = if (left) 0f else size.width - room
+                    val corner = minOf(radius.toPx(), room / 2f, size.height / 2f)
+                    drawRoundRect(
+                        lerp(action.container, action.color, lit),
+                        topLeft = Offset(from, 0f), size = Size(room, size.height), cornerRadius = CornerRadius(corner)
+                    )
+                    val icon = ShrinkIcon.toPx()
+                    val shown = ((room - icon) / icon).coerceIn(0f, 1f)
+                    if (shown > 0f) translate(from + (room - icon) / 2f, (size.height - icon) / 2f) {
+                        scale(0.7f + 0.3f * shown + 0.12f * lit, pivot = Offset(icon / 2f, icon / 2f)) {
+                            with(painter) {
+                                draw(Size(icon, icon), alpha = shown, colorFilter = ColorFilter.tint(lerp(action.onContainer, action.onColor, lit)))
+                            }
+                        }
+                    }
+                }
+        )
+        Box(
+            Modifier
+                .graphicsLayer { compositingStrategy = if (state.offset != 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+                .drawWithContent {
+                    drawContent()
+                    val x = state.offset
+                    if (x == 0f) return@drawWithContent
+                    // Nothing is cut: the text goes out over the last dp before the edge that draws back
+                    val fade = ShrinkFade.toPx()
+                    val edge = if (x > 0f) x else size.width + x
+                    val mask = if (x > 0f) Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = edge, endX = edge + fade)
+                    else Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = edge - fade, endX = edge)
+                    drawRect(mask, blendMode = BlendMode.DstIn)
+                }
+        ) { content() }
     }
 }
 

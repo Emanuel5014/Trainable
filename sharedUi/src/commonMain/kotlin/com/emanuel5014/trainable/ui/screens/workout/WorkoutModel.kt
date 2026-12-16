@@ -135,6 +135,8 @@ class WorkoutModel(
     logSetOnOpen: String? = null,
     /** Week of a multi-week routine to train instead of its current one (chosen in the routine detail). */
     private val requestedProgramWeek: Int? = null,
+    /** With [quickStart]: the workout to copy the exercises of. */
+    repeatSessionId: Int? = null,
     private val nowMillis: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() }
 ) {
 
@@ -715,6 +717,7 @@ class WorkoutModel(
                 logSetOnOpen?.let { token -> NextSetKey.parse(token)?.let { logAnnouncedSet(it) } }
             } else if (quickStart) {
                 initializeQuickWorkout(workoutName)
+                if (repeatSessionId != null) repeatWorkout(repeatSessionId)
             } else if (planId != null && planId != -1 && planId != 0) {
                 initializeNewWorkout(planId)
             } else {
@@ -4107,7 +4110,8 @@ class WorkoutModel(
         if (_state.value.sessionId == null) return
         modelScope.launch {
             val source = workoutRepository.getSessionWithDetails(sessionId).firstOrNull() ?: return@launch
-            val exercisesById = _allExercises.value.associateBy { it.id }
+            // Asked while the workout opens, the library may not have been read yet
+            val exercisesById = _allExercises.value.ifEmpty { exerciseRepository.getAllExercisesIncludingDeleted().first() }.associateBy { it.id }
             // A new link for each superset of the old workout, so the copy is not tied to it
             val supersets = mutableMapOf<String, String>()
             // Strength and cardio exercises, each by the order it had in the old workout
