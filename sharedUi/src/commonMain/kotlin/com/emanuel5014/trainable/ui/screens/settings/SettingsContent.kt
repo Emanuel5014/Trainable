@@ -172,13 +172,14 @@ import androidx.compose.ui.window.DialogProperties
 import com.emanuel5014.trainable.ui.theme.OutlineVariant
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
+import com.emanuel5014.trainable.ui.components.navBarBottomClearance
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 
+/** The Settings, the fifth tab of the app. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsContent(
     state: SettingsState,
-    onNavigateBack: () -> Unit,
     onNavigateToWorkoutSettings: () -> Unit,
     onNavigateToExercises: () -> Unit,
     onNavigateToAiSettings: () -> Unit,
@@ -214,17 +215,6 @@ fun SettingsContent(
                         style = MaterialTheme.typography.titleLarge
                     )
                 },
-                navigationIcon = {
-                    Box(modifier = Modifier.padding(start = 8.dp)) {
-                        GymIconButton(
-                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                            onClick = onNavigateBack,
-                            containerColor = Color.Transparent,
-                            contentColor = OnSurface,
-                            description = "Back"
-                        )
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Surface,
                     titleContentColor = OnSurface,
@@ -239,7 +229,8 @@ fun SettingsContent(
                 .padding(paddingValues.bodyPadding())
                 .verticalScroll(scrollState)
                 .padding(20.dp)
-                .padding(bottom = paddingValues.scrollEndInset()),
+                // The last tab of the app: its end clears the navigation bar like the others'
+                .padding(bottom = paddingValues.scrollEndInset() + navBarBottomClearance()),
             verticalArrangement = Arrangement.spacedBy(32.dp)
         ) {
             SettingsSection(title = stringResource(Res.string.profile)) {

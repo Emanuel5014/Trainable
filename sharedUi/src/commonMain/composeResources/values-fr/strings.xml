@@ -2263,4 +2263,40 @@
     <string name="membership_choose_date">Choisir une date</string>
     <string name="membership_remove">Supprimer l'abonnement</string>
     <!-- /Redesign: membership card and profile -->
+    <!-- Redesign: style, bar and home -->
+    <string name="app_style_ritmo">Ritmo</string>
+    <string name="app_style_material">Material 3</string>
+    <string name="app_style_ritmo_desc">Noir ou blanc pur et une seule couleur qui guide chaque action</string>
+    <string name="app_style_material_desc">Les couleurs tonales de Google : choisis leur origine, le schéma et le contraste</string>
+    <string name="theme_section_scheme">Schéma</string>
+    <string name="ritmo_monochrome">Monochrome</string>
+    <string name="ritmo_ocean">Océan</string>
+    <string name="ritmo_neon">Néon</string>
+    <string name="ritmo_sunset">Couchant</string>
+    <string name="ritmo_lime">Citron vert</string>
+    <string name="ritmo_coral">Corail</string>
+    <string name="ritmo_mint">Menthe</string>
+    <string name="ritmo_custom">Perso</string>
+    <string name="ritmo_well_start">Début</string>
+    <string name="ritmo_well_end">Fin</string>
+    <string name="ritmo_well_accent">Accent</string>
+    <string name="ritmo_vividness">Vivacité</string>
+    <string name="ritmo_custom_hint">Début et Fin colorent le logo, Accent les boutons et ce qui est fait</string>
+    <string name="tab_home">Accueil</string>
+    <string name="tab_analytics">Analyses</string>
+    <string name="tab_settings">Options</string>
+    <string name="new_chart">Nouveau graphique</string>
+    <string name="new_routine_action">Nouvelle routine</string>
+    <string name="home_quick_workout">Séance rapide</string>
+    <string name="home_suggested">Routine suggérée</string>
+    <string name="home_today_routine">Routine du jour</string>
+    <string name="home_start_workout">Commencer la séance</string>
+    <string name="home_preview">Aperçu</string>
+    <string name="home_gym">Salle</string>
+    <string name="home_rest">Repos %1$d s</string>
+    <string name="live_pill_workout">Séance</string>
+    <string name="live_pill_rest">Repos</string>
+    <string name="live_pill_back">Revenir à la séance : %1$s</string>
+    <string name="membership_manage">Gérer l'abonnement et la carte</string>
+    <!-- /Redesign: style, bar and home -->
 </resources>

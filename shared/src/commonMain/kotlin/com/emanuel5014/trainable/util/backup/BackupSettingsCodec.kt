@@ -44,6 +44,9 @@ object BackupSettingsCodec {
         prefs[UserPreferencesRepository.THEME_CONTRAST]?.let { json.put("theme_contrast", it) }
         prefs[UserPreferencesRepository.THEME_PURE_BLACK]?.let { json.put("theme_pure_black", it) }
         prefs[UserPreferencesRepository.THEME_SAVED]?.let { json.put("theme_saved", it) }
+        prefs[UserPreferencesRepository.APP_STYLE]?.let { json.put("app_style", it) }
+        prefs[UserPreferencesRepository.RITMO_PALETTE]?.let { json.put("ritmo_palette", it) }
+        prefs[UserPreferencesRepository.RITMO_CUSTOM]?.let { json.put("ritmo_custom", it) }
         json.put("haptic_enabled", prefs[UserPreferencesRepository.HAPTIC_ENABLED] ?: true)
         json.put("weekly_goal", prefs[UserPreferencesRepository.WEEKLY_GOAL] ?: 3)
         json.put("floating_nav_bar", prefs[UserPreferencesRepository.FLOATING_NAV_BAR] ?: true)
@@ -154,6 +157,10 @@ object BackupSettingsCodec {
         // A backup from before the Themes section has no source: its old keys are the theme again
         if (jsonObject.has("dynamic_color") || jsonObject.has("theme_palette") || jsonObject.has("theme_source"))
             restoreThemeSection(jsonObject, prefs)
+        // A backup from before the two styles says nothing about them: the phone keeps the one it has
+        if (jsonObject.has("app_style")) prefs[UserPreferencesRepository.APP_STYLE] = jsonObject.getInt("app_style")
+        if (jsonObject.has("ritmo_palette")) prefs[UserPreferencesRepository.RITMO_PALETTE] = jsonObject.getInt("ritmo_palette")
+        if (jsonObject.has("ritmo_custom")) prefs[UserPreferencesRepository.RITMO_CUSTOM] = jsonObject.getString("ritmo_custom")
         if (jsonObject.has("haptic_enabled"))
             prefs[UserPreferencesRepository.HAPTIC_ENABLED] = jsonObject.getBoolean("haptic_enabled")
         if (jsonObject.has("weekly_goal"))

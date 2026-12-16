@@ -111,21 +111,23 @@ class RoutinesState(
     }
 
     /** What the share dialog should offer for the current selection; null while nothing is being asked. */
-    data class ExportPrompt(val hasImages: Boolean, val hasMaximums: Boolean)
+    data class ExportPrompt(val hasImages: Boolean, val hasMaximums: Boolean, val planIds: List<Int>)
 
     private val _exportPrompt = MutableStateFlow<ExportPrompt?>(null)
     val exportPrompt: StateFlow<ExportPrompt?> = _exportPrompt.asStateFlow()
 
     /** Shares the selection right away, or first asks about photos / maximums when it has any to include. */
-    fun shareSelectedPlans(share: SharePlans) {
+    fun shareSelectedPlans(share: SharePlans) = sharePlans(_uiState.value.selectedPlanIds.toList(), share)
+
+    /** The same for [ids] without selecting them: the Dashboard shares the routine it suggests. */
+    fun sharePlans(ids: List<Int>, share: SharePlans) {
         scope.launch {
-            val ids = _uiState.value.selectedPlanIds.toList()
             if (ids.isEmpty()) return@launch
             val options = planRepository.exportOptionsFor(ids)
             if (options.hasImages || options.hasMaximums) {
-                _exportPrompt.value = ExportPrompt(hasImages = options.hasImages, hasMaximums = options.hasMaximums)
+                _exportPrompt.value = ExportPrompt(hasImages = options.hasImages, hasMaximums = options.hasMaximums, planIds = ids)
             } else {
-                exportSelectedPlans(share, includeImages = false, includeMaximums = false)
+                exportPlans(ids, share, includeImages = false, includeMaximums = false)
             }
         }
     }
@@ -134,17 +136,18 @@ class RoutinesState(
         _exportPrompt.value = null
     }
 
-    fun exportSelectedPlans(share: SharePlans, includeImages: Boolean = true, includeMaximums: Boolean = false) {
+    /** The answer to [exportPrompt]. */
+    fun exportPromptedPlans(share: SharePlans, includeImages: Boolean = true, includeMaximums: Boolean = false) {
+        val ids = _exportPrompt.value?.planIds ?: return
         _exportPrompt.value = null
-        scope.launch {
-            val ids = _uiState.value.selectedPlanIds.toList()
-            if (ids.isNotEmpty()) {
-                val allPlans = _uiState.value.plans + _uiState.value.archivedPlans
-                val selected = allPlans.filter { it.plan.id in ids }
-                share(ids, includeImages, includeMaximums, buildExportFileName(selected.map { it.plan.nome }))
-                clearSelection()
-            }
-        }
+        scope.launch { exportPlans(ids, share, includeImages, includeMaximums) }
+    }
+
+    private suspend fun exportPlans(ids: List<Int>, share: SharePlans, includeImages: Boolean, includeMaximums: Boolean) {
+        val allPlans = _uiState.value.plans + _uiState.value.archivedPlans
+        val selected = allPlans.filter { it.plan.id in ids }
+        share(ids, includeImages, includeMaximums, buildExportFileName(selected.map { it.plan.nome }))
+        clearSelection()
     }
 
     private fun buildExportFileName(planNames: List<String>): String {

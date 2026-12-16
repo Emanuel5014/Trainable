@@ -30,6 +30,7 @@ import com.emanuel5014.trainable.data.model.HomeWidget
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.widget_move_home
 import com.emanuel5014.trainable.sharedui.resources.widgets_title
+import com.emanuel5014.trainable.ui.redesign.RedesignText
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.screens.dashboard.WidgetCard
 import com.emanuel5014.trainable.ui.theme.Primary
@@ -43,8 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun StatWidgetsSection(ui: StatWidgetsUi, onMoveHome: (HomeWidget) -> Unit, modifier: Modifier = Modifier) {
     if (ui.widgets.isEmpty()) return
-    // The cards sit on the classic page here: the raised container keeps them apart from it
-    val colors = rememberRedesignColors().copy(cardMid = MaterialTheme.colorScheme.surfaceContainerHigh)
+    val colors = rememberRedesignColors()
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             stringResource(Res.string.widgets_title).uppercaseUi(),
@@ -56,7 +56,7 @@ internal fun StatWidgetsSection(ui: StatWidgetsUi, onMoveHome: (HomeWidget) -> U
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEach { widget ->
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        WidgetCard(widget, ui.stats[widget], ui.weightUnit, colors, Modifier.fillMaxWidth())
+                        RedesignText { WidgetCard(widget, ui.stats[widget], ui.weightUnit, colors, Modifier.fillMaxWidth()) }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

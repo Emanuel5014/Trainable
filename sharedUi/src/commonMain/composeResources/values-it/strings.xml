@@ -2259,4 +2259,40 @@
     <string name="membership_choose_date">Scegli una data</string>
     <string name="membership_remove">Rimuovi abbonamento</string>
     <!-- /Redesign: membership card and profile -->
+    <!-- Redesign: style, bar and home -->
+    <string name="app_style_ritmo">Ritmo</string>
+    <string name="app_style_material">Material 3</string>
+    <string name="app_style_ritmo_desc">Nero o bianco pieno e un solo colore che guida le azioni</string>
+    <string name="app_style_material_desc">I colori tonali di Google: scegli da dove arrivano, lo schema e il contrasto</string>
+    <string name="theme_section_scheme">Schema</string>
+    <string name="ritmo_monochrome">Monocromo</string>
+    <string name="ritmo_ocean">Oceano</string>
+    <string name="ritmo_neon">Neon</string>
+    <string name="ritmo_sunset">Tramonto</string>
+    <string name="ritmo_lime">Lime</string>
+    <string name="ritmo_coral">Corallo</string>
+    <string name="ritmo_mint">Menta</string>
+    <string name="ritmo_custom">Personale</string>
+    <string name="ritmo_well_start">Inizio</string>
+    <string name="ritmo_well_end">Fine</string>
+    <string name="ritmo_well_accent">Accento</string>
+    <string name="ritmo_vividness">Vivacità</string>
+    <string name="ritmo_custom_hint">Inizio e Fine colorano il logo, Accento i tasti e quello che hai fatto</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_analytics">Analisi</string>
+    <string name="tab_settings">Opzioni</string>
+    <string name="new_chart">Nuovo grafico</string>
+    <string name="new_routine_action">Nuova scheda</string>
+    <string name="home_quick_workout">Allenamento rapido</string>
+    <string name="home_suggested">Scheda consigliata</string>
+    <string name="home_today_routine">Scheda di oggi</string>
+    <string name="home_start_workout">Inizia allenamento</string>
+    <string name="home_preview">Anteprima</string>
+    <string name="home_gym">Palestra</string>
+    <string name="home_rest">Recupero %1$d s</string>
+    <string name="live_pill_workout">Allenamento</string>
+    <string name="live_pill_rest">Recupero</string>
+    <string name="live_pill_back">Torna all'allenamento: %1$s</string>
+    <string name="membership_manage">Gestisci abbonamento e tessera</string>
+    <!-- /Redesign: style, bar and home -->
 </resources>

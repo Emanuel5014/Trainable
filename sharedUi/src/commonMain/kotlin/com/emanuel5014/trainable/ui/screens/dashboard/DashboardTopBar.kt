@@ -1,5 +1,13 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.sharedui.resources.home_gym
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.layout.layout
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +48,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
@@ -56,7 +66,6 @@ import com.emanuel5014.trainable.sharedui.resources.expired
 import com.emanuel5014.trainable.sharedui.resources.gym_membership
 import com.emanuel5014.trainable.sharedui.resources.ic_app_logo
 import com.emanuel5014.trainable.sharedui.resources.membership_until
-import com.emanuel5014.trainable.sharedui.resources.nav_settings
 import com.emanuel5014.trainable.sharedui.resources.selected
 import com.emanuel5014.trainable.sharedui.resources.tap_to_set
 import com.emanuel5014.trainable.ui.guide.GuideTip
@@ -82,9 +91,8 @@ private val ChipWide = 178.dp
 
 /**
  * The Dashboard's top bar, over the page: the logo (three taps open the physical checks), the small title that
- * appears as the big one scrolls away ([titleAlpha]), the membership chip that shrinks to its avatar ([collapse]
- * 0 → 1) and the settings. While cards are
- * selected it holds their count and the delete and close buttons instead.
+ * appears as the big one scrolls away ([titleAlpha]) and the membership chip that shrinks to its avatar ([collapse]
+ * 0 → 1). While cards are selected it holds their count and the delete and close buttons instead.
  */
 @Composable
 internal fun DashboardTopBar(
@@ -102,7 +110,6 @@ internal fun DashboardTopBar(
     onDeleteSelection: () -> Unit,
     onLogoTripleClick: () -> Unit,
     onMembershipClick: () -> Unit,
-    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -137,38 +144,44 @@ internal fun DashboardTopBar(
         )
 
         Text(
-            text = title.uppercaseUi(),
-            fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold,
+            text = title,
+            fontSize = 19.sp,
+            lineHeight = 24.sp,
+            fontWeight = FontWeight.Medium,
             color = colors.on,
             textAlign = TextAlign.Center,
             maxLines = 1,
             modifier = Modifier.align(Alignment.Center).alpha(titleAlpha)
         )
 
-        Row(
-            modifier = Modifier.align(Alignment.CenterEnd),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            MembershipChip(
-                width = lerp(ChipWide, Redesign.TopControl, collapse),
-                textAlpha = (1f - collapse * 2f).coerceIn(0f, 1f),
-                colors = colors,
-                username = username,
-                profile = profile,
-                avatarPhoto = avatarPhoto,
-                expiryMillis = expiryMillis,
-                onClick = onMembershipClick
-            )
-            TopCircleButton(Icons.Rounded.Settings, stringResource(Res.string.nav_settings), colors, onClick = onSettingsClick)
-        }
+        MembershipChip(
+            width = lerp(ChipWide, Redesign.TopControl, collapse),
+            textAlpha = (1f - collapse * 2f).coerceIn(0f, 1f),
+            colors = colors,
+            username = username,
+            profile = profile,
+            avatarPhoto = avatarPhoto,
+            expiryMillis = expiryMillis,
+            onClick = onMembershipClick,
+            modifier = Modifier.align(Alignment.CenterEnd)
+        )
     }
 }
 
-/** The big title of the page and the date above it, in the accent colour. */
+/**
+ * The date, and under it the big title of the page with the name of the next tab beside it in grey, cut by the edge of
+ * the screen: a tap goes there. They fade with [titleAlpha] as the small title takes over in the bar.
+ */
 @Composable
-internal fun DashboardHeader(today: LocalDate, title: String, colors: RedesignColors, titleAlpha: Float, modifier: Modifier = Modifier) {
+internal fun DashboardHeader(
+    today: LocalDate,
+    title: String,
+    next: String,
+    onNext: () -> Unit,
+    colors: RedesignColors,
+    titleAlpha: () -> Float,
+    modifier: Modifier = Modifier
+) {
     val weekdays = remember { MonthCalendar.weekdayNames() }
     val months = remember { MonthCalendar.monthNames() }
     val date = stringResource(
@@ -179,24 +192,37 @@ internal fun DashboardHeader(today: LocalDate, title: String, colors: RedesignCo
     )
     Column(modifier) {
         Text(
-            text = date.uppercaseUi(),
+            text = if (colors.material) date else date.uppercaseUi(),
             fontSize = 12.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 1.sp,
+            lineHeight = 16.sp,
+            fontWeight = if (colors.material) FontWeight.Medium else FontWeight(650),
+            letterSpacing = if (colors.material) 0.1.sp else 1.4.sp,
             color = colors.accent,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Text(
-            text = title.uppercaseUi(),
-            fontSize = 36.sp,
-            lineHeight = 40.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-1).sp,
-            color = colors.on,
-            maxLines = 1,
-            modifier = Modifier.alpha(titleAlpha)
-        )
+        Row(
+            // As wide as it needs: the next title runs past the margin and off the screen
+            modifier = Modifier
+                .graphicsLayer { alpha = titleAlpha() }
+                .layout { measurable, constraints ->
+                    val row = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+                    layout(constraints.maxWidth, row.height) { row.placeRelative(0, 0) }
+                },
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = title, fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1.2).sp,
+                color = colors.on, maxLines = 1, softWrap = false, modifier = Modifier.semantics { heading() }
+            )
+            Text(
+                text = next, fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Normal, letterSpacing = (-1.2).sp,
+                color = colors.onVariant.copy(alpha = 0.55f), maxLines = 1, softWrap = false,
+                modifier = Modifier.clickable(
+                    interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onNext
+                )
+            )
+        }
     }
 }
 
@@ -227,6 +253,15 @@ private fun GradientLogo(colors: RedesignColors, onTripleClick: () -> Unit, modi
                 }
             }
     )
+}
+
+/** The membership chip: tinted with the accent and ringed by it in Ritmo, only outlined in Material, glass when it is on. */
+@Composable
+private fun Modifier.chipSurface(colors: RedesignColors): Modifier = when {
+    LocalGlassSettings.current.isOn(GlassPart.HeaderButtons) -> headerGlass().clip(CircleShape)
+    colors.material -> border(1.dp, colors.separator, CircleShape).clip(CircleShape)
+    else -> background(colors.accent.copy(alpha = if (colors.dark) 0.18f else 0.12f), CircleShape)
+        .border(1.dp, colors.accent, CircleShape).clip(CircleShape)
 }
 
 /** The surface of a top control: the header glass when the user has it on, otherwise the card colour. */
@@ -267,7 +302,8 @@ private fun MembershipChip(
     profile: ProfileLook,
     avatarPhoto: ImageBitmap?,
     expiryMillis: Long?,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val expired = expiryMillis != null && expiryMillis < Clock.System.now().toEpochMilliseconds()
     val line = when {
@@ -277,11 +313,11 @@ private fun MembershipChip(
     }
     val membership = stringResource(Res.string.gym_membership)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .width(width)
             .height(Redesign.TopControl)
-            .topControlSurface(colors)
-            .clickable(role = Role.Button, onClickLabel = membership, onClick = onClick)
+            .chipSurface(colors)
+            .redesignPress(role = Role.Button, onClickLabel = membership, onClick = onClick)
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -299,26 +335,35 @@ private fun MembershipChip(
         }
         if (textAlpha > 0f) {
             Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f).alpha(textAlpha).padding(end = 10.dp)) {
-                Text(
-                    text = username.uppercaseUi(),
-                    fontSize = 12.sp,
-                    lineHeight = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = colors.on,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = line,
-                    fontSize = 11.sp,
-                    lineHeight = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (expired) Error else colors.onVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            // The chip is as tall as its picture, so its two lines stop growing before they leave it
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.2f))) {
+                Column(Modifier.weight(1f).alpha(textAlpha)) {
+                    Text(
+                        text = stringResource(Res.string.home_gym).let { if (colors.material) it else it.uppercaseUi() },
+                        fontSize = 12.sp,
+                        lineHeight = 15.sp,
+                        fontWeight = FontWeight(650),
+                        letterSpacing = if (colors.material) 0.1.sp else 0.5.sp,
+                        color = colors.on,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = line,
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (expired) Error else colors.onVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
+            Icon(
+                Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = colors.onVariant,
+                modifier = Modifier.padding(start = 2.dp, end = 6.dp).size(16.dp).alpha(textAlpha)
+            )
         }
     }
 }

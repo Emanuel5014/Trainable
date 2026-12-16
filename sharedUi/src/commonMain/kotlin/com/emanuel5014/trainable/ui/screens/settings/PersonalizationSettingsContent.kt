@@ -108,6 +108,7 @@ import com.emanuel5014.trainable.ui.components.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.emanuel5014.trainable.data.model.AppStyle
 import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.data.model.GlassSettings
 import com.emanuel5014.trainable.data.model.NavBarStyle
@@ -218,12 +219,15 @@ fun PersonalizationSettingsContent(
                 )
             }
 
-            ScreenBackgroundCard(
-                background = screenBackground,
-                onStyleChange = state::setScreenBackgroundStyle,
-                onIntensityChange = state::setScreenBackgroundIntensity,
-                onPhotoSaved = state::setScreenBackgroundPhoto
-            )
+            // Only Ritmo draws something behind the screens: Material keeps its tonal surface
+            if (themeSettings?.appStyle == AppStyle.Ritmo) {
+                ScreenBackgroundCard(
+                    background = screenBackground,
+                    onStyleChange = state::setScreenBackgroundStyle,
+                    onIntensityChange = state::setScreenBackgroundIntensity,
+                    onPhotoSaved = state::setScreenBackgroundPhoto
+                )
+            }
 
             LiquidGlassCard(
                 settings = glassSettings,

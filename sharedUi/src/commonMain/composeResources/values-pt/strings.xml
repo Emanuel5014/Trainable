@@ -2259,4 +2259,40 @@
     <string name="membership_choose_date">Escolher uma data</string>
     <string name="membership_remove">Remover assinatura</string>
     <!-- /Redesign: membership card and profile -->
+    <!-- Redesign: style, bar and home -->
+    <string name="app_style_ritmo">Ritmo</string>
+    <string name="app_style_material">Material 3</string>
+    <string name="app_style_ritmo_desc">Preto ou branco puro e uma só cor que guia cada ação</string>
+    <string name="app_style_material_desc">As cores tonais do Google: escolha a origem, o esquema e o contraste</string>
+    <string name="theme_section_scheme">Esquema</string>
+    <string name="ritmo_monochrome">Monocromo</string>
+    <string name="ritmo_ocean">Oceano</string>
+    <string name="ritmo_neon">Neon</string>
+    <string name="ritmo_sunset">Pôr do sol</string>
+    <string name="ritmo_lime">Lima</string>
+    <string name="ritmo_coral">Coral</string>
+    <string name="ritmo_mint">Menta</string>
+    <string name="ritmo_custom">Próprio</string>
+    <string name="ritmo_well_start">Início</string>
+    <string name="ritmo_well_end">Fim</string>
+    <string name="ritmo_well_accent">Destaque</string>
+    <string name="ritmo_vividness">Vivacidade</string>
+    <string name="ritmo_custom_hint">Início e Fim colorem o logo; Destaque, os botões e o que já foi feito</string>
+    <string name="tab_home">Início</string>
+    <string name="tab_analytics">Análises</string>
+    <string name="tab_settings">Opções</string>
+    <string name="new_chart">Novo gráfico</string>
+    <string name="new_routine_action">Nova rotina</string>
+    <string name="home_quick_workout">Treino rápido</string>
+    <string name="home_suggested">Rotina sugerida</string>
+    <string name="home_today_routine">Rotina de hoje</string>
+    <string name="home_start_workout">Iniciar treino</string>
+    <string name="home_preview">Prévia</string>
+    <string name="home_gym">Academia</string>
+    <string name="home_rest">Descanso %1$d s</string>
+    <string name="live_pill_workout">Treino</string>
+    <string name="live_pill_rest">Descanso</string>
+    <string name="live_pill_back">Voltar ao treino: %1$s</string>
+    <string name="membership_manage">Gerenciar assinatura e cartão</string>
+    <!-- /Redesign: style, bar and home -->
 </resources>

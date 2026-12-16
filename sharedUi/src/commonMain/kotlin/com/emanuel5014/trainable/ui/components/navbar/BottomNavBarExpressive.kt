@@ -82,6 +82,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -106,7 +107,7 @@ private val ScreenEdge = 12.dp
 private val BottomLift = ExpressiveNavBottomLift
 
 /**
- * Material 3 Expressive navigation: a floating toolbar with the four tabs, where the selected one
+ * Material 3 Expressive navigation: a floating toolbar with the five tabs, where the selected one
  * grows into a labelled pill. The main action of the tab on screen (see [NavBarActionEffect]) sits
  * as a button next to the toolbar, and slides in and out as the tab changes.
  */
@@ -156,6 +157,8 @@ fun BottomNavBarExpressive(
         // The selected tab only shows its label when it fits next to the action button
         val actionSpace = if (action != null) FabSize + FabGap else 0.dp
         val tabsWithLabel = ToolbarPadding * 2 + TabSize * items.size + LabelGap + labelWidth
+        // Five tabs and the button are a tight fit on a narrow phone: the tabs give up a little width first
+        val tabWidth = ((maxWidth - actionSpace - ToolbarPadding * 2) / items.size).coerceIn(36.dp, TabSize)
         val showLabel = maxWidth - actionSpace >= tabsWithLabel
 
         FabMenu(
@@ -196,6 +199,7 @@ fun BottomNavBarExpressive(
                             icon = item.icon,
                             selected = isSelected,
                             showLabel = showLabel,
+                            width = tabWidth,
                             labelStyle = labelStyle,
                             motion = motion,
                             onClick = {
@@ -254,6 +258,7 @@ private fun RowScope.NavBarTab(
     icon: ImageVector,
     selected: Boolean,
     showLabel: Boolean,
+    width: Dp,
     labelStyle: TextStyle,
     motion: MotionScheme,
     onClick: () -> Unit
@@ -299,7 +304,7 @@ private fun RowScope.NavBarTab(
                 role = Role.Tab,
                 onClick = onClick
             )
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = (width - 24.dp) / 2),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {

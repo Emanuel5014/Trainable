@@ -253,6 +253,26 @@ fun Modifier.cardGlass(source: Backdrop, shape: Shape, body: Color): Modifier {
     )
 }
 
+/**
+ * The redesign's frost: what is behind, blurred and livened up, under the see-through [body]. Where the system cannot
+ * blur (Android before 12) the body turns almost solid instead.
+ */
+@Composable
+fun Modifier.plainFrost(source: Backdrop, shape: Shape, body: Color): Modifier {
+    val fill = if (GlassCanBlur) body else body.copy(alpha = maxOf(body.alpha, 0.94f))
+    return drawBackdrop(
+        backdrop = source,
+        shape = { shape },
+        effects = {
+            vibrancy()
+            blur(24.dp.toPx())
+        },
+        highlight = null,
+        shadow = null,
+        onDrawSurface = { drawRect(fill) }
+    )
+}
+
 /** What the workout panel frosts: the exercise content beside it, recorded with [actionGlassSource]. */
 val LocalPanelGlassSource = staticCompositionLocalOf<LayerBackdrop?> { null }
 

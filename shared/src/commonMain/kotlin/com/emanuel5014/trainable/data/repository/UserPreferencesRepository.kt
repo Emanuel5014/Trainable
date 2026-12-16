@@ -17,6 +17,9 @@ import com.emanuel5014.trainable.data.model.HomeWidget
 import com.emanuel5014.trainable.data.model.ScreenBackground
 import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
 import com.emanuel5014.trainable.data.model.NavBarStyle
+import com.emanuel5014.trainable.data.model.AppStyle
+import com.emanuel5014.trainable.data.model.RitmoCustom
+import com.emanuel5014.trainable.data.model.RitmoPalette
 import com.emanuel5014.trainable.data.model.ThemeSettings
 import com.emanuel5014.trainable.data.model.ThemeSource
 import com.emanuel5014.trainable.domain.exercise.ExerciseTypeMemory
@@ -102,6 +105,10 @@ class UserPreferencesRepository(
         val THEME_CONTRAST = intPreferencesKey("theme_contrast")
         val THEME_PURE_BLACK = booleanPreferencesKey("theme_pure_black")
         val THEME_SAVED = stringPreferencesKey("theme_saved")
+        // Ritmo or Material 3 (2026-12): unset reads as Ritmo
+        val APP_STYLE = intPreferencesKey("app_style")
+        val RITMO_PALETTE = intPreferencesKey("ritmo_palette")
+        val RITMO_CUSTOM = stringPreferencesKey("ritmo_custom")
 
         /** Every theme preference read at once; the splash screens read the raw preferences with it. */
         fun themeSettings(preferences: Preferences): ThemeSettings = ThemeSettings(
@@ -118,7 +125,10 @@ class UserPreferencesRepository(
             neutralTint = preferences[THEME_NEUTRAL_TINT],
             contrast = (preferences[THEME_CONTRAST] ?: 0).coerceIn(0, 2),
             pureBlack = preferences[THEME_PURE_BLACK] ?: false,
-            saved = ThemeSettings.decodeSaved(preferences[THEME_SAVED])
+            saved = ThemeSettings.decodeSaved(preferences[THEME_SAVED]),
+            appStyle = AppStyle.fromId(preferences[APP_STYLE]),
+            ritmoPalette = RitmoPalette.fromId(preferences[RITMO_PALETTE]),
+            ritmoCustom = RitmoCustom.decode(preferences[RITMO_CUSTOM])
         )
         val TIMER_NOTIFICATIONS_ENABLED = booleanPreferencesKey("timer_notifications_enabled")
         val SWIPE_ACTIONS_ENABLED = booleanPreferencesKey("swipe_actions_enabled")
@@ -1305,6 +1315,9 @@ class UserPreferencesRepository(
             put(THEME_CONTRAST, theme.contrast.takeIf { it != 0 })
             put(THEME_PURE_BLACK, theme.pureBlack.takeIf { it })
             put(THEME_SAVED, theme.saved.takeIf { it.isNotEmpty() }?.let(ThemeSettings::encodeSaved))
+            p[APP_STYLE] = theme.appStyle.id
+            p[RITMO_PALETTE] = theme.ritmoPalette.id
+            put(RITMO_CUSTOM, theme.ritmoCustom?.encode())
         }
     }
 

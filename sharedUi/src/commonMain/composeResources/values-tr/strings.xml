@@ -2234,4 +2234,40 @@
     <string name="membership_choose_date">Tarih seç</string>
     <string name="membership_remove">Üyeliği kaldır</string>
     <!-- /Redesign: membership card and profile -->
+    <!-- Redesign: style, bar and home -->
+    <string name="app_style_ritmo">Ritmo</string>
+    <string name="app_style_material">Material 3</string>
+    <string name="app_style_ritmo_desc">Saf siyah ya da beyaz ve her eylemi yönlendiren tek renk</string>
+    <string name="app_style_material_desc">Google'ın tonal renkleri: kaynağını, şemayı ve kontrastı seç</string>
+    <string name="theme_section_scheme">Şema</string>
+    <string name="ritmo_monochrome">Monokrom</string>
+    <string name="ritmo_ocean">Okyanus</string>
+    <string name="ritmo_neon">Neon</string>
+    <string name="ritmo_sunset">Gün batımı</string>
+    <string name="ritmo_lime">Misket</string>
+    <string name="ritmo_coral">Mercan</string>
+    <string name="ritmo_mint">Nane</string>
+    <string name="ritmo_custom">Özel</string>
+    <string name="ritmo_well_start">Başlangıç</string>
+    <string name="ritmo_well_end">Bitiş</string>
+    <string name="ritmo_well_accent">Vurgu</string>
+    <string name="ritmo_vividness">Canlılık</string>
+    <string name="ritmo_custom_hint">Başlangıç ve Bitiş logoyu, Vurgu düğmeleri ve tamamlananları boyar</string>
+    <string name="tab_home">Ana sayfa</string>
+    <string name="tab_analytics">Analiz</string>
+    <string name="tab_settings">Ayarlar</string>
+    <string name="new_chart">Yeni grafik</string>
+    <string name="new_routine_action">Yeni program</string>
+    <string name="home_quick_workout">Hızlı antrenman</string>
+    <string name="home_suggested">Önerilen program</string>
+    <string name="home_today_routine">Bugünün programı</string>
+    <string name="home_start_workout">Antrenmanı başlat</string>
+    <string name="home_preview">Önizleme</string>
+    <string name="home_gym">Spor salonu</string>
+    <string name="home_rest">Dinlenme %1$d sn</string>
+    <string name="live_pill_workout">Antrenman</string>
+    <string name="live_pill_rest">Dinlenme</string>
+    <string name="live_pill_back">Antrenmana dön: %1$s</string>
+    <string name="membership_manage">Üyeliği ve kartı yönet</string>
+    <!-- /Redesign: style, bar and home -->
 </resources>

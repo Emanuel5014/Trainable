@@ -2,7 +2,12 @@ package com.emanuel5014.trainable.ui.redesign
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import com.emanuel5014.trainable.data.model.AppStyle
+import com.emanuel5014.trainable.ui.theme.LocalAppLook
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -22,8 +27,8 @@ import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
 
 /**
- * The frost the redesign's cards use: a copy of the screen background, set by the screen that draws one. Null when
- * the user has the Card glass off, or the platform has no glass: the cards are then solid.
+ * What the redesign's cards frost: a copy of the screen background, set by the screen that draws one. Null when
+ * there is nothing behind them or the platform cannot: the cards are then solid.
  */
 val LocalCardGlass = staticCompositionLocalOf<CardGlassSource?> { null }
 
@@ -50,12 +55,18 @@ fun RedesignCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedRectangle(radius)
+    val material = LocalAppLook.current.appStyle == AppStyle.Material
+    val interaction = remember { MutableInteractionSource() }
+    val clickable = onClick != null || onLongClick != null
     Column(
         modifier
+            .pressShrink(interaction, enabled = clickable && !material)
             .redesignSurface(shape, body)
             .clip(shape)
             .then(
-                if (onClick != null || onLongClick != null) Modifier.combinedClickable(
+                if (clickable) Modifier.combinedClickable(
+                    interactionSource = interaction,
+                    indication = if (material) LocalIndication.current else null,
                     onClick = onClick ?: {},
                     onLongClick = onLongClick
                 ) else Modifier

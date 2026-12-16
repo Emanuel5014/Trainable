@@ -71,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
+import com.emanuel5014.trainable.data.model.AppStyle
 import com.emanuel5014.trainable.data.model.ColorSource
 import com.emanuel5014.trainable.data.model.SavedTheme
 import com.emanuel5014.trainable.data.model.ThemeSettings
@@ -123,6 +124,7 @@ import com.emanuel5014.trainable.sharedui.resources.theme_secondary
 import com.emanuel5014.trainable.sharedui.resources.theme_section_color
 import com.emanuel5014.trainable.sharedui.resources.theme_section_contrast
 import com.emanuel5014.trainable.sharedui.resources.theme_section_mode
+import com.emanuel5014.trainable.sharedui.resources.theme_section_scheme
 import com.emanuel5014.trainable.sharedui.resources.theme_section_style
 import com.emanuel5014.trainable.sharedui.resources.theme_source_custom
 import com.emanuel5014.trainable.sharedui.resources.theme_source_photo
@@ -159,7 +161,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 
-private val RAINBOW = listOf(
+internal val RAINBOW = listOf(
     Color(0xFFFF0000), Color(0xFFFF8800), Color(0xFFFFFF00), Color(0xFF00FF00), Color(0xFF00CBFF),
     Color(0xFF0055FF), Color(0xFF8800FF), Color(0xFFFF00FF), Color(0xFFFF0000)
 )
@@ -180,7 +182,8 @@ internal val PALETTE_NAMES = listOf(
 private const val DEFAULT_TINT = 4
 
 /**
- * The Themes section: mode and pure black, where the colour comes from (wallpaper on Android 12+, a photo, a preset
+ * The Themes section: the style (Ritmo or Material 3), the mode, then what the style in use offers. Ritmo: its
+ * palettes. Material: pure black, where the colour comes from (wallpaper on Android 12+, a photo, a preset
  * or a colour of one's own, with accents, background tint and saved themes), the style and the contrast. Every
  * change is written at once and the whole app, this screen included, repaints with it.
  */
@@ -198,8 +201,14 @@ fun ThemeSettingsSection(
     val theme = remember(stored, systemAvailable, wallpaperColors) { stored.migrated(systemAvailable, wallpaperColors) }
     val source = theme.source ?: ThemeSource.Preset
     val customStart = customColorStart()
+    val ritmo = theme.appStyle == AppStyle.Ritmo
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionLabel(Res.string.theme_section_style)
+        GymCard(containerColor = SurfaceContainerHigh) {
+            AppStylePicker(theme.appStyle) { onThemeChange(theme.copy(appStyle = it)) }
+        }
+
         SectionLabel(Res.string.theme_section_mode)
         GymCard(containerColor = SurfaceContainerHigh) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -208,7 +217,8 @@ fun ThemeSettingsSection(
                     selected = themeMode.coerceIn(0, 2),
                     onSelect = onThemeModeChange
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // Ritmo's dark mode is pure black already
+                if (!ritmo) Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(stringResource(Res.string.theme_pure_black), style = MaterialTheme.typography.titleMedium, color = OnSurface, fontWeight = FontWeight.ExtraBold)
                         Text(stringResource(Res.string.theme_pure_black_desc), style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
@@ -221,6 +231,12 @@ fun ThemeSettingsSection(
                     )
                 }
             }
+        }
+
+        if (ritmo) {
+            SectionLabel(Res.string.theme_section_color)
+            GymCard(containerColor = SurfaceContainerHigh) { RitmoPalettes(theme, onThemeChange) }
+            return@Column
         }
 
         SectionLabel(Res.string.theme_section_color)
@@ -236,7 +252,7 @@ fun ThemeSettingsSection(
             }
         }
 
-        SectionLabel(Res.string.theme_section_style)
+        SectionLabel(Res.string.theme_section_scheme)
         GymCard(containerColor = SurfaceContainerHigh) {
             ThemeStyleGrid(theme, systemAvailable, wallpaperColors, onThemeChange)
         }
@@ -302,7 +318,7 @@ internal fun ThemeStyleGrid(
     onThemeChange: (ThemeSettings) -> Unit
 ) {
     val currentPrimary = MaterialTheme.colorScheme.primary.toArgb()
-    val styleSeed = when (val resolved = theme.colorSource(systemAvailable)) {
+    val styleSeed = when (val resolved = theme.materialSource(systemAvailable)) {
         is ColorSource.Seed -> resolved.seed
         is ColorSource.SystemDynamic -> theme.dynamicColorSeed ?: wallpaperColors.firstOrNull() ?: currentPrimary
         else -> null
@@ -348,7 +364,7 @@ internal fun ThemeSource.label(): StringResource = when (this) {
 }
 
 @Composable
-private fun SectionLabel(text: StringResource) {
+internal fun SectionLabel(text: StringResource) {
     Text(
         stringResource(text).uppercaseUi(),
         style = MaterialTheme.typography.labelMedium,
@@ -360,7 +376,7 @@ private fun SectionLabel(text: StringResource) {
 
 /** Options in one pill; the chosen one is filled with the theme colour. */
 @Composable
-private fun PillSegments(labels: List<StringResource>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun PillSegments(labels: List<StringResource>, selected: Int, onSelect: (Int) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clip(CircleShape).background(SurfaceContainerHighest).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -392,7 +408,7 @@ private fun PillSegments(labels: List<StringResource>, selected: Int, onSelect: 
 }
 
 @Composable
-private fun Hint(text: StringResource) {
+internal fun Hint(text: StringResource) {
     Text(stringResource(text), style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
 }
 
@@ -670,7 +686,7 @@ private fun SavedThemes(theme: ThemeSettings, seed: Int, onThemeChange: (ThemeSe
 
 /** A hex code to type; it applies as soon as it is a whole colour. */
 @Composable
-private fun HexField(argb: Int, onHex: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun HexField(argb: Int, onHex: (Int) -> Unit, modifier: Modifier = Modifier) {
     val shown = "#" + (argb and 0xFFFFFF).toString(16).uppercase().padStart(6, '0')
     var text by remember(shown) { mutableStateOf(shown) }
     OutlinedTextField(
@@ -698,7 +714,7 @@ private fun parseHex(text: String): Int? {
 
 /** A slider over a coloured track, written when the finger lifts. */
 @Composable
-private fun GradientSlider(
+internal fun GradientSlider(
     label: String?,
     valueText: String?,
     value: Float,

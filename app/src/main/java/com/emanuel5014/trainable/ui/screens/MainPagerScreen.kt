@@ -21,9 +21,17 @@ import androidx.navigation.NavHostController
 import com.emanuel5014.trainable.R
 import com.emanuel5014.trainable.ui.components.BottomBarManager
 import com.emanuel5014.trainable.ui.components.ProvideMainPager
-import com.emanuel5014.trainable.ui.components.localizedNavItems
 import com.emanuel5014.trainable.ui.navigation.RoutineDetail
-import com.emanuel5014.trainable.ui.navigation.Settings
+import com.emanuel5014.trainable.ui.navigation.WorkoutSettings
+import com.emanuel5014.trainable.ui.navigation.Exercises
+import com.emanuel5014.trainable.ui.navigation.AiSettings
+import com.emanuel5014.trainable.ui.navigation.PersonalizationSettings
+import com.emanuel5014.trainable.ui.navigation.NotificationSettings
+import com.emanuel5014.trainable.ui.navigation.Donors
+import com.emanuel5014.trainable.ui.navigation.ImportHistory
+import com.emanuel5014.trainable.ui.components.NavBarPage
+import com.emanuel5014.trainable.ui.components.rememberSettingsReady
+import com.emanuel5014.trainable.ui.screens.settings.SettingsScreen
 import com.emanuel5014.trainable.ui.navigation.WorkoutExecution
 import com.emanuel5014.trainable.ui.navigation.openWorkout
 import com.emanuel5014.trainable.ui.navigation.PhysicalCheck
@@ -35,6 +43,8 @@ import com.emanuel5014.trainable.ui.screens.history.HistoryScreen
 import com.emanuel5014.trainable.ui.screens.routines.RoutineFromWorkoutHost
 import com.emanuel5014.trainable.ui.screens.routines.RoutineFromWorkoutViewModel
 import com.emanuel5014.trainable.ui.screens.routines.RoutineListScreen
+import com.emanuel5014.trainable.ui.screens.routines.sharePlans
+import com.emanuel5014.trainable.ui.screens.routines.RoutinesViewModel
 import kotlinx.coroutines.launch
 
 @Composable
@@ -42,7 +52,6 @@ fun MainPagerScreen(
     navController: NavHostController,
     pagerState: PagerState
 ) {
-    val navItemsList = localizedNavItems()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val backPressTime = remember { mutableStateOf(0L) }
@@ -63,6 +72,8 @@ fun MainPagerScreen(
     }
     
     val routineFromWorkout: RoutineFromWorkoutViewModel = hiltViewModel()
+    // The one the Routines tab uses: it asks about photos and maximums when a routine is shared from the Dashboard
+    val routinesViewModel: RoutinesViewModel = hiltViewModel()
     val routineLanguage by routineFromWorkout.languageCode.collectAsState()
 
     // Rows with quick swipe actions hand fast flicks back to this pager
@@ -72,12 +83,14 @@ fun MainPagerScreen(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
         userScrollEnabled = !BottomBarManager.swipeLocked,
-        beyondViewportPageCount = 3
+        beyondViewportPageCount = NavBarPage.Count - 1
     ) { page ->
         when (page) {
             0 -> DashboardScreen(
                 isActive = pagerState.currentPage == 0,
-                onNavigateToSettings = { navController.navigate(Settings) },
+                onNavigateToRoutine = { planId -> navController.navigate(RoutineDetail(planId)) },
+                onShareRoutine = { planId -> routinesViewModel.state.sharePlans(listOf(planId), routinesViewModel.sharePlans(context)) },
+                onOpenRoutines = { scope.launch { pagerState.animateScrollToPage(NavBarPage.Routines) } },
                 onNavigateToWorkout = { planId, sessionId ->
                     navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId))
                 },
@@ -105,6 +118,16 @@ fun MainPagerScreen(
             )
             3 -> AnalyticsScreen(
                 onNavigateToOneRepMaxes = { navController.navigate(com.emanuel5014.trainable.ui.navigation.OneRepMaxes) }
+            )
+            NavBarPage.Settings -> if (rememberSettingsReady(pagerState)) SettingsScreen(
+                onNavigateToWorkoutSettings = { navController.navigate(WorkoutSettings) },
+                onNavigateToExercises = { navController.navigate(Exercises) },
+                onNavigateToAiSettings = { navController.navigate(AiSettings) },
+                onNavigateToPersonalizationSettings = { navController.navigate(PersonalizationSettings) },
+                onNavigateToProfile = { navController.navigate(ProfileSettings) },
+                onNavigateToNotificationSettings = { navController.navigate(NotificationSettings) },
+                onNavigateToDonors = { navController.navigate(Donors) },
+                onNavigateToImportHistory = { navController.navigate(ImportHistory) }
             )
         }
     }

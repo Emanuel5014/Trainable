@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,12 +22,15 @@ fun RoutineListScreen(
     RoutineListContent(
         state = viewModel.state,
         languageCode = languageCode,
-        sharePlans = { ids, includeImages, includeMaximums, fileName ->
-            ShareUtils.shareWorkoutPlans(context, viewModel.exportPlans(ids, includeImages, includeMaximums), fileName)
-        },
+        sharePlans = viewModel.sharePlans(context),
         onNavigateToDetail = onNavigateToDetail,
         onGenerateReport = onGenerateReport,
         onSwipingItemChange = onSwipingItemChange,
         isVisible = isVisible
     )
+}
+
+/** Exports routines to a file and hands it to Android's share sheet. */
+fun RoutinesViewModel.sharePlans(context: Context): SharePlans = { ids, includeImages, includeMaximums, fileName ->
+    ShareUtils.shareWorkoutPlans(context, exportPlans(ids, includeImages, includeMaximums), fileName)
 }

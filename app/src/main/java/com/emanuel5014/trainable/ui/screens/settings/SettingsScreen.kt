@@ -135,7 +135,6 @@ import com.emanuel5014.trainable.ui.util.uppercaseUi
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(
-    onNavigateBack: () -> Unit,
     onNavigateToWorkoutSettings: () -> Unit,
     onNavigateToExercises: () -> Unit,
     onNavigateToAiSettings: () -> Unit,
@@ -346,7 +345,6 @@ fun SettingsScreen(
 
     SettingsContent(
         state = viewModel.state,
-        onNavigateBack = onNavigateBack,
         onNavigateToWorkoutSettings = onNavigateToWorkoutSettings,
         onNavigateToExercises = onNavigateToExercises,
         onNavigateToAiSettings = onNavigateToAiSettings,

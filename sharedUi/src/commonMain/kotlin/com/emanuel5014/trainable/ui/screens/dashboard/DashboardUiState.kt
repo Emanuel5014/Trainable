@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.data.local.relation.PlanWithDetails
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
 import com.emanuel5014.trainable.data.model.HomeWidget
@@ -42,6 +43,8 @@ data class DashboardUiState(
     val homeWidgets: List<HomeWidget> = HomeWidget.DefaultHome,
     val widgetStats: HomeWidgetStats = HomeWidgetStats(),
     val weightUnit: String = "kg",
+    /** The exercises of [todayPlan] and [suggestedPlan], by routine id. */
+    val routines: Map<Int, PlanWithDetails> = emptyMap(),
     val isLoading: Boolean = true
 )
 

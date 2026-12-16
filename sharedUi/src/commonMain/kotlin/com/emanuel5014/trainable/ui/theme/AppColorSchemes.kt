@@ -39,6 +39,8 @@ object AppColorSchemes {
             is ColorSource.Seed -> fromSeed(
                 source.seed, source.style, isDark, contrast, source.secondaryHue, source.tertiaryHue, source.neutralTint
             )
+            // Black or white already, with its contrast built in: Material's contrast and pure black do not apply
+            is ColorSource.Ritmo -> return ritmoColorScheme(source, isDark)
             ColorSource.Monochrome -> if (isDark) MonochromeDarkColorScheme else MonochromeLightColorScheme
             ColorSource.Monolithic, is ColorSource.SystemDynamic ->
                 if (isDark) MonolithicDarkColorScheme else MonolithicLightColorScheme

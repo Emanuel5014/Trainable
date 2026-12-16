@@ -2236,4 +2236,40 @@
     <string name="membership_choose_date">Choose a date</string>
     <string name="membership_remove">Remove membership</string>
     <!-- /Redesign: membership card and profile -->
+    <!-- Redesign: style, bar and home -->
+    <string name="app_style_ritmo">Ritmo</string>
+    <string name="app_style_material">Material 3</string>
+    <string name="app_style_ritmo_desc">Pure black or white, and one colour that guides every action</string>
+    <string name="app_style_material_desc">Google's tonal colours: pick where they come from, the scheme and the contrast</string>
+    <string name="theme_section_scheme">Scheme</string>
+    <string name="ritmo_monochrome">Monochrome</string>
+    <string name="ritmo_ocean">Ocean</string>
+    <string name="ritmo_neon">Neon</string>
+    <string name="ritmo_sunset">Sunset</string>
+    <string name="ritmo_lime">Lime</string>
+    <string name="ritmo_coral">Coral</string>
+    <string name="ritmo_mint">Mint</string>
+    <string name="ritmo_custom">Custom</string>
+    <string name="ritmo_well_start">Start</string>
+    <string name="ritmo_well_end">End</string>
+    <string name="ritmo_well_accent">Accent</string>
+    <string name="ritmo_vividness">Vividness</string>
+    <string name="ritmo_custom_hint">Start and End colour the logo, Accent the buttons and what is done</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_analytics">Stats</string>
+    <string name="tab_settings">Options</string>
+    <string name="new_chart">New chart</string>
+    <string name="new_routine_action">New routine</string>
+    <string name="home_quick_workout">Quick workout</string>
+    <string name="home_suggested">Suggested routine</string>
+    <string name="home_today_routine">Today's routine</string>
+    <string name="home_start_workout">Start workout</string>
+    <string name="home_preview">Preview</string>
+    <string name="home_gym">Gym</string>
+    <string name="home_rest">Rest %1$d s</string>
+    <string name="live_pill_workout">Workout</string>
+    <string name="live_pill_rest">Rest</string>
+    <string name="live_pill_back">Back to the workout: %1$s</string>
+    <string name="membership_manage">Manage membership and card</string>
+    <!-- /Redesign: style, bar and home -->
 </resources>

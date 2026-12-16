@@ -187,7 +187,6 @@ import kotlin.time.Clock
 import com.emanuel5014.trainable.data.local.entity.RoutineGroupEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.data.local.relation.PlanWithDetails
-import com.emanuel5014.trainable.data.model.NavBarStyle
 import com.emanuel5014.trainable.ui.components.EmptyState
 import com.emanuel5014.trainable.ui.components.QuickSwipeBox
 import com.emanuel5014.trainable.ui.components.quickSwipeDanger
@@ -197,12 +196,12 @@ import com.emanuel5014.trainable.ui.components.GymCard
 import com.emanuel5014.trainable.ui.components.GymIconButton
 import com.emanuel5014.trainable.ui.components.GymInputField
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
-import com.emanuel5014.trainable.ui.components.LocalNavBarStyle
 import com.emanuel5014.trainable.ui.components.NavBarAction
 import com.emanuel5014.trainable.ui.components.NavBarActionEffect
 import com.emanuel5014.trainable.ui.components.NavBarPage
 import com.emanuel5014.trainable.ui.components.navBarBottomClearance
-import com.emanuel5014.trainable.ui.components.floatingNavFabLift
+import com.emanuel5014.trainable.ui.components.navBarCarriesActions
+import com.emanuel5014.trainable.sharedui.resources.new_routine_action
 import com.emanuel5014.trainable.ui.components.ScreenHeader
 import com.emanuel5014.trainable.ui.components.SheetFormBody
 import com.emanuel5014.trainable.ui.components.SheetFormFooter
@@ -291,16 +290,15 @@ fun RoutineListContent(
         showSheet = true
     }
 
-    // With the expressive navbar the main action lives next to it instead of floating here
-    val showOwnFab = LocalNavBarStyle.current != NavBarStyle.Expressive
+    // Only the classic navbar leaves the main action here: the others carry it themselves
+    val showOwnFab = !navBarCarriesActions()
     val shareLabel = stringResource(Res.string.share)
-    val createLabel = stringResource(Res.string.create_routine)
     NavBarActionEffect(
         page = NavBarPage.Routines,
         action = if (uiState.isSelectionMode) {
             NavBarAction.Click(Icons.Rounded.Share, shareLabel) { state.shareSelectedPlans(sharePlans) }
         } else {
-            NavBarAction.Click(Icons.Default.Add, createLabel, GuideTip.RoutinesCreate) { openCreateSheet() }
+            NavBarAction.Click(Icons.Default.Add, stringResource(Res.string.new_routine_action), GuideTip.RoutinesCreate) { openCreateSheet() }
         }
     )
 
@@ -321,7 +319,7 @@ fun RoutineListContent(
                     elevation = actionGlassElevation(actionGlass),
                     modifier = Modifier
                         .padding(end = fabPadding)
-                        .padding(bottom = 80.dp + floatingNavFabLift())
+                        .padding(bottom = 80.dp)
                         .actionGlass(actionGlass, Primary)
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = stringResource(Res.string.share))
@@ -340,7 +338,7 @@ fun RoutineListContent(
                     elevation = actionGlassElevation(actionGlass),
                     modifier = Modifier
                         .padding(end = fabPadding)
-                        .padding(bottom = 80.dp + floatingNavFabLift())
+                        .padding(bottom = 80.dp)
                         .guideAnchor(GuideTip.RoutinesCreate)
                         .actionGlass(actionGlass, Primary)
                 )
@@ -1149,7 +1147,7 @@ fun RoutineListContent(
         ExportOptionsDialog(
             prompt = prompt,
             onConfirm = { includeImages, includeMaximums ->
-                state.exportSelectedPlans(sharePlans, includeImages, includeMaximums)
+                state.exportPromptedPlans(sharePlans, includeImages, includeMaximums)
             },
             onDismiss = { state.dismissExportPrompt() }
         )

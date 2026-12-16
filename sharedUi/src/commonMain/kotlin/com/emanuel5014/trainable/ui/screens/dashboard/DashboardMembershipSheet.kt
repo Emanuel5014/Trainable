@@ -1,7 +1,16 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.sharedui.resources.membership_expired_on
+import com.emanuel5014.trainable.sharedui.resources.membership_expires_in
+import com.emanuel5014.trainable.sharedui.resources.membership_expires_today
+import com.emanuel5014.trainable.sharedui.resources.membership_no_expiry
+import com.emanuel5014.trainable.sharedui.resources.membership_status_active
+import com.emanuel5014.trainable.ui.profile.MembershipStatus
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.util.DateFormatter
+import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,21 +22,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,10 +46,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.model.ProfileLook
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.emanuel5014.trainable.sharedui.resources.month_1
 import com.emanuel5014.trainable.sharedui.resources.membership_choose_date
-import com.emanuel5014.trainable.sharedui.resources.membership_customize
+import com.emanuel5014.trainable.sharedui.resources.membership_manage
 import com.emanuel5014.trainable.sharedui.resources.membership_remove
 import com.emanuel5014.trainable.sharedui.resources.membership_title
 import com.emanuel5014.trainable.sharedui.resources.months_3
@@ -67,7 +69,6 @@ private val Renewals = listOf(Res.string.month_1 to 1, Res.string.months_3 to 3,
  * The membership, opened from the Dashboard chip: the card as it looks (where it stands today is on it), the quick
  * renewals, a date of the user's choice, the way to the card's look in Settings and, once set, its removal.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MembershipSheet(
     look: ProfileLook,
@@ -82,100 +83,67 @@ internal fun MembershipSheet(
     onCustomize: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = 44.dp, topEnd = 44.dp),
-        containerColor = colors.cardHigh
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Redesign.Margin)
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(Res.string.membership_title).uppercaseUi(),
-                    fontSize = 22.sp,
-                    lineHeight = 26.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = colors.on,
-                    modifier = Modifier.weight(1f)
-                )
-                Box(
-                    modifier = Modifier
-                        .size(Redesign.TopControl)
-                        .clip(CircleShape)
-                        .background(colors.track)
-                        .clickable(role = Role.Button, onClick = onDismiss),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.cancel), tint = colors.on, modifier = Modifier.size(22.dp))
-                }
-            }
+    RedesignSheet(title = stringResource(Res.string.membership_title), colors = colors, onDismiss = onDismiss) {
+        MembershipCard(
+            look = look,
+            name = name,
+            expiryMillis = expiryMillis,
+            avatarPhoto = avatarPhoto,
+            cardPhoto = cardPhoto,
+            modifier = Modifier.fillMaxWidth()
+        )
 
-            MembershipCard(
-                look = look,
-                name = name,
-                expiryMillis = expiryMillis,
-                avatarPhoto = avatarPhoto,
-                cardPhoto = cardPhoto,
-                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
-            )
+        MembershipStatusLine(expiryMillis, colors)
 
-            Text(
-                text = stringResource(Res.string.quick_renewal).uppercaseUi(),
-                fontSize = 11.sp,
-                lineHeight = 15.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.6.sp,
-                color = colors.onVariant,
-                modifier = Modifier.padding(start = 4.dp, top = 8.dp)
-            )
-            Renewals.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    pair.forEach { (label, months) ->
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(colors.gradient)
-                                .clickable(role = Role.Button) { onRenew(months) }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "+ ${stringResource(label)}",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = colors.onGradientStart,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+        Text(
+            text = stringResource(Res.string.quick_renewal).let { if (colors.material) it else it.uppercaseUi() },
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp,
+            color = colors.onVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 8.dp)
+        )
+        Renewals.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { (label, months) ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(colors.done)
+                            .redesignPress(role = Role.Button) { onRenew(months) }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "+ ${stringResource(label)}",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight(650),
+                            color = colors.onDone,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
+        }
 
-            Column(
-                modifier = Modifier
-                    .padding(top = 8.dp)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(Redesign.RowRadius))
-                    .background(colors.rowBackground)
-            ) {
-                SheetRow(Icons.Rounded.CalendarMonth, stringResource(Res.string.membership_choose_date), colors, onClick = onChooseDate)
+        Column(
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(colors.rowBackground)
+        ) {
+            SheetRow(Icons.Rounded.CalendarMonth, stringResource(Res.string.membership_choose_date), colors, onClick = onChooseDate)
+            RowSeparator(colors)
+            SheetRow(Icons.Rounded.Palette, stringResource(Res.string.membership_manage), colors, chevron = true, onClick = onCustomize)
+            if (expiryMillis != null) {
                 RowSeparator(colors)
-                SheetRow(Icons.Rounded.Palette, stringResource(Res.string.membership_customize), colors, chevron = true, onClick = onCustomize)
-                if (expiryMillis != null) {
-                    RowSeparator(colors)
-                    SheetRow(Icons.Rounded.Delete, stringResource(Res.string.membership_remove), colors, tint = Error, onClick = onRemove)
-                }
+                SheetRow(Icons.Rounded.Delete, stringResource(Res.string.membership_remove), colors, tint = Error, onClick = onRemove)
             }
         }
     }
@@ -194,7 +162,7 @@ private fun SheetRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(role = Role.Button, onClick = onClick)
+            .redesignPress(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -222,4 +190,26 @@ private fun SheetRow(
 @Composable
 private fun RowSeparator(colors: RedesignColors) {
     Box(Modifier.fillMaxWidth().padding(start = 60.dp).height(1.dp).background(colors.separator))
+}
+
+/** "Active · expires in 24 days": where the membership stands today, in words. */
+@Composable
+private fun MembershipStatusLine(expiryMillis: Long?, colors: RedesignColors) {
+    val status = MembershipStatus.of(expiryMillis)
+    val over = status.kind == MembershipStatus.Kind.Expired
+    val days = status.daysLeft
+    val text = when {
+        expiryMillis == null -> stringResource(Res.string.membership_no_expiry)
+        over -> stringResource(Res.string.membership_expired_on, DateFormatter.format(expiryMillis))
+        days == 0 -> stringResource(Res.string.membership_status_active) + " \u00B7 " + stringResource(Res.string.membership_expires_today)
+        else -> stringResource(Res.string.membership_status_active) + " \u00B7 " + pluralStringResource(Res.plurals.membership_expires_in, days, days)
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(if (over) Error else if (expiryMillis == null) colors.track else colors.accent))
+        Spacer(Modifier.width(10.dp))
+        Text(text, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = if (over) Error else colors.onVariant)
+    }
 }

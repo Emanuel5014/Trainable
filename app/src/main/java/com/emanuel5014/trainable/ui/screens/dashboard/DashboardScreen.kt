@@ -11,7 +11,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 @Composable
 fun DashboardScreen(
     isActive: Boolean = true,
-    onNavigateToSettings: () -> Unit,
+    onNavigateToRoutine: (planId: Int) -> Unit,
+    onOpenRoutines: () -> Unit,
+    onShareRoutine: (planId: Int) -> Unit,
     onNavigateToWorkout: (planId: Int?, sessionId: Int?) -> Unit,
     onNavigateToQuickWorkout: (name: String?) -> Unit,
     onNavigateToPhysicalChecks: () -> Unit,
@@ -20,6 +22,7 @@ fun DashboardScreen(
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val languageCode by viewModel.languageCode.collectAsState(initial = "en")
     // The app can stay in memory for days: "today" and the week must follow the calendar, not the launch
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshToday() }
 
@@ -27,7 +30,10 @@ fun DashboardScreen(
         uiState = uiState,
         actions = viewModel,
         isActive = isActive,
-        onNavigateToSettings = onNavigateToSettings,
+        languageCode = languageCode,
+        onNavigateToRoutine = onNavigateToRoutine,
+        onOpenRoutines = onOpenRoutines,
+        onShareRoutine = onShareRoutine,
         onNavigateToWorkout = onNavigateToWorkout,
         onNavigateToQuickWorkout = onNavigateToQuickWorkout,
         // The section asks for the fingerprint itself (PhysicalCheckGate), once

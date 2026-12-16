@@ -121,6 +121,11 @@ import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.ui.components.BottomBarManager
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
 import com.emanuel5014.trainable.ui.components.navBarBottomClearance
+import com.emanuel5014.trainable.ui.components.navBarCarriesActions
+import com.emanuel5014.trainable.sharedui.resources.new_chart
+import com.emanuel5014.trainable.ui.components.NavBarPage
+import com.emanuel5014.trainable.ui.components.NavBarActionEffect
+import com.emanuel5014.trainable.ui.components.NavBarAction
 import com.emanuel5014.trainable.ui.components.rememberLazyListReorderState
 import com.emanuel5014.trainable.ui.components.reorderGestures
 import com.emanuel5014.trainable.ui.components.reorderableItem
@@ -213,6 +218,10 @@ fun AnalyticsContent(
     var showExercisePicker by remember { mutableStateOf(false) }
     var showChartPicker by remember { mutableStateOf(false) }
     var showGallery by rememberSaveable { mutableStateOf(false) }
+    NavBarActionEffect(
+        page = NavBarPage.Analytics,
+        action = NavBarAction.Click(Icons.Rounded.Add, stringResource(Res.string.new_chart), GuideTip.AnalyticsReorder) { showGallery = true }
+    )
     // Widget count when an add was requested; the list scrolls to the newest widget only if it grew
     var sizeAtAdd by remember { mutableStateOf<Int?>(null) }
     var pendingScrollToProgress by remember { mutableStateOf(false) }
@@ -298,7 +307,8 @@ fun AnalyticsContent(
                                 icon = Icons.Rounded.Insights
                             )
                         }
-                        AddWidgetHeaderButton(
+                        // The navbar's own button does this, unless the bar has none
+                        if (!navBarCarriesActions()) AddWidgetHeaderButton(
                             onClick = { showGallery = true },
                             modifier = Modifier
                                 .padding(end = ResponsiveSize.cardPadding, top = Spacing.small)

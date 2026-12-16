@@ -15,9 +15,6 @@ object Routines
 object Analytics
 
 @Serializable
-object Settings
-
-@Serializable
 object Onboarding
 
 @Serializable

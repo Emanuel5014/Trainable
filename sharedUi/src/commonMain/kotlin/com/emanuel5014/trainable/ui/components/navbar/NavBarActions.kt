@@ -8,7 +8,15 @@ import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -32,6 +40,9 @@ val ExpressiveNavBarHeight = ExpressiveNavFabSize + ExpressiveNavBottomLift
 fun navBarBottomClearance(): Dp =
     if (LocalNavBarStyle.current == NavBarStyle.Expressive) {
         ExpressiveNavBarHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp
+    } else if (LocalNavBarStyle.current == NavBarStyle.Floating) {
+        // The bar and the button over it, with room to read the last card
+        150.dp + floatingNavSystemInset()
     } else {
         100.dp + floatingNavSystemInset()
     }
@@ -43,13 +54,16 @@ fun navBarBottomClearance(): Dp =
 @Composable
 fun floatingNavSystemInset(): Dp = WindowInsets.tappableElement.asPaddingValues().calculateBottomPadding()
 
-/** Gap kept between the floating navbar and the buttons above it when the bar is lifted over 3-button navigation. */
-private val FloatingNavFabGap = 24.dp
-
-/** Extra lift for the screens' floating buttons, so they stay clear of a floating navbar lifted over 3-button navigation. */
-@Composable
-fun floatingNavFabLift(): Dp =
-    if (LocalNavBarStyle.current == NavBarStyle.Floating && floatingNavSystemInset() > 0.dp) FloatingNavFabGap else 0.dp
+/** The floating bar's measures: 56 high, 20 from the sides and the bottom, its pill 4 inside the rim. */
+object FloatingNavBar {
+    val Margin = 20.dp
+    val Height = 56.dp
+    val PillInset = 4.dp
+    val IconSize = 22.dp
+    /** The button and the workout pill over the bar. */
+    val ActionHeight = 48.dp
+    val ActionGap = 16.dp
+}
 
 /** Index of each tab of the main pager. */
 object NavBarPage {
@@ -57,9 +71,11 @@ object NavBarPage {
     const val Routines = 1
     const val History = 2
     const val Analytics = 3
+    const val Settings = 4
+    const val Count = 5
 }
 
-/** Main action of a tab, shown next to the expressive navbar instead of as a floating button. */
+/** Main action of a tab: the one floating button over the bar, or the one next to the expressive toolbar. */
 @Immutable
 sealed interface NavBarAction {
     val icon: ImageVector
@@ -112,13 +128,17 @@ object NavBarActionManager {
     }
 }
 
+/** The classic bar has no place for an action: there the screens draw their own floating button. */
+@Composable
+fun navBarCarriesActions(): Boolean = LocalNavBarStyle.current != NavBarStyle.Classic
+
 /**
- * Publishes [action] as the main action of [page] while this is composed and the expressive navbar
- * is in use; pass null when the tab has nothing to offer right now.
+ * Publishes [action] as the main action of [page] while this is composed and the navbar in use shows it
+ * ([navBarCarriesActions]); pass null when the tab has nothing to offer right now.
  */
 @Composable
 fun NavBarActionEffect(page: Int, action: NavBarAction?) {
-    val enabled = LocalNavBarStyle.current == NavBarStyle.Expressive
+    val enabled = navBarCarriesActions()
     // Tells apart two compositions of the same tab (e.g. while navigating back to it)
     val owner = remember { Any() }
     val published = if (enabled) action else null
@@ -128,3 +148,21 @@ fun NavBarActionEffect(page: Int, action: NavBarAction?) {
         onDispose { NavBarActionManager.update(page, owner, null) }
     }
 }
+
+/**
+ * The Settings tab is heavy and rarely the first thing opened: it is composed a moment after the app has settled, or
+ * as soon as the pager heads there, and then stays.
+ */
+@Composable
+fun rememberSettingsReady(pagerState: PagerState): Boolean {
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(pagerState) {
+        withTimeoutOrNull(SETTINGS_IDLE_MILLIS) {
+            snapshotFlow { pagerState.targetPage >= NavBarPage.Analytics || pagerState.currentPage >= NavBarPage.Analytics }.first { it }
+        }
+        ready = true
+    }
+    return ready
+}
+
+private const val SETTINGS_IDLE_MILLIS = 3000L

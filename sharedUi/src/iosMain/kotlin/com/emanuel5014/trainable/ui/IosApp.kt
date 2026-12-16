@@ -142,7 +142,7 @@ private fun IosOnboardingRoot(content: @Composable () -> Unit) {
         content()
         return
     }
-    val theme by preferences.themeSettings.collectAsState(initial = ThemeSettings())
+    val theme by preferences.themeSettings.collectAsState(initial = ThemeSettings(appStyle = com.emanuel5014.trainable.data.model.AppStyle.Default))
     val mode by preferences.themeMode.collectAsState(initial = null)
     val dark = when (mode) { 1 -> false; 2 -> true; 0 -> isSystemInDarkTheme(); else -> true }
     IosTheme(theme, dark) {
@@ -219,6 +219,7 @@ private fun TrainableIosApp() {
                     db.workoutDao().getUnfinishedSessionsWithPlanName()
                 override fun cardioSessionCountSince(sinceTimestamp: Long): Flow<Int> =
                     db.workoutDao().getCardioSessionCountSince(sinceTimestamp)
+                override fun routine(planId: Int) = db.workoutDao().getPlanWithDetails(planId)
                 override suspend fun deleteSession(sessionId: Int) = IosAppGraph.workouts.deleteSession(sessionId)
                 // Through the Live Activity's own path when its card is up (notice and card move with it), else on the row
                 override suspend fun adjustRest(sessionId: Int, button: RestButton) {
@@ -250,7 +251,7 @@ private fun TrainableIosApp() {
             IosAppGraph.analyticsPreferences, analyticsText, flowOf(language), scope)
     }
     val uiState by state.uiState.collectAsState()
-    val themeSettings by preferences.themeSettings.collectAsState(initial = ThemeSettings())
+    val themeSettings by preferences.themeSettings.collectAsState(initial = ThemeSettings(appStyle = com.emanuel5014.trainable.data.model.AppStyle.Default))
     val themeMode by preferences.themeMode.collectAsState(initial = null)
     val exerciseMediaEnabled by preferences.exerciseMediaEnabled.collectAsState(initial = false)
     val distanceUnit by preferences.distanceUnit.collectAsState(initial = "km")
@@ -315,12 +316,18 @@ private fun IosTheme(theme: ThemeSettings, darkTheme: Boolean, content: @Composa
         AppColorSchemes.scheme(theme, true).primary.toArgb().toLong() and 0xFFFFFFFFL
     }
     SideEffect { IosLiveActivityStyle.accentArgb = liveAccent }
-    MaterialTheme(colorScheme = colorScheme, typography = appTypography(), shapes = Shapes, content = content)
+    val ritmo = theme.appStyle == com.emanuel5014.trainable.data.model.AppStyle.Ritmo
+    CompositionLocalProvider(com.emanuel5014.trainable.ui.theme.LocalAppLook provides theme) {
+        MaterialTheme(colorScheme = colorScheme, typography = appTypography(system = ritmo), shapes = Shapes, content = content)
+    }
 }
 
-/** Google Sans Flex at the weights and grade of the Android app's typography (Type.kt). */
+/**
+ * Google Sans Flex at the weights and grade of the Android app's typography (Type.kt); the [system] font (San
+ * Francisco) at the same weights for the Ritmo style.
+ */
 @Composable
-private fun appTypography(): Typography {
+private fun appTypography(system: Boolean = false): Typography {
     fun FontWeight.settings() = FontVariation.Settings(
         FontVariation.Setting("wght", weight.toFloat()),
         FontVariation.Setting("GRAD", 80f)
@@ -329,7 +336,8 @@ private fun appTypography(): Typography {
         FontWeight.Thin, FontWeight.ExtraLight, FontWeight.Light, FontWeight.Normal, FontWeight.Medium,
         FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold, FontWeight.Black
     )
-    val family = FontFamily(weights.map { Font(Res.font.google_sans_flex, it, FontStyle.Normal, it.settings()) })
+    val flex = FontFamily(weights.map { Font(Res.font.google_sans_flex, it, FontStyle.Normal, it.settings()) })
+    val family = if (system) FontFamily.Default else flex
     return remember(family) {
         Typography().run {
             copy(

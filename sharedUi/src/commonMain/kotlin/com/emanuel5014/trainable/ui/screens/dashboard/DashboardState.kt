@@ -16,12 +16,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.emanuel5014.trainable.domain.weekStartMillis
+import com.emanuel5014.trainable.data.local.relation.PlanWithDetails
 import com.emanuel5014.trainable.data.model.HomeWidget
 import com.emanuel5014.trainable.domain.dashboard.WeekStrip
 import kotlinx.datetime.DayOfWeek
@@ -37,6 +39,8 @@ interface DashboardData {
     fun unfinishedSessions(): Flow<List<SessionWithPlanName>>
     fun cardioSessionCountSince(sinceTimestamp: Long): Flow<Int>
     suspend fun deleteSession(sessionId: Int)
+    /** A routine with its exercises, for what the suggested one holds. */
+    fun routine(planId: Int): Flow<PlanWithDetails?> = flowOf(null)
     /** −/+/Skip on the rest (or warm-up) of [sessionId] with the workout screen closed; the platform moves its notification too. */
     suspend fun adjustRest(sessionId: Int, button: RestButton)
 }
@@ -161,6 +165,17 @@ class DashboardState(
         userPrefsRepository.weightUnit
     ) { days, (background, profile), widgets, stats, unit -> RedesignData(days, background, profile, widgets, stats, unit) }
 
+    /** The exercises of the one or two routines the Dashboard offers, by routine. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val offeredRoutines: Flow<Map<Int, PlanWithDetails>> =
+        combine(data.activePlans(), data.allSessions(), today) { plans, sessions, day ->
+            val (todayPlan, suggestedPlan) = WorkoutSuggester.suggest(plans, sessions, day)
+            listOfNotNull(todayPlan?.id, suggestedPlan?.id).distinct()
+        }.distinctUntilChanged().flatMapLatest { ids ->
+            if (ids.isEmpty()) flowOf(emptyMap())
+            else combine(ids.map { data.routine(it) }) { found -> found.filterNotNull().associateBy { it.plan.id } }
+        }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<DashboardUiState> = combine(
         combine(
@@ -246,7 +261,7 @@ class DashboardState(
             widgetStats = extra.stats,
             weightUnit = extra.weightUnit
         )
-    }.stateIn(
+    }.combine(offeredRoutines) { state, routines -> state.copy(routines = routines) }.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = DashboardUiState(isLoading = true)

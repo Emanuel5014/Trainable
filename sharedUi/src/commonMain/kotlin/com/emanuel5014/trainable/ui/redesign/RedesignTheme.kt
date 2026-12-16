@@ -1,14 +1,29 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import com.emanuel5014.trainable.data.model.AppStyle
+import com.emanuel5014.trainable.data.model.ColorSource
+import com.emanuel5014.trainable.ui.theme.LocalAppLook
+import com.emanuel5014.trainable.ui.theme.RitmoInk
+import com.emanuel5014.trainable.ui.theme.accentTextOnLight
+import com.emanuel5014.trainable.ui.theme.contrastRatio
+import com.emanuel5014.trainable.ui.theme.ritmoAction
+import com.emanuel5014.trainable.ui.theme.ritmoGradient
+import com.emanuel5014.trainable.ui.theme.ritmoOnAction
 
 /**
  * The fixed measures of the redesign ("Linguaggio Trainable"): the same on every screen, never shrunk to fit. A
@@ -34,13 +49,14 @@ object Redesign {
 }
 
 /**
- * The redesign's colours, taken from the app theme: neutral surfaces, full colour in the content. One gradient
- * ([gradientStart] → [gradientEnd], the theme's primary and tertiary) for the logo on the background, the main
- * buttons, the number circles, the rings and the chips.
+ * The redesign's colours, for the style in use. Ritmo: black or white pages, neutral cards and the palette's full
+ * colour on what is touched or done. Material: the same roles taken from the tonal colour scheme.
  */
 @Immutable
 data class RedesignColors(
     val dark: Boolean,
+    /** The Material 3 skin; false is Ritmo. Layout and measures are the same. */
+    val material: Boolean,
     /** Behind everything (under the background drawing). */
     val page: Color,
     val on: Color,
@@ -52,9 +68,20 @@ data class RedesignColors(
     /** Text on the gradient or on [gradientStart]: white or near black, whichever reads better. */
     val onGradientStart: Color,
     val onGradientEnd: Color,
-    /** Solid bodies of the cards; the glass makes them see-through. */
+    /** The fill of what is pressed or selected: main buttons, today, the bar's indicator. */
+    val action: Color,
+    val onAction: Color,
+    /** Squares behind icons and the widgets. */
+    val tile: Color,
+    val onTile: Color,
+    /** What is already done: past days, finished sets. */
+    val done: Color,
+    val onDone: Color,
+    /** Solid bodies of the cards, when nothing is drawn behind them. */
     val cardMid: Color,
     val cardHigh: Color,
+    /** The card over a background drawing: the same body, see-through over the frost. */
+    val cardVeil: Color,
     /** Empty tracks of bars and rings, inactive circles. */
     val track: Color,
     val separator: Color,
@@ -66,29 +93,92 @@ data class RedesignColors(
 }
 
 /** Black or white text on [color], picked by contrast as in the design (white unless it falls under 3.6:1). */
-fun inkOn(color: Color): Color = if (1.05f / (color.luminance() + 0.05f) >= 3.6f) Color.White else Color(0xFF0B0B10)
+fun inkOn(color: Color): Color = if (1.05f / (color.luminance() + 0.05f) >= 3.6f) Color.White else RitmoInk.OnLight
 
 @Composable
 fun rememberRedesignColors(): RedesignColors {
     val scheme = MaterialTheme.colorScheme
-    return remember(scheme) {
+    val look = LocalAppLook.current
+    return remember(scheme, look.appStyle, look.ritmoSource) {
         val dark = scheme.surface.luminance() < 0.5f
-        RedesignColors(
-            dark = dark,
-            // Light screens sit on a soft grey so the white cards stand out, as in the design
-            page = if (dark) scheme.surface else scheme.surfaceContainerLow,
-            on = scheme.onSurface,
-            onVariant = scheme.onSurfaceVariant,
-            accent = scheme.primary,
-            gradientStart = scheme.primary,
-            gradientEnd = scheme.tertiary,
-            onGradientStart = inkOn(scheme.primary),
-            onGradientEnd = inkOn(scheme.tertiary),
-            cardMid = if (dark) scheme.surfaceContainer else scheme.surfaceContainerLowest,
-            cardHigh = if (dark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest,
-            track = scheme.onSurface.copy(alpha = if (dark) 0.10f else 0.07f),
-            separator = scheme.onSurface.copy(alpha = 0.10f),
-            rowBackground = scheme.onSurface.copy(alpha = if (dark) 0.05f else 0.04f)
-        )
+        if (look.appStyle == AppStyle.Material) materialRedesignColors(scheme, dark) else ritmoRedesignColors(look.ritmoSource, dark)
     }
 }
+
+private fun materialRedesignColors(scheme: ColorScheme, dark: Boolean) = RedesignColors(
+    dark = dark,
+    material = true,
+    // Light screens sit on a soft tone so the cards stand out, as in the design
+    page = if (dark) scheme.surface else scheme.surfaceContainerLow,
+    on = scheme.onSurface,
+    onVariant = scheme.onSurfaceVariant,
+    accent = scheme.primary,
+    gradientStart = scheme.primary,
+    gradientEnd = scheme.tertiary,
+    onGradientStart = inkOn(scheme.primary),
+    onGradientEnd = inkOn(scheme.tertiary),
+    action = scheme.primary,
+    onAction = scheme.onPrimary,
+    tile = scheme.primaryContainer,
+    onTile = scheme.onPrimaryContainer,
+    done = scheme.secondaryContainer,
+    onDone = scheme.onSecondaryContainer,
+    cardMid = if (dark) scheme.surfaceContainer else scheme.surfaceContainerLowest,
+    cardHigh = if (dark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest,
+    cardVeil = if (dark) scheme.surfaceContainer else scheme.surfaceContainerLowest,
+    track = scheme.surfaceContainerHighest,
+    separator = scheme.outlineVariant,
+    rowBackground = scheme.onSurface.copy(alpha = if (dark) 0.06f else 0.04f)
+)
+
+internal fun ritmoRedesignColors(source: ColorSource.Ritmo, dark: Boolean): RedesignColors {
+    val mono = source.accent == null
+    val action = ritmoAction(source, dark)
+    val page = if (dark) Color.Black else Color.White
+    val on = if (dark) RitmoInk.OnDark else RitmoInk.OnLight
+    val (start, end) = ritmoGradient(source, dark)
+    val done = if (mono) (if (dark) Color(0xFF636366) else Color(0xFFD1D1D6)) else action.copy(alpha = 0.42f).compositeOver(page)
+    return RedesignColors(
+        dark = dark,
+        material = false,
+        page = page,
+        on = on,
+        onVariant = if (dark) RitmoInk.VariantDark else RitmoInk.VariantLight,
+        accent = if (dark || mono) action else accentTextOnLight(action),
+        gradientStart = start,
+        gradientEnd = end,
+        onGradientStart = inkOn(start),
+        onGradientEnd = inkOn(end),
+        action = action,
+        onAction = ritmoOnAction(action),
+        tile = action,
+        onTile = ritmoOnAction(action),
+        done = done,
+        onDone = if (contrastRatio(done, RitmoInk.OnLight) >= contrastRatio(done, Color.White)) RitmoInk.OnLight else Color.White,
+        cardMid = if (dark) Color(0xFF141416) else Color(0xFFF2F2F4),
+        cardHigh = if (dark) Color(0xFF141416) else Color(0xFFF2F2F4),
+        // Over the bare page, where the drawing does not reach, the veil comes out as the solid card: a card never
+        // disappears into a page of its own colour
+        cardVeil = if (dark) Color(0xFF1D1D20).copy(alpha = 0.70f) else Color(0xFFEDEDF0).copy(alpha = 0.76f),
+        track = on.copy(alpha = 0.10f),
+        separator = on.copy(alpha = if (dark) 0.10f else 0.08f),
+        rowBackground = on.copy(alpha = if (dark) 0.06f else 0.04f)
+    )
+}
+
+/**
+ * The motion of the redesign: pages move in [PAGE] ms on one curve, what opens takes [OPEN] and closes in [CLOSE],
+ * what is alive breathes every [BREATH].
+ */
+object RedesignMotion {
+    const val PAGE = 600
+    const val OPEN = 220
+    const val CLOSE = 180
+    const val BREATH = 2800
+    val Smooth = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
+}
+
+/** The redesign's text starts from no letter spacing: Material's body style would give every line half a point. */
+@Composable
+fun RedesignText(content: @Composable () -> Unit) =
+    ProvideTextStyle(TextStyle(letterSpacing = 0.sp), content)

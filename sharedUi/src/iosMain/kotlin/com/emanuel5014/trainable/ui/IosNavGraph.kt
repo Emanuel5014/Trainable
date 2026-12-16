@@ -99,7 +99,6 @@ import com.emanuel5014.trainable.ui.navigation.OneRepMaxes
 import com.emanuel5014.trainable.ui.screens.history.HistoryContent
 import com.emanuel5014.trainable.ui.screens.history.HistoryState
 import com.emanuel5014.trainable.ui.navigation.RoutineDetail
-import com.emanuel5014.trainable.ui.navigation.Settings
 import com.emanuel5014.trainable.ui.navigation.WorkoutExecution
 import com.emanuel5014.trainable.ui.navigation.openWorkout
 import com.emanuel5014.trainable.ui.navigation.popOnce
@@ -129,15 +128,7 @@ internal fun IosNavGraph(
 ) {
     val navController = rememberNavController()
     val uriHandler = LocalUriHandler.current
-    // The app font has no emoji glyph on iOS; keep the original text accessible and draw its heart inline.
-    val authorHeart = remember {
-        InlineTextContent(Placeholder(12.sp, 12.sp, PlaceholderVerticalAlign.TextCenter)) {
-            Icon(Icons.Rounded.Favorite, contentDescription = null, tint = Color(0xFFE53935),
-                modifier = Modifier.fillMaxSize())
-        }
-    }
-    val versionName = remember { NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "" }
-    val pagerState = rememberPagerState(pageCount = { 4 })
+    val pagerState = rememberPagerState(pageCount = { com.emanuel5014.trainable.ui.components.NavBarPage.Count })
     val hazeState = rememberHazeState()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     IosWidgetLinkEffect(navController)
@@ -146,7 +137,7 @@ internal fun IosNavGraph(
     // expressive navbar's action button bends the same copy of the screens
     val glassSettings = com.emanuel5014.trainable.ui.theme.LocalGlassSettings.current
     val glassNavBar = navBarStyle == NavBarStyle.Floating && glassSettings.isOn(com.emanuel5014.trainable.data.model.GlassPart.NavBar)
-    val glassNavAction = navBarStyle == NavBarStyle.Expressive && glassSettings.isOn(com.emanuel5014.trainable.data.model.GlassPart.ActionButtons)
+    val glassNavAction = navBarStyle != NavBarStyle.Classic && glassSettings.isOn(com.emanuel5014.trainable.data.model.GlassPart.ActionButtons)
     val recordScreens = glassNavBar || glassNavAction
     val backgroundColor = MaterialTheme.colorScheme.background
     val glassBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop {
@@ -174,34 +165,6 @@ internal fun IosNavGraph(
                 val state = remember(language) { OneRepMaxState(IosAppGraph.oneRepMaxes, IosAppGraph.exercises,
                     IosAppGraph.preferences, flowOf(language), scope) }
                 OneRepMaxContent(onNavigateBack = { navController.popBackStack() }, controller = state)
-            }
-            composable<Settings> {
-                val scope = rememberCoroutineScope()
-                val state = remember { SettingsState(IosAppGraph.users, IosAppGraph.preferences, scope) }
-                SettingsContent(
-                    state = state,
-                    onNavigateBack = { navController.popBackStack() },
-                    onNavigateToWorkoutSettings = { navController.navigate(WorkoutSettings) },
-                    onNavigateToExercises = { navController.navigate(Exercises) },
-                    onNavigateToAiSettings = { navController.navigate(AiSettings) },
-                    onNavigateToPersonalizationSettings = { navController.navigate(PersonalizationSettings) },
-                    onNavigateToProfile = { navController.navigate(ProfileSettings) },
-                    onNavigateToNotificationSettings = { navController.navigate(NotificationSettings) },
-                    languageUi = { IosLanguageSetting() },
-                    platformSections = { IosDataSection(onNavigateToImportHistory = { navController.navigate(ImportHistory) }) },
-                    aboutSection = {
-                        AboutSettingsSection(
-                            versionName = versionName,
-                            authorHeart = authorHeart,
-                            onOpenSource = { uriHandler.openUri("https://github.com/Emanuel5014/Trainable") },
-                            onSupport = { uriHandler.openUri("https://ko-fi.com/emanuel5014") },
-                            onNavigateToDonors = { navController.navigate(Donors) },
-                            onAuthorEasterEgg = { uriHandler.openUri("https://www.youtube.com/watch?v=5jc_R9_im9w") },
-                            updateAction = { IosWhatsNewButton() }
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                )
             }
             composable<WorkoutSettings> {
                 val scope = rememberCoroutineScope()
@@ -341,8 +304,19 @@ internal fun IosNavGraph(
             }
         }
 
+        val showBottomBar = navBackStackEntry?.destination?.hasRoute(MainTabs::class) == true && BottomBarManager.isVisibleOverride
+        if (navBarStyle == NavBarStyle.Floating) AnimatedVisibility(
+            visible = showBottomBar,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+        ) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.emanuel5014.trainable.ui.theme.LocalAppGlassBackdrop provides (if (glassNavAction) glassBackdrop else null)
+            ) { com.emanuel5014.trainable.ui.components.FloatingNavActions(pagerState = pagerState, hazeState = hazeState) }
+        }
         AnimatedVisibility(
-            visible = navBackStackEntry?.destination?.hasRoute(MainTabs::class) == true && BottomBarManager.isVisibleOverride,
+            visible = showBottomBar,
             modifier = Modifier.align(Alignment.BottomCenter).guideCover("navbar"),
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
@@ -369,13 +343,51 @@ internal fun IosNavGraph(
         // Over the screens and the bar, under sheets and dialogs
         com.emanuel5014.trainable.ui.guide.GuideLayer(
             guide = IosAppGraph.guide,
-            pagerState = pagerState,
-            onOpenSettings = { navController.navigate(Settings) }
+            pagerState = pagerState
         )
     }
 }
 
-/** The same four shared tabs as MainPagerScreen on Android. */
+/** The Settings, the fifth tab. */
+@Composable
+private fun IosSettingsTab(navController: NavHostController) {
+    val uriHandler = LocalUriHandler.current
+    // The app font has no emoji glyph on iOS; keep the original text accessible and draw its heart inline.
+    val authorHeart = remember {
+        InlineTextContent(Placeholder(12.sp, 12.sp, PlaceholderVerticalAlign.TextCenter)) {
+            Icon(Icons.Rounded.Favorite, contentDescription = null, tint = Color(0xFFE53935),
+                modifier = Modifier.fillMaxSize())
+        }
+    }
+    val versionName = remember { NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "" }
+    val scope = rememberCoroutineScope()
+    val state = remember { SettingsState(IosAppGraph.users, IosAppGraph.preferences, scope) }
+    SettingsContent(
+        state = state,
+        onNavigateToWorkoutSettings = { navController.navigate(WorkoutSettings) },
+        onNavigateToExercises = { navController.navigate(Exercises) },
+        onNavigateToAiSettings = { navController.navigate(AiSettings) },
+        onNavigateToPersonalizationSettings = { navController.navigate(PersonalizationSettings) },
+        onNavigateToProfile = { navController.navigate(ProfileSettings) },
+        onNavigateToNotificationSettings = { navController.navigate(NotificationSettings) },
+        languageUi = { IosLanguageSetting() },
+        platformSections = { IosDataSection(onNavigateToImportHistory = { navController.navigate(ImportHistory) }) },
+        aboutSection = {
+            AboutSettingsSection(
+                versionName = versionName,
+                authorHeart = authorHeart,
+                onOpenSource = { uriHandler.openUri("https://github.com/Emanuel5014/Trainable") },
+                onSupport = { uriHandler.openUri("https://ko-fi.com/emanuel5014") },
+                onNavigateToDonors = { navController.navigate(Donors) },
+                onAuthorEasterEgg = { uriHandler.openUri("https://www.youtube.com/watch?v=5jc_R9_im9w") },
+                updateAction = { IosWhatsNewButton() }
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+    )
+}
+
+/** The same five shared tabs as MainPagerScreen on Android. */
 @Composable
 private fun IosMainTabs(
     navController: NavHostController,
@@ -388,6 +400,7 @@ private fun IosMainTabs(
 ) {
     val hapticEnabled by IosAppGraph.preferences.hapticEnabled.collectAsState(initial = true)
     val routineScope = androidx.compose.runtime.rememberCoroutineScope()
+    val shareRoutines = rememberIosRoutineSharing()
     val routineFromWorkout = remember {
         com.emanuel5014.trainable.ui.screens.routines.RoutineFromWorkoutState(IosAppGraph.workouts, routineScope)
     }
@@ -398,14 +411,18 @@ private fun IosMainTabs(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
         userScrollEnabled = !BottomBarManager.swipeLocked,
-        beyondViewportPageCount = 3
+        beyondViewportPageCount = com.emanuel5014.trainable.ui.components.NavBarPage.Count - 1
     ) { page ->
         when (page) {
             0 -> DashboardContent(
                 uiState = dashboardUi,
                 actions = dashboard,
                 isActive = pagerState.currentPage == 0,
-                onNavigateToSettings = { navController.navigate(Settings) },
+                onNavigateToRoutine = { planId -> navController.navigate(RoutineDetail(planId)) },
+                languageCode = com.emanuel5014.trainable.platform.IosAppLocale.language(),
+                // The Routines tab, always composed beside this one, asks about photos and maximums when there are any
+                onShareRoutine = { planId -> routines.sharePlans(listOf(planId), shareRoutines) },
+                onOpenRoutines = { routineScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.Routines) } },
                 onNavigateToWorkout = { planId, sessionId ->
                     navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId))
                 },
@@ -422,7 +439,7 @@ private fun IosMainTabs(
             1 -> RoutineListContent(
                 state = routines,
                 languageCode = com.emanuel5014.trainable.platform.IosAppLocale.language(),
-                sharePlans = rememberIosRoutineSharing(),
+                sharePlans = shareRoutines,
                 isVisible = pagerState.currentPage == 1,
                 onNavigateToDetail = { planId -> navController.navigate(RoutineDetail(planId)) },
                 onGenerateReport = { planIds -> navController.navigate(Report(planIds.joinToString(","))) }
@@ -443,6 +460,8 @@ private fun IosMainTabs(
                     IosOneRepMaxesEntry(modifier = modifier, onClick = { navController.navigate(OneRepMaxes) })
                 }
             )
+            com.emanuel5014.trainable.ui.components.NavBarPage.Settings ->
+                if (com.emanuel5014.trainable.ui.components.rememberSettingsReady(pagerState)) IosSettingsTab(navController)
         }
     }
     // "Save as routine": the offer after a quick workout and the sheets the tabs ask for

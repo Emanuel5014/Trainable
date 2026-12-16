@@ -33,6 +33,8 @@ class DashboardViewModel @Inject constructor(
     @ApplicationContext private val context: Context
 ) : ViewModel(), DashboardActions {
 
+    val languageCode: Flow<String> = localeManager.currentLanguage.map { localeManager.resolveLanguageForCompose(it) }
+
     private val state = DashboardState(
         data = object : DashboardData {
             override fun activePlans(): Flow<List<WorkoutPlanEntity>> = workoutRepository.getActivePlans()
@@ -41,6 +43,7 @@ class DashboardViewModel @Inject constructor(
                 workoutRepository.getUnfinishedSessionsWithPlanName()
             override fun cardioSessionCountSince(sinceTimestamp: Long): Flow<Int> =
                 workoutRepository.getCardioSessionCountSince(sinceTimestamp)
+            override fun routine(planId: Int) = workoutRepository.getPlanWithDetails(planId)
             // Through the repository, which also refreshes the home screen widgets
             override suspend fun deleteSession(sessionId: Int) = workoutRepository.deleteSession(sessionId)
             // The workout screen is closed here: the rest saved on the session changes, then its notification follows
@@ -54,7 +57,7 @@ class DashboardViewModel @Inject constructor(
         userPrefsRepository = userPrefsRepository,
         scope = viewModelScope,
         onMembershipSet = { GymMembershipWorker.enqueueImmediateCheck(context) },
-        languageCodes = localeManager.currentLanguage.map { localeManager.resolveLanguageForCompose(it) }
+        languageCodes = languageCode
     )
 
     val uiState: StateFlow<DashboardUiState> = state.uiState

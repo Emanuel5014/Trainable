@@ -18,9 +18,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,18 +51,11 @@ import androidx.compose.ui.util.lerp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.emanuel5014.trainable.ui.navigation.MainTabs
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.OutlineVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.theme.ShapeFull
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 
-private val BarPadding = 6.dp
-private val PillInset = 3.dp
+private val BarPadding = FloatingNavBar.PillInset
 
 @Composable
 fun BottomNavBarFlo(
@@ -80,10 +73,12 @@ fun BottomNavBarFlo(
     val isOnMainTabs = currentRoute?.contains("MainTabs") == true || currentRoute == null
     val items = localizedNavItems()
     val pillState = rememberNavPillState(pagerState, items.size)
-    val hazeTintColor = SurfaceContainerHigh.copy(alpha = if (isDark) 0.65f else 0.95f)
-    val barShape = MaterialTheme.shapes.extraLarge
-    val itemHeight = 64.dp
-    val pillColor = Primary
+    val colors = rememberRedesignColors()
+    val frost = navFrost(colors)
+    val barShape = RoundedCornerShape(FloatingNavBar.Height / 2)
+    // Ritmo fills the chosen tab with the full colour, Material with its quiet container
+    val pillColor = if (colors.material) colors.done else colors.action
+    val pillInk = if (colors.material) colors.onDone else colors.onAction
 
     // The pill swells a little while a finger holds it. Kept as State so only the draw phase reads it.
     val grab = animateFloatAsState(
@@ -97,27 +92,19 @@ fun BottomNavBarFlo(
 
     Surface(
         modifier = modifier
-            .padding(horizontal = if (ResponsiveSize.isCompact) 12.dp else 24.dp)
-            .padding(bottom = (if (ResponsiveSize.isCompact) 12.dp else 20.dp) + floatingNavSystemInset()),
+            .padding(horizontal = FloatingNavBar.Margin)
+            .padding(bottom = FloatingNavBar.Margin + floatingNavSystemInset()),
         shape = barShape,
         color = Color.Transparent,
         tonalElevation = 0.dp,
-        shadowElevation = if (isDark) 10.dp else 0.dp
+        shadowElevation = 0.dp
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(barShape)
-                .hazeEffect(state = hazeState) {
-                    blurRadius = 32.dp
-                    tints = listOf(HazeTint(hazeTintColor))
-                    noiseFactor = 0.1f
-                }
-                .border(
-                    width = 1.dp,
-                    color = OutlineVariant.copy(alpha = if (isDark) 0.35f else 0.3f),
-                    shape = barShape
-                )
+                .navFrost(hazeState, frost)
+                .border(width = 0.5.dp, color = colors.separator, shape = barShape)
         ) {
             Box(
                 modifier = Modifier
@@ -162,7 +149,7 @@ fun BottomNavBarFlo(
                     // the pager or its settle spring. Drawn here so moving it never recomposes anything.
                     .drawBehind {
                         val barPadding = BarPadding.toPx()
-                        val inset = PillInset.toPx()
+                        val inset = barPadding
                         val cellWidth = (size.width - 2 * barPadding) / pillState.count
                         val pillSize = Size(
                             width = cellWidth + 2 * (barPadding - inset),
@@ -172,7 +159,7 @@ fun BottomNavBarFlo(
                         val swell = 1f + 0.03f * grab.value
                         scale(swell, swell, pivot = topLeft + Offset(pillSize.width / 2, pillSize.height / 2)) {
                             drawRoundRect(
-                                color = pillColor.copy(alpha = lerp(0.14f, 0.22f, grab.value)),
+                                color = pillColor,
                                 topLeft = topLeft,
                                 size = pillSize,
                                 cornerRadius = CornerRadius(pillSize.height / 2)
@@ -190,20 +177,16 @@ fun BottomNavBarFlo(
                         val interactionSource = remember { MutableInteractionSource() }
                         val isPressed by interactionSource.collectIsPressedAsState()
 
-                        // 1 with the pill right on this item, fading to 0 one item away: tint, weight and
-                        // icon lift all follow it, so the item lights up as the pill passes
+                        // 1 with the pill right on this item, fading to 0 one item away: tint and weight
+                        // follow it, so the item lights up as the pill passes
                         val proximity by remember(index) {
                             derivedStateOf { NavPillMath.proximity(pillState.position, index) }
                         }
-                        val itemTint = lerpColor(
-                            OnSurfaceVariant.copy(alpha = 0.55f), Primary, proximity
-                        )
-                        val iconScale = lerp(1f, 1.18f, proximity)
-                        val iconOffsetY = (-3).dp * proximity
+                        val itemTint = lerpColor(colors.onVariant, pillInk, proximity)
 
                         // Squeeze feedback on press, snapping back with a spring
                         val pressScale by animateFloatAsState(
-                            targetValue = if (isPressed) 0.93f else 1f,
+                            targetValue = if (isPressed) 0.92f else 1f,
                             animationSpec = spring(
                                 dampingRatio = Spring.DampingRatioNoBouncy,
                                 stiffness = Spring.StiffnessHigh
@@ -216,7 +199,7 @@ fun BottomNavBarFlo(
                             verticalArrangement = Arrangement.Center,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(itemHeight)
+                                .height(FloatingNavBar.Height - BarPadding * 2)
                                 .clip(ShapeFull)
                                 .clickable(
                                     interactionSource = interactionSource,
@@ -237,26 +220,24 @@ fun BottomNavBarFlo(
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .offset(y = iconOffsetY)
-                                    .scale(pressScale * iconScale)
+                                modifier = Modifier.scale(pressScale)
                             ) {
                                 Icon(
                                     imageVector = item.icon,
                                     contentDescription = item.title,
                                     tint = itemTint,
-                                    modifier = Modifier.size(23.dp)
+                                    modifier = Modifier.size(FloatingNavBar.IconSize)
                                 )
                             }
 
-                            Spacer(modifier = Modifier.height(3.dp))
+                            Spacer(modifier = Modifier.height(2.dp))
 
                             Text(
                                 text = item.title,
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontSize = 11.sp,
-                                    // label weight 600 -> 800 using the variable font
-                                    fontWeight = FontWeight(lerp(600, 800, proximity)),
+                                    lineHeight = 13.sp,
+                                    fontWeight = FontWeight(lerp(650, 750, proximity)),
                                     letterSpacing = 0.1.sp
                                 ),
                                 color = itemTint,

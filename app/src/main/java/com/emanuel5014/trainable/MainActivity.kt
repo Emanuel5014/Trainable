@@ -219,7 +219,7 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         setContent {
             val userLanguage by userPreferencesRepository.userLanguage.collectAsState(initial = "system")
-            val themeSettings by userPreferencesRepository.themeSettings.collectAsState(initial = ThemeSettings())
+            val themeSettings by userPreferencesRepository.themeSettings.collectAsState(initial = ThemeSettings(appStyle = com.emanuel5014.trainable.data.model.AppStyle.Default))
             val themeMode by userPreferencesRepository.themeMode.collectAsState(initial = null)
             val advancedProgramming by userPreferencesRepository.advancedProgrammingEnabled.collectAsState(initial = false)
             val exerciseMediaEnabled by userPreferencesRepository.exerciseMediaEnabled.collectAsState(initial = false)
@@ -303,7 +303,7 @@ class MainActivity : FragmentActivity() {
             // The floating bar turns to glass when the user wants glass on the navigation
             val glassNavBar = navBarStyle == NavBarStyle.Floating && glassSettings.isOn(GlassPart.NavBar)
             // The expressive navbar's action button bends the same copy of the screens
-            val glassNavAction = navBarStyle == NavBarStyle.Expressive && glassSettings.isOn(GlassPart.ActionButtons)
+            val glassNavAction = navBarStyle != NavBarStyle.Classic && glassSettings.isOn(GlassPart.ActionButtons)
             val recordScreens = glassNavBar || glassNavAction
 
             // The newcomer's guide: one for the whole app, alive as long as the activity
@@ -382,7 +382,7 @@ class MainActivity : FragmentActivity() {
                     return@CompositionLocalProvider
                 }
 
-                val pagerState = rememberPagerState(pageCount = { 4 })
+                val pagerState = rememberPagerState(pageCount = { com.emanuel5014.trainable.ui.components.NavBarPage.Count })
 
                 val hazeState = rememberHazeState()
                 // What the Liquid Glass bar bends: the screens over the window background
@@ -414,6 +414,16 @@ class MainActivity : FragmentActivity() {
                             currentDestination.hasRoute(WorkoutExecution::class) == false &&
                             BottomBarManager.isVisibleOverride
 
+                        if (navBarStyle == NavBarStyle.Floating) AnimatedVisibility(
+                            visible = showBottomBar,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+                        ) {
+                            CompositionLocalProvider(LocalAppGlassBackdrop provides (if (glassNavAction) glassBackdrop else null)) {
+                                com.emanuel5014.trainable.ui.components.FloatingNavActions(pagerState = pagerState, hazeState = hazeState)
+                            }
+                        }
                         AnimatedVisibility(
                             visible = showBottomBar,
                             modifier = Modifier.align(Alignment.BottomCenter).guideCover("navbar"),
@@ -455,8 +465,7 @@ class MainActivity : FragmentActivity() {
                         // Over the screens and the bar, under sheets and dialogs
                         GuideLayer(
                             guide = guide,
-                            pagerState = pagerState,
-                            onOpenSettings = { navController.navigate(com.emanuel5014.trainable.ui.navigation.Settings) }
+                            pagerState = pagerState
                         )
                     } else {
                         OnboardingScreen(

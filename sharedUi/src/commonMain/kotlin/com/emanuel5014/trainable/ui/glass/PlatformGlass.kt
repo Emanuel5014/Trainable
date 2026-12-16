@@ -84,6 +84,13 @@ interface PlatformGlass {
     @Composable
     fun rememberCardSource(): CardGlassSource? = null
 
+    /**
+     * The redesign's own frost, for the cards over a background drawing while card glass is off: blur and colour,
+     * with no lens, rim or reflection. The card's body is drawn as given, so it has to be see-through already.
+     */
+    @Composable
+    fun rememberFrostSource(): CardGlassSource? = null
+
     /** Put inside a sheet or dialog that should open without the blur behind it. */
     @Composable
     fun NoOverlayBlur() {}

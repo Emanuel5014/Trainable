@@ -1,8 +1,21 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.material3.toShape
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,11 +37,8 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,7 +57,7 @@ import com.emanuel5014.trainable.data.model.HomeWidget
 import com.emanuel5014.trainable.domain.dashboard.HomeWidgetStats
 import com.emanuel5014.trainable.domain.dashboard.WidgetSeries
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.nav_analytics
+import com.emanuel5014.trainable.sharedui.resources.tab_analytics
 import com.emanuel5014.trainable.sharedui.resources.widget_add
 import com.emanuel5014.trainable.sharedui.resources.widget_duration
 import com.emanuel5014.trainable.sharedui.resources.widget_duration_caption
@@ -70,11 +80,9 @@ import com.emanuel5014.trainable.sharedui.resources.widgets_sheet_text
 import com.emanuel5014.trainable.sharedui.resources.widgets_subtitle
 import com.emanuel5014.trainable.sharedui.resources.widgets_title
 import com.emanuel5014.trainable.ui.redesign.Redesign
-import com.emanuel5014.trainable.ui.redesign.RedesignCapsule
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.util.DateFormatter
-import com.emanuel5014.trainable.ui.util.uppercaseUi
 import com.emanuel5014.trainable.util.WeightUnitConverter
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -124,6 +132,7 @@ private fun barValue(widget: HomeWidget, value: Float, weightUnit: String): Stri
 }
 
 /** "Widgets", the + that manages them and the grid of the ones on the Dashboard, two to a row. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun WidgetsSection(
     widgets: List<HomeWidget>,
@@ -137,38 +146,45 @@ internal fun WidgetsSection(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(Res.string.widgets_title).uppercaseUi(),
-                    fontSize = 22.sp,
-                    lineHeight = 26.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = colors.on
+                    text = stringResource(Res.string.widgets_title),
+                    fontSize = 27.sp,
+                    lineHeight = 30.sp,
+                    fontWeight = if (colors.material) FontWeight.Medium else FontWeight(350),
+                    color = colors.on,
+                    modifier = Modifier.semantics { heading() }
                 )
                 Text(
                     text = stringResource(Res.string.widgets_subtitle),
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.Medium,
                     color = colors.onVariant
                 )
             }
             val manage = stringResource(Res.string.widgets_manage)
-            RedesignCapsule(
-                body = colors.cardMid,
-                modifier = Modifier.size(40.dp).clickable(role = Role.Button, onClickLabel = manage, onClick = onManage)
+            val shape = if (colors.material) MaterialShapes.Clover8Leaf.toShape() else CircleShape
+            Box(
+                modifier = Modifier
+                    .size(Redesign.TopControl)
+                    .clip(shape)
+                    .background(if (colors.material) colors.done else colors.accent.copy(alpha = if (colors.dark) 0.18f else 0.12f))
+                    .then(if (colors.material) Modifier else Modifier.border(1.dp, colors.accent, shape))
+                    .redesignPress(role = Role.Button, onClickLabel = manage, onClick = onManage),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = manage, tint = colors.on, modifier = Modifier.size(22.dp))
+                Icon(
+                    Icons.Rounded.Add, contentDescription = manage, tint = if (colors.material) colors.onDone else colors.accent,
+                    modifier = Modifier.size(22.dp)
+                )
             }
         }
         if (widgets.isEmpty()) {
-            RedesignCard(
-                body = colors.cardMid,
-                radius = Redesign.RowRadius,
-                onClick = onManage,
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            RedesignCard(body = colors.cardMid, onClick = onManage, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = stringResource(Res.string.widgets_home_empty, stringResource(Res.string.nav_analytics)),
+                    text = stringResource(Res.string.widgets_home_empty, stringResource(Res.string.tab_analytics)),
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.Medium,
                     color = colors.onVariant
                 )
             }
@@ -186,8 +202,9 @@ internal fun WidgetsSection(
 }
 
 /**
- * One statistics widget: its name, its figure and seven bars, the last one (or the tapped one) in the accent
- * colour. Tapping a bar writes its week or day and its value in the caption; tapping it again goes back.
+ * One statistics widget, filled with the theme's colour: its name, its figure and seven bars, the last one in full
+ * ink. A tap on a bar, or a finger along them, writes its week or day and its value in the caption; lifting the finger
+ * after a drag, or tapping the same bar again, goes back to the figure of today.
  */
 @Composable
 internal fun WidgetCard(
@@ -201,20 +218,23 @@ internal fun WidgetCard(
     var picked by remember(series) { mutableIntStateOf(-1) }
     val highlighted = if (picked in points.indices) picked else points.lastIndex
     val max = points.maxOfOrNull { it.value }?.takeIf { it > 0f } ?: 1f
+    val ink = colors.onTile
+    val quiet = ink.copy(alpha = 0.85f)
     RedesignCard(
-        body = colors.cardMid,
+        body = colors.tile,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp),
-        modifier = modifier.height(156.dp)
+        // Its three lines of text grow with the system's font size, and the card with them
+        modifier = modifier.height(156.dp + 64.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f))
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(widget.icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(16.dp))
+            Icon(widget.icon, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text(
-                text = stringResource(widget.title).uppercaseUi(),
+                text = stringResource(widget.title),
                 fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.5.sp,
-                color = colors.onVariant,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight(650),
+                color = quiet,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -223,70 +243,78 @@ internal fun WidgetCard(
         val value = series?.value
         Row(verticalAlignment = Alignment.Bottom) {
             if (value == null) {
-                Text("—", fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, color = colors.onVariant)
+                Text("\u2014", fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight(650), color = quiet)
             } else {
                 val shown = figure(widget, value, weightUnit)
                 Text(
                     text = shown.value,
                     fontSize = 28.sp,
                     lineHeight = 32.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = colors.on,
-                    maxLines = 1
+                    fontWeight = FontWeight(650),
+                    letterSpacing = (-0.5).sp,
+                    color = ink,
+                    maxLines = 1,
+                    modifier = Modifier.alignByBaseline()
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = shown.unit,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onVariant,
+                    fontWeight = FontWeight.SemiBold,
+                    color = quiet,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(bottom = 4.dp)
+                    modifier = Modifier.alignByBaseline()
                 )
             }
         }
         Spacer(Modifier.weight(1f))
-        // The bars sit on a thin baseline; each takes the whole column's height as its target, so a tap is easy
+        val bars = if (colors.material) ink.copy(alpha = 0.35f) else ink.copy(alpha = 0.40f)
+        val haptic = LocalHapticFeedback.current
         Row(
-            modifier = Modifier.fillMaxWidth().height(34.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier.fillMaxWidth().height(34.dp).then(
+                if (points.isEmpty()) Modifier else Modifier
+                    .pointerInput(points) {
+                        val barAt = { x: Float -> (x / size.width * points.size).toInt().coerceIn(points.indices) }
+                        detectTapGestures { at -> barAt(at.x).let { picked = if (picked == it) -1 else it } }
+                    }
+                    .pointerInput(points) {
+                        val barAt = { x: Float -> (x / size.width * points.size).toInt().coerceIn(points.indices) }
+                        // Consumed here, so the finger along the bars does not change tab
+                        detectHorizontalDragGestures(
+                            onDragStart = { picked = barAt(it.x) },
+                            onDragEnd = { picked = -1 },
+                            onDragCancel = { picked = -1 }
+                        ) { change, _ ->
+                            change.consume()
+                            val bar = barAt(change.position.x)
+                            if (bar != picked) {
+                                picked = bar
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                            }
+                        }
+                    }
+            ),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.Bottom
         ) {
+            val shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 2.dp, bottomEnd = 2.dp)
             if (points.isEmpty()) {
-                repeat(7) {
-                    Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(colors.track))
-                }
+                repeat(7) { Box(Modifier.weight(1f).height(3.dp).clip(shape).background(bars)) }
             } else {
                 points.forEachIndexed { index, point ->
                     val fraction = (point.value / max).coerceIn(0f, 1f)
                     Box(
-                        modifier = Modifier
+                        Modifier
                             .weight(1f)
-                            .fillMaxHeight()
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                                picked = if (picked == index) -1 else index
-                            },
-                        contentAlignment = Alignment.BottomCenter
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .fillMaxHeight(fraction.coerceAtLeast(0.09f))
-                                .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
-                                .background(
-                                    when {
-                                        index == highlighted -> colors.accent
-                                        point.value <= 0f -> colors.track
-                                        else -> colors.on.copy(alpha = 0.16f)
-                                    }
-                                )
-                        )
-                    }
+                            .fillMaxHeight(fraction.coerceAtLeast(0.09f))
+                            .clip(shape)
+                            .background(if (index == highlighted) ink else bars)
+                    )
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.track))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.30f)))
         Spacer(Modifier.height(8.dp))
         val caption = when {
             series == null || value == null -> stringResource(Res.string.widget_no_data)
@@ -294,7 +322,7 @@ internal fun WidgetCard(
                 val point = points[picked]
                 val day = DateFormatter.formatShort(point.time)
                 val label = if (series.weekly) stringResource(Res.string.widget_week_of, day) else day
-                "$label · ${barValue(widget, point.value, weightUnit)}"
+                "$label \u00B7 ${barValue(widget, point.value, weightUnit)}"
             }
             else -> when (widget) {
                 HomeWidget.Volume -> stringResource(Res.string.widget_volume_caption)
@@ -306,8 +334,9 @@ internal fun WidgetCard(
         Text(
             text = caption,
             fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (picked in points.indices) colors.accent else colors.onVariant,
+            color = if (picked in points.indices) ink else quiet,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -318,7 +347,6 @@ internal fun WidgetCard(
  * Where each widget lives: every one is either on the Dashboard or in Statistics, never both. Adding one here
  * takes it out of Statistics; removing it puts it back there.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun WidgetsSheet(
     onHome: List<HomeWidget>,
@@ -326,92 +354,83 @@ internal fun WidgetsSheet(
     onToggle: (HomeWidget, Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val statistics = stringResource(Res.string.nav_analytics)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = 44.dp, topEnd = 44.dp),
-        containerColor = colors.cardHigh
-    ) {
+    val statistics = stringResource(Res.string.tab_analytics)
+    RedesignSheet(title = stringResource(Res.string.widgets_title), colors = colors, onDismiss = onDismiss) {
+        Text(
+            text = stringResource(Res.string.widgets_sheet_text, statistics),
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            fontWeight = FontWeight.Medium,
+            color = colors.onVariant,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Redesign.Margin)
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(colors.rowBackground)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = stringResource(Res.string.widgets_manage).uppercaseUi(),
-                    fontSize = 22.sp,
-                    lineHeight = 26.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = colors.on
-                )
-                Text(
-                    text = stringResource(Res.string.widgets_sheet_text, statistics),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.onVariant
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(Redesign.RowRadius))
-                    .background(colors.rowBackground)
-            ) {
-                HomeWidget.entries.forEachIndexed { index, widget ->
-                    val home = widget in onHome
-                    if (index > 0) {
-                        Box(Modifier.fillMaxWidth().padding(start = 60.dp).height(1.dp).background(colors.separator))
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+            HomeWidget.entries.forEachIndexed { index, widget ->
+                val home = widget in onHome
+                if (index > 0) {
+                    Box(Modifier.fillMaxWidth().padding(start = 60.dp).height(1.dp).background(colors.separator))
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier.size(32.dp).clip(CircleShape).background(colors.tile),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier.size(32.dp).clip(CircleShape).background(colors.gradient),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(widget.icon, contentDescription = null, tint = colors.onGradientStart, modifier = Modifier.size(18.dp))
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(widget.title),
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.on,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                        Icon(widget.icon, contentDescription = null, tint = colors.onTile, modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(widget.title),
+                            fontSize = 16.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.on,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                if (home) Icons.Rounded.Home else Icons.Rounded.BarChart, contentDescription = null,
+                                tint = colors.onVariant, modifier = Modifier.size(12.dp)
                             )
+                            Spacer(Modifier.width(4.dp))
                             Text(
                                 text = if (home) stringResource(Res.string.widget_on_home)
                                 else stringResource(Res.string.widget_in_place, statistics),
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                lineHeight = 16.sp,
+                                fontWeight = FontWeight.Medium,
                                 color = colors.onVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Spacer(Modifier.width(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (home) colors.track else colors.gradientStart)
-                                .clickable(role = Role.Button) { onToggle(widget, !home) }
-                                .padding(horizontal = 16.dp, vertical = 9.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(if (home) Res.string.widget_remove else Res.string.widget_add),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (home) colors.on else colors.onGradientStart
-                            )
-                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = 32.dp)
+                            .clip(CircleShape)
+                            .then(if (home) Modifier.border(1.dp, colors.separator, CircleShape) else Modifier.background(colors.action))
+                            .redesignPress(role = Role.Button) { onToggle(widget, !home) }
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(if (home) Res.string.widget_remove else Res.string.widget_add),
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            fontWeight = FontWeight(650),
+                            color = if (home) colors.on else colors.onAction
+                        )
                     }
                 }
             }

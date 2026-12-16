@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.theme
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -15,6 +16,7 @@ import com.emanuel5014.trainable.ui.glass.CardGlassSource
 import com.emanuel5014.trainable.ui.glass.GlassSource
 import com.emanuel5014.trainable.ui.glass.PlatformGlass
 import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 
 /** The Liquid Glass of LiquidGlass.kt (Kyant Backdrop) for the shared screens, provided at the root of each app. */
 open class KyantPlatformGlass : PlatformGlass {
@@ -37,6 +39,16 @@ open class KyantPlatformGlass : PlatformGlass {
     override fun rememberCardSource(): CardGlassSource? {
         val backdrop = rememberCardGlassBackdrop() ?: return null
         return remember(backdrop) { BackdropCardSource(backdrop) }
+    }
+
+    @Composable
+    override fun rememberFrostSource(): CardGlassSource? {
+        val background = MaterialTheme.colorScheme.surface
+        val backdrop = rememberLayerBackdrop {
+            drawRect(background)
+            drawContent()
+        }
+        return remember(backdrop) { BackdropFrostSource(backdrop) }
     }
 
     override val hasSegmentedTabs: Boolean get() = true
@@ -95,4 +107,12 @@ private class BackdropCardSource(private val backdrop: LayerBackdrop) : CardGlas
     @Composable
     override fun frost(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, body: Color): Modifier =
         modifier.cardGlass(backdrop, shape, body)
+}
+
+private class BackdropFrostSource(private val backdrop: LayerBackdrop) : CardGlassSource {
+    override fun record(modifier: Modifier): Modifier = modifier.actionGlassSource(backdrop)
+
+    @Composable
+    override fun frost(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, body: Color): Modifier =
+        modifier.plainFrost(backdrop, shape, body)
 }

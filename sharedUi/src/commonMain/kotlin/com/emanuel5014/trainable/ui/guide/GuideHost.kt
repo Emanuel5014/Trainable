@@ -8,7 +8,6 @@ import androidx.compose.runtime.SideEffect
 import kotlinx.coroutines.launch
 import com.emanuel5014.trainable.ui.components.NavBarPage
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.animation.core.Animatable
@@ -86,18 +85,17 @@ import kotlin.math.min
 
 /**
  * The guide over the app's screens: its tips, and where the first steps lead. Each platform puts it last in the
- * box that holds its navigation, with the pager of the four tabs and its own way to open the Settings.
+ * box that holds its navigation, with the pager of the five tabs.
  */
 @Composable
-fun GuideLayer(guide: GuideController, pagerState: PagerState, onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
+fun GuideLayer(guide: GuideController, pagerState: PagerState, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
-    val openSettings by rememberUpdatedState(onOpenSettings)
     DisposableEffect(guide, pagerState) {
         guide.navigate = { destination ->
             when (destination) {
                 GuideDestination.Routines -> scope.launch { pagerState.animateScrollToPage(NavBarPage.Routines) }
                 GuideDestination.History -> scope.launch { pagerState.animateScrollToPage(NavBarPage.History) }
-                GuideDestination.Settings -> openSettings()
+                GuideDestination.Settings -> scope.launch { pagerState.animateScrollToPage(NavBarPage.Settings) }
             }
         }
         onDispose { guide.navigate = {} }

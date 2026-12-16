@@ -20,7 +20,6 @@ import com.emanuel5014.trainable.ui.screens.compare.CompareSessionsScreen
 import com.emanuel5014.trainable.ui.screens.history.EditWorkoutScreen
 import com.emanuel5014.trainable.ui.screens.routines.RoutineDetailScreen
 import com.emanuel5014.trainable.ui.screens.routines.ReportScreen
-import com.emanuel5014.trainable.ui.screens.settings.SettingsScreen
 import com.emanuel5014.trainable.ui.screens.exercises.ExercisesScreen
 import com.emanuel5014.trainable.ui.screens.settings.JournalTagsScreen
 import com.emanuel5014.trainable.ui.screens.settings.HistoryImportScreen
@@ -55,19 +54,6 @@ fun MainNavGraph(
             MainPagerScreen(
                 navController = navController,
                 pagerState = pagerState
-            )
-        }
-        composable<Settings> {
-            SettingsScreen(
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToWorkoutSettings = { navController.navigate(WorkoutSettings) },
-                onNavigateToExercises = { navController.navigate(Exercises) },
-                onNavigateToAiSettings = { navController.navigate(AiSettings) },
-                onNavigateToPersonalizationSettings = { navController.navigate(PersonalizationSettings) },
-                onNavigateToProfile = { navController.navigate(ProfileSettings) },
-                onNavigateToNotificationSettings = { navController.navigate(NotificationSettings) },
-                onNavigateToDonors = { navController.navigate(Donors) },
-                onNavigateToImportHistory = { navController.navigate(ImportHistory) }
             )
         }
         composable<ImportHistory> {
