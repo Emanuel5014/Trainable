@@ -62,7 +62,8 @@ android {
                 "String", "RELEASE_CERT_SHA256",
                 "\"e7410df96be8deec8243dce02f58da247ca086c31a8a5254ea8b668fbc8be479\""
             )
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             manifestPlaceholders["appName"] = "Trainable"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
