@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -99,12 +98,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.add
-import com.emanuel5014.trainable.sharedui.resources.add_cardio
 import com.emanuel5014.trainable.sharedui.resources.block_header
 import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.emanuel5014.trainable.sharedui.resources.cardio_cat_label
 import com.emanuel5014.trainable.sharedui.resources.confirm
-import com.emanuel5014.trainable.sharedui.resources.custom_workout
 import com.emanuel5014.trainable.sharedui.resources.delete
 import com.emanuel5014.trainable.sharedui.resources.delete_session
 import com.emanuel5014.trainable.sharedui.resources.delete_session_message
@@ -165,7 +162,6 @@ import com.emanuel5014.trainable.ui.theme.Surface
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerLow
-import com.emanuel5014.trainable.util.WeightUnitConverter
 import kotlinx.coroutines.flow.map
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 import com.emanuel5014.trainable.ui.util.lowercaseUi

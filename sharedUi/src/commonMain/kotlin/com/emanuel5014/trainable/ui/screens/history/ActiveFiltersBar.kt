@@ -1,6 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.history
 
-import androidx.compose.foundation.background
+import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,8 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,7 +34,6 @@ import com.emanuel5014.trainable.sharedui.resources.journal_filter_with_note
 import com.emanuel5014.trainable.sharedui.resources.journal_not_rated
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
-import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.util.DateFormatter
 import org.jetbrains.compose.resources.stringResource
 
@@ -106,9 +103,7 @@ fun ActiveFiltersBar(
             Row(
                 modifier = Modifier
                     .height(Redesign.TopControl)
-                    .clip(shape)
-                    .background(if (colors.material) colors.done else colors.action)
-                    .redesignPress(role = Role.Button, onClickLabel = remove) { onFiltersChange(filter.withoutIt) }
+                    .redesignButton(shape, if (colors.material) colors.done else colors.action, onClickLabel = remove) { onFiltersChange(filter.withoutIt) }
                     .padding(start = 16.dp, end = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically

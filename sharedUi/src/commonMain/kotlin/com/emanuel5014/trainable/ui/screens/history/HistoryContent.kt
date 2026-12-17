@@ -1,5 +1,12 @@
 package com.emanuel5014.trainable.ui.screens.history
 
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
+import com.emanuel5014.trainable.ui.redesign.redesignClick
+import com.emanuel5014.trainable.ui.redesign.pressShrink
+import com.emanuel5014.trainable.ui.redesign.previewFinger
+import com.emanuel5014.trainable.ui.redesign.PreviewFinger
+import com.emanuel5014.trainable.ui.redesign.pivotItem
+import com.emanuel5014.trainable.ui.redesign.pivotBackground
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
 import com.emanuel5014.trainable.ui.redesign.SheetTitle
 import com.emanuel5014.trainable.sharedui.resources.select_plan_to_add
@@ -79,7 +86,6 @@ import com.emanuel5014.trainable.data.local.entity.asKind
 import com.emanuel5014.trainable.data.local.entity.kind
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,7 +104,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -193,6 +198,7 @@ import kotlin.time.Clock
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
+import com.emanuel5014.trainable.ui.redesign.PageEmpty
 import com.emanuel5014.trainable.ui.redesign.PreviewAction
 import com.emanuel5014.trainable.ui.redesign.PreviewBlur
 import com.emanuel5014.trainable.ui.redesign.PreviewExercise
@@ -227,11 +233,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Share
@@ -395,6 +399,7 @@ fun HistoryContent(
     val title = stringResource(Res.string.nav_history)
     val noRoutineLabel = stringResource(Res.string.no_routine)
     val previewProgress = remember { Animatable(0f) }
+    val previewFinger = remember { PreviewFinger() }
     var pageArea by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val rows = remember { mutableMapOf<Int, LayoutCoordinates>() }
     val previewed = previewedId?.let { id -> uiState.filteredSessions.firstOrNull { it.session.id == id } }
@@ -430,7 +435,7 @@ fun HistoryContent(
     val actionGlass = rememberActionGlassSource()
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            containerColor = colors.page,
+            containerColor = Color.Transparent,
             floatingActionButton = {
                 if (showOwnFab && !uiState.isSelectionMode) {
                     FloatingActionButtonMenu(
@@ -508,6 +513,7 @@ fun HistoryContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .actionGlassSource(actionGlass)
+                    .previewFinger(previewFinger)
                     .onGloballyPositioned { pageArea = it }
                     .graphicsLayer {
                         val radius = if (previewedId == null) 0f else PreviewBlur.toPx() * previewProgress.value
@@ -518,7 +524,7 @@ fun HistoryContent(
                     background = look.background,
                     colors = colors,
                     photo = look.photo,
-                    modifier = Modifier.fillMaxSize().let { base -> look.cardGlass?.record(base) ?: base }
+                    modifier = Modifier.fillMaxSize().pivotBackground().let { base -> look.cardGlass?.record(base) ?: base }
                 )
                 CompositionLocalProvider(
                     LocalCardGlass provides look.cardGlass,
@@ -540,7 +546,7 @@ fun HistoryContent(
                                     next = stringResource(Res.string.tab_analytics),
                                     onNext = onOpenAnalytics,
                                     colors = colors,
-                                    titleAlpha = { bar.bigTitle },
+                                    bar = bar,
                                     modifier = Modifier.padding(horizontal = Redesign.Margin)
                                 )
                                 ActiveFiltersBar(
@@ -563,21 +569,21 @@ fun HistoryContent(
                                 Box(Modifier.fillMaxWidth().fillParentMaxHeight(0.5f), contentAlignment = Alignment.Center) { GymLoadingIndicator() }
                             }
                             uiState.sessions.isEmpty() -> item(key = "empty") {
-                                HistoryEmpty(
+                                PageEmpty(
                                     icon = Icons.Rounded.History,
                                     title = stringResource(Res.string.no_history_yet),
                                     text = stringResource(Res.string.no_history_description_screen),
                                     colors = look.solid,
-                                    modifier = Modifier.fillParentMaxHeight(0.55f)
+                                    modifier = Modifier.pivotItem().fillParentMaxHeight(0.55f)
                                 )
                             }
                             uiState.filteredSessions.isEmpty() -> item(key = "no-results") {
-                                HistoryEmpty(
+                                PageEmpty(
                                     icon = Icons.Rounded.FilterListOff,
                                     title = stringResource(Res.string.no_results_filters),
                                     text = stringResource(Res.string.try_adjust_filters),
                                     colors = look.solid,
-                                    modifier = Modifier.fillParentMaxHeight(0.55f)
+                                    modifier = Modifier.pivotItem().fillParentMaxHeight(0.55f)
                                 ) {
                                     SheetButton(stringResource(Res.string.clear_filters), look.solid, main = true, height = 48.dp) {
                                         state.setFilters(HistoryFilters())
@@ -591,6 +597,7 @@ fun HistoryContent(
                                         colors = colors,
                                         note = look.note,
                                         modifier = Modifier
+                                            .pivotItem()
                                             .padding(horizontal = Redesign.Margin)
                                             .padding(top = if (monthIndex > 0) 18.dp else 0.dp, bottom = 12.dp)
                                     )
@@ -623,6 +630,7 @@ fun HistoryContent(
                                             }
                                         },
                                         modifier = Modifier
+                                            .pivotItem()
                                             .padding(horizontal = Redesign.Margin)
                                             .padding(bottom = 10.dp)
                                             .onGloballyPositioned { rows[session.id] = it }
@@ -666,6 +674,7 @@ fun HistoryContent(
                                 description = stringResource(Res.string.filters),
                                 colors = colors,
                                 badge = activeFilters,
+                                section = true,
                                 modifier = Modifier.align(Alignment.CenterEnd),
                                 onClick = { showFilterSheet = true }
                             )
@@ -692,7 +701,8 @@ fun HistoryContent(
                             line = { sessionLine(details, look.solid, false) },
                             onClosed = { previewedId = null },
                             reach = 0.dp,
-                            linePadding = Redesign.CardPadding
+                            linePadding = Redesign.CardPadding,
+                            finger = previewFinger
                         ) { close ->
                             PreviewExercises(lines.size.coerceAtMost(PREVIEW_EXERCISES)) { index ->
                                 PreviewExercise(number = index + 1, name = lines[index].name, meta = lines[index].meta, colors = look.solid)
@@ -1017,36 +1027,6 @@ internal fun repeatRoute(details: SessionWithDetails, sessions: List<SessionWith
         WorkoutExecution(quickStart = true, workoutName = (details.title as? WorkoutTitle.Named)?.name, repeatSessionId = details.session.id)
     }
 
-/** Nothing to list: why, and what to do about it. */
-@Composable
-private fun HistoryEmpty(
-    icon: ImageVector,
-    title: String,
-    text: String,
-    colors: RedesignColors,
-    modifier: Modifier = Modifier,
-    action: (@Composable () -> Unit)? = null
-) {
-    Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 40.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(Modifier.size(64.dp).background(colors.track, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = colors.on, modifier = Modifier.size(28.dp))
-        }
-        Text(
-            title, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = colors.on, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp)
-        )
-        Text(
-            text, fontSize = 14.sp, lineHeight = 20.sp, color = colors.onVariant, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 6.dp)
-        )
-        if (action != null) Box(Modifier.padding(top = 20.dp)) { action() }
-    }
-}
-
 @Composable
 fun EditSetDialog(
     set: SetLogEntity,
@@ -1360,12 +1340,14 @@ private fun GlassMenuToggle(expanded: Boolean, onClick: () -> Unit, glass: Glass
     val tint = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer
     val content = if (expanded) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
     val rotation by animateFloatAsState(if (expanded) 45f else 0f, label = "menuToggleRotation")
+    val press = rememberRedesignPress()
     Box(
         modifier = Modifier
             .size(56.dp)
+            .pressShrink(press)
             .actionGlass(glass, tint, cornerRadius = 16.dp)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(role = Role.Button, onClick = onClick),
+            .redesignClick(press, Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(

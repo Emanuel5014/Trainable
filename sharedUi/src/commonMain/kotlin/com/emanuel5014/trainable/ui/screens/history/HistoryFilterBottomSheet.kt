@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable.ui.screens.history
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.foundation.BorderStroke
+import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -139,7 +143,7 @@ private const val SEARCH_MIN_ROUTINES = 20
  * rating and note. Every change applies at once; each choice shows how many workouts it leaves, and the button at the
  * bottom how many the list shows.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HistoryFilterBottomSheet(
     filters: HistoryFilters,
@@ -177,7 +181,7 @@ fun HistoryFilterBottomSheet(
                 // Saves what the list shows, so it waits while the filters leave nothing
                 SheetRoundButton(
                     Icons.Rounded.FileDownload, stringResource(Res.string.csv_export_title), colors,
-                    enabled = counts.shown > 0, busy = exportingCsv, onClick = onExportCsv
+                    enabled = counts.shown > 0, busy = exportingCsv, polygon = MaterialShapes.Cookie4Sided, onClick = onExportCsv
                 )
             }
             SheetButton(
@@ -434,9 +438,7 @@ private fun RoutineBlockHead(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(colors.rowBackground)
-            .redesignPress(role = Role.Button, onClick = onToggle)
+            .redesignButton(shape, colors.rowBackground, onClick = onToggle)
             .heightIn(min = 64.dp)
             .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -541,9 +543,7 @@ private fun NoRoutineRow(label: String, workouts: Int, selected: Boolean, shape:
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(if (selected) colors.accent.copy(alpha = 0.14f) else colors.rowBackground)
-            .redesignPress(role = Role.Checkbox, onClick = onClick)
+            .redesignButton(shape, if (selected) colors.accent.copy(alpha = 0.14f) else colors.rowBackground, role = Role.Checkbox, onClick = onClick)
             .semantics { this.selected = selected }
             .heightIn(min = 56.dp)
             .padding(start = 16.dp, end = 16.dp),
@@ -658,9 +658,7 @@ private fun YearButton(icon: ImageVector, label: String, enabled: Boolean, color
         modifier = Modifier
             .alpha(if (enabled) 1f else 0.35f)
             .size(Redesign.TopControl)
-            .clip(CircleShape)
-            .background(colors.track)
-            .redesignPress(role = Role.Button, enabled = enabled, onClick = onClick),
+            .redesignButton(CircleShape, colors.track, enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) { Icon(icon, contentDescription = label, tint = colors.on, modifier = Modifier.size(22.dp)) }
 }
@@ -674,9 +672,7 @@ private fun MonthCell(name: String, workouts: Int, selected: Boolean, modifier: 
     Column(
         modifier = modifier
             .alpha(if (enabled) 1f else 0.35f)
-            .clip(RoundedCornerShape(22.dp))
-            .background(if (selected) colors.action else colors.rowBackground)
-            .redesignPress(role = Role.Checkbox, enabled = enabled, onClick = onClick)
+            .redesignButton(RoundedCornerShape(22.dp), if (selected) colors.action else colors.rowBackground, role = Role.Checkbox, enabled = enabled, onClick = onClick)
             .semantics { this.selected = selected }
             .heightIn(min = 64.dp)
             .padding(vertical = 8.dp),
@@ -702,9 +698,7 @@ internal fun CustomRangeRow(range: String?, onClick: () -> Unit, onClear: () -> 
         modifier = Modifier
             .padding(top = 8.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(if (active) colors.accent.copy(alpha = 0.14f) else colors.rowBackground)
-            .redesignPress(role = Role.Button, onClick = onClick)
+            .redesignButton(RoundedCornerShape(28.dp), if (active) colors.accent.copy(alpha = 0.14f) else colors.rowBackground, onClick = onClick)
             .heightIn(min = 56.dp)
             .padding(start = 18.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -865,10 +859,10 @@ internal fun FilterOptionChip(
         modifier = Modifier
             // The room between two lines of chips, whatever row they wrap in
             .padding(vertical = 4.dp)
-            .clip(shape)
-            .background(body)
-            .then(if (colors.material && !selected) Modifier.border(1.dp, colors.separator, shape) else Modifier)
-            .redesignPress(role = Role.Checkbox, onClick = onClick)
+            .redesignButton(
+                shape, body, border = if (colors.material && !selected) BorderStroke(1.dp, colors.separator) else null,
+                role = Role.Checkbox, onClick = onClick
+            )
             .semantics { this.selected = selected }
             .height(if (colors.material) 40.dp else Redesign.TopControl)
             .padding(start = 16.dp, end = if (count != null) 10.dp else 16.dp),

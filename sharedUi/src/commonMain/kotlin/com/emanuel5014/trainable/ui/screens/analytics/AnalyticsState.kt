@@ -6,8 +6,6 @@ import com.emanuel5014.trainable.domain.exercise.ExerciseChartWidgetId
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.data.local.dao.CategoryVolumeRow
 import com.emanuel5014.trainable.data.local.dao.ConsistencyRow
-import com.emanuel5014.trainable.data.local.dao.PeriodExerciseRow
-import com.emanuel5014.trainable.data.local.dao.PeriodMetrics
 import com.emanuel5014.trainable.data.local.dao.PersonalBestRow
 import com.emanuel5014.trainable.data.local.entity.ExerciseMergeEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity

@@ -454,7 +454,7 @@ private fun HeaderPills(
             )
         }
         if (targetExState.supersetId != null) {
-            BadgePill(text = stringResource(Res.string.superset), color = Primary, onClick = null)
+            BadgePill(text = stringResource(Res.string.superset).uppercaseUi(), color = Primary, onClick = null)
         }
     }
 }

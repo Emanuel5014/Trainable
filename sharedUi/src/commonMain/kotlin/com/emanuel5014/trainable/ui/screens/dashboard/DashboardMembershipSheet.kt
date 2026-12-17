@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.sharedui.resources.membership_expired_on
 import com.emanuel5014.trainable.sharedui.resources.membership_expires_in
 import com.emanuel5014.trainable.sharedui.resources.membership_expires_today
@@ -7,17 +8,17 @@ import com.emanuel5014.trainable.sharedui.resources.membership_no_expiry
 import com.emanuel5014.trainable.sharedui.resources.membership_status_active
 import com.emanuel5014.trainable.ui.profile.MembershipStatus
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
-import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.SheetRow
+import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
+import com.emanuel5014.trainable.ui.redesign.SheetRows
 import com.emanuel5014.trainable.ui.util.DateFormatter
 import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,20 +26,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,7 +52,6 @@ import com.emanuel5014.trainable.sharedui.resources.months_6
 import com.emanuel5014.trainable.sharedui.resources.quick_renewal
 import com.emanuel5014.trainable.sharedui.resources.year_1
 import com.emanuel5014.trainable.ui.profile.MembershipCard
-import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.theme.Error
 import com.emanuel5014.trainable.ui.util.uppercaseUi
@@ -111,9 +106,7 @@ internal fun MembershipSheet(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(colors.done)
-                            .redesignPress(role = Role.Button) { onRenew(months) }
+                            .redesignButton(RoundedCornerShape(24.dp), colors.done) { onRenew(months) }
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -131,65 +124,16 @@ internal fun MembershipSheet(
             }
         }
 
-        Column(
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(colors.rowBackground)
-        ) {
+        SheetRows(colors, Modifier.padding(top = 8.dp)) {
             SheetRow(Icons.Rounded.CalendarMonth, stringResource(Res.string.membership_choose_date), colors, onClick = onChooseDate)
-            RowSeparator(colors)
+            SheetRowSeparator(colors)
             SheetRow(Icons.Rounded.Palette, stringResource(Res.string.membership_manage), colors, chevron = true, onClick = onCustomize)
             if (expiryMillis != null) {
-                RowSeparator(colors)
-                SheetRow(Icons.Rounded.Delete, stringResource(Res.string.membership_remove), colors, tint = Error, onClick = onRemove)
+                SheetRowSeparator(colors)
+                SheetRow(Icons.Rounded.Delete, stringResource(Res.string.membership_remove), colors, danger = true, onClick = onRemove)
             }
         }
     }
-}
-
-@Composable
-private fun SheetRow(
-    icon: ImageVector,
-    label: String,
-    colors: RedesignColors,
-    tint: Color = colors.on,
-    chevron: Boolean = false,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .redesignPress(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier.size(32.dp).clip(CircleShape).background(colors.track),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-        }
-        Spacer(Modifier.width(14.dp))
-        Text(
-            text = label,
-            fontSize = 16.sp,
-            lineHeight = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color = tint,
-            modifier = Modifier.weight(1f)
-        )
-        if (chevron) {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(22.dp))
-        }
-    }
-}
-
-@Composable
-private fun RowSeparator(colors: RedesignColors) {
-    Box(Modifier.fillMaxWidth().padding(start = 60.dp).height(1.dp).background(colors.separator))
 }
 
 /** "Active · expires in 24 days": where the membership stands today, in words. */

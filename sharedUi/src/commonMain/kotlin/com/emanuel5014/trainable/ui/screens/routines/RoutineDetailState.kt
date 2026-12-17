@@ -3,12 +3,12 @@ package com.emanuel5014.trainable.ui.screens.routines
 import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
 import com.emanuel5014.trainable.data.local.entity.PlanExerciseEntity
-import com.emanuel5014.trainable.data.local.entity.TIME_AND_REPS
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanImageEntity
 import com.emanuel5014.trainable.data.local.relation.PlanWithDetails
 import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
 import com.emanuel5014.trainable.data.repository.ExerciseRepository
 import com.emanuel5014.trainable.data.repository.OneRepMaxRepository
+import com.emanuel5014.trainable.data.model.ScreenBackground
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import com.emanuel5014.trainable.data.repository.WorkoutRepository
 import com.emanuel5014.trainable.domain.prescription.LoadCalculator
@@ -16,7 +16,6 @@ import com.emanuel5014.trainable.domain.prescription.PrescriptionBlock
 import com.emanuel5014.trainable.domain.prescription.PrescriptionExpander
 import com.emanuel5014.trainable.domain.prescription.PrescriptionResolver
 import com.emanuel5014.trainable.domain.prescription.ResolvedPrescription
-import com.emanuel5014.trainable.domain.prescription.TimeAndReps
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -83,6 +82,13 @@ class RoutineDetailState(
     fun setHeaderExpanded(expanded: Boolean) {
         scope.launch { userPreferencesRepository.setRoutineHeaderExpanded(expanded) }
     }
+
+    /** What is drawn behind the page, as on the sections. */
+    val background = userPreferencesRepository.screenBackground.stateIn(
+        scope = scope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = ScreenBackground()
+    )
 
     /** With starting weights on, the exercise editor offers a weight field. */
     val startingWeightEnabled = userPreferencesRepository.startingWeightEnabled.stateIn(

@@ -1,9 +1,13 @@
 package com.emanuel5014.trainable.ui.components.menu
 
+import androidx.compose.foundation.layout.IntrinsicSize
+import com.emanuel5014.trainable.ui.redesign.deform
+import com.emanuel5014.trainable.ui.redesign.pressShrink
+import com.emanuel5014.trainable.ui.redesign.redesignClick
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,7 +24,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -79,7 +81,7 @@ data class MenuRowPosition(val index: Int, val count: Int) {
 }
 
 /**
- * The menu: anchored like a [DropdownMenu] to the Box it sits in. [width] fixes the block's width (rows with long
+ * The menu: it unrolls from the Box it sits in. [width] fixes the block's width (rows with long
  * text or a switch); without it the block takes the width of its widest row, at least 200 dp.
  */
 @Composable
@@ -91,24 +93,14 @@ fun ExpressiveMenu(
     offset: DpOffset = DpOffset(0.dp, 0.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismissRequest,
-        modifier = modifier,
-        offset = offset,
-        shape = RoundedCornerShape(BlockCorner),
-        containerColor = Color.Transparent,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp
-    ) {
+    UnrollingMenu(expanded, onDismissRequest, offset, modifier) {
         LocalPlatformGlass.current.NotAnOverlay()
         Surface(
             shape = RoundedCornerShape(BlockCorner),
             color = SurfaceContainerHigh,
             shadowElevation = 3.dp,
-            modifier = Modifier
-                .padding(horizontal = 8.dp)
-                .then(if (width != null) Modifier.width(width) else Modifier.widthIn(min = 200.dp))
+            // As wide as its widest row, when nothing else is said
+            modifier = if (width != null) Modifier.width(width) else Modifier.width(IntrinsicSize.Max).widthIn(min = 200.dp, max = 320.dp)
         ) {
             Column(modifier = Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
         }
@@ -150,7 +142,8 @@ fun ExpressiveMenuItem(
         on -> OnSecondaryContainer
         else -> OnSurfaceVariant
     }
-    val shape = if (on) RoundedCornerShape(corner.coerceAtLeast(0.dp)) else position.shape
+    val press = rememberRedesignPress()
+    val shape = press.deform(if (on) RoundedCornerShape(corner.coerceAtLeast(0.dp)) else position.shape)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -158,9 +151,10 @@ fun ExpressiveMenuItem(
             .clip(shape)
             .background(fill)
             .then(
-                if (selected != null) Modifier.selectable(selected = on, role = Role.RadioButton, onClick = onClick)
-                else Modifier.clickable(role = Role.Button, onClick = onClick)
+                if (selected != null) Modifier.selectable(on, press.interaction, null, role = Role.RadioButton, onClick = onClick)
+                else Modifier.redesignClick(press, role = Role.Button, onClick = onClick)
             )
+            .pressShrink(press)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)

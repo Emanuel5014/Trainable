@@ -21,11 +21,10 @@
     <string name="quick_workout">ENTRAÎNEMENT RAPIDE</string>
     <string name="quick_workout_name_hint">Nom de l'Entraînement (optionnel)</string>
     <string name="remove_membership">SUPPRIMER L'ABONNEMENT</string>
-    <string name="resume_workout">REPRENDRE L'ENTRAÎNEMENT</string>
+    <string name="resume_workout">Reprendre l'entraînement</string>
     <string name="save">Enregistrer</string>
     <string name="select_routine">Sélectionne une routine pour commencer</string>
-    <string name="selected">Sélectionné</string>
-    <string name="start">COMMENCER</string>
+    <string name="start">Commencer</string>
     <string name="started">Commencé : %1$s</string>
     <string name="suggested_plan">PLAN SUGGÉRÉ</string>
     <string name="tap_to_set">Tape pour définir</string>
@@ -45,10 +44,9 @@
     <string name="archive_routine">Archiver la Routine ?</string>
     <string name="archive_routine_message">Cette routine sera déplacée dans la section archivée.</string>
     <string name="archived_appear_here">Les routines archivées apparaîtront ici.</string>
-    <string name="archived_routines">ARCHIVÉES</string>
     <string name="archived_routines_tab">Archivées</string>
     <string name="create">Créer</string>
-    <string name="create_routine">CRÉER UNE ROUTINE</string>
+    <string name="create_routine">Créer une routine</string>
     <string name="created_on">Créée le :</string>
     <string name="new_routine">Nouveau Plan</string>
     <string name="no_routines">Pas encore de routines</string>
@@ -61,8 +59,6 @@
     <string name="unarchive">Restaurer</string>
     <string name="unarchive_routine">Restaurer la Routine ?</string>
     <string name="unarchive_routine_message">Cette routine sera restaurée dans tes routines actives.</string>
-    <string name="your_routines">TES ROUTINES</string>
-    <string name="routines_week_title">Ta semaine</string>
     <string name="routines_week_today">Aujourd'hui : %1$s</string>
     <string name="routines_week_rest">Repos</string>
     <string name="confirm">Confirmer</string>
@@ -74,10 +70,10 @@
     <string name="reset">Réinitialiser</string>
     <string name="routine_name">Nom de la Routine</string>
     <string name="routine_notes">Notes (optionnel)</string>
-    <string name="schedule_days">JOURS PROGRAMMÉS</string>
+    <string name="schedule_days">Jours programmés</string>
     <string name="share">Partager</string>
-    <string name="start_date">DATE DE DÉBUT :</string>
-    <string name="training_plans">PLANS D'ENTRAÎNEMENT</string>
+    <string name="start_date">Date de début</string>
+    <string name="training_plans">Plans d'entraînement</string>
     <string name="add_block">Ajouter un bloc</string>
     <string name="add_block_short">Bloc</string>
     <string name="add_week">Ajouter une semaine</string>
@@ -127,7 +123,6 @@
     <string name="rpe_optional">RPE (facultatif)</string>
     <string name="same_as_exercise">Comme l'exercice</string>
     <string name="set_one_rep_max">Définir le 1RM</string>
-    <string name="starting_weight_field">Poids de départ (%1$s)</string>
     <string name="starting_weight_hint">Facultatif · utilisé jusqu'au premier entraînement enregistré</string>
     <string name="technique_custom">Personnalisée</string>
     <string name="technique_pause">Pause</string>
@@ -186,7 +181,7 @@
     <string name="exercise_filters_reset">Réinitialiser</string>
     <string name="exercise_filters_results">Résultats : %1$d</string>
     <string name="exercise_filters_title">Filtres</string>
-    <string name="exercise_name">Nom de l'Exercice</string>
+    <string name="exercise_name">Nom de l'exercice</string>
     <string name="exercise_name_taken">Un exercice porte déjà ce nom</string>
     <string name="exercise_picked_badge">Sélectionné</string>
     <string name="exercise_traits_equipment">Équipement</string>
@@ -201,7 +196,7 @@
     <string name="all_categories">Tous</string>
     <string name="category">Catégorie</string>
     <string name="close">Fermer</string>
-    <string name="current_badge">EN COURS</string>
+    <string name="current_badge">En cours</string>
     <string name="custom">Personnalisé</string>
     <string name="equipment_barbell">Barre</string>
     <string name="equipment_bodyweight">Poids du corps</string>
@@ -235,9 +230,9 @@
     <string name="muscle_triceps">Triceps</string>
     <string name="muscle_upper_back">Haut du dos</string>
     <string name="muscle_upper_chest">Pectoraux supérieurs</string>
-    <string name="new_exercise">Nouvel Exercice</string>
+    <string name="new_exercise">Nouvel exercice</string>
     <string name="search_exercises">Rechercher des exercices</string>
-    <string name="select_exercise">Sélectionner un Exercice</string>
+    <string name="select_exercise">Sélectionner un exercice</string>
     <string name="ai_scan_empty_state_add_manual">Ajouter manuellement</string>
     <string name="ai_scan_empty_state_desc">Scanne une photo de ta feuille d'entraînement papier pour importer les exercices automatiquement, ou ajoute-les manuellement.</string>
     <string name="ai_scan_empty_state_scan_button">Scanner la feuille avec l'IA</string>
@@ -249,12 +244,12 @@
     <string name="delete_week_message">La semaine est retirée de tous les exercices de cette routine et les suivantes remontent d'un rang. Les séances passées ne changent pas.</string>
     <string name="delete_week_message_local">La semaine est retirée de cet exercice et les suivantes remontent d'un rang.</string>
     <string name="delete_week_title">Supprimer S%1$d ?</string>
-    <string name="edit_exercise">MODIFIER L'EXERCICE</string>
-    <string name="edit_routine">MODIFIER LA ROUTINE</string>
-    <string name="link_with_next">LIER À LA SUIVANTE (SUPERSÉRIE)</string>
+    <string name="edit_exercise">Modifier l'exercice</string>
+    <string name="edit_routine">Modifier la routine</string>
+    <string name="link_with_next">Lier au suivant (supersérie)</string>
     <string name="no_exercises_in_routine">Aucun exercice dans cette routine</string>
     <string name="program_current_week">Semaine en cours</string>
-    <string name="reset_routine_content">Réinitialiser le Contenu ?</string>
+    <string name="reset_routine_content">Réinitialiser le contenu ?</string>
     <string name="reset_routine_content_message">Cela supprimera définitivement toutes les images et tous les exercices de cette routine. La routine elle-même sera conservée. Cette action est irréversible.</string>
     <string name="routine_details">Détails</string>
     <string name="routine_exercises_section">Exercices</string>
@@ -262,18 +257,18 @@
     <string name="routine_header_expand">Afficher les détails</string>
     <string name="set_as_current_week">Définir comme actuelle</string>
     <string name="skip_this_week">Sauter cette semaine</string>
-    <string name="unlink_superset">DÉLIER LA SUPERSÉRIE</string>
-    <string name="update_exercise">Mettre à Jour l'Exercice</string>
-    <string name="update_plan">Mettre à Jour le Plan</string>
+    <string name="unlink_superset">Délier la supersérie</string>
+    <string name="update_exercise">Mettre à jour l'exercice</string>
+    <string name="update_plan">Mettre à jour la routine</string>
     <string name="weekly_program">Programme hebdomadaire</string>
     <string name="weekly_program_desc">Séries, charges et techniques peuvent changer chaque semaine</string>
     <string name="weeks_count">Nombre de semaines</string>
     <string name="add_exercise">AJOUTER UN EXERCICE</string>
     <string name="advanced_needs_block">Ajoute au moins un bloc</string>
     <string name="cardio_duration_slider">Durée (min)</string>
-    <string name="exercise_details">Détails de l'Exercice</string>
+    <string name="exercise_details">Détails de l'exercice</string>
     <string name="rest_seconds">Repos (Secondes)</string>
-    <string name="superset">SUPERSÉRIE</string>
+    <string name="superset">Supersérie</string>
     <string name="tap_plus_to_add">Tape sur le bouton + pour ajouter des exercices et construire ton entraînement.</string>
     <string name="week_of">Semaine %1$d sur %2$d</string>
     <plurals name="routine_exercises_count">
@@ -1038,7 +1033,7 @@
     <string name="error">Erreur</string>
     <string name="export_successful">Exportation réussie</string>
     <string name="report">Rapport</string>
-    <string name="report_preview">APERÇU</string>
+    <string name="report_preview">Aperçu</string>
     <string name="custom_reps">Reps Personnalisées</string>
     <string name="custom_weight">Poids Personnalisé</string>
     <string name="hub_panel_collapse">Réduire le panneau</string>
@@ -1278,7 +1273,7 @@
     <string name="share_preview">Aperçu du Partage</string>
     <string name="image_saved_gallery">Image enregistrée dans la Galerie !</string>
     <string name="failed_save_image">Échec de l'enregistrement de l'image.</string>
-    <string name="add_photo">AJOUTER UNE PHOTO</string>
+    <string name="add_photo">Ajouter une photo</string>
     <string name="remove_photo">SUPPRIMER LA PHOTO</string>
     <string name="select_photo_source">Choisir la source de la photo</string>
     <string name="camera_permission_denied">L'autorisation de l'appareil photo est requise pour prendre des photos</string>
@@ -1375,7 +1370,6 @@
     <string name="ai_scan_save_to_library_checkbox">Enregistrer dans la bibliothèque d'exercices</string>
     <string name="ai_scan_select_from_catalog">Lier à un exercice existant</string>
     <string name="ai_scan_tap_to_change">Toucher pour changer l'exercice</string>
-    <string name="ai_scan_review_title">Vérifie le programme</string>
     <string name="ai_scan_needs_review">À vérifier</string>
     <string name="ai_scan_read_as">Lu : %1$s</string>
     <string name="ai_scan_add_count">Ajouter %1$d</string>
@@ -1851,7 +1845,7 @@
     <string name="physical_check_current_password">Mot de passe actuel</string>
     <string name="physical_check_password_changed">Mot de passe modifié</string>
     <!-- Routine from a quick workout -->
-    <string name="save_as_routine">ENREGISTRER COMME ROUTINE</string>
+    <string name="save_as_routine">Enregistrer comme routine</string>
     <string name="routine_from_workout_of">De l'entraînement du %1$s</string>
     <string name="routine_from_moves_title">L'entraînement passe dans la routine.</string>
     <string name="routine_from_moves_body">La prochaine fois, poids et répétitions partent d'ici. Poids, RPE et notes restent dans l'historique, pas dans la routine.</string>
@@ -1862,7 +1856,7 @@
     <string name="routine_from_pick_empty">Pas encore d'entraînement rapide d'où partir.</string>
     <string name="routine_from_option_title">À partir d'un entraînement rapide</string>
     <string name="routine_from_option_body">Exercices, séries et repos déjà prêts</string>
-    <string name="routine_from_or_scratch">OU DE ZÉRO</string>
+    <string name="routine_from_or_scratch">Ou de zéro</string>
     <string name="workout_saved">Entraînement enregistré</string>
     <string name="routine_created">Routine créée</string>
     <plurals name="routine_from_exercises">
@@ -2351,5 +2345,42 @@
         <item quantity="one">Sans progrès depuis %1$d séance</item>
         <item quantity="many">Sans progrès depuis %1$d séances</item>
         <item quantity="other">Sans progrès depuis %1$d séances</item>
+    </plurals>
+    <string name="date_wheel_day">Jour</string>
+    <string name="date_wheel_month">Mois</string>
+    <string name="date_wheel_year">Année</string>
+    <string name="remove">Retirer</string>
+    <plurals name="routines_week_done">
+        <item quantity="one">%1$d fait</item>
+        <item quantity="many">%1$d faits</item>
+        <item quantity="other">%1$d faits</item>
+    </plurals>
+    <string name="date_set">Choisir</string>
+    <string name="exercise_add">Ajouter un exercice</string>
+    <string name="exercise_type">Type</string>
+    <string name="reps_scheme">Schéma</string>
+    <string name="reps_fixed_hint">Les mêmes répétitions à chaque série</string>
+    <string name="exercise_sets_reps">Séries et répétitions</string>
+    <string name="exercise_sets_time">Séries et temps</string>
+    <string name="exercise_sets_reps_time">Séries, répétitions et temps</string>
+    <string name="exercise_duration_sets">Durée et séries</string>
+    <string name="reps_minimum">Minimum</string>
+    <string name="reps_maximum">Maximum</string>
+    <string name="reps_per_set_field">Répétitions par série</string>
+    <string name="exercise_target_time">Cible</string>
+    <string name="exercise_rest">Repos</string>
+    <string name="exercise_rest_between">Entre les séries</string>
+    <string name="skip_weeks_hint">Touche les semaines où l'exercice ne se fait pas</string>
+    <string name="program_weeks">Semaines</string>
+    <string name="block_rest_other">Autre</string>
+    <plurals name="routines_selected">
+        <item quantity="one">%1$d sélectionnée</item>
+        <item quantity="many">%1$d sélectionnées</item>
+        <item quantity="other">%1$d sélectionnées</item>
+    </plurals>
+    <plurals name="workouts_selected">
+        <item quantity="one">%1$d sélectionnée</item>
+        <item quantity="many">%1$d sélectionnées</item>
+        <item quantity="other">%1$d sélectionnées</item>
     </plurals>
 </resources>

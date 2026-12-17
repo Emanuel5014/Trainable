@@ -5,6 +5,7 @@ import com.emanuel5014.trainable.data.local.dao.UserDao
 import com.emanuel5014.trainable.data.local.dao.WorkoutDao
 import com.emanuel5014.trainable.data.local.entity.RoutineGroupEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
+import com.emanuel5014.trainable.data.local.entity.WorkoutSessionEntity
 import com.emanuel5014.trainable.data.local.relation.PlanLastSession
 import com.emanuel5014.trainable.data.local.relation.PlanWithDetails
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +61,9 @@ class PlanRepository(
     // Routine groups
 
     fun getRoutineGroups(): Flow<List<RoutineGroupEntity>> = workoutDao.getRoutineGroups()
+
+    /** Every finished workout, the newest first. */
+    fun getFinishedSessions(): Flow<List<WorkoutSessionEntity>> = workoutDao.getAllSessions()
 
     fun getLastSessionTimes(): Flow<List<PlanLastSession>> = workoutDao.getLastSessionTimes()
 

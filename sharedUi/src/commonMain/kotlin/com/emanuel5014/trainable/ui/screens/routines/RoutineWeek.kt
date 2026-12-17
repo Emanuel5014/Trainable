@@ -29,17 +29,11 @@ data class RowCorners(val top: Float, val bottom: Float) {
 const val ROUTINE_GROUP_END_RADIUS = 32f
 const val ROUTINE_GROUP_JOIN_RADIUS = 12f
 
-/**
- * Rows of the list are joined into one group (Material 3 Expressive list): only the ends are round. With [hasHead]
- * the week card is the top of the group, so the first row joins it.
- */
-fun routineRowCorners(index: Int, count: Int, hasHead: Boolean = false): RowCorners = RowCorners(
-    top = if (index == 0 && !hasHead) ROUTINE_GROUP_END_RADIUS else ROUTINE_GROUP_JOIN_RADIUS,
+/** Rows of a list joined into one group (Material 3 Expressive list): only the ends are round. */
+fun routineRowCorners(index: Int, count: Int): RowCorners = RowCorners(
+    top = if (index == 0) ROUTINE_GROUP_END_RADIUS else ROUTINE_GROUP_JOIN_RADIUS,
     bottom = if (index == count - 1) ROUTINE_GROUP_END_RADIUS else ROUTINE_GROUP_JOIN_RADIUS
 )
-
-/** The week card as the head of the group: round on top, joined to the first routine below. */
-fun routineWeekCorners(): RowCorners = RowCorners(top = ROUTINE_GROUP_END_RADIUS, bottom = ROUTINE_GROUP_JOIN_RADIUS)
 
 /** Which theme container colours a routine's cover uses: 0 = primary, 1 = secondary, 2 = tertiary, by position. */
 fun routineCoverRole(index: Int): Int = index.mod(3)

@@ -1,41 +1,10 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
-import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
-import com.emanuel5014.trainable.ui.util.PlatformBackHandler
-import com.emanuel5014.trainable.ui.util.fullscreenDialogProperties
-import com.emanuel5014.trainable.ui.util.fullscreenDialogTopInset
+import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.runtime.mutableLongStateOf
-import kotlinx.coroutines.Job
-import org.jetbrains.compose.resources.pluralStringResource
-import com.emanuel5014.trainable.sharedui.resources.ai_scan_exercises_read
-import com.emanuel5014.trainable.sharedui.resources.ai_scan_removed
-import com.emanuel5014.trainable.sharedui.resources.ai_scan_to_check
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.unit.coerceIn
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
-import com.emanuel5014.trainable.data.ai.hasValidReps
-import com.emanuel5014.trainable.domain.prescription.RepsMode
-import com.emanuel5014.trainable.sharedui.resources.ai_scan_add_count
-import com.emanuel5014.trainable.sharedui.resources.ai_scan_review_title
-import com.emanuel5014.trainable.ui.components.isKeyboardVisible
-import com.emanuel5014.trainable.ui.screens.onboarding.joinedPosition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
@@ -43,71 +12,86 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AddPhotoAlternate
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.Photo
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.drop
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.emanuel5014.trainable.data.ExerciseTranslations
+import com.emanuel5014.trainable.data.ai.ScannedExerciseEntry
+import com.emanuel5014.trainable.data.ai.hasValidReps
+import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
+import com.emanuel5014.trainable.domain.prescription.RepsMode
 import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.ai_scan_add_count
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_add_missing_exercise
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_category_label
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_confirm_dialog_confirm
@@ -117,37 +101,46 @@ import com.emanuel5014.trainable.sharedui.resources.ai_scan_confirm_dialog_title
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_custom_options_desc
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_custom_options_title
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_exercise_name_label
+import com.emanuel5014.trainable.sharedui.resources.ai_scan_exercises_read
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_fullscreen_photo
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_original_sheet
+import com.emanuel5014.trainable.sharedui.resources.ai_scan_removed
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_save_changes
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_save_image_to_routine
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_save_to_library_checkbox
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_select_from_catalog
+import com.emanuel5014.trainable.sharedui.resources.ai_scan_to_check
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_zoom_hint
 import com.emanuel5014.trainable.sharedui.resources.cancel
-import com.emanuel5014.trainable.sharedui.resources.compare_exercises
 import com.emanuel5014.trainable.sharedui.resources.reps
 import com.emanuel5014.trainable.sharedui.resources.sets
-import com.emanuel5014.trainable.data.ExerciseTranslations
-import com.emanuel5014.trainable.data.ai.ScannedExerciseEntry
-import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
 import com.emanuel5014.trainable.ui.components.ExercisePickerBottomSheet
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.components.GymInputField
-import com.emanuel5014.trainable.ui.components.SheetFormBody
-import com.emanuel5014.trainable.ui.components.SheetFormFooter
-import com.emanuel5014.trainable.ui.components.SheetFormLayout
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Shapes
-import com.emanuel5014.trainable.ui.theme.Spacing
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.ui.components.isKeyboardVisible
+import com.emanuel5014.trainable.ui.redesign.FieldLabel
+import com.emanuel5014.trainable.ui.redesign.RedesignChip
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.RedesignField
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.RedesignSnackbarHost
+import com.emanuel5014.trainable.ui.redesign.RedesignText
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetRows
+import com.emanuel5014.trainable.ui.redesign.SheetToggleRow
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.redesign.sheet
+import com.emanuel5014.trainable.ui.util.PlatformBackHandler
+import com.emanuel5014.trainable.ui.util.fullscreenDialogProperties
+import com.emanuel5014.trainable.ui.util.fullscreenDialogTopInset
+import com.kyant.shapes.UnevenRoundedRectangle
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 class ZoomState(
     initialScale: Float = 1f,
@@ -186,6 +179,7 @@ fun AiScanPreviewSheet(
     /** Called (debounced) after every edit and when the sheet closes, so a draft can be kept. */
     onEntriesChanged: (List<ScannedExerciseEntry>) -> Unit = {}
 ) {
+    val colors = rememberRedesignColors()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val editableEntries = remember { mutableStateListOf(*entries.toTypedArray()) }
     // Closing the sheet (swipe, back, cancel) keeps the scan as a draft instead of losing it
@@ -308,20 +302,20 @@ fun AiScanPreviewSheet(
 
     ModalBottomSheet(
         onDismissRequest = dismiss,
+        modifier = Modifier.padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp),
         sheetState = sheetState,
-        containerColor = Surface,
-        contentColor = OnSurface,
+        shape = UnevenRoundedRectangle(topStart = 44.dp, topEnd = 44.dp),
+        containerColor = colors.sheet,
+        contentColor = colors.on,
         tonalElevation = 0.dp,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         // The exercise panel inside is the thing to drag; the sheet itself does not move (no fighting over the finger,
         // no closing by accident). It closes with Annulla, back or a tap outside.
         sheetGesturesEnabled = false,
         dragHandle = null
     ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-        ) {
+        val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        RedesignText { BoxWithConstraints(Modifier.fillMaxWidth().imePadding()) {
             val isWideScreen = maxWidth >= 600.dp
             val listContent: LazyListScope.() -> Unit = {
                 scanReviewList(
@@ -329,8 +323,8 @@ fun AiScanPreviewSheet(
                     rowIds = rowIds,
                     openId = openId,
                     seenIds = seenIds,
-                    showHeader = isWideScreen || imageUri == null,
                     languageCode = languageCode,
+                    colors = colors,
                     onToggle = { toggleRow(it) },
                     onUpdate = { index, updated -> editableEntries[index] = updated },
                     onRemove = { removeRow(it) },
@@ -341,118 +335,57 @@ fun AiScanPreviewSheet(
                     onAddExerciseClick = { isAddingNewExercise = true },
                     // A one-time choice: at the end of the list instead of taking room under the photo
                     footer = if (imageUri != null) {
-                        { SaveImageToggleCard(checked = saveImageToPlan, onCheckedChange = { saveImageToPlan = it }) }
+                        { SaveImageToggle(saveImageToPlan, colors) { saveImageToPlan = it } }
                     } else null
                 )
             }
             val actions: @Composable () -> Unit = {
-                ActionButtonsSection(
-                    onDismiss = dismiss,
-                    onConfirm = { confirm() },
-                    count = editableEntries.size
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp + navigation),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SheetButton(stringResource(Res.string.cancel), colors, Modifier.weight(1f), height = 56.dp, onClick = dismiss)
+                    SheetButton(
+                        stringResource(Res.string.ai_scan_add_count, editableEntries.size), colors, Modifier.weight(1f), main = true,
+                        enabled = editableEntries.isNotEmpty()
+                    ) { confirm() }
+                }
+            }
+            val summary: @Composable () -> Unit = {
+                ReviewSummary(editableEntries.size, editableEntries.count { needsAttention(it) }, colors) { openNextToCheck() }
+            }
+            // The list with the buttons floating over its end, where there is no panel to drag
+            val review: @Composable (Modifier) -> Unit = { modifier ->
+                val density = LocalDensity.current
+                var footerPx by remember { mutableIntStateOf(0) }
+                Column(modifier.padding(top = 20.dp)) {
+                    summary()
+                    Box(Modifier.weight(1f)) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fadeUnder { footerPx.toFloat() }.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = with(density) { footerPx.toDp() }),
+                            content = listContent
+                        )
+                        Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { footerPx = it.height }) { actions() }
+                    }
+                }
             }
 
             if (isWideScreen) {
                 // Two columns on tablets and foldables: the sheet on the left, the exercises on the right
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(0.9f)
-                        .padding(horizontal = ResponsiveSize.cardPadding)
-                        .padding(bottom = ResponsiveSize.cardPadding),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.large)
-                ) {
-                    if (imageUri != null) {
-                        val tabletZoomState = rememberZoomState()
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(Icons.Rounded.Photo, contentDescription = null, tint = Primary, modifier = Modifier.size(20.dp))
-                                    Text(
-                                        text = stringResource(Res.string.ai_scan_original_sheet),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = OnSurface
-                                    )
-                                }
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    AnimatedVisibility(
-                                        visible = tabletZoomState.scale > 1.05f,
-                                        enter = fadeIn(),
-                                        exit = fadeOut()
-                                    ) {
-                                        IconButton(onClick = { tabletZoomState.reset() }, modifier = Modifier.size(32.dp)) {
-                                            Icon(Icons.Rounded.RestartAlt, contentDescription = "Reset Zoom", tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
-                                        }
-                                    }
-                                    IconButton(onClick = { showFullscreenPhoto = true }, modifier = Modifier.size(32.dp)) {
-                                        Icon(
-                                            Icons.Rounded.Fullscreen,
-                                            contentDescription = stringResource(Res.string.ai_scan_fullscreen_photo),
-                                            tint = OnSurfaceVariant,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                            }
-                            ZoomablePhotoInspector(
-                                imageUri = imageUri,
-                                photo = photo,
-                                zoomState = tabletZoomState,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f)
-                            )
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1.2f)
-                            .fillMaxHeight(),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-                    ) {
-                        HeaderSection()
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                            content = listContent
+                Row(Modifier.fillMaxWidth().fillMaxHeight(0.95f)) {
+                    if (imageUri != null) Box(Modifier.weight(1f).fillMaxHeight().padding(start = 20.dp, top = 20.dp, bottom = 20.dp + navigation)) {
+                        ZoomablePhotoInspector(
+                            imageUri = imageUri, photo = photo, zoomState = rememberZoomState(), modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp))
                         )
-                        actions()
+                        FullscreenButton(Modifier.align(Alignment.TopEnd).padding(10.dp)) { showFullscreenPhoto = true }
                     }
+                    review(Modifier.weight(1.2f).fillMaxHeight())
                 }
             } else if (imageUri == null) {
                 // No photo to compare with: a plain list
-                Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
-                    Box(modifier = Modifier.padding(horizontal = ResponsiveSize.cardPadding)) { HeaderSection() }
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = ResponsiveSize.cardPadding, vertical = Spacing.small),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        content = listContent
-                    )
-                    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = ResponsiveSize.cardPadding).padding(top = 12.dp, bottom = 16.dp)) {
-                        actions()
-                    }
-                }
+                review(Modifier.fillMaxSize())
             } else {
                 // Phone: the photo of the sheet behind, the exercises on a panel dragged over it (Alto / Metà / Basso)
                 val zoomState = rememberZoomState()
@@ -467,110 +400,36 @@ fun AiScanPreviewSheet(
                                 modifier = Modifier.fillMaxSize(),
                                 coveredPx = coveredPx
                             )
-                            IconButton(
-                                onClick = { showFullscreenPhoto = true },
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(8.dp)
-                                    .clip(CircleShape)
-                                    .background(Surface.copy(alpha = 0.8f))
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Fullscreen,
-                                    contentDescription = stringResource(Res.string.ai_scan_fullscreen_photo),
-                                    tint = OnSurface
-                                )
-                            }
+                            FullscreenButton(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 20.dp)) { showFullscreenPhoto = true }
                         }
                     },
-                    header = {
-                        ReviewSummary(
-                            count = editableEntries.size,
-                            toCheck = editableEntries.count { needsAttention(it) },
-                            onOpenNextToCheck = { openNextToCheck() }
-                        )
-                    },
-                    list = {
+                    header = summary,
+                    list = { covered ->
                         LazyColumn(
                             state = listState,
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = ResponsiveSize.cardPadding, vertical = Spacing.small),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = covered),
                             content = listContent
                         )
                     },
-                    footer = {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            // Always there, only shown while the list goes on below: the footer keeps its height,
-                            // otherwise the panel's heights change under the finger
-                            HorizontalDivider(color = OnSurfaceVariant.copy(alpha = if (listState.canScrollForward) 0.15f else 0f))
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = ResponsiveSize.cardPadding)
-                                    .padding(top = 12.dp, bottom = 16.dp)
-                            ) {
-                                actions()
-                            }
-                        }
-                    }
+                    footer = actions,
+                    colors = colors
                 )
             }
-            SnackbarHost(
-                hostState = snackbar,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 88.dp)
-            )
-        }
+            RedesignSnackbarHost(snackbar, colors, Modifier.align(Alignment.BottomCenter).padding(bottom = 76.dp + navigation))
+        } }
     }
 
-    if (showConfirmDialog) {
-        AlertDialog(
-            onDismissRequest = { showConfirmDialog = false },
-            title = {
-                Text(
-                    text = stringResource(Res.string.ai_scan_confirm_dialog_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = OnSurface
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(Res.string.ai_scan_confirm_dialog_desc, editableEntries.size),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = OnSurfaceVariant
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showConfirmDialog = false
-                        onConfirm(editableEntries.toList(), saveImageToPlan)
-                    }
-                ) {
-                    Text(
-                        text = stringResource(Res.string.ai_scan_confirm_dialog_confirm),
-                        color = Primary,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showConfirmDialog = false }
-                ) {
-                    Text(
-                        text = stringResource(Res.string.ai_scan_confirm_dialog_review),
-                        color = OnSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            shape = Shapes.large
-        )
+    if (showConfirmDialog) RedesignConfirm(
+        title = stringResource(Res.string.ai_scan_confirm_dialog_title),
+        text = stringResource(Res.string.ai_scan_confirm_dialog_desc, editableEntries.size),
+        confirmLabel = stringResource(Res.string.ai_scan_confirm_dialog_confirm),
+        dismissLabel = stringResource(Res.string.ai_scan_confirm_dialog_review),
+        colors = colors,
+        onDismiss = { showConfirmDialog = false }
+    ) {
+        showConfirmDialog = false
+        onConfirm(editableEntries.toList(), saveImageToPlan)
     }
 
     // Fullscreen Image Dialog
@@ -673,116 +532,49 @@ fun AiScanPreviewSheet(
     }
 }
 
-/** The panel's head: how many exercises were read and, when some need the user, a chip that opens the next one. */
+/** The head of the list: how many exercises were read and, when some need the user, a chip that opens the next one. */
 @Composable
-private fun ReviewSummary(count: Int, toCheck: Int, onOpenNextToCheck: () -> Unit) {
+private fun ReviewSummary(count: Int, toCheck: Int, colors: RedesignColors, onOpenNextToCheck: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = ResponsiveSize.cardPadding)
-            .padding(bottom = 10.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 28.dp, end = 20.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = pluralStringResource(Res.plurals.ai_scan_exercises_read, count, count),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = OnSurface,
-            modifier = Modifier.weight(1f)
+            pluralStringResource(Res.plurals.ai_scan_exercises_read, count, count), fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold,
+            color = colors.on, modifier = Modifier.weight(1f).semantics { heading() }
         )
-        if (toCheck > 0) {
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.errorContainer)
-                    .clickable(onClick = onOpenNextToCheck)
-                    .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = pluralStringResource(Res.plurals.ai_scan_to_check, toCheck, toCheck),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
-                Icon(
-                    Icons.Rounded.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+        if (toCheck > 0) Row(
+            modifier = Modifier
+                .redesignButton(CircleShape, colors.tile, onClick = onOpenNextToCheck)
+                .heightIn(min = 36.dp)
+                .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                pluralStringResource(Res.plurals.ai_scan_to_check, toCheck, toCheck), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold,
+                color = colors.onTile
+            )
+            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = colors.onTile, modifier = Modifier.size(18.dp))
         }
     }
 }
 
+/** Opens the photo full screen; it sits on the photo, so it brings its own ground. */
 @Composable
-private fun HeaderSection() {
-    Text(
-        text = stringResource(Res.string.ai_scan_review_title),
-        style = MaterialTheme.typography.headlineSmall.copy(
-            fontSize = ResponsiveSize.responsiveFontSize(MaterialTheme.typography.headlineSmall.fontSize)
-        ),
-        color = OnSurface,
-        fontWeight = FontWeight.Black,
-        modifier = Modifier.padding(bottom = 4.dp)
+private fun FullscreenButton(modifier: Modifier, onClick: () -> Unit) = Box(
+    modifier.size(44.dp).redesignButton(CircleShape, Color.Black.copy(alpha = 0.55f), onClick = onClick),
+    contentAlignment = Alignment.Center
+) {
+    Icon(
+        Icons.Rounded.Fullscreen, contentDescription = stringResource(Res.string.ai_scan_fullscreen_photo), tint = Color.White, modifier = Modifier.size(24.dp)
     )
 }
 
+/** A one-time choice at the end of the list: keep the photo among those of the routine. */
 @Composable
-private fun SaveImageToggleCard(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Card(
-        shape = Shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = SurfaceContainerHigh),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onCheckedChange(!checked) }
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(
-                    Icons.Rounded.AddPhotoAlternate,
-                    contentDescription = null,
-                    tint = if (checked) Primary else OnSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    text = stringResource(Res.string.ai_scan_save_image_to_routine),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = OnSurface
-                )
-            }
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                thumbContent = if (checked) {
-                    {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(SwitchDefaults.IconSize),
-                            tint = Primary
-                        )
-                    }
-                } else null
-            )
-        }
-    }
-}
+private fun SaveImageToggle(checked: Boolean, colors: RedesignColors, onCheckedChange: (Boolean) -> Unit) =
+    SheetRows(colors) { SheetToggleRow(stringResource(Res.string.ai_scan_save_image_to_routine), null, checked, colors, onCheckedChange = onCheckedChange) }
 
 @Composable
 private fun ZoomablePhotoInspector(
@@ -798,8 +590,8 @@ private fun ZoomablePhotoInspector(
 
     Box(
         modifier = modifier
-            .clip(Shapes.medium)
-            .background(SurfaceContainerHighest)
+            .clipToBounds()
+            .background(Color(0xFF1A1715))
             .pointerInput(zoomState) {
                 detectTapGestures(
                     onDoubleTap = { tapOffset ->
@@ -865,15 +657,14 @@ private fun ZoomablePhotoInspector(
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 6.dp)
+                .padding(bottom = 46.dp)
         ) {
             Text(
-                text = stringResource(Res.string.ai_scan_zoom_hint),
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.9f),
+                text = stringResource(Res.string.ai_scan_zoom_hint), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold,
+                color = Color.White,
                 modifier = Modifier
-                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                    .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             )
         }
     }
@@ -977,7 +768,7 @@ private fun FullscreenPhotoDialog(
                     if (fullscreenZoomState.scale > 1.05f) {
                         Text(
                             text = "${(fullscreenZoomState.scale * 100).toInt()}%",
-                            color = Primary,
+                            color = Color.White,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier
@@ -1017,11 +808,7 @@ private fun FullscreenPhotoDialog(
     }
 }
 
-/**
- * Material 3 Sheet allowing the user to customize the exercise name and category
- * or link to an existing exercise before saving.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** What to do with a name that is not in the library: its name and category, keep it for later, or link it to an existing one. */
 @Composable
 private fun EditCustomExerciseSheet(
     entry: ScannedExerciseEntry,
@@ -1031,200 +818,68 @@ private fun EditCustomExerciseSheet(
     onSelectFromCatalog: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val colors = rememberRedesignColors()
     var nameText by remember(entry.rawName) { mutableStateOf(entry.matchedName ?: entry.rawName) }
     var selectedCat by remember(entry.suggestedCategory) {
         mutableStateOf(entry.suggestedCategory.ifBlank { categories.firstOrNull() ?: "Chest" })
     }
     var saveToLibrary by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Surface,
-        contentColor = OnSurface,
-        tonalElevation = 0.dp
-    ) {
-        SheetFormLayout {
-            SheetFormBody(horizontalPadding = ResponsiveSize.cardPadding, spacing = Spacing.medium) {
-                // Header
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Primary.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Rounded.Edit,
-                            contentDescription = null,
-                            tint = Primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(Res.string.ai_scan_custom_options_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = OnSurface
-                        )
-                        Text(
-                            text = stringResource(Res.string.ai_scan_custom_options_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OnSurfaceVariant
-                        )
-                    }
-                }
-
-                // Name Input Field
-                GymInputField(
-                    value = nameText,
-                    onValueChange = { nameText = it },
-                    label = stringResource(Res.string.ai_scan_exercise_name_label),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                // Category Selector
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(Res.string.ai_scan_category_label),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = OnSurfaceVariant
-                    )
-
-                    val availableCategories = if (categories.isNotEmpty()) categories else listOf("Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Cardio")
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        availableCategories.forEach { cat ->
-                            val isSelected = cat.equals(selectedCat, ignoreCase = true)
-                            val translatedCat = ExerciseTranslations.translateCategory(cat, languageCode)
-
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { selectedCat = cat },
-                                label = { Text(translatedCat, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
-                                leadingIcon = if (isSelected) {
-                                    {
-                                        Icon(
-                                            Icons.Rounded.Check,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                } else null,
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Primary,
-                                    selectedLabelColor = OnPrimary,
-                                    selectedLeadingIconColor = OnPrimary,
-                                    containerColor = SurfaceContainerHigh,
-                                    labelColor = OnSurfaceVariant
-                                )
-                            )
-                        }
-                    }
-                }
-
-                // Save to reusable library switch
-                Card(
-                    shape = Shapes.medium,
-                    colors = CardDefaults.cardColors(containerColor = SurfaceContainerHigh),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { saveToLibrary = !saveToLibrary }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.ai_scan_save_to_library_checkbox),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = OnSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Switch(
-                            checked = saveToLibrary,
-                            onCheckedChange = { saveToLibrary = it },
-                            thumbContent = if (saveToLibrary) {
-                                {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(SwitchDefaults.IconSize),
-                                        tint = Primary
-                                    )
-                                }
-                            } else null
-                        )
-                    }
-                }
-            }
-            SheetFormFooter(horizontalPadding = ResponsiveSize.cardPadding) {
-                // Actions: Link to catalog OR Save edits
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GymButton(
-                        onClick = {
-                            val isCardio = selectedCat.equals("Cardio", ignoreCase = true)
-                            onSave(
-                                entry.copy(
-                                    rawName = nameText.trim().ifBlank { entry.rawName },
-                                    matchedName = nameText.trim().ifBlank { entry.rawName },
-                                    suggestedCategory = selectedCat,
-                                    cardioMinutes = if (isCardio) (entry.cardioMinutes ?: 20) else null
-                                ),
-                                saveToLibrary
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(Res.string.ai_scan_save_changes).uppercaseUi(), fontWeight = FontWeight.Black)
-                    }
-
-                    OutlinedButton(
-                        onClick = onSelectFromCatalog,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = Shapes.medium
-                    ) {
-                        Icon(
-                            Icons.Rounded.Link,
-                            contentDescription = null,
-                            tint = Primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(Res.string.ai_scan_select_from_catalog),
-                            color = Primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+    RedesignSheet(stringResource(Res.string.ai_scan_custom_options_title), colors, onDismiss) {
+        Text(
+            stringResource(Res.string.ai_scan_custom_options_desc), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium,
+            color = colors.onVariant, modifier = Modifier.padding(horizontal = 8.dp)
+        )
+        FieldLabel(stringResource(Res.string.ai_scan_exercise_name_label), colors)
+        RedesignField(nameText, { nameText = it }, stringResource(Res.string.ai_scan_exercise_name_label), colors, placeholder = entry.rawName)
+        FieldLabel(stringResource(Res.string.ai_scan_category_label), colors)
+        Row(
+            // From edge to edge of the sheet, like the filters of the exercises
+            Modifier.bleed(20.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            categories.ifEmpty { listOf("Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Cardio") }.forEach { category ->
+                RedesignChip(ExerciseTranslations.translateCategory(category, languageCode), category.equals(selectedCat, ignoreCase = true), colors) {
+                    selectedCat = category
                 }
             }
         }
+        SheetRows(colors, Modifier.padding(top = 4.dp)) {
+            SheetToggleRow(stringResource(Res.string.ai_scan_save_to_library_checkbox), null, saveToLibrary, colors) { saveToLibrary = it }
+        }
+        SheetButton(stringResource(Res.string.ai_scan_save_changes), colors, Modifier.fillMaxWidth().padding(top = 8.dp), main = true) {
+            val isCardio = selectedCat.equals("Cardio", ignoreCase = true)
+            onSave(
+                entry.copy(
+                    rawName = nameText.trim().ifBlank { entry.rawName },
+                    matchedName = nameText.trim().ifBlank { entry.rawName },
+                    suggestedCategory = selectedCat,
+                    cardioMinutes = if (isCardio) (entry.cardioMinutes ?: 20) else null
+                ),
+                saveToLibrary
+            )
+        }
+        SheetButton(
+            stringResource(Res.string.ai_scan_select_from_catalog), colors, Modifier.fillMaxWidth(), icon = Icons.Rounded.Link, height = 56.dp,
+            onClick = onSelectFromCatalog
+        )
     }
 }
 
-/** The exercises of the review: a header with the count, the joined rows, then "add a missing exercise". */
+/** Wider than its parent by [margin] on each side, the parent's own margin. */
+private fun Modifier.bleed(margin: Dp) = layout { measurable, constraints ->
+    val extra = margin.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + extra * 2, maxWidth = constraints.maxWidth + extra * 2))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+}
+
+/** The exercises of the review as one group, then "add a missing exercise" and the [footer]. */
 private fun LazyListScope.scanReviewList(
     entries: List<ScannedExerciseEntry>,
     rowIds: List<Long>,
     openId: Long?,
     seenIds: List<Long>,
-    showHeader: Boolean,
     languageCode: String,
+    colors: RedesignColors,
     onToggle: (Int) -> Unit,
     onUpdate: (Int, ScannedExerciseEntry) -> Unit,
     onRemove: (Int) -> Unit,
@@ -1232,25 +887,19 @@ private fun LazyListScope.scanReviewList(
     onAddExerciseClick: () -> Unit,
     footer: (@Composable () -> Unit)?
 ) {
-    if (showHeader) item(key = "header") {
-        Text(
-            text = "${stringResource(Res.string.compare_exercises)} · ${entries.size}",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = OnSurface,
-            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
-        )
-    }
-    if (!showHeader) item(key = "header") { Spacer(Modifier.height(0.dp)) }
+    // The rows start at 1: what scrolls to one counts on it
+    item(key = "header") { Spacer(Modifier.height(0.dp)) }
     itemsIndexed(entries, key = { index, _ -> rowIds.getOrElse(index) { -1L - index } }) { index, entry ->
         val id = rowIds.getOrNull(index)
         ScanReviewRow(
             entry = entry,
             number = index + 1,
-            position = joinedPosition(index, entries.size),
+            first = index == 0,
+            last = index == entries.lastIndex,
             expanded = id != null && openId == id,
             seen = id != null && id in seenIds,
             languageCode = languageCode,
+            colors = colors,
             onToggle = { onToggle(index) },
             onUpdate = { onUpdate(index, it) },
             onRemove = { onRemove(index) },
@@ -1259,54 +908,11 @@ private fun LazyListScope.scanReviewList(
         )
     }
     item(key = "add") {
-        Row(
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .clip(Shapes.small)
-                .clickable(onClick = onAddExerciseClick)
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(Icons.Rounded.Add, contentDescription = null, tint = Primary, modifier = Modifier.size(20.dp))
-            Text(
-                text = stringResource(Res.string.ai_scan_add_missing_exercise),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = Primary
-            )
+        Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+            SheetButton(stringResource(Res.string.ai_scan_add_missing_exercise), colors, icon = Icons.Rounded.Add, onClick = onAddExerciseClick)
         }
     }
-    footer?.let { content -> item(key = "footer") { Box(modifier = Modifier.padding(top = 8.dp)) { content() } } }
-}
-
-@Composable
-private fun ActionButtonsSection(
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
-    count: Int
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.medium)
-    ) {
-        GymButton(
-            onClick = onDismiss,
-            modifier = Modifier.weight(1f),
-            containerColor = SurfaceContainerHigh,
-            contentColor = OnSurfaceVariant
-        ) {
-            Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-        }
-
-        GymButton(
-            onClick = onConfirm,
-            enabled = count > 0,
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(stringResource(Res.string.ai_scan_add_count, count).uppercaseUi(), fontWeight = FontWeight.Black)
-        }
-    }
+    footer?.let { content -> item(key = "footer") { content() } }
 }
 
 /** Longer than a row's expand/collapse animation. */

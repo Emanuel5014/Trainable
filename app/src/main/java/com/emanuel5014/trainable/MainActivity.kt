@@ -412,7 +412,7 @@ class MainActivity : FragmentActivity() {
                         val showBottomBar = (currentDestination?.hasRoute(MainTabs::class) == true || 
                             currentDestination?.route?.startsWith("MainTabs") == true) && 
                             currentDestination.hasRoute(WorkoutExecution::class) == false &&
-                            BottomBarManager.isVisibleOverride
+                            BottomBarManager.isVisibleOverride && !BottomBarManager.nativeViewShown
 
                         if (navBarStyle == NavBarStyle.Floating) AnimatedVisibility(
                             visible = showBottomBar,

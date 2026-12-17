@@ -1,14 +1,17 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
+import com.emanuel5014.trainable.ui.redesign.redesignClick
+import com.emanuel5014.trainable.ui.redesign.deform
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +20,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,286 +28,350 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.data.local.relation.PlanWithDetails
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.created_on
 import com.emanuel5014.trainable.sharedui.resources.expires
+import com.emanuel5014.trainable.sharedui.resources.move_down
+import com.emanuel5014.trainable.sharedui.resources.move_up
 import com.emanuel5014.trainable.sharedui.resources.routine_exercises_count
 import com.emanuel5014.trainable.sharedui.resources.today
 import com.emanuel5014.trainable.sharedui.resources.week_short
 import com.emanuel5014.trainable.ui.components.LocalAdvancedProgramming
 import com.emanuel5014.trainable.ui.components.LocalPlanImage
-import com.emanuel5014.trainable.ui.components.PrescriptionPill
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
+import com.emanuel5014.trainable.ui.components.QuickSwipeAction
+import com.emanuel5014.trainable.ui.components.ShrinkSwipeBox
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.inkOn
+import com.emanuel5014.trainable.ui.redesign.pressShrink
+import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.util.DateFormatter
 import com.emanuel5014.trainable.ui.util.narrowDayName
+import com.emanuel5014.trainable.ui.util.shortDayName
+import com.emanuel5014.trainable.ui.util.uppercaseUi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.isoDayNumber
-import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
 import kotlin.time.Clock
-import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /** Dark ink for the white "today" badge. */
 private val TintInk = Color(0xFF1A1A1A)
 
-/** Container colour and its content colour of a cover, from the app theme (see [routineCoverRole]). */
+/** Container colour and its content colour of a cover, by role (see [routineCoverRole] and [RoutineGroupColor]). */
 @Composable
-internal fun coverColors(role: Int): Pair<Color, Color> {
-    val scheme = MaterialTheme.colorScheme
-    return when (role) {
-        0 -> scheme.primaryContainer to scheme.onPrimaryContainer
-        1 -> scheme.secondaryContainer to scheme.onSecondaryContainer
-        else -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-    }
+internal fun RedesignColors.cover(role: Int): Pair<Color, Color> = when (role) {
+    0 -> tile to onTile
+    1 -> done to onDone
+    else -> if (material) MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+    else lerp(tile.copy(alpha = 1f), done, 0.5f).let { it to inkOn(it) }
 }
 
 /** The row's own shape for its place in the group (see [routineRowCorners]). */
 internal fun RowCorners.toShape(): RoundedCornerShape =
     RoundedCornerShape(topStart = top.dp, topEnd = top.dp, bottomEnd = bottom.dp, bottomStart = bottom.dp)
 
-/** Space between the cover and the row's edge; the cover's corners are the row's minus this, so they stay concentric. */
-private const val COVER_INSET = 6f
-
-/** Today's weekday index, 0 = Monday … 6 = Sunday. */
-internal fun todayDayIndex(): Int =
-    Clock.System.todayIn(TimeZone.currentSystemDefault()).dayOfWeek.isoDayNumber - 1
+/** From the edge of the card that holds the rows to the rows, and from a row's edge to its cover: all concentric. */
+internal val RoutineRowInset = 6.dp
+private val RowRadius = 26.dp
+private val CoverRadius = 20.dp
+private val CoverWidth = 80.dp
 
 /**
- * One routine of the list: a cover on the left (its photo, or its tint with the initial) and the name, the days and
- * the muscles or expiry on the right. [position] (0-based) and [count] place it in the joined group and give its
- * number and cover colour.
+ * One routine of the list, plain in the card that holds it: a cover on the left (its photo, or its colour, with its
+ * number) and the name, the days and the muscles or the expiry on the right. [number] is its place in the list.
+ * Swiped, a shape is born under it and draws back while its text stays where it is.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RoutineRow(
     planWithDetails: PlanWithDetails,
-    position: Int,
-    count: Int,
-    /** True when the week card sits on top of the group (the first row then joins it). */
-    hasHead: Boolean = false,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    number: Int,
+    cover: Pair<Color, Color>,
+    colors: RedesignColors,
+    languageCode: String,
+    isToday: Boolean,
+    isArchived: Boolean,
     isSelectionMode: Boolean,
     isSelected: Boolean,
-    isArchived: Boolean = false,
-    onMoveUp: (() -> Unit)? = null,
-    onMoveDown: (() -> Unit)? = null,
-    languageCode: String = "en",
-    /** Cover colour and its ink when the list is split into groups; null keeps the colour by position. */
-    cover: Pair<Color, Color>? = null
+    startToEnd: QuickSwipeAction?,
+    endToStart: QuickSwipeAction?,
+    onSwiped: (SwipeToDismissBoxValue) -> Unit,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onMoveUp: (() -> Unit)?,
+    onMoveDown: (() -> Unit)?,
+    modifier: Modifier = Modifier
 ) {
     val plan = planWithDetails.plan
-    val planImage = LocalPlanImage.current
-    val imageUri = (planWithDetails.images.firstOrNull()?.imageUri ?: plan.imageUri).takeIf { planImage != null }
     val days = remember(plan.giorniSettimana) { scheduledDayIndexes(plan.giorniSettimana) }
-    val isToday = !isArchived && todayDayIndex() in days
     val muscles = remember(planWithDetails.exercises) {
         planWithDetails.exercises.map { it.exercise.categoria }.distinct().filter { it.isNotBlank() }
     }
-    val advancedProgramming = LocalAdvancedProgramming.current
-    val (coverColor, coverInk) = cover ?: coverColors(routineCoverRole(position))
-    val corners = routineRowCorners(position, count, hasHead)
-    val rowShape = corners.toShape()
-    val coverShape = corners.inset(COVER_INSET).toShape()
-    val number = "${position + 1}"
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(rowShape)
-            .background(if (isSelected) Primary.copy(alpha = 0.1f).compositeOver(SurfaceContainerHigh) else SurfaceContainerHigh)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-    ) {
-      // The cover takes the row's height (no intrinsic measuring: the photo loader would not allow it)
-      Box(modifier = Modifier.matchParentSize()) {
-        // Cover: check when selected, else photo, else tint + faint shape + initial
-        Box(
-            modifier = Modifier
-                .padding(COVER_INSET.dp)
-                .width(80.dp)
-                .fillMaxHeight()
-                .clip(coverShape)
-                .background(if (isSelected) Primary else coverColor),
-            contentAlignment = Alignment.Center
-        ) {
-            if (isSelected) {
-                Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = OnPrimary, modifier = Modifier.size(28.dp))
-            } else {
-                // Colour, shape and number always drawn: they show through when the photo is missing or broken
-                // (e.g. a backup restored on another device without its photo files)
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 22.dp, y = (-22).dp)
-                        .size(72.dp)
-                        .rotate(20f)
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(coverInk.copy(alpha = 0.08f))
-                )
-                Text(
-                    text = number,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Black,
-                    color = coverInk.copy(alpha = 0.92f),
-                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 6.dp)
-                )
-                if (imageUri != null && planImage != null) {
-                    planImage(imageUri, Modifier.fillMaxSize())
-                    // The routine's colour + number on the photo, so it matches its box in the week card
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(6.dp)
-                            .size(24.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(coverColor),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = number,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Black,
-                            color = coverInk
-                        )
-                    }
-                }
-            }
-            if (isToday && !isSelected) {
-                Text(
-                    text = stringResource(Res.string.today).uppercaseUi(),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Black,
-                    color = TintInk,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(6.dp)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(Color.White)
-                        .padding(horizontal = 6.dp, vertical = 1.dp)
-                )
-            }
-        }
-      }
-
-      Row(
-          modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(start = 86.dp),
-          verticalAlignment = Alignment.CenterVertically
-      ) {
-        Column(
-            modifier = Modifier.weight(1f).padding(start = 6.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = plan.nome,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (isSelected) Primary else OnSurface,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                if (advancedProgramming && plan.weeksCount > 1) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    PrescriptionPill(
-                        text = stringResource(Res.string.week_short, plan.currentWeek) + "/" + plan.weeksCount,
-                        containerColor = Primary.copy(alpha = 0.12f),
-                        contentColor = Primary,
-                        emphasized = true
-                    )
-                }
-            }
-            if (days.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    DayOfWeek.entries.forEachIndexed { index, day ->
-                        val scheduled = index in days
-                        Box(
-                            // Shrinks on narrow rows (e.g. 360 dp phones with the reorder arrows) instead of
-                            // pushing Saturday and Sunday out
-                            modifier = Modifier
-                                .weight(1f, fill = false)
-                                .widthIn(max = 18.dp)
-                                .aspectRatio(1f)
-                                .clip(if (scheduled) CircleShape else RoundedCornerShape(5.dp))
-                                .then(
-                                    if (scheduled) Modifier.background(Primary)
-                                    else Modifier.border(1.dp, OnSurfaceVariant.copy(alpha = 0.3f), RoundedCornerShape(5.dp))
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = narrowDayName(day),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (scheduled) OnPrimary else OnSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-            val expiry = plan.dataFine
-            val (line, lineColor) = when {
-                expiry != null -> (stringResource(Res.string.expires) + " " + DateFormatter.format(expiry)) to
-                    (if (expiry < Clock.System.now().toEpochMilliseconds()) Error else Primary)
-                isArchived -> (stringResource(Res.string.created_on) + " " + DateFormatter.format(plan.dataInizio)) to OnSurfaceVariant
-                else -> {
-                    val count = planWithDetails.exercises.size
-                    val countText = pluralStringResource(Res.plurals.routine_exercises_count, count, count)
-                    val muscleText = muscles.joinToString(" · ") { ExerciseTranslations.translateCategory(it, languageCode) }
-                    (if (muscleText.isBlank()) countText else "$muscleText — $countText") to OnSurfaceVariant
-                }
-            }
-            Text(
-                text = line,
-                style = MaterialTheme.typography.bodySmall,
-                color = lineColor,
-                fontWeight = if (expiry != null) FontWeight.Bold else FontWeight.Normal,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+    val press = rememberRedesignPress()
+    val shape = press.deform(RoundedCornerShape(RowRadius))
+    val tint = colors.accent.copy(alpha = if (colors.material) 0.14f else 0.10f)
+    val rim = colors.accent.copy(alpha = if (colors.material) 0.22f else 0.16f)
+    ShrinkSwipeBox(
+        startToEnd = startToEnd,
+        endToStart = endToStart,
+        onSwiped = onSwiped,
+        radius = RowRadius,
+        modifier = modifier.fillMaxWidth().pressShrink(press),
+        surface = { swipe ->
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = if (isSelected) 1f else (abs(swipe.offset) / 24.dp.toPx()).coerceAtMost(1f) }
+                    .background(tint, shape)
+                    .border(1.dp, if (isSelected) colors.accent else rim, shape)
             )
         }
-
-        if (isSelectionMode) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onMoveUp != null) {
-                    IconButton(onClick = onMoveUp) {
-                        Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Move Up", tint = OnSurfaceVariant.copy(alpha = 0.5f))
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .redesignClick(
+                    press,
+                    onClick = onClick,
+                    onLongClick = onLongClick
+                )
+                .then(if (isSelectionMode) Modifier.semantics { selected = isSelected } else Modifier)
+        ) {
+            // The cover takes the row's height (no intrinsic measuring: the photo loader would not allow it)
+            Box(Modifier.matchParentSize()) {
+                RoutineCover(planWithDetails, number, cover, colors, isToday = isToday, isSelected = isSelected)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp).padding(start = 98.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f).padding(end = 10.dp, top = 8.dp, bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = plan.nome, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold,
+                            color = if (isSelected) colors.accent else colors.on, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (LocalAdvancedProgramming.current && plan.weeksCount > 1) WeekPill(plan.currentWeek, plan.weeksCount, colors)
                     }
+                    if (days.isNotEmpty()) RowDays(days, colors)
+                    RoutineLine(planWithDetails, muscles, isArchived, colors, languageCode)
                 }
-                if (onMoveDown != null) {
-                    IconButton(onClick = onMoveDown) {
-                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Move Down", tint = OnSurfaceVariant.copy(alpha = 0.5f))
-                    }
+                if (isSelectionMode) Row(Modifier.padding(end = 4.dp)) {
+                    MoveButton(Icons.Rounded.KeyboardArrowUp, stringResource(Res.string.move_up), colors, onMoveUp)
+                    MoveButton(Icons.Rounded.KeyboardArrowDown, stringResource(Res.string.move_down), colors, onMoveDown)
                 }
             }
         }
-      }
     }
+}
+
+/** Colour, faint shape and number are always drawn: they show through when the photo is missing (a restored backup). */
+@Composable
+private fun RoutineCover(
+    planWithDetails: PlanWithDetails,
+    number: Int,
+    cover: Pair<Color, Color>,
+    colors: RedesignColors,
+    isToday: Boolean,
+    isSelected: Boolean
+) {
+    val planImage = LocalPlanImage.current
+    val imageUri = (planWithDetails.images.firstOrNull()?.imageUri ?: planWithDetails.plan.imageUri).takeIf { planImage != null }
+    val (body, ink) = cover
+    Box(
+        modifier = Modifier
+            .padding(RoutineRowInset)
+            .width(CoverWidth)
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(CoverRadius))
+            .background(if (isSelected) colors.pick else body),
+        contentAlignment = Alignment.Center
+    ) {
+        if (isSelected) {
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = colors.onPick, modifier = Modifier.size(28.dp))
+            return@Box
+        }
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 22.dp, y = (-22).dp)
+                .size(72.dp)
+                .rotate(20f)
+                .background(ink.copy(alpha = 0.08f), RoundedCornerShape(26.dp))
+        )
+        // With a photo the number is in its badge, so a photo that is missing leaves one number and not two
+        if (imageUri == null) Text(
+            "$number", fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold, color = ink,
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 4.dp)
+        )
+        if (imageUri != null && planImage != null) {
+            planImage(imageUri, Modifier.fillMaxSize())
+            Box(
+                Modifier.align(Alignment.BottomEnd).padding(6.dp).size(28.dp).background(body, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("$number", fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1)
+            }
+        }
+        if (isToday) Text(
+            text = stringResource(Res.string.today).uppercaseUi(),
+            fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.ExtraBold, color = TintInk,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(6.dp)
+                .background(Color.White, CircleShape)
+                .padding(horizontal = 8.dp, vertical = 3.dp)
+        )
+    }
+}
+
+@Composable
+private fun WeekPill(week: Int, weeks: Int, colors: RedesignColors) = Text(
+    text = stringResource(Res.string.week_short, week) + "/" + weeks,
+    fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = colors.on, maxLines = 1, softWrap = false,
+    modifier = Modifier.background(colors.track, CircleShape).padding(horizontal = 8.dp, vertical = 3.dp)
+)
+
+/** The seven days, the planned ones filled. They shrink on narrow rows instead of pushing the weekend out. */
+@Composable
+private fun RowDays(days: Set<Int>, colors: RedesignColors) {
+    val names = days.sorted().map { shortDayName(DayOfWeek.entries[it]) }.joinToString()
+    Row(Modifier.clearAndSetSemantics { contentDescription = names }, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        DayOfWeek.entries.forEachIndexed { index, day ->
+            val on = index in days
+            Box(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .widthIn(max = 20.dp)
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .then(
+                        if (on) Modifier.background(colors.action, CircleShape)
+                        else Modifier.border(1.dp, colors.onVariant.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    narrowDayName(day).uppercaseUi(), fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold,
+                    color = if (on) colors.onAction else colors.onVariant, maxLines = 1, softWrap = false
+                )
+            }
+        }
+    }
+}
+
+/** What the routine trains and how many exercises; when it ends, if it does; when it was made, once archived. */
+@Composable
+private fun RoutineLine(
+    planWithDetails: PlanWithDetails,
+    muscles: List<String>,
+    isArchived: Boolean,
+    colors: RedesignColors,
+    languageCode: String
+) {
+    val plan = planWithDetails.plan
+    val expiry = plan.dataFine
+    val count = planWithDetails.exercises.size
+    val text = when {
+        expiry != null -> stringResource(Res.string.expires) + " " + DateFormatter.format(expiry)
+        isArchived -> stringResource(Res.string.created_on) + " " + DateFormatter.format(plan.dataInizio)
+        else -> {
+            val countText = pluralStringResource(Res.plurals.routine_exercises_count, count, count)
+            val names = muscles.joinToString(" · ") { ExerciseTranslations.translateCategory(it, languageCode) }
+            if (names.isBlank()) countText else "$names — $countText"
+        }
+    }
+    Text(
+        text = text, fontSize = 13.sp, lineHeight = 16.sp,
+        fontWeight = if (expiry != null) FontWeight.Bold else FontWeight.SemiBold,
+        color = when {
+            expiry == null -> colors.onVariant
+            expiry < Clock.System.now().toEpochMilliseconds() -> MaterialTheme.colorScheme.error
+            else -> colors.accent
+        },
+        maxLines = 1, overflow = TextOverflow.Ellipsis
+    )
+}
+
+/** Keeps its place when there is nowhere to move, so the arrows of all the rows line up. */
+@Composable
+private fun MoveButton(icon: ImageVector, description: String, colors: RedesignColors, onClick: (() -> Unit)?) {
+    Box(
+        Modifier
+            .size(width = 36.dp, height = 44.dp)
+            .clip(CircleShape)
+            .then(if (onClick == null) Modifier else Modifier.redesignPress(role = Role.Button, onClick = onClick)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (onClick != null) Icon(icon, contentDescription = description, tint = colors.onVariant, modifier = Modifier.size(24.dp))
+    }
+}
+
+private class OrderMove {
+    var index = -1
+    var top = 0f
+    val shift = mutableFloatStateOf(0f)
+    var job: Job? = null
+}
+
+/**
+ * A row of a plain column slides to its new place when its [index] changes (moved, or another one left); what only
+ * pushes the whole column leaves it alone.
+ */
+@Composable
+internal fun Modifier.slidesToPlace(index: Int, enabled: Boolean = true): Modifier {
+    val move = remember { OrderMove() }
+    val scope = rememberCoroutineScope()
+    return this
+        .onPlaced {
+            val top = it.positionInParent().y
+            if (enabled && move.index >= 0 && move.index != index && top != move.top) {
+                move.shift.floatValue += move.top - top
+                move.job?.cancel()
+                move.job = scope.launch {
+                    animate(move.shift.floatValue, 0f, animationSpec = tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth)) { at, _ ->
+                        move.shift.floatValue = at
+                    }
+                }
+            }
+            move.index = index
+            move.top = top
+        }
+        .graphicsLayer { translationY = move.shift.floatValue }
 }

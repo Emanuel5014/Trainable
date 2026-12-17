@@ -84,6 +84,7 @@ import com.emanuel5014.trainable.ui.theme.OutlineVariant
 import com.emanuel5014.trainable.ui.theme.Primary
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.data.ExerciseTranslations
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 import org.jetbrains.compose.resources.stringResource
 
 /** How long the finger rests on the exercise buttons before the list of the workout opens. */
@@ -509,7 +510,7 @@ private fun OverviewGroupView(group: OverviewGroup, currentIndex: Int, overview:
             .padding(4.dp)
     ) {
         Text(
-            text = stringResource(Res.string.superset),
+            text = stringResource(Res.string.superset).uppercaseUi(),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.ExtraBold,
             color = Primary,

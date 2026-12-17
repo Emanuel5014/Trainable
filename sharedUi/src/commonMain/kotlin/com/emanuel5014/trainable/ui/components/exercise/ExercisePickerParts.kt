@@ -9,11 +9,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -36,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.theme.OnPrimary
 import com.emanuel5014.trainable.ui.theme.OnSurface
 import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
@@ -43,18 +46,6 @@ import com.emanuel5014.trainable.ui.theme.Primary
 import com.emanuel5014.trainable.ui.theme.ResponsiveSize
 import com.emanuel5014.trainable.ui.theme.Spacing
 import com.emanuel5014.trainable.ui.util.uppercaseUi
-
-/** The handle on top of a picker sheet (and of its filter sheet). */
-@Composable
-fun PickerDragHandle() {
-    Box(
-        modifier = Modifier
-            .padding(vertical = 12.dp)
-            .size(width = 32.dp, height = 4.dp)
-            .clip(androidx.compose.foundation.shape.CircleShape)
-            .background(OnSurfaceVariant.copy(alpha = 0.4f))
-    )
-}
 
 /** Gap between the joined rows of one group of a picker. */
 val PickerRowGap = 2.dp
@@ -236,16 +227,17 @@ fun PickerCreateFab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = rememberRedesignColors()
     AnimatedVisibility(visible = visible, modifier = modifier) {
         ExtendedFloatingActionButton(
             onClick = onClick,
             expanded = expanded,
             // Shrunk to its icon, the button still says what it does
             icon = { Icon(Icons.Rounded.Add, contentDescription = if (expanded) null else label) },
-            text = { Text(label.uppercaseUi(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold) },
-            containerColor = Primary,
-            contentColor = OnPrimary,
-            shape = RoundedCornerShape(20.dp),
+            text = { Text(label, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold) },
+            containerColor = colors.action,
+            contentColor = colors.onAction,
+            shape = CircleShape,
             modifier = Modifier.semantics { if (expanded) contentDescription = label }
         )
     }

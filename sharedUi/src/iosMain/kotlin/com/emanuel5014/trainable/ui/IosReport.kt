@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.interop.LocalUIViewController
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
 import com.emanuel5014.trainable.data.local.entity.SetLogEntity
@@ -26,6 +25,7 @@ import com.emanuel5014.trainable.sharedui.resources.program_edit_block_added
 import com.emanuel5014.trainable.sharedui.resources.program_edit_block_removed
 import com.emanuel5014.trainable.ui.components.LocalPrescriptionText
 import com.emanuel5014.trainable.ui.components.PrescriptionText
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.screens.routines.ReportContent
 import com.emanuel5014.trainable.ui.screens.routines.ReportLook
 import com.emanuel5014.trainable.ui.screens.routines.ReportModel
@@ -116,18 +116,21 @@ internal fun IosReportScreen(planIdsString: String, onNavigateBack: () -> Unit) 
         preview = { html, modifier, endInset ->
             // The page follows the app's theme, not the phone's (its CSS reads prefers-color-scheme)
             val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+            val page = rememberRedesignColors().page
+            val behind = UIColor(red = page.red.toDouble(), green = page.green.toDouble(), blue = page.blue.toDouble(), alpha = 1.0)
             UIKitView(
                 factory = {
                     WKWebView(frame = CGRectZero.readValue(), configuration = WKWebViewConfiguration()).apply {
-                        // No white flash behind the page while it loads
+                        // No white flash while the page loads: a clear view would show the white of the window under it
                         setOpaque(false)
-                        backgroundColor = UIColor.clearColor
+                        backgroundColor = behind
                         scrollView.backgroundColor = UIColor.clearColor
                         loadHTMLString(html, baseURL = null)
                     }
                 },
                 modifier = modifier,
                 update = { view ->
+                    view.backgroundColor = behind
                     view.overrideUserInterfaceStyle =
                         if (dark) UIUserInterfaceStyle.UIUserInterfaceStyleDark else UIUserInterfaceStyle.UIUserInterfaceStyleLight
                     // The page runs under the home indicator; its end scrolls clear of it

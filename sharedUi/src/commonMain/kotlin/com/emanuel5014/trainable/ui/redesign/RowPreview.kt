@@ -1,5 +1,23 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.composed
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
@@ -75,8 +93,65 @@ private val WindowTop = 132.dp
 
 /** How far the window's start reaches around the row it grows from. */
 private val GhostPadding = 12.dp
+
+/** How far the finger slides before it picks something. */
+private val PreviewSlop = 16.dp
 private val OpenEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 private val CloseEasing = CubicBezierEasing(0.4f, 0f, 1f, 1f)
+
+/**
+ * The finger that holds a row down, followed from the page ([previewFinger]) to the window the row has become: let go,
+ * the window is a row again; slid onto something to do it lights up, and letting go there does it.
+ */
+@Stable
+class PreviewFinger {
+    internal var down by mutableStateOf(false)
+
+    /** True while the finger that opened the window is still the same one. */
+    internal var holding by mutableStateOf(false)
+    internal var over by mutableStateOf<Any?>(null)
+
+    /** Where the finger was when the window opened: what comes up under a finger that stays there is not chosen. */
+    private var start: Offset? = null
+    private var slid = false
+
+    internal fun hold() {
+        start = null
+        slid = false
+        over = null
+        holding = true
+    }
+
+    internal val places = mutableMapOf<Any, () -> LayoutCoordinates?>()
+    internal val actions = mutableMapOf<Any, () -> Unit>()
+
+    internal fun at(point: Offset, slop: Float) {
+        val from = start ?: point.also { start = it }
+        if (!slid && (point - from).getDistance() < slop) return
+        slid = true
+        over = places.entries.firstOrNull { (_, place) -> place()?.takeIf { it.isAttached }?.boundsInWindow()?.contains(point) == true }?.key
+    }
+}
+
+internal val LocalPreviewFinger = staticCompositionLocalOf<PreviewFinger?> { null }
+
+/** On the page under the window, which the finger started on: it keeps getting its moves. */
+fun Modifier.previewFinger(finger: PreviewFinger): Modifier = composed {
+    val here = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    onPlaced { here[0] = it }.pointerInput(finger) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                finger.down = event.changes.any { it.pressed }
+                if (finger.holding) {
+                    here[0]?.takeIf { it.isAttached }?.let { finger.at(it.localToWindow(event.changes.first().position), PreviewSlop.toPx()) }
+                    // Neither the list nor the sections move with it
+                    event.changes.forEach { it.consume() }
+                }
+            }
+        }
+    }
+}
 
 /** The veil behind [RowPreview]: the page is also blurred, by as much as [progress] says. */
 val PreviewBlur = 6.dp
@@ -99,6 +174,8 @@ fun RowPreview(
     reach: Dp = GhostPadding,
     /** The room the row keeps around its line where it is in the list, when [reach] is not it. */
     linePadding: Dp = 0.dp,
+    /** The finger that opened it, when the page follows it. */
+    finger: PreviewFinger? = null,
     /** What the window holds under the row; `close` turns it back into the row and then does what was chosen. */
     content: @Composable ColumnScope.(close: (then: () -> Unit) -> Unit) -> Unit
 ) {
@@ -131,6 +208,21 @@ fun RowPreview(
         }
     }
     PlatformBackHandler { close {} }
+    if (finger != null) {
+        val haptics = LocalHapticFeedback.current
+        LaunchedEffect(finger) {
+            // Opened without a finger on it (by a screen reader, say), it stays until something is chosen
+            if (!finger.down) return@LaunchedEffect
+            finger.hold()
+            launch { snapshotFlow { finger.over }.collect { if (it != null) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) } }
+            snapshotFlow { finger.down }.first { !it }
+            val chosen = finger.over?.let { finger.actions[it] }
+            finger.holding = false
+            finger.over = null
+            if (chosen != null) chosen() else close {}
+        }
+        DisposableEffect(finger) { onDispose { finger.holding = false; finger.over = null } }
+    }
     // Nothing else moves while the window is up: the bar steps aside and the tabs do not slide
     DisposableEffect(Unit) {
         BottomBarManager.isVisibleOverride = false
@@ -189,7 +281,7 @@ fun RowPreview(
     ) {
         Column(Modifier.fillMaxWidth().graphicsLayer { alpha = body.value }) {
             Box(Modifier.padding(16.dp)) { line() }
-            content(::close)
+            CompositionLocalProvider(LocalPreviewFinger provides finger) { content(::close) }
             Spacer(Modifier.height(6.dp))
         }
         if (ghostShown) {
@@ -264,9 +356,27 @@ fun PreviewExercise(number: Int, name: String, meta: String, colors: RedesignCol
 /** One thing to do with the row of a preview. */
 @Composable
 fun PreviewAction(icon: ImageVector, label: String, colors: RedesignColors, strong: Boolean = false, tint: Color? = null, onClick: () -> Unit) {
+    val finger = LocalPreviewFinger.current
+    val id = remember { Any() }
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val click by rememberUpdatedState(onClick)
+    if (finger != null) DisposableEffect(finger) {
+        finger.places[id] = { place[0] }
+        finger.actions[id] = { click() }
+        onDispose { finger.places.remove(id); finger.actions.remove(id) }
+    }
+    val lit by animateFloatAsState(if (finger?.over === id) 1f else 0f, tween(120), label = "lit")
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .onPlaced { place[0] = it }
+            .drawBehind {
+                val side = 8.dp.toPx()
+                if (lit > 0f) drawRoundRect(
+                    colors.rowBackground.copy(alpha = colors.rowBackground.alpha * lit), Offset(side, 0f), Size(size.width - side * 2, size.height),
+                    CornerRadius(size.height / 2)
+                )
+            }
             .heightIn(min = 50.dp)
             .redesignPress(role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp),

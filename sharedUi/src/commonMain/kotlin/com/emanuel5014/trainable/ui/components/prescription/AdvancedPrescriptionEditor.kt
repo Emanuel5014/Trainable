@@ -1,33 +1,25 @@
 package com.emanuel5014.trainable.ui.components
 
-import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.cancel
-import com.emanuel5014.trainable.sharedui.resources.copy_previous_week
-import com.emanuel5014.trainable.sharedui.resources.delete
-import com.emanuel5014.trainable.sharedui.resources.delete_week
-import com.emanuel5014.trainable.sharedui.resources.delete_week_message
-import com.emanuel5014.trainable.sharedui.resources.delete_week_message_local
-import com.emanuel5014.trainable.sharedui.resources.delete_week_title
-import com.emanuel5014.trainable.sharedui.resources.edit_one_rep_max
-import com.emanuel5014.trainable.sharedui.resources.not_in_week
-import com.emanuel5014.trainable.sharedui.resources.skip_this_week
-import com.emanuel5014.trainable.sharedui.resources.week_repeats
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -37,22 +29,45 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.local.entity.OneRepMaxEntity
 import com.emanuel5014.trainable.domain.prescription.PrescriptionBlock
 import com.emanuel5014.trainable.domain.prescription.PrescriptionResolver
 import com.emanuel5014.trainable.domain.prescription.ResolvedPrescription
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.Shapes
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.add_week
+import com.emanuel5014.trainable.sharedui.resources.copy_previous_week
+import com.emanuel5014.trainable.sharedui.resources.delete
+import com.emanuel5014.trainable.sharedui.resources.delete_week
+import com.emanuel5014.trainable.sharedui.resources.delete_week_message
+import com.emanuel5014.trainable.sharedui.resources.delete_week_message_local
+import com.emanuel5014.trainable.sharedui.resources.delete_week_title
+import com.emanuel5014.trainable.sharedui.resources.edit_one_rep_max
+import com.emanuel5014.trainable.sharedui.resources.not_in_week
+import com.emanuel5014.trainable.sharedui.resources.program_weeks
+import com.emanuel5014.trainable.sharedui.resources.skip_this_week
+import com.emanuel5014.trainable.sharedui.resources.week_repeats
+import com.emanuel5014.trainable.sharedui.resources.week_short
+import com.emanuel5014.trainable.ui.redesign.FieldLabel
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
+import com.emanuel5014.trainable.ui.redesign.SheetRows
+import com.emanuel5014.trainable.ui.redesign.SheetToggleRow
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import org.jetbrains.compose.resources.stringResource
 
 /** Week handling for periodized programs; pass null to [AdvancedPrescriptionEditor] for a single-week context (a session). */
 data class WeekEditing(
@@ -95,6 +110,7 @@ fun AdvancedPrescriptionEditor(
     /** See [AiProgramScanButton]: needed when several editors are on screen at once. */
     aiScanKey: String? = null
 ) {
+    val colors = rememberRedesignColors()
     val environment = LocalPrescriptionEnvironment.current()
     val weightUnit = environment.weightUnit
     val roundingIncrement = environment.roundingIncrement
@@ -123,7 +139,7 @@ fun AdvancedPrescriptionEditor(
     val isWeekExcluded = excluded != null && week in excluded
     val weekBlocks = blocksByWeek[week].orEmpty()
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (canEditOneRepMax) {
             OneRepMaxCard(
                 oneRepMaxKg = binding.kg,
@@ -137,93 +153,52 @@ fun AdvancedPrescriptionEditor(
         }
 
         if (weeks != null) {
-            WeekSelector(
-                weeksCount = weeksCount,
-                selectedWeek = selectedWeek,
-                onWeekSelected = { selectedWeek = it },
-                currentWeek = weeks.currentWeek?.takeIf { weeksCount > 1 },
-                dimmedWeeks = excluded.orEmpty(),
-                hapticEnabled = hapticEnabled,
-                onAddWeek = if (weeksCount < MAX_WEEKS) {
-                    {
-                        weeks.onWeeksCountChange(weeksCount + 1)
-                        selectedWeek = weeksCount + 1
-                    }
-                } else null
-            )
-
-            if (weeksCount > 1) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            FieldLabel(stringResource(Res.string.program_weeks), colors)
+            SheetRows(colors) {
+                WeekCircles(
+                    weeksCount = weeksCount,
+                    selected = selectedWeek,
+                    current = weeks.currentWeek?.takeIf { weeksCount > 1 },
+                    skipped = excluded.orEmpty(),
+                    onSelect = { selectedWeek = it },
+                    onAdd = if (weeksCount < MAX_WEEKS) {
+                        {
+                            weeks.onWeeksCountChange(weeksCount + 1)
+                            selectedWeek = weeksCount + 1
+                        }
+                    } else null,
+                    colors = colors
+                )
+                val canCopy = selectedWeek > 1 && !isWeekExcluded
+                if (weeksCount > 1 && (canCopy || weeks.onDeleteWeek != null)) Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (selectedWeek > 1 && !isWeekExcluded) {
-                        TextButton(onClick = {
-                            val source = PrescriptionResolver.resolve(blocksByWeek, emptySet(), selectedWeek - 1)
-                            if (source is ResolvedPrescription.Blocks) {
-                                onBlocksByWeekChange(blocksByWeek + (selectedWeek to source.blocks))
-                            }
-                        }) {
-                            Text(
-                                text = stringResource(Res.string.copy_previous_week, selectedWeek - 1).uppercaseUi(),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Primary
-                            )
-                        }
+                    if (canCopy) SheetButton(
+                        stringResource(Res.string.copy_previous_week, selectedWeek - 1), colors, Modifier.weight(2f), icon = Icons.Rounded.ContentCopy
+                    ) {
+                        val source = PrescriptionResolver.resolve(blocksByWeek, emptySet(), selectedWeek - 1)
+                        if (source is ResolvedPrescription.Blocks) onBlocksByWeekChange(blocksByWeek + (selectedWeek to source.blocks))
                     }
-                    if (weeks.onDeleteWeek != null) {
-                        TextButton(onClick = { weekToDelete = selectedWeek }) {
-                            Icon(
-                                Icons.Rounded.DeleteOutline,
-                                contentDescription = null,
-                                tint = Error,
-                                modifier = Modifier.height(18.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = stringResource(Res.string.delete_week).uppercaseUi(),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Error
-                            )
-                        }
-                    }
+                    if (weeks.onDeleteWeek != null) SheetButton(
+                        stringResource(Res.string.delete_week), colors, Modifier.weight(3f), icon = Icons.Rounded.DeleteOutline, danger = true
+                    ) { weekToDelete = selectedWeek }
                 }
-                if (excluded != null) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text(
-                            text = stringResource(Res.string.skip_this_week),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = OnSurfaceVariant,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Switch(
-                            checked = isWeekExcluded,
-                            onCheckedChange = { skip ->
-                                weeks.onExcludedWeeksChange(if (skip) excluded + week else excluded - week)
-                            },
-                            colors = SwitchDefaults.colors(checkedTrackColor = Primary)
-                        )
+                if (weeksCount > 1 && excluded != null) {
+                    SheetRowSeparator(colors, inset = 16.dp)
+                    SheetToggleRow(stringResource(Res.string.skip_this_week), null, isWeekExcluded, colors) { skip ->
+                        weeks.onExcludedWeeksChange(if (skip) excluded + week else excluded - week)
                     }
                 }
             }
         }
 
         if (isWeekExcluded) {
-            PrescriptionPill(text = stringResource(Res.string.not_in_week, week))
+            Note(stringResource(Res.string.not_in_week, week), colors)
         } else {
             if (weeks != null && weekBlocks.isEmpty()) {
                 val fallback = PrescriptionResolver.resolve(blocksByWeek, emptySet(), week)
-                if (fallback is ResolvedPrescription.Blocks && fallback.isFallback) {
-                    Text(
-                        text = stringResource(Res.string.week_repeats, fallback.sourceWeek),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = OnSurfaceVariant
-                    )
-                }
+                if (fallback is ResolvedPrescription.Blocks && fallback.isFallback) Note(stringResource(Res.string.week_repeats, fallback.sourceWeek), colors)
             }
             key(week) {
                 PrescriptionBlocksEditor(
@@ -266,6 +241,8 @@ fun AdvancedPrescriptionEditor(
             title = stringResource(Res.string.edit_one_rep_max),
             initialKg = binding.kg,
             weightUnit = weightUnit,
+            text = exerciseName,
+            estimatedKg = binding.estimatedKg,
             onDismiss = { showOneRepMaxDialog = false },
             onConfirm = { kg, source ->
                 binding.onChange(kg, source)
@@ -275,43 +252,81 @@ fun AdvancedPrescriptionEditor(
     }
 
     weekToDelete?.let { target ->
-        AlertDialog(
-            onDismissRequest = { weekToDelete = null },
-            title = { Text(stringResource(Res.string.delete_week_title, target), fontWeight = FontWeight.ExtraBold, color = OnSurface) },
-            text = {
-                Text(
-                    stringResource(if ((weeks?.persistedWeeksCount ?: 0) < target) Res.string.delete_week_message_local else Res.string.delete_week_message),
-                    color = OnSurfaceVariant
-                )
-            },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        weekToDelete = null
-                        weeks?.onDeleteWeek?.invoke(target)
-                    },
-                    containerColor = Error.copy(alpha = 0.12f),
-                    contentColor = Error,
-                    height = 48
-                ) {
-                    Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = { weekToDelete = null },
-                    containerColor = Color.Transparent,
-                    contentColor = OnSurfaceVariant,
-                    height = 48
-                ) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            shape = Shapes.extraLarge
-        )
+        RedesignConfirm(
+            title = stringResource(Res.string.delete_week_title, target),
+            text = stringResource(if ((weeks?.persistedWeeksCount ?: 0) < target) Res.string.delete_week_message_local else Res.string.delete_week_message),
+            confirmLabel = stringResource(Res.string.delete),
+            colors = colors,
+            danger = true,
+            onDismiss = { weekToDelete = null }
+        ) {
+            weekToDelete = null
+            weeks?.onDeleteWeek?.invoke(target)
+        }
     }
 }
+
+/** A week in a circle each, a dot under the [current] one; the [skipped] ones are faded and the last circle adds a week. */
+@Composable
+private fun WeekCircles(
+    weeksCount: Int,
+    selected: Int,
+    current: Int?,
+    skipped: Set<Int>,
+    onSelect: (Int) -> Unit,
+    onAdd: (() -> Unit)?,
+    colors: RedesignColors
+) {
+    val haptic = LocalHapticFeedback.current
+    val hapticEnabled by LocalHapticsSetting.current.collectAsState(initial = true)
+    val scroll = rememberScrollState()
+    val density = LocalDensity.current
+    BoxWithConstraints {
+        val half = maxWidth / 2
+        // The chosen week stays in the middle of a long programme
+        LaunchedEffect(selected, weeksCount) {
+            scroll.animateScrollTo(with(density) { (WeekCircle * (selected - 0.5f) + WeekGap * (selected - 1) - half).roundToPx() }.coerceAtLeast(0))
+        }
+        Row(
+            Modifier.horizontalScroll(scroll).padding(8.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(WeekGap),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            (1..weeksCount).forEach { week ->
+                val on = week == selected
+                val ink = if (on) colors.onPick else colors.on
+                Box(
+                    modifier = Modifier
+                        .size(WeekCircle)
+                        .alpha(if (week in skipped && !on) 0.45f else 1f)
+                        .clip(CircleShape)
+                        .background(if (on) colors.pick else colors.track)
+                        .selectable(on, role = Role.Tab) {
+                            if (!on && hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelect(week)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        stringResource(Res.string.week_short, week), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1
+                    )
+                    if (week == current) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp).size(4.dp).background(ink, CircleShape))
+                }
+            }
+            if (onAdd != null) Box(
+                Modifier.size(WeekCircle).clip(CircleShape).background(colors.track).redesignPress(role = Role.Button, onClick = onAdd),
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Rounded.Add, contentDescription = stringResource(Res.string.add_week), tint = colors.on, modifier = Modifier.size(22.dp)) }
+        }
+    }
+}
+
+private val WeekCircle = 44.dp
+private val WeekGap = 8.dp
+
+@Composable
+private fun Note(text: String, colors: RedesignColors) = Text(
+    text, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = colors.onVariant, modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+)
 
 private const val MAX_WEEKS = 52
 

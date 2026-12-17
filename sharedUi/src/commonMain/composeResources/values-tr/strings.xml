@@ -21,11 +21,10 @@
     <string name="quick_workout">HIZLI ANTRENMAN</string>
     <string name="quick_workout_name_hint">Antrenman Adı (isteğe bağlı)</string>
     <string name="remove_membership">ÜYELİĞİ KALDIR</string>
-    <string name="resume_workout">ANTRENMANA DEVAM ET</string>
+    <string name="resume_workout">Antrenmana devam et</string>
     <string name="save">Kaydet</string>
     <string name="select_routine">Başlamak için bir program seç</string>
-    <string name="selected">Seçili</string>
-    <string name="start">BAŞLA</string>
+    <string name="start">Başla</string>
     <string name="started">Başladı: %1$s</string>
     <string name="suggested_plan">ÖNERİLEN PROGRAM</string>
     <string name="tap_to_set">Ayarlamak için dokun</string>
@@ -45,10 +44,9 @@
     <string name="archive_routine">Program Arşivlensin mi?</string>
     <string name="archive_routine_message">Bu program arşiv bölümüne taşınacak.</string>
     <string name="archived_appear_here">Arşivlenen programlar burada görünecek.</string>
-    <string name="archived_routines">ARŞİV</string>
     <string name="archived_routines_tab">Arşivlenenler</string>
     <string name="create">Oluştur</string>
-    <string name="create_routine">PROGRAM OLUŞTUR</string>
+    <string name="create_routine">Program oluştur</string>
     <string name="created_on">Oluşturulma:</string>
     <string name="new_routine">Yeni Program</string>
     <string name="no_routines">Henüz program yok</string>
@@ -61,8 +59,6 @@
     <string name="unarchive">Geri Yükle</string>
     <string name="unarchive_routine">Program Geri Yüklensin mi?</string>
     <string name="unarchive_routine_message">Bu program aktif programlarına geri yüklenecek.</string>
-    <string name="your_routines">PROGRAMLAR</string>
-    <string name="routines_week_title">Haftan</string>
     <string name="routines_week_today">Bugün: %1$s</string>
     <string name="routines_week_rest">Dinlenme</string>
     <string name="confirm">Onayla</string>
@@ -74,10 +70,10 @@
     <string name="reset">Sıfırla</string>
     <string name="routine_name">Program Adı</string>
     <string name="routine_notes">Notlar (isteğe bağlı)</string>
-    <string name="schedule_days">PLANLANAN GÜNLER</string>
+    <string name="schedule_days">Planlanan günler</string>
     <string name="share">Paylaş</string>
-    <string name="start_date">BAŞLANGIÇ TARİHİ:</string>
-    <string name="training_plans">ANTRENMAN PROGRAMLARI</string>
+    <string name="start_date">Başlangıç tarihi</string>
+    <string name="training_plans">Antrenman programları</string>
     <string name="add_block">Blok ekle</string>
     <string name="add_block_short">Blok</string>
     <string name="add_week">Hafta ekle</string>
@@ -127,7 +123,6 @@
     <string name="rpe_optional">RPE (isteğe bağlı)</string>
     <string name="same_as_exercise">Egzersizle aynı</string>
     <string name="set_one_rep_max">1RM Belirle</string>
-    <string name="starting_weight_field">Başlangıç ağırlığı (%1$s)</string>
     <string name="starting_weight_hint">İsteğe bağlı · ilk antrenman kaydedilene kadar kullanılır</string>
     <string name="technique_custom">Özel</string>
     <string name="technique_pause">Duraklama</string>
@@ -186,7 +181,7 @@
     <string name="exercise_filters_reset">Sıfırla</string>
     <string name="exercise_filters_results">Sonuçlar: %1$d</string>
     <string name="exercise_filters_title">Filtreler</string>
-    <string name="exercise_name">Egzersiz Adı</string>
+    <string name="exercise_name">Egzersiz adı</string>
     <string name="exercise_name_taken">Bu adda bir egzersiz zaten var</string>
     <string name="exercise_picked_badge">Seçili</string>
     <string name="exercise_traits_equipment">Ekipman</string>
@@ -201,7 +196,7 @@
     <string name="all_categories">Tümü</string>
     <string name="category">Kategori</string>
     <string name="close">Kapat</string>
-    <string name="current_badge">MEVCUT</string>
+    <string name="current_badge">Mevcut</string>
     <string name="custom">Özel</string>
     <string name="equipment_barbell">Halter</string>
     <string name="equipment_bodyweight">Vücut ağırlığı</string>
@@ -235,9 +230,9 @@
     <string name="muscle_triceps">Triceps</string>
     <string name="muscle_upper_back">Üst sırt</string>
     <string name="muscle_upper_chest">Üst göğüs</string>
-    <string name="new_exercise">Yeni Egzersiz</string>
+    <string name="new_exercise">Yeni egzersiz</string>
     <string name="search_exercises">Egzersiz ara</string>
-    <string name="select_exercise">Egzersiz Seç</string>
+    <string name="select_exercise">Egzersiz seç</string>
     <string name="ai_scan_empty_state_add_manual">Elle ekle</string>
     <string name="ai_scan_empty_state_desc">Egzersizleri otomatik içe aktarmak için antrenman kağıdının fotoğrafını tara veya onları elle ekle.</string>
     <string name="ai_scan_empty_state_scan_button">Kağıdı yapay zekayla tara</string>
@@ -249,12 +244,12 @@
     <string name="delete_week_message">Hafta bu programın tüm egzersizlerinden kaldırılır ve sonraki haftalar bir sıra yukarı kayar. Geçmiş seanslar etkilenmez.</string>
     <string name="delete_week_message_local">Hafta bu egzersizden kaldırılır ve sonraki haftalar bir sıra yukarı kayar.</string>
     <string name="delete_week_title">H%1$d silinsin mi?</string>
-    <string name="edit_exercise">EGZERSİZİ DÜZENLE</string>
-    <string name="edit_routine">PROGRAMI DÜZENLE</string>
-    <string name="link_with_next">SONRAKİYLE BAĞLA (SÜPER SET)</string>
+    <string name="edit_exercise">Egzersizi düzenle</string>
+    <string name="edit_routine">Programı düzenle</string>
+    <string name="link_with_next">Sonrakiyle bağla (süper set)</string>
     <string name="no_exercises_in_routine">Bu programda egzersiz yok</string>
     <string name="program_current_week">Mevcut hafta</string>
-    <string name="reset_routine_content">İçerik Sıfırlansın mı?</string>
+    <string name="reset_routine_content">İçerik sıfırlansın mı?</string>
     <string name="reset_routine_content_message">Bu işlem bu programdaki tüm görselleri ve egzersizleri kalıcı olarak kaldıracak. Programın kendisi korunacak. Bu işlem geri alınamaz.</string>
     <string name="routine_details">Ayrıntılar</string>
     <string name="routine_exercises_section">Egzersizler</string>
@@ -262,18 +257,18 @@
     <string name="routine_header_expand">Ayrıntıları göster</string>
     <string name="set_as_current_week">Mevcut yap</string>
     <string name="skip_this_week">Bu hafta atla</string>
-    <string name="unlink_superset">SÜPER SETİ AYIR</string>
-    <string name="update_exercise">Egzersizi Güncelle</string>
-    <string name="update_plan">Programı Güncelle</string>
+    <string name="unlink_superset">Süper seti ayır</string>
+    <string name="update_exercise">Egzersizi güncelle</string>
+    <string name="update_plan">Programı güncelle</string>
     <string name="weekly_program">Haftalık programlama</string>
     <string name="weekly_program_desc">Setler, yükler ve teknikler haftadan haftaya değişebilir</string>
     <string name="weeks_count">Hafta sayısı</string>
     <string name="add_exercise">EGZERSİZ EKLE</string>
     <string name="advanced_needs_block">En az bir blok ekle</string>
     <string name="cardio_duration_slider">Süre (dk)</string>
-    <string name="exercise_details">Egzersiz Ayrıntıları</string>
+    <string name="exercise_details">Egzersiz ayrıntıları</string>
     <string name="rest_seconds">Dinlenme (Saniye)</string>
-    <string name="superset">SÜPER SET</string>
+    <string name="superset">Süper set</string>
     <string name="tap_plus_to_add">Egzersiz ekleyip antrenmanını oluşturmaya başlamak için + düğmesine dokun.</string>
     <string name="week_of">Hafta %1$d / %2$d</string>
     <plurals name="routine_exercises_count">
@@ -1035,7 +1030,7 @@
     <string name="error">Hata</string>
     <string name="export_successful">Dışa aktarma başarılı</string>
     <string name="report">Rapor</string>
-    <string name="report_preview">ÖNİZLEME</string>
+    <string name="report_preview">Önizleme</string>
     <string name="custom_reps">Özel Tekrar</string>
     <string name="custom_weight">Özel Ağırlık</string>
     <string name="hub_panel_collapse">Paneli daralt</string>
@@ -1276,7 +1271,7 @@
     <string name="share_preview">Paylaşım Önizlemesi</string>
     <string name="image_saved_gallery">Görsel Galeri'ye kaydedildi!</string>
     <string name="failed_save_image">Görsel kaydedilemedi.</string>
-    <string name="add_photo">FOTOĞRAF EKLE</string>
+    <string name="add_photo">Fotoğraf ekle</string>
     <string name="remove_photo">FOTOĞRAFI KALDIR</string>
     <string name="select_photo_source">Fotoğraf Kaynağı Seç</string>
     <string name="camera_permission_denied">Fotoğraf çekmek için kamera izni gerekli</string>
@@ -1373,7 +1368,6 @@
     <string name="ai_scan_save_to_library_checkbox">Özel egzersiz kitaplığına kaydet</string>
     <string name="ai_scan_select_from_catalog">Mevcut bir egzersize bağla</string>
     <string name="ai_scan_tap_to_change">Egzersizi değiştirmek için dokun</string>
-    <string name="ai_scan_review_title">Kağıdı kontrol et</string>
     <string name="ai_scan_needs_review">Kontrol et</string>
     <string name="ai_scan_read_as">Okunan: %1$s</string>
     <string name="ai_scan_add_count">Ekle (%1$d)</string>
@@ -1836,7 +1830,7 @@
     <string name="physical_check_current_password">Mevcut şifre</string>
     <string name="physical_check_password_changed">Şifre değiştirildi</string>
     <!-- Routine from a quick workout -->
-    <string name="save_as_routine">PROGRAM OLARAK KAYDET</string>
+    <string name="save_as_routine">Program olarak kaydet</string>
     <string name="routine_from_workout_of">%1$s tarihli antrenmandan</string>
     <string name="routine_from_moves_title">Antrenman programa taşınır.</string>
     <string name="routine_from_moves_body">Bir dahaki sefere ağırlıklar ve tekrarlar buradan başlar. Ağırlıklar, RPE ve notlar programda değil, geçmişte kalır.</string>
@@ -1847,7 +1841,7 @@
     <string name="routine_from_pick_empty">Henüz yola çıkabileceğin bir hızlı antrenman yok.</string>
     <string name="routine_from_option_title">Bir hızlı antrenmandan</string>
     <string name="routine_from_option_body">Egzersizler, setler ve dinlenmeler hazır</string>
-    <string name="routine_from_or_scratch">YA DA SIFIRDAN</string>
+    <string name="routine_from_or_scratch">Ya da sıfırdan</string>
     <string name="workout_saved">Antrenman kaydedildi</string>
     <string name="routine_created">Program oluşturuldu</string>
     <plurals name="routine_from_exercises">
@@ -2320,5 +2314,39 @@
     <plurals name="overview_no_gain">
         <item quantity="one">%1$d antrenmandır artış yok</item>
         <item quantity="other">%1$d antrenmandır artış yok</item>
+    </plurals>
+    <string name="date_wheel_day">Gün</string>
+    <string name="date_wheel_month">Ay</string>
+    <string name="date_wheel_year">Yıl</string>
+    <string name="remove">Kaldır</string>
+    <plurals name="routines_week_done">
+        <item quantity="one">%1$d yapıldı</item>
+        <item quantity="other">%1$d yapıldı</item>
+    </plurals>
+    <string name="date_set">Ayarla</string>
+    <string name="exercise_add">Egzersiz ekle</string>
+    <string name="exercise_type">Tür</string>
+    <string name="reps_scheme">Şema</string>
+    <string name="reps_fixed_hint">Her sette aynı tekrar</string>
+    <string name="exercise_sets_reps">Set ve tekrar</string>
+    <string name="exercise_sets_time">Set ve süre</string>
+    <string name="exercise_sets_reps_time">Set, tekrar ve süre</string>
+    <string name="exercise_duration_sets">Süre ve set</string>
+    <string name="reps_minimum">En az</string>
+    <string name="reps_maximum">En çok</string>
+    <string name="reps_per_set_field">Set başına tekrar</string>
+    <string name="exercise_target_time">Hedef</string>
+    <string name="exercise_rest">Dinlenme</string>
+    <string name="exercise_rest_between">Setler arası</string>
+    <string name="skip_weeks_hint">Egzersizin yapılmadığı haftalara dokun</string>
+    <string name="program_weeks">Haftalar</string>
+    <string name="block_rest_other">Diğer</string>
+    <plurals name="routines_selected">
+        <item quantity="one">%1$d seçili</item>
+        <item quantity="other">%1$d seçili</item>
+    </plurals>
+    <plurals name="workouts_selected">
+        <item quantity="one">%1$d seçili</item>
+        <item quantity="other">%1$d seçili</item>
     </plurals>
 </resources>

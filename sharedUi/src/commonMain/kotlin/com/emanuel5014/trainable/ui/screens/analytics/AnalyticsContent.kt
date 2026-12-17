@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.analytics
 
+import androidx.compose.ui.graphics.Color
+import com.emanuel5014.trainable.ui.redesign.pivotItem
+import com.emanuel5014.trainable.ui.redesign.pivotBackground
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -166,14 +169,14 @@ fun AnalyticsContent(
     }
     val side = Modifier.padding(horizontal = Redesign.Margin)
 
-    Scaffold(containerColor = colors.page) { paddingValues ->
+    Scaffold(containerColor = Color.Transparent) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
         Box(Modifier.fillMaxSize()) {
             ScreenBackgroundLayer(
                 background = look.background,
                 colors = colors,
                 photo = look.photo,
-                modifier = Modifier.fillMaxSize().let { base -> look.cardGlass?.record(base) ?: base }
+                modifier = Modifier.fillMaxSize().pivotBackground().let { base -> look.cardGlass?.record(base) ?: base }
             )
             CompositionLocalProvider(
                 LocalCardGlass provides look.cardGlass,
@@ -197,22 +200,23 @@ fun AnalyticsContent(
                                 next = stringResource(Res.string.nav_settings),
                                 onNext = onOpenSettings,
                                 colors = colors,
-                                titleAlpha = { bar.bigTitle }
+                                bar = bar
                             )
                             RedesignSwitch(
                                 options = OverviewPeriod.entries.map { it to stringResource(it.label) },
                                 selected = overview.period,
                                 onSelect = state::selectOverviewPeriod,
                                 colors = colors,
+                                modifier = Modifier.pivotItem(),
                                 onPage = true
                             )
                         }
                     }
                     item(key = KEY_STRENGTH) {
-                        StrengthCard(overview, strengthName, weightUnit, colors, { pickStrength = true }, side.fillMaxWidth().padding(bottom = 16.dp))
+                        StrengthCard(overview, strengthName, weightUnit, colors, { pickStrength = true }, Modifier.pivotItem().then(side).fillMaxWidth().padding(bottom = 16.dp))
                     }
                     if (parts.muscles) item(key = KEY_MUSCLES) {
-                        MusclesCard(overview.muscles, colors, side.fillMaxWidth().padding(bottom = 16.dp))
+                        MusclesCard(overview.muscles, colors, Modifier.pivotItem().then(side).fillMaxWidth().padding(bottom = 16.dp))
                     }
                     if (parts.trends) item(key = KEY_TRENDS) {
                         TrendsSection(
@@ -221,16 +225,16 @@ fun AnalyticsContent(
                                 state.selectOverviewExercise(id)
                                 scope.launch { scrollTo(KEY_HEADER) }
                             },
-                            modifier = side.padding(top = 12.dp, bottom = 16.dp)
+                            modifier = Modifier.pivotItem().then(side).padding(top = 12.dp, bottom = 16.dp)
                         )
                     }
-                    if (parts.oneRepMaxes) item(key = KEY_ONE_REP_MAXES) { oneRepMaxesEntry(side.padding(bottom = 16.dp)) }
+                    if (parts.oneRepMaxes) item(key = KEY_ONE_REP_MAXES) { oneRepMaxesEntry(Modifier.pivotItem().then(side).padding(bottom = 16.dp)) }
                     // The statistics widgets that are not on the Dashboard live here
                     if (parts.stats) item(key = KEY_STATS) {
-                        StatWidgetsSection(statWidgets, colors, state::moveWidgetToHome, side.padding(top = 12.dp, bottom = 16.dp))
+                        StatWidgetsSection(statWidgets, colors, state::moveWidgetToHome, Modifier.pivotItem().then(side).padding(top = 12.dp, bottom = 16.dp))
                     }
                     item(key = KEY_CHARTS) {
-                        Column(side.padding(top = 12.dp, bottom = 4.dp)) {
+                        Column(Modifier.pivotItem().then(side).padding(top = 12.dp, bottom = 4.dp)) {
                             PartTitle(stringResource(Res.string.charts_yours), null, colors, look.note)
                             if (!uiState.isLoading && uiState.widgets.isEmpty() && !uiState.showProgressCards) RedesignCard(
                                 body = colors.cardMid, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
@@ -247,17 +251,17 @@ fun AnalyticsContent(
                             colors = colors,
                             onEdit = { pickRecords = true },
                             onRemove = state::toggleProgressCards,
-                            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                            modifier = Modifier.pivotItem().padding(top = 4.dp, bottom = 8.dp)
                         )
                     }
                     items(reorder.ordered(uiState.widgets) { it.id }, key = { it.id }) { widget ->
                         val held = reorder.isDragged(widget.id) || reorder.isSettling(widget.id)
                         val remove = { state.removeWidget(widget.id) }
                         Box(
-                            reorderableItem(
+                            Modifier.pivotItem().then(reorderableItem(
                                 state = reorder, key = widget.id, shape = RoundedCornerShape(Redesign.CardRadius),
                                 ghostInsetX = Redesign.Margin, ghostInsetY = 8.dp
-                            ).then(side).padding(vertical = 8.dp)
+                            ).then(side).padding(vertical = 8.dp))
                         ) {
                             when (widget) {
                                 is AnalyticsWidget.BodyWeight ->
@@ -287,7 +291,7 @@ fun AnalyticsContent(
                     // The navbar's own button does this, unless the bar has none
                     if (!navBarCarriesActions()) Row(Modifier.align(Alignment.CenterEnd)) {
                         TopCircleButton(
-                            Icons.Rounded.Add, newChart, colors, Modifier.guideAnchor(GuideTip.AnalyticsReorder)
+                            Icons.Rounded.Add, newChart, colors, Modifier.guideAnchor(GuideTip.AnalyticsReorder), section = true
                         ) { showGallery = true }
                     }
                 }

@@ -1,23 +1,22 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
-import com.emanuel5014.trainable.ui.util.bodyPadding
-import com.emanuel5014.trainable.ui.util.scrollEndInset
-import com.emanuel5014.trainable.ui.glass.actionGlass
-import com.emanuel5014.trainable.ui.glass.actionGlassContainer
-import com.emanuel5014.trainable.ui.glass.actionGlassElevation
-import com.emanuel5014.trainable.ui.glass.actionGlassSource
-import com.emanuel5014.trainable.ui.glass.rememberActionGlassSource
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -27,29 +26,36 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
-import com.emanuel5014.trainable.data.report.HtmlReportFormatter
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.data.report.HtmlReportFormatter
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.export_successful
 import com.emanuel5014.trainable.sharedui.resources.report
 import com.emanuel5014.trainable.sharedui.resources.report_preview
 import com.emanuel5014.trainable.sharedui.resources.save
 import com.emanuel5014.trainable.sharedui.resources.share
-import com.emanuel5014.trainable.ui.components.GymIconButton
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
-import com.emanuel5014.trainable.ui.components.ScreenHeader
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.Shapes
-import com.emanuel5014.trainable.ui.theme.Spacing
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.ui.glass.GlassSource
+import com.emanuel5014.trainable.ui.glass.actionGlass
+import com.emanuel5014.trainable.ui.glass.actionGlassContainer
+import com.emanuel5014.trainable.ui.glass.actionGlassSource
+import com.emanuel5014.trainable.ui.glass.rememberActionGlassSource
+import com.emanuel5014.trainable.ui.redesign.PageHeader
+import com.emanuel5014.trainable.ui.redesign.PageTopBar
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignText
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.util.bodyPadding
+import com.emanuel5014.trainable.ui.util.scrollEndInset
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The report's preview with Save and Share. Writing the file, sharing it and showing the HTML ([preview]) are the
@@ -75,42 +81,11 @@ fun ReportContent(
         }
     }
 
+    val colors = rememberRedesignColors()
     val actionGlass = rememberActionGlassSource()
     Scaffold(
-        containerColor = Surface,
-        floatingActionButton = {
-            if (uiState.html != null) {
-                Column(horizontalAlignment = Alignment.End) {
-                    ExtendedFloatingActionButton(
-                        onClick = onSave,
-                        containerColor = actionGlassContainer(actionGlass, SurfaceContainerHigh),
-                        contentColor = Primary,
-                        shape = Shapes.large,
-                        elevation = actionGlassElevation(actionGlass),
-                        modifier = Modifier.actionGlass(actionGlass, SurfaceContainerHigh)
-                    ) {
-                        Icon(Icons.Rounded.Download, contentDescription = stringResource(Res.string.save))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(Res.string.save).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                    }
-
-                    Spacer(modifier = Modifier.width(Spacing.small))
-
-                    ExtendedFloatingActionButton(
-                        onClick = onShare,
-                        containerColor = actionGlassContainer(actionGlass, Primary),
-                        contentColor = OnPrimary,
-                        shape = Shapes.large,
-                        elevation = actionGlassElevation(actionGlass),
-                        modifier = Modifier.actionGlass(actionGlass, Primary)
-                    ) {
-                        Icon(Icons.Rounded.Share, contentDescription = stringResource(Res.string.share))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(Res.string.share).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                    }
-                }
-            }
-        }
+        containerColor = colors.page,
+        floatingActionButton = { if (uiState.html != null) ReportActions(actionGlass, colors, onSave, onShare) }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -120,21 +95,15 @@ fun ReportContent(
             // Only the header is recorded for the buttons' glass, never the preview: the glass draws its recording again
             // through a blur, and a WebView drawn into such an off-screen layer flickers and then crashes the app
             // (Chromium's Vulkan draw on the Pixel). Over the page the buttons bend the plain screen background.
-            Box(modifier = Modifier.actionGlassSource(actionGlass)) {
-                ScreenHeader(
-                    title = stringResource(Res.string.report),
-                    subtitle = stringResource(Res.string.report_preview).uppercaseUi(),
-                    navigationIcon = {
-                        GymIconButton(
-                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                            onClick = onNavigateBack,
-                            containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                            contentColor = OnSurface,
-                            description = "Back"
-                        )
-                    },
-                    titleInRow = true
-                )
+            RedesignText {
+                Column(Modifier.actionGlassSource(actionGlass)) {
+                    // The page scrolls inside its own view: the big title stays, the small one is never needed
+                    PageTopBar(title = "", titleAlpha = { 0f }, colors = colors, onBack = onNavigateBack)
+                    PageHeader(
+                        stringResource(Res.string.report_preview), stringResource(Res.string.report), colors, null,
+                        Modifier.padding(start = Redesign.Margin, end = Redesign.Margin, top = 4.dp, bottom = 12.dp)
+                    )
+                }
             }
 
             if (uiState.isLoading) {
@@ -150,8 +119,8 @@ fun ReportContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = uiState.error ?: "Unknown error",
-                        color = OnSurfaceVariant
+                        text = uiState.error.orEmpty(), color = colors.onVariant, textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 40.dp)
                     )
                 }
             } else if (uiState.html != null) {
@@ -163,4 +132,32 @@ fun ReportContent(
             }
         }
     }
+}
+
+/** Save and Share in one capsule over the page. */
+@Composable
+private fun ReportActions(glass: GlassSource?, colors: RedesignColors, onSave: () -> Unit, onShare: () -> Unit) {
+    val shape = if (colors.material) RoundedCornerShape(20.dp) else CircleShape
+    Row(
+        modifier = Modifier
+            .height(56.dp)
+            .actionGlass(glass, colors.action, cornerRadius = if (colors.material) 20.dp else null)
+            .clip(shape)
+            .background(actionGlassContainer(glass, colors.action)),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ReportAction(Icons.Rounded.Download, stringResource(Res.string.save), colors, Modifier.padding(start = 20.dp, end = 16.dp), onSave)
+        Box(Modifier.size(width = 1.dp, height = 24.dp).background(colors.onAction.copy(alpha = 0.25f)))
+        ReportAction(Icons.Rounded.Share, stringResource(Res.string.share), colors, Modifier.padding(start = 16.dp, end = 20.dp), onShare)
+    }
+}
+
+@Composable
+private fun ReportAction(icon: ImageVector, label: String, colors: RedesignColors, inset: Modifier, onClick: () -> Unit) = Row(
+    modifier = Modifier.fillMaxHeight().redesignPress(role = Role.Button, onClick = onClick).then(inset),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    Icon(icon, contentDescription = null, tint = colors.onAction, modifier = Modifier.size(20.dp))
+    Text(label, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp, color = colors.onAction, maxLines = 1)
 }

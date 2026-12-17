@@ -103,7 +103,6 @@ fun AiProgramScanButton(
         currentOneRepMaxKg = currentOneRepMaxKg,
         weightUnit = weightUnit,
         roundingIncrement = roundingIncrement,
-        isDark = isDark,
         takePhoto = ::openCamera,
         pickPhoto = { galleryLauncher.launch("image/*") },
         showError = { failed ->

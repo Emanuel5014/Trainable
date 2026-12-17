@@ -105,7 +105,7 @@ private class BackdropCardSource(private val backdrop: LayerBackdrop) : CardGlas
     override fun record(modifier: Modifier): Modifier = modifier.actionGlassSource(backdrop)
 
     @Composable
-    override fun frost(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, body: Color): Modifier =
+    override fun frost(modifier: Modifier, shape: () -> androidx.compose.ui.graphics.Shape, body: Color): Modifier =
         modifier.cardGlass(backdrop, shape, body)
 }
 
@@ -113,6 +113,6 @@ private class BackdropFrostSource(private val backdrop: LayerBackdrop) : CardGla
     override fun record(modifier: Modifier): Modifier = modifier.actionGlassSource(backdrop)
 
     @Composable
-    override fun frost(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, body: Color): Modifier =
+    override fun frost(modifier: Modifier, shape: () -> androidx.compose.ui.graphics.Shape, body: Color): Modifier =
         modifier.plainFrost(backdrop, shape, body)
 }

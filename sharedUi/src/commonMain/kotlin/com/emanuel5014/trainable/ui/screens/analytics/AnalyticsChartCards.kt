@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.analytics
 
+import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -34,10 +35,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -94,7 +93,6 @@ import com.emanuel5014.trainable.ui.components.ExerciseFilterOption
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
-import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.util.DateFormatter
 import com.emanuel5014.trainable.ui.util.narrowDayName
 import com.emanuel5014.trainable.util.WeightUnitConverter
@@ -162,9 +160,7 @@ private fun CardAction(label: String, icon: ImageVector, colors: RedesignColors,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = Redesign.TopControl)
-            .clip(CircleShape)
-            .background(colors.track)
-            .redesignPress(role = Role.Button, onClick = onClick)
+            .redesignButton(CircleShape, colors.track, onClick = onClick)
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically

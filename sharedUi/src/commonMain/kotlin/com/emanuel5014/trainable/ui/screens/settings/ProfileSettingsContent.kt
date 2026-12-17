@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,7 +54,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -418,7 +418,7 @@ private fun NicknameSection(value: String, colors: RedesignColors, onValueChange
             // A nickname longer than the card allows can still be shortened, never lengthened
             onValueChange = { typed -> if (typed.length <= NICKNAME_MAX || typed.length < value.length) onValueChange(typed) },
             singleLine = true,
-            textStyle = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = colors.on),
+            textStyle = LocalTextStyle.current.merge(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = colors.on),
             cursorBrush = SolidColor(colors.accent),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
             modifier = Modifier.weight(1f).semantics { contentDescription = placeholder },

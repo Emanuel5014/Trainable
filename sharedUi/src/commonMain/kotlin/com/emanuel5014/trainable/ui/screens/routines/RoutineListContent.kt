@@ -1,714 +1,542 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
-import com.emanuel5014.trainable.ui.guide.guideAnchor
-import com.emanuel5014.trainable.ui.guide.GuideTip
-import com.emanuel5014.trainable.sharedui.resources.routine_group_dissolve
-import com.emanuel5014.trainable.sharedui.resources.routine_group_restore
-import com.emanuel5014.trainable.sharedui.resources.routine_group_archive
-import com.emanuel5014.trainable.sharedui.resources.routine_group_dissolve_message
-import com.emanuel5014.trainable.sharedui.resources.routine_group_restore_hint
-import com.emanuel5014.trainable.sharedui.resources.routine_group_archive_hint
-import com.emanuel5014.trainable.sharedui.resources.routine_group_dissolve_confirm
-import com.emanuel5014.trainable.sharedui.resources.routine_group_restore_confirm
-import com.emanuel5014.trainable.sharedui.resources.routine_group_archive_confirm
-import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDialog
-import com.emanuel5014.trainable.sharedui.resources.bulk_unarchive_routines_message
-import com.emanuel5014.trainable.sharedui.resources.bulk_unarchive_routines_title
-import com.emanuel5014.trainable.sharedui.resources.bulk_archive_routines_message
-import com.emanuel5014.trainable.sharedui.resources.bulk_archive_routines_title
-import com.emanuel5014.trainable.sharedui.resources.bulk_delete_routines_message
-import com.emanuel5014.trainable.sharedui.resources.bulk_delete_routines_title
-import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
-import com.emanuel5014.trainable.data.model.GlassPart
-import com.emanuel5014.trainable.ui.glass.actionGlass
-import com.emanuel5014.trainable.ui.glass.actionGlassContainer
-import com.emanuel5014.trainable.ui.glass.actionGlassElevation
-import com.emanuel5014.trainable.ui.glass.actionGlassSource
-import com.emanuel5014.trainable.ui.glass.rememberActionGlassSource
+import com.emanuel5014.trainable.ui.redesign.pivotItem
+import com.emanuel5014.trainable.ui.redesign.pivotBackground
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.EaseOutExpo
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Notes
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Assessment
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Unarchive
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
-import com.emanuel5014.trainable.data.ExerciseTranslations
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.emanuel5014.trainable.data.local.entity.RoutineGroupEntity
+import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.active_routines_tab
 import com.emanuel5014.trainable.sharedui.resources.archive
 import com.emanuel5014.trainable.sharedui.resources.archive_routine
 import com.emanuel5014.trainable.sharedui.resources.archive_routine_message
 import com.emanuel5014.trainable.sharedui.resources.archived_appear_here
-import com.emanuel5014.trainable.sharedui.resources.archived_routines
 import com.emanuel5014.trainable.sharedui.resources.archived_routines_tab
-import com.emanuel5014.trainable.sharedui.resources.cancel
-import com.emanuel5014.trainable.sharedui.resources.confirm
-import com.emanuel5014.trainable.sharedui.resources.create
+import com.emanuel5014.trainable.sharedui.resources.bulk_archive_routines_message
+import com.emanuel5014.trainable.sharedui.resources.bulk_archive_routines_title
+import com.emanuel5014.trainable.sharedui.resources.bulk_delete_routines_message
+import com.emanuel5014.trainable.sharedui.resources.bulk_delete_routines_title
+import com.emanuel5014.trainable.sharedui.resources.bulk_unarchive_routines_message
+import com.emanuel5014.trainable.sharedui.resources.bulk_unarchive_routines_title
+import com.emanuel5014.trainable.sharedui.resources.close
 import com.emanuel5014.trainable.sharedui.resources.create_routine
-import com.emanuel5014.trainable.sharedui.resources.created_on
 import com.emanuel5014.trainable.sharedui.resources.delete
 import com.emanuel5014.trainable.sharedui.resources.delete_routine
 import com.emanuel5014.trainable.sharedui.resources.delete_routine_message
-import com.emanuel5014.trainable.sharedui.resources.expiration_date
-import com.emanuel5014.trainable.sharedui.resources.expires
-import com.emanuel5014.trainable.sharedui.resources.new_routine
+import com.emanuel5014.trainable.sharedui.resources.nav_history
+import com.emanuel5014.trainable.sharedui.resources.nav_routines
+import com.emanuel5014.trainable.sharedui.resources.new_routine_action
 import com.emanuel5014.trainable.sharedui.resources.no_archived
 import com.emanuel5014.trainable.sharedui.resources.no_routines
-import com.emanuel5014.trainable.sharedui.resources.reset
-import com.emanuel5014.trainable.sharedui.resources.routine_name
-import com.emanuel5014.trainable.sharedui.resources.routine_notes
-import com.emanuel5014.trainable.sharedui.resources.schedule_days
-import com.emanuel5014.trainable.sharedui.resources.selected
+import com.emanuel5014.trainable.sharedui.resources.report
+import com.emanuel5014.trainable.sharedui.resources.routine_group_action
+import com.emanuel5014.trainable.sharedui.resources.routine_group_archive
+import com.emanuel5014.trainable.sharedui.resources.routine_group_archive_confirm
+import com.emanuel5014.trainable.sharedui.resources.routine_group_archive_hint
+import com.emanuel5014.trainable.sharedui.resources.routine_group_dissolve
+import com.emanuel5014.trainable.sharedui.resources.routine_group_dissolve_confirm
+import com.emanuel5014.trainable.sharedui.resources.routine_group_dissolve_message
+import com.emanuel5014.trainable.sharedui.resources.routine_group_none
+import com.emanuel5014.trainable.sharedui.resources.routine_group_restore
+import com.emanuel5014.trainable.sharedui.resources.routine_group_restore_confirm
+import com.emanuel5014.trainable.sharedui.resources.routine_group_restore_hint
+import com.emanuel5014.trainable.sharedui.resources.routine_group_routines
+import com.emanuel5014.trainable.sharedui.resources.routine_group_since
+import com.emanuel5014.trainable.sharedui.resources.routines_selected
 import com.emanuel5014.trainable.sharedui.resources.share
 import com.emanuel5014.trainable.sharedui.resources.share_option_maximums
 import com.emanuel5014.trainable.sharedui.resources.share_option_maximums_desc
 import com.emanuel5014.trainable.sharedui.resources.share_option_photos
 import com.emanuel5014.trainable.sharedui.resources.share_option_photos_desc
 import com.emanuel5014.trainable.sharedui.resources.share_options_title
-import com.emanuel5014.trainable.sharedui.resources.start_date
 import com.emanuel5014.trainable.sharedui.resources.tap_to_create
-import com.emanuel5014.trainable.sharedui.resources.tap_to_set
 import com.emanuel5014.trainable.sharedui.resources.training_plans
 import com.emanuel5014.trainable.sharedui.resources.unarchive
 import com.emanuel5014.trainable.sharedui.resources.unarchive_routine
 import com.emanuel5014.trainable.sharedui.resources.unarchive_routine_message
-import com.emanuel5014.trainable.sharedui.resources.your_routines
-import com.emanuel5014.trainable.sharedui.resources.routine_group_action
-import com.emanuel5014.trainable.sharedui.resources.routine_group_none
-import com.emanuel5014.trainable.sharedui.resources.routine_group_routines
-import com.emanuel5014.trainable.sharedui.resources.routine_group_since
-import com.emanuel5014.trainable.ui.screens.history.MonthCalendar
-import org.jetbrains.compose.resources.pluralStringResource
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.material.icons.rounded.CreateNewFolder
-import com.emanuel5014.trainable.ui.components.LocalHapticsSetting
-import com.emanuel5014.trainable.ui.components.LocalPlanImage
-import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
-import com.emanuel5014.trainable.ui.util.narrowDayName
-import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.isoDayNumber
-import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
-import com.emanuel5014.trainable.data.local.entity.RoutineGroupEntity
-import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
-import com.emanuel5014.trainable.data.local.relation.PlanWithDetails
-import com.emanuel5014.trainable.ui.components.EmptyState
-import com.emanuel5014.trainable.ui.components.QuickSwipeBox
-import com.emanuel5014.trainable.ui.components.quickSwipeDanger
-import com.emanuel5014.trainable.ui.components.quickSwipePrimary
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.components.GymCard
-import com.emanuel5014.trainable.ui.components.GymIconButton
-import com.emanuel5014.trainable.ui.components.GymInputField
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
+import com.emanuel5014.trainable.ui.components.LocalHapticsSetting
 import com.emanuel5014.trainable.ui.components.NavBarAction
 import com.emanuel5014.trainable.ui.components.NavBarActionEffect
 import com.emanuel5014.trainable.ui.components.NavBarPage
 import com.emanuel5014.trainable.ui.components.navBarBottomClearance
 import com.emanuel5014.trainable.ui.components.navBarCarriesActions
-import com.emanuel5014.trainable.sharedui.resources.new_routine_action
-import com.emanuel5014.trainable.ui.components.ScreenHeader
-import com.emanuel5014.trainable.ui.components.SheetFormBody
-import com.emanuel5014.trainable.ui.components.SheetFormFooter
-import com.emanuel5014.trainable.ui.components.SheetFormLayout
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Shapes
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import kotlinx.coroutines.launch
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.ui.components.quickSwipeDanger
+import com.emanuel5014.trainable.ui.components.quickSwipePrimary
+import com.emanuel5014.trainable.ui.glass.actionGlass
+import com.emanuel5014.trainable.ui.glass.actionGlassContainer
+import com.emanuel5014.trainable.ui.glass.actionGlassElevation
+import com.emanuel5014.trainable.ui.glass.actionGlassSource
+import com.emanuel5014.trainable.ui.glass.rememberActionGlassSource
+import com.emanuel5014.trainable.ui.guide.GuideTip
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.redesign.DialogButtons
+import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
+import com.emanuel5014.trainable.ui.redesign.PageEmpty
+import com.emanuel5014.trainable.ui.redesign.PageHeader
+import com.emanuel5014.trainable.ui.redesign.PageTopBar
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignCard
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.RedesignDialog
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
+import com.emanuel5014.trainable.ui.redesign.RedesignText
+import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
+import com.emanuel5014.trainable.ui.redesign.SectionHeader
+import com.emanuel5014.trainable.ui.redesign.SectionTopBar
+import com.emanuel5014.trainable.ui.redesign.SheetToggleRow
+import com.emanuel5014.trainable.ui.redesign.TopAction
+import com.emanuel5014.trainable.ui.redesign.TopActions
+import com.emanuel5014.trainable.ui.redesign.TopBarProgress
+import com.emanuel5014.trainable.ui.redesign.TopBarVeil
+import com.emanuel5014.trainable.ui.redesign.rememberSectionLook
+import com.emanuel5014.trainable.ui.screens.history.MonthCalendar
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
+/** The routines: active or archived, the week on top, and the rows in one card or in a card per group. */
 @Composable
 fun RoutineListContent(
     state: RoutinesState,
     languageCode: String,
     sharePlans: SharePlans,
     onNavigateToDetail: (Int) -> Unit,
+    /** The grey title beside "Routines": the next tab. */
+    onOpenHistory: () -> Unit,
     onGenerateReport: (List<Int>) -> Unit = {},
-    onSwipingItemChange: ((Boolean) -> Unit)? = null,
     isVisible: Boolean = true
 ) {
     val uiState by state.uiState.collectAsState()
     val weekCollapsed by state.weekCollapsed.collectAsState()
     val exportPrompt by state.exportPrompt.collectAsState()
+    val swipeActionsEnabled by state.swipeActionsEnabled.collectAsState(initial = true)
+    val selecting = uiState.isSelectionMode
 
-    // La pagina resta composta quando si cambia tab (beyondViewportPageCount),
-    // quindi la selezione sopravvivrebbe allo spostamento: la si resetta qui,
-    // sia al cambio tab che all'uscita verso le schermate di dettaglio.
-    LaunchedEffect(isVisible) {
-        if (!isVisible) state.clearSelection()
-    }
-    DisposableEffect(Unit) {
-        onDispose { state.clearSelection() }
-    }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // The page stays composed behind the other tabs: without this the selection would outlive it
+    LaunchedEffect(isVisible) { if (!isVisible) state.clearSelection() }
+    DisposableEffect(Unit) { onDispose { state.clearSelection() } }
+    // The app can stay in memory for days: the week must follow the calendar, not the launch
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { state.refreshToday() }
+
     val haptic = LocalHapticFeedback.current
     val hapticEnabled by LocalHapticsSetting.current.collectAsState(initial = true)
-    
-    val swipeActionsEnabled by state.swipeActionsEnabled.collectAsState(initial = true)
-    
-    val pagerState = rememberPagerState(pageCount = { 2 })
-    // One scroll state per tab, so "Create routine" can shrink to its icon once the visible list leaves the top,
-    // like "Start" in the routine detail
-    val activeListState = rememberLazyListState()
-    val archivedListState = rememberLazyListState()
-    val createFabExpanded by remember {
-        derivedStateOf {
-            !(if (pagerState.currentPage == 0) activeListState else archivedListState).canScrollBackward
-        }
-    }
-    val isCurrentlyArchived by remember { derivedStateOf { pagerState.currentPage == 1 } }
-    val coroutineScope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
 
-    var showSheet by remember { mutableStateOf(false) }
-    var showBulkDeleteDialog by remember { mutableStateOf(false) }
-    var showBulkArchiveDialog by remember { mutableStateOf(false) }
+    // The tab chosen, and the one on screen: the list fades out before it becomes the other one
+    var archivedTab by remember { mutableStateOf(false) }
+    var shownArchived by remember { mutableStateOf(false) }
+    val tabAlpha = remember { Animatable(1f) }
+    LaunchedEffect(archivedTab) {
+        if (archivedTab == shownArchived) return@LaunchedEffect
+        tabAlpha.animateTo(0f, tween(90))
+        shownArchived = archivedTab
+        tabAlpha.animateTo(1f, tween(RedesignMotion.OPEN))
+    }
+    var creating by remember { mutableStateOf(false) }
+    var confirmBulkDelete by remember { mutableStateOf(false) }
+    var confirmBulkArchive by remember { mutableStateOf(false) }
     var planToDelete by remember { mutableStateOf<WorkoutPlanEntity?>(null) }
     var planToArchive by remember { mutableStateOf<WorkoutPlanEntity?>(null) }
-    var showGroupSheet by remember { mutableStateOf(false) }
-    // The group whose ⋮ was tapped, and whether on the Archived tab
-    var groupMenu by remember { mutableStateOf<Pair<RoutineGroupEntity, Boolean>?>(null) }
+    var grouping by remember { mutableStateOf(false) }
+    var groupMenu by remember { mutableStateOf<RoutineGroupEntity?>(null) }
     var groupToRename by remember { mutableStateOf<RoutineGroupEntity?>(null) }
+    var groupToRecolor by remember { mutableStateOf<RoutineGroupEntity?>(null) }
     // Archive, restore or ungroup picked from the group menu, waiting for the user's OK (archiving one routine asks too)
     var groupAction by remember { mutableStateOf<Pair<RoutineGroupEntity, GroupAction>?>(null) }
-    var groupToRecolor by remember { mutableStateOf<RoutineGroupEntity?>(null) }
-    var routineName by remember { mutableStateOf("") }
-    var routineNote by remember { mutableStateOf("") }
-    var startDate by remember { mutableStateOf(Clock.System.now().toEpochMilliseconds()) }
-    var endDate by remember { mutableStateOf<Long?>(null) }
-    var showStartDatePicker by remember { mutableStateOf(false) }
-    var showEndDatePicker by remember { mutableStateOf(false) }
-    val selectedDays = remember { mutableStateListOf<DayOfWeek>() }
-
-    fun openCreateSheet() {
-        routineName = ""
-        routineNote = ""
-        startDate = Clock.System.now().toEpochMilliseconds()
-        endDate = null
-        selectedDays.clear()
-        showSheet = true
-    }
 
     // Only the classic navbar leaves the main action here: the others carry it themselves
     val showOwnFab = !navBarCarriesActions()
     val shareLabel = stringResource(Res.string.share)
     NavBarActionEffect(
         page = NavBarPage.Routines,
-        action = if (uiState.isSelectionMode) {
+        action = if (selecting) {
             NavBarAction.Click(Icons.Rounded.Share, shareLabel) { state.shareSelectedPlans(sharePlans) }
         } else {
-            NavBarAction.Click(Icons.Default.Add, stringResource(Res.string.new_routine_action), GuideTip.RoutinesCreate) { openCreateSheet() }
+            NavBarAction.Click(Icons.Rounded.Add, stringResource(Res.string.new_routine_action), GuideTip.RoutinesCreate) { creating = true }
         }
     )
 
-    val actionGlass = rememberActionGlassSource()
-    Scaffold(
-        containerColor = Surface,
-        floatingActionButton = {
-            val fabPadding = if (uiState.floatingNavBar) {
-                if (ResponsiveSize.isCompact) 2.dp else 8.dp
-            } else 0.dp
-            
-            if (showOwnFab && uiState.isSelectionMode) {
-                ExtendedFloatingActionButton(
-                    onClick = { state.shareSelectedPlans(sharePlans) },
-                    containerColor = actionGlassContainer(actionGlass, Primary),
-                    contentColor = OnPrimary,
-                    shape = Shapes.large,
-                    elevation = actionGlassElevation(actionGlass),
-                    modifier = Modifier
-                        .padding(end = fabPadding)
-                        .padding(bottom = 80.dp)
-                        .actionGlass(actionGlass, Primary)
-                ) {
-                    Icon(Icons.Rounded.Share, contentDescription = stringResource(Res.string.share))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(Res.string.share).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            } else if (showOwnFab) {
-                ExtendedFloatingActionButton(
-                    onClick = { openCreateSheet() },
-                    expanded = createFabExpanded,
-                    icon = { Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.create)) },
-                    text = { Text(stringResource(Res.string.create_routine).replace("CREATE ", ""), fontWeight = FontWeight.ExtraBold) },
-                    containerColor = actionGlassContainer(actionGlass, Primary),
-                    contentColor = OnPrimary,
-                    shape = Shapes.large,
-                    elevation = actionGlassElevation(actionGlass),
-                    modifier = Modifier
-                        .padding(end = fabPadding)
-                        .padding(bottom = 80.dp)
-                        .guideAnchor(GuideTip.RoutinesCreate)
-                        .actionGlass(actionGlass, Primary)
-                )
-            }
+    val look = rememberSectionLook(uiState.background)
+    val colors = look.colors
+    val density = LocalDensity.current
+    val bar = remember(density, listState) {
+        TopBarProgress {
+            if (listState.firstVisibleItemIndex > 0) 1000f else with(density) { listState.firstVisibleItemScrollOffset.toDp().value }
         }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .actionGlassSource(actionGlass)
-                .padding(paddingValues)
-        ) {
-            // Header Section
-            ScreenHeader(
-                titleContent = {
-                    AnimatedContent(
-                        targetState = if (uiState.isSelectionMode) -1 else pagerState.currentPage,
-                        transitionSpec = {
-                            val direction = if (targetState > initialState) 1 else -1
-                            (slideInHorizontally { width -> direction * width / 2 } + fadeIn(animationSpec = tween(400, easing = EaseOutExpo)))
-                                .togetherWith(slideOutHorizontally { width -> -direction * width / 2 } + fadeOut(animationSpec = tween(400, easing = EaseOutExpo)))
-                                .using(SizeTransform(clip = true))
-                        },
-                        label = "title_anim"
-                    ) { state ->
-                        val routineStyle = if (uiState.isSelectionMode) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.displaySmall
-                        val responsiveFs = ResponsiveSize.responsiveFontSize(routineStyle.fontSize)
-                        Text(
-                            text = when (state) {
-                                -1 -> "${uiState.selectedPlanIds.size} ${stringResource(Res.string.selected)}"
-                                0 -> stringResource(Res.string.your_routines)
-                                else -> stringResource(Res.string.archived_routines)
-                            },
-                            style = routineStyle.copy(fontSize = responsiveFs),
-                            color = OnSurface,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = if (uiState.isSelectionMode) 0.sp else (-1).sp,
-                            lineHeight = if (uiState.isSelectionMode) responsiveFs * 1.2f else responsiveFs * 1.1f,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            softWrap = false
-                        )
-                    }
-                },
-                subtitle = if (uiState.isSelectionMode) null else stringResource(Res.string.training_plans),
-                icon = if (uiState.isSelectionMode) null else Icons.AutoMirrored.Rounded.Notes,
-                navigationIcon = null,
-                actions = if (uiState.isSelectionMode) {
-                    {
-                        if (!swipeActionsEnabled) {
-                            GymIconButton(
-                                icon = if (pagerState.currentPage == 0) Icons.Rounded.Archive else Icons.Rounded.Unarchive,
-                                onClick = { showBulkArchiveDialog = true },
-                                containerColor = SurfaceContainerHigh,
-                                contentColor = Primary
-                            )
-                            GymIconButton(
-                                icon = Icons.Rounded.DeleteSweep,
-                                onClick = { showBulkDeleteDialog = true },
-                                containerColor = SurfaceContainerHigh,
-                                contentColor = Error
-                            )
-                        }
-                        GymIconButton(
-                            icon = Icons.Rounded.CreateNewFolder,
-                            onClick = { showGroupSheet = true },
-                            containerColor = SurfaceContainerHigh,
-                            contentColor = Primary,
-                            description = stringResource(Res.string.routine_group_action)
-                        )
-                        GymIconButton(
-                            icon = Icons.Rounded.Assessment,
-                            onClick = { onGenerateReport(uiState.selectedPlanIds.toList()) },
-                            containerColor = SurfaceContainerHigh,
-                            contentColor = Primary
-                        )
-                        GymIconButton(
-                            icon = Icons.Rounded.Close,
-                            onClick = { state.clearSelection() },
-                            containerColor = SurfaceContainerHigh
-                        )
-                    }
-                } else null,
-                titleInRow = uiState.isSelectionMode,
-                modifier = if (uiState.isSelectionMode) Modifier.padding(top = 8.dp) else Modifier
-            )
+    }
+    val fabExpanded by remember { derivedStateOf { !listState.canScrollBackward } }
+    val bottomClearance = navBarBottomClearance()
+    val title = stringResource(Res.string.nav_routines)
+    val selectedTitle = pluralStringResource(Res.plurals.routines_selected, uiState.selectedPlanIds.size, uiState.selectedPlanIds.size)
+    // Which groups are folded (key -1 = the routines in no group): open on Active, folded on Archived, until tapped
+    val folded = remember { mutableStateMapOf<Pair<Boolean, Int>, Boolean>() }
+    val monthNames = remember { MonthCalendar.shortMonthNames() }
 
-            // M3 Expressive segmented tabs — pill guidata dal pager per un glide sincronizzato
-            if (LocalGlassSettings.current.isOn(GlassPart.Tabs) && LocalPlatformGlass.current.hasSegmentedTabs) {
-                LocalPlatformGlass.current.SegmentedTabs(
-                    titles = listOf(
-                        stringResource(Res.string.active_routines_tab),
-                        stringResource(Res.string.archived_routines_tab)
-                    ),
-                    selectedIndex = pagerState.currentPage,
-                    progress = { (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f) },
-                    onSelect = { index ->
-                        if (pagerState.currentPage != index) {
-                            coroutineScope.launch {
-                                if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                pagerState.animateScrollToPage(index)
-                            }
+    val plans = if (shownArchived) uiState.archivedPlans else uiState.plans
+    val sections = remember(plans, uiState.groups) { routineSections(plans, uiState.groups) }
+    val grouped = sections.isGrouped()
+    val today = uiState.weekDays.firstOrNull { it.isToday }?.date?.dayOfWeek?.ordinal
+    val hasWeek = !shownArchived && hasAssignedDays(plans) && weekCollapsed != null && uiState.weekDays.isNotEmpty()
+
+    val week: @Composable (Modifier) -> Unit = { modifier ->
+        RoutineWeek(
+            plans = plans,
+            days = uiState.weekDays,
+            collapsed = weekCollapsed == true,
+            onToggle = { state.setWeekCollapsed(weekCollapsed != true) },
+            onOpenPlan = onNavigateToDetail,
+            colors = colors,
+            modifier = modifier
+        )
+    }
+    val rows: @Composable (RoutineSection, Boolean) -> Unit = { section, first ->
+        section.plans.forEachIndexed { index, details ->
+            key(details.plan.id) {
+                val plan = details.plan
+                // A fast flick changes tab; the actions need a real drag and fire when the finger is lifted
+                val swipeOn = !selecting && swipeActionsEnabled
+                RoutineRow(
+                    planWithDetails = details,
+                    number = index + 1,
+                    cover = when {
+                        !grouped -> colors.cover(routineCoverRole(index))
+                        section.group != null -> routineGroupColors(section.group)
+                        else -> colors.quietCover()
+                    },
+                    colors = colors,
+                    languageCode = languageCode,
+                    isToday = !shownArchived && today != null && today in scheduledDayIndexes(plan.giorniSettimana),
+                    isArchived = shownArchived,
+                    isSelectionMode = selecting,
+                    isSelected = plan.id in uiState.selectedPlanIds,
+                    startToEnd = if (swipeOn) quickSwipePrimary(
+                        if (shownArchived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
+                        stringResource(if (shownArchived) Res.string.unarchive else Res.string.archive)
+                    ) else null,
+                    endToStart = if (swipeOn) quickSwipeDanger(Icons.Rounded.Delete, stringResource(Res.string.delete)) else null,
+                    onSwiped = { direction ->
+                        if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        when (direction) {
+                            SwipeToDismissBoxValue.EndToStart -> planToDelete = plan
+                            SwipeToDismissBoxValue.StartToEnd -> planToArchive = plan
+                            SwipeToDismissBoxValue.Settled -> {}
                         }
                     },
-                    labelSize = ResponsiveSize.responsiveFontSize(MaterialTheme.typography.labelLarge.fontSize),
-                    // Dragging the capsule pages the lists with it; letting go settles on the nearest tab
-                    onScrub = { position ->
-                        val pageSize = pagerState.layoutInfo.pageSize + pagerState.layoutInfo.pageSpacing
-                        val now = pagerState.currentPage + pagerState.currentPageOffsetFraction
-                        pagerState.dispatchRawDelta((position - now) * pageSize)
+                    onClick = { if (selecting) state.togglePlanSelection(plan.id) else onNavigateToDetail(plan.id) },
+                    onLongClick = {
+                        if (!selecting) {
+                            if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            state.togglePlanSelection(plan.id)
+                        }
                     },
-                    onScrubEnd = { index ->
-                        coroutineScope.launch { pagerState.animateScrollToPage(index) }
-                    },
-                    onTick = { if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) },
-                    modifier = Modifier
-                        .padding(horizontal = ResponsiveSize.horizontalPadding)
-                        .padding(bottom = 8.dp)
-                )
-            } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ResponsiveSize.horizontalPadding)
-                    .padding(bottom = 8.dp)
-                    .clip(Shapes.large)
-                    .background(SurfaceContainerHigh)
-                    .padding(4.dp)
-            ) {
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val indicatorWidth = maxWidth / 2
-                    // Progresso continuo 0..1: segue animateScrollToPage (spring di default)
-                    // così la pill resta sincronizzata con il parallax delle pagine sotto.
-                    val progress = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
-                        .coerceIn(0f, 1f)
-                    // 0 quando è ferma su un tab, 1 a metà strada: serve per lo squash & stretch
-                    val transit = (kotlin.math.abs(progress - kotlin.math.round(progress)) * 2f)
-                        .coerceIn(0f, 1f)
-                    val pillScaleX = 1f + 0.10f * transit
-                    val pillScaleY = 1f - 0.05f * transit
-
-                    Box(
-                        modifier = Modifier
-                            .width(indicatorWidth)
-                            .height(44.dp)
-                            .offset(x = indicatorWidth * progress)
-                            .graphicsLayer {
-                                scaleX = pillScaleX
-                                scaleY = pillScaleY
-                            }
-                            .shadow(2.dp, Shapes.medium, clip = false)
-                            .clip(Shapes.medium)
-                            .background(Surface)
+                    onMoveUp = section.plans.getOrNull(index - 1)?.let { other -> { state.swapPlans(plan.id, other.plan.id) } },
+                    onMoveDown = section.plans.getOrNull(index + 1)?.let { other -> { state.swapPlans(plan.id, other.plan.id) } },
+                    modifier = Modifier.pivotItem().slidesToPlace(index).then(
+                        // The first routine of the list stands for all of them in the guide
+                        if (first && index == 0 && !shownArchived && !selecting) Modifier
+                            .guideAnchor(GuideTip.RoutinesRowHold)
+                            .guideAnchor(GuideTip.RoutinesRowSwipe, enabled = swipeActionsEnabled)
+                        else Modifier
                     )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    listOf(
-                        stringResource(Res.string.active_routines_tab),
-                        stringResource(Res.string.archived_routines_tab)
-                    ).forEachIndexed { index, title ->
-                        val isSelected = pagerState.currentPage == index
-                        val contentColor by animateColorAsState(
-                            targetValue = if (isSelected) Primary else OnSurfaceVariant,
-                            animationSpec = tween(durationMillis = 250),
-                            label = "tab_content"
-                        )
-                        val textScale by animateFloatAsState(
-                            targetValue = if (isSelected) 1f else 0.94f,
-                            animationSpec = spring(
-                                dampingRatio = 0.7f,
-                                stiffness = 500f
-                            ),
-                            label = "tab_scale"
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp)
-                                .clip(Shapes.medium)
-                                .selectable(
-                                    selected = isSelected,
-                                    role = Role.Tab,
-                                    onClick = {
-                                        if (pagerState.currentPage != index) {
-                                            coroutineScope.launch {
-                                                if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                pagerState.animateScrollToPage(index)
-                                            }
-                                        }
-                                    }
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = title.uppercaseUi(),
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = ResponsiveSize.responsiveFontSize(MaterialTheme.typography.labelLarge.fontSize)),
-                                fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
-                                color = contentColor,
-                                letterSpacing = 1.sp,
-                                modifier = Modifier.graphicsLayer {
-                                    scaleX = textScale
-                                    scaleY = textScale
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-            }
-
-            Box(modifier = Modifier.fillMaxSize()) {
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxSize(),
-                    beyondViewportPageCount = 1,
-                    verticalAlignment = Alignment.Top,
-                    userScrollEnabled = false
-                ) { page ->
-                    val isArchivedPage = page == 1
-                    val plans = if (isArchivedPage) uiState.archivedPlans else uiState.plans
-                    val sections = remember(plans, uiState.groups) { routineSections(plans, uiState.groups) }
-                    
-                    // M3 Expressive: Page transformation based on scroll progress
-                    val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
-                    val progress = kotlin.math.abs(pageOffset).coerceIn(0f, 1f)
-                    
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .zIndex(1f - progress)
-                            .graphicsLayer {
-                                // Dynamic parallax glide effect
-                                translationX = pageOffset * (size.width * 0.3f)
-                                
-                                // Premium scale and alpha transitions
-                                val scale = 1f - (progress * 0.08f)
-                                scaleX = scale
-                                scaleY = scale
-                                alpha = 1f - progress
-                            }
-                    ) {
-                        RoutineListPage(
-                            plans = plans,
-                            sections = sections,
-                            lastSessionTimes = uiState.lastSessionTimes,
-                            isArchived = isArchivedPage,
-                            onNavigateToDetail = onNavigateToDetail,
-                            onDelete = { planToDelete = it },
-                            onArchiveToggle = { planToArchive = it },
-                            onSwap = { planId, otherId -> state.swapPlans(planId, otherId) },
-                            onGroupMenu = { groupMenu = it to isArchivedPage },
-                            isLoading = uiState.isLoading,
-                            isSelectionMode = uiState.isSelectionMode,
-                            swipeActionsEnabled = swipeActionsEnabled,
-                            selectedPlanIds = uiState.selectedPlanIds,
-                            onToggleSelection = { state.togglePlanSelection(it) },
-                            languageCode = languageCode,
-                            listState = if (isArchivedPage) archivedListState else activeListState,
-                            // "Your week": active routines only, when some have days. It stays in the list while
-                            // selecting (only hidden), so the list does not lose its place when it comes back.
-                            header = if (!isArchivedPage && hasAssignedDays(plans) && weekCollapsed != null) {
-                                {
-                                    RoutineWeekCard(
-                                        plans = plans,
-                                        sections = sections,
-                                        collapsed = weekCollapsed == true,
-                                        onToggle = { state.setWeekCollapsed(weekCollapsed != true) },
-                                        onOpenPlan = onNavigateToDetail
-                                    )
-                                }
-                            } else null,
-                            headerVisible = !uiState.isSelectionMode
-                        )
-                    }
-                }
-                
-                // Top gradient fade to smoothly hide items when scrolling up
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(16.dp)
-                        .background(
-                            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                                colors = listOf(Surface, androidx.compose.ui.graphics.Color.Transparent)
-                            )
-                        )
                 )
             }
         }
     }
 
-    if (showGroupSheet) {
+    val actionGlass = rememberActionGlassSource()
+    Scaffold(
+        containerColor = Color.Transparent,
+        floatingActionButton = {
+            if (showOwnFab) ExtendedFloatingActionButton(
+                onClick = { if (selecting) state.shareSelectedPlans(sharePlans) else creating = true },
+                expanded = selecting || fabExpanded,
+                icon = {
+                    Icon(
+                        if (selecting) Icons.Rounded.Share else Icons.Rounded.Add,
+                        contentDescription = if (selecting || fabExpanded) null else stringResource(Res.string.create_routine)
+                    )
+                },
+                text = {
+                    Text(
+                        if (selecting) shareLabel else stringResource(Res.string.create_routine),
+                        fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp
+                    )
+                },
+                containerColor = actionGlassContainer(actionGlass, colors.action),
+                contentColor = colors.onAction,
+                shape = if (colors.material) RoundedCornerShape(20.dp) else CircleShape,
+                elevation = actionGlassElevation(actionGlass),
+                modifier = Modifier
+                    .padding(bottom = 80.dp)
+                    .guideAnchor(GuideTip.RoutinesCreate, enabled = !selecting)
+                    .actionGlass(actionGlass, colors.action, cornerRadius = if (colors.material) 20.dp else null)
+            )
+        }
+    ) { paddingValues ->
+        val top = paddingValues.calculateTopPadding()
+        Box(Modifier.fillMaxSize().actionGlassSource(actionGlass)) {
+            ScreenBackgroundLayer(
+                background = look.background,
+                colors = colors,
+                photo = look.photo,
+                modifier = Modifier.fillMaxSize().pivotBackground().let { base -> look.cardGlass?.record(base) ?: base }
+            )
+            CompositionLocalProvider(
+                LocalCardGlass provides look.cardGlass,
+                LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)
+            ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = Redesign.Margin, end = Redesign.Margin,
+                        top = top + Redesign.TopBarHeight + 12.dp,
+                        bottom = paddingValues.calculateBottomPadding() + bottomClearance
+                    )
+                ) {
+                    item(key = "header", contentType = "header") {
+                        Column {
+                            if (selecting) PageHeader(stringResource(Res.string.training_plans), selectedTitle, colors, bar)
+                            else SectionHeader(
+                                eyebrow = stringResource(Res.string.training_plans),
+                                title = title,
+                                next = stringResource(Res.string.nav_history),
+                                onNext = onOpenHistory,
+                                colors = colors,
+                                bar = bar
+                            )
+                            Shown(!selecting) {
+                                RedesignSwitch(
+                                    options = listOf(
+                                        false to stringResource(Res.string.active_routines_tab), true to stringResource(Res.string.archived_routines_tab)
+                                    ),
+                                    selected = archivedTab,
+                                    onSelect = { archivedTab = it },
+                                    colors = colors,
+                                    modifier = Modifier.pivotItem().padding(top = 18.dp),
+                                    onPage = true
+                                )
+                            }
+                        }
+                    }
+
+                    when {
+                        uiState.isLoading && plans.isEmpty() -> item(key = "loading") {
+                            Box(Modifier.fillMaxWidth().fillParentMaxHeight(0.5f), contentAlignment = Alignment.Center) { GymLoadingIndicator() }
+                        }
+                        plans.isEmpty() -> item(key = "empty") {
+                            PageEmpty(
+                                icon = if (shownArchived) Icons.Rounded.Archive else Icons.AutoMirrored.Rounded.Notes,
+                                title = stringResource(if (shownArchived) Res.string.no_archived else Res.string.no_routines),
+                                text = stringResource(if (shownArchived) Res.string.archived_appear_here else Res.string.tap_to_create),
+                                colors = look.solid,
+                                modifier = Modifier.pivotItem().fillParentMaxHeight(0.5f).graphicsLayer { alpha = tabAlpha.value }
+                            )
+                        }
+                        !grouped -> item(key = "routines", contentType = "card") {
+                            RedesignCard(
+                                colors.cardMid,
+                                modifier = Modifier.pivotItem().padding(top = Redesign.Gap).fillMaxWidth().graphicsLayer { alpha = tabAlpha.value },
+                                contentPadding = PaddingValues(RoutineRowInset)
+                            ) {
+                                Shown(hasWeek && !selecting) {
+                                    Column {
+                                        week(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp))
+                                        Box(
+                                            Modifier
+                                                .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 6.dp)
+                                                .fillMaxWidth().height(1.dp).background(colors.separator)
+                                        )
+                                    }
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { rows(sections.first(), true) }
+                            }
+                        }
+                        else -> {
+                            if (hasWeek) item(key = "week", contentType = "week") {
+                                Shown(!selecting) {
+                                    RedesignCard(
+                                        colors.cardMid,
+                                        modifier = Modifier.pivotItem().padding(top = Redesign.Gap).fillMaxWidth().graphicsLayer { alpha = tabAlpha.value },
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)
+                                    ) { week(Modifier) }
+                                }
+                            }
+                            sections.forEachIndexed { sectionIndex, section ->
+                                val groupId = section.group?.id ?: -1
+                                item(key = "group_${shownArchived}_$groupId", contentType = "group") {
+                                    val foldKey = shownArchived to groupId
+                                    RoutineGroupBlock(
+                                        section = section,
+                                        // While selecting every routine can be reached
+                                        isFolded = folded[foldKey] ?: shownArchived,
+                                        onFold = { folded[foldKey] = it },
+                                        isArchived = shownArchived,
+                                        lastSessionTimes = uiState.lastSessionTimes,
+                                        monthNames = monthNames,
+                                        colors = colors,
+                                        note = look.note,
+                                        onMenu = if (selecting) null else { group -> groupMenu = group },
+                                        modifier = Modifier.animateItem().graphicsLayer { alpha = tabAlpha.value }
+                                    ) { rows(section, sectionIndex == 0) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            TopBarVeil(top = top, alpha = { bar.veil }, colors = colors)
+            RedesignText {
+                if (selecting) PageTopBar(selectedTitle, { bar.smallTitle }, colors, Modifier.padding(top = top)) {
+                    val red = MaterialTheme.colorScheme.error
+                    TopActions(
+                        buildList {
+                            // With swipes off this is the only place to archive or delete
+                            if (!swipeActionsEnabled) {
+                                add(
+                                    TopAction(
+                                        if (shownArchived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
+                                        stringResource(if (shownArchived) Res.string.unarchive else Res.string.archive)
+                                    ) { confirmBulkArchive = true }
+                                )
+                                add(TopAction(Icons.Rounded.Delete, stringResource(Res.string.delete), tint = red) { confirmBulkDelete = true })
+                            }
+                            add(TopAction(Icons.Rounded.CreateNewFolder, stringResource(Res.string.routine_group_action)) { grouping = true })
+                            add(TopAction(Icons.Rounded.Assessment, stringResource(Res.string.report)) { onGenerateReport(uiState.selectedPlanIds.toList()) })
+                            add(TopAction(Icons.Rounded.Close, stringResource(Res.string.close)) { state.clearSelection() })
+                        },
+                        colors
+                    )
+                } else SectionTopBar(title = title, titleAlpha = { bar.smallTitle }, colors = colors, modifier = Modifier.padding(top = top)) {}
+            }
+        }
+    }
+
+    // What opens over the page
+
+    if (creating) NewRoutineSheet(
+        colors = look.solid,
+        onFromWorkout = {
+            // Closed first: the list of quick workouts opens over the tabs
+            creating = false
+            RoutineFromWorkoutRequests.pick()
+        },
+        onCreate = { form ->
+            state.createEmptyPlan(
+                name = form.cleanName, note = form.cleanNote, giorniSettimana = form.daysCsv, dataInizio = form.start, dataFine = form.end
+            )
+        },
+        onDismiss = { creating = false }
+    )
+
+    if (grouping) {
         val all = uiState.plans + uiState.archivedPlans
-        val selected = all.filter { it.plan.id in uiState.selectedPlanIds }
+        val chosen = all.filter { it.plan.id in uiState.selectedPlanIds }
         val choices = uiState.groups.mapNotNull { group ->
             val members = all.filter { it.plan.groupId == group.id }
             when {
                 members.isEmpty() -> null
                 // Already all in it: nothing to move
-                selected.all { it.plan.groupId == group.id } -> null
+                chosen.all { it.plan.groupId == group.id } -> null
                 else -> GroupChoice(group, members.size, archived = members.none { it.plan.isActive })
             }
         }
         RoutineGroupSheet(
-            selectedNames = selected.map { it.plan.nome },
+            selectedNames = chosen.map { it.plan.nome },
             choices = choices,
-            canUngroup = selected.any { it.plan.groupId != null },
+            canUngroup = chosen.any { it.plan.groupId != null },
             defaultColorRole = nextGroupColorRole(uiState.groups),
+            colors = look.solid,
             onCreate = { name, role, custom ->
                 state.groupSelectedPlans(name, role, custom)
-                showGroupSheet = false
+                grouping = false
             },
             onMoveTo = { groupId ->
                 state.moveSelectedPlansToGroup(groupId)
-                showGroupSheet = false
+                grouping = false
             },
-            onDismiss = { showGroupSheet = false }
+            onDismiss = { grouping = false }
         )
     }
 
-    groupAction?.let { (group, action) ->
-        val title = when (action) {
-            GroupAction.ARCHIVE -> Res.string.routine_group_archive_confirm
-            GroupAction.RESTORE -> Res.string.routine_group_restore_confirm
-            GroupAction.DISSOLVE -> Res.string.routine_group_dissolve_confirm
-        }
-        val message = when (action) {
-            GroupAction.ARCHIVE -> Res.string.routine_group_archive_hint
-            GroupAction.RESTORE -> Res.string.routine_group_restore_hint
-            GroupAction.DISSOLVE -> Res.string.routine_group_dissolve_message
-        }
-        val confirm = when (action) {
-            GroupAction.ARCHIVE -> Res.string.routine_group_archive
-            GroupAction.RESTORE -> Res.string.routine_group_restore
-            GroupAction.DISSOLVE -> Res.string.routine_group_dissolve
-        }
-        ConfirmDialog(
-            title = stringResource(title, group.name),
-            message = stringResource(message),
-            confirmLabel = stringResource(confirm),
-            destructive = action == GroupAction.DISSOLVE,
-            onConfirm = {
-                when (action) {
-                    GroupAction.ARCHIVE -> state.setGroupArchived(group, archived = true)
-                    GroupAction.RESTORE -> state.setGroupArchived(group, archived = false)
-                    GroupAction.DISSOLVE -> state.dissolveGroup(group)
-                }
-                groupAction = null
-            },
-            onDismiss = { groupAction = null }
-        )
-    }
-
-    groupMenu?.let { (group, archivedTab) ->
+    groupMenu?.let { group ->
         val all = uiState.plans + uiState.archivedPlans
         // Neighbours as this tab shows them, so "move up" never swaps with a group the tab does not show
-        val shown = routineSections(if (archivedTab) uiState.archivedPlans else uiState.plans, uiState.groups)
-            .mapNotNull { it.group }
-        val index = shown.indexOfFirst { it.id == group.id }
+        val neighbours = sections.mapNotNull { it.group }
+        val index = neighbours.indexOfFirst { it.id == group.id }
         RoutineGroupMenuSheet(
             group = group,
             names = all.filter { it.plan.groupId == group.id }.joinToString(" · ") { it.plan.nome },
-            archivedTab = archivedTab,
+            archivedTab = shownArchived,
             canMoveUp = index > 0,
-            canMoveDown = index >= 0 && index < shown.lastIndex,
+            canMoveDown = index >= 0 && index < neighbours.lastIndex,
+            colors = look.solid,
             onRename = {
                 groupMenu = null
                 groupToRename = group
@@ -718,11 +546,11 @@ fun RoutineListContent(
                 groupToRecolor = group
             },
             onMove = { up ->
-                shown.getOrNull(if (up) index - 1 else index + 1)?.let { state.swapGroups(group, it) }
+                neighbours.getOrNull(if (up) index - 1 else index + 1)?.let { state.swapGroups(group, it) }
                 groupMenu = null
             },
             onArchive = {
-                groupAction = group to if (archivedTab) GroupAction.RESTORE else GroupAction.ARCHIVE
+                groupAction = group to if (shownArchived) GroupAction.RESTORE else GroupAction.ARCHIVE
                 groupMenu = null
             },
             onDissolve = {
@@ -732,425 +560,141 @@ fun RoutineListContent(
             onDismiss = { groupMenu = null }
         )
     }
-
     groupToRename?.let { group ->
-        RoutineGroupRenameDialog(
-            initialName = group.name,
-            onDismiss = { groupToRename = null },
-            onSave = { name ->
-                state.renameGroup(group, name)
-                groupToRename = null
-            }
-        )
+        RoutineGroupRenameDialog(group.name, look.solid, onDismiss = { groupToRename = null }) { name ->
+            state.renameGroup(group, name)
+            groupToRename = null
+        }
     }
-
     groupToRecolor?.let { group ->
-        RoutineGroupColorDialog(
-            group = group,
-            onDismiss = { groupToRecolor = null },
-            onPick = { role, custom ->
-                state.setGroupColor(group, role, custom)
-                groupToRecolor = null
-            }
-        )
+        RoutineGroupColorDialog(group, look.solid, onDismiss = { groupToRecolor = null }) { role, custom ->
+            state.setGroupColor(group, role, custom)
+            groupToRecolor = null
+        }
     }
-
-    if (showBulkDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showBulkDeleteDialog = false },
-            title = { val n = uiState.selectedPlanIds.size; Text(pluralStringResource(Res.plurals.bulk_delete_routines_title, n, n)) },
-            text = { val n = uiState.selectedPlanIds.size; Text(pluralStringResource(Res.plurals.bulk_delete_routines_message, n, n)) },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        state.deleteSelectedPlans()
-                        showBulkDeleteDialog = false
-                    },
-                    containerColor = Error.copy(alpha = 0.1f),
-                    contentColor = Error,
-                    modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = { showBulkDeleteDialog = false },
-                    containerColor = Color.Transparent,
-                    contentColor = OnSurfaceVariant,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            titleContentColor = OnSurface,
-            textContentColor = OnSurfaceVariant
-        )
-    }
-
-    if (showBulkArchiveDialog) {
-        val isArchiving = pagerState.currentPage == 0
-        val n = uiState.selectedPlanIds.size
-        AlertDialog(
-            onDismissRequest = { showBulkArchiveDialog = false },
-            title = { Text(pluralStringResource(if (isArchiving) Res.plurals.bulk_archive_routines_title else Res.plurals.bulk_unarchive_routines_title, n, n)) },
-            text = { Text(pluralStringResource(if (isArchiving) Res.plurals.bulk_archive_routines_message else Res.plurals.bulk_unarchive_routines_message, n, n)) },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        if (isArchiving) state.archiveSelectedPlans()
-                        else state.unarchiveSelectedPlans()
-                        showBulkArchiveDialog = false
-                    },
-                    containerColor = Primary.copy(alpha = 0.1f),
-                    contentColor = Primary,
-                    modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
-                ) {
-                    Text(stringResource(if (isArchiving) Res.string.archive else Res.string.unarchive).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = { showBulkArchiveDialog = false },
-                    containerColor = Color.Transparent,
-                    contentColor = OnSurfaceVariant,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            titleContentColor = OnSurface,
-            textContentColor = OnSurfaceVariant
-        )
-    }
-
-    if (planToDelete != null) {
-        AlertDialog(
-            onDismissRequest = { planToDelete = null },
-            title = { Text(stringResource(Res.string.delete_routine)) },
-            text = { Text(stringResource(Res.string.delete_routine_message)) },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        planToDelete?.let { state.deletePlan(it) }
-                        planToDelete = null
-                    },
-                    containerColor = Error.copy(alpha = 0.1f),
-                    contentColor = Error,
-                    modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = { planToDelete = null },
-                    containerColor = Color.Transparent,
-                    contentColor = OnSurfaceVariant,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            titleContentColor = OnSurface,
-            textContentColor = OnSurfaceVariant
-        )
-    }
-
-    if (planToArchive != null) {
-        val isArchiving = !isCurrentlyArchived
-        AlertDialog(
-            onDismissRequest = { planToArchive = null },
-            title = { Text(stringResource(if (isArchiving) Res.string.archive_routine else Res.string.unarchive_routine)) },
-            text = { Text(stringResource(if (isArchiving) Res.string.archive_routine_message else Res.string.unarchive_routine_message)) },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        planToArchive?.let { state.toggleArchive(it) }
-                        planToArchive = null
-                    },
-                    containerColor = Primary.copy(alpha = 0.1f),
-                    contentColor = Primary,
-                    modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
-                ) {
-                    Text(stringResource(if (isArchiving) Res.string.archive else Res.string.unarchive).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = { planToArchive = null },
-                    containerColor = Color.Transparent,
-                    contentColor = OnSurfaceVariant,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            titleContentColor = OnSurface,
-            textContentColor = OnSurfaceVariant
-        )
-    }
-
-    if (showSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showSheet = false },
-            sheetState = sheetState,
-            containerColor = Surface,
-            tonalElevation = 0.dp,
-            dragHandle = {
-                Box(
-                    modifier = Modifier
-                        .padding(vertical = 12.dp)
-                        .size(width = 32.dp, height = 4.dp)
-                        .clip(CircleShape)
-                        .background(OnSurfaceVariant.copy(alpha = 0.4f))
-                )
-            }
+    groupAction?.let { (group, action) ->
+        RedesignConfirm(
+            title = stringResource(action.title, group.name),
+            text = stringResource(action.text),
+            confirmLabel = stringResource(action.label),
+            colors = look.solid,
+            danger = action == GroupAction.DISSOLVE,
+            onDismiss = { groupAction = null }
         ) {
-            // This sheet has its own form and date pickers; the blur behind it was not worth the trouble
-            LocalPlatformGlass.current.NoOverlayBlur()
-            SheetFormLayout {
-                SheetFormBody(horizontalPadding = ResponsiveSize.horizontalPadding, spacing = 24.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = stringResource(Res.string.create_routine),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Primary,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = stringResource(Res.string.new_routine),
-                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = ResponsiveSize.responsiveFontSize(MaterialTheme.typography.headlineMedium.fontSize)),
-                            color = OnSurface,
-                            fontWeight = FontWeight.Black
-                        )
-                    }
-
-                    RoutineFromWorkoutOption(
-                        onClick = {
-                            // Closed first: the list of quick workouts opens over the tabs
-                            showSheet = false
-                            RoutineFromWorkoutRequests.pick()
-                        }
-                    )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        GymInputField(
-                            value = routineName,
-                            onValueChange = { routineName = it },
-                            label = stringResource(Res.string.routine_name),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Box(modifier = Modifier.weight(1f).clickable { showStartDatePicker = true }) {
-                                GymInputField(
-                                    value = com.emanuel5014.trainable.ui.util.DateFormatter.format(startDate),
-                                    onValueChange = {},
-                                    label = stringResource(Res.string.start_date).replace(":", ""),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    readOnly = true,
-                                    enabled = false,
-                                    trailingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.CalendarMonth,
-                                            contentDescription = null,
-                                            tint = Primary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                )
-                            }
-
-                            Box(modifier = Modifier.weight(1f).clickable { showEndDatePicker = true }) {
-                                GymInputField(
-                                    value = endDate?.let { com.emanuel5014.trainable.ui.util.DateFormatter.format(it) } ?: stringResource(Res.string.tap_to_set),
-                                    onValueChange = {},
-                                    label = stringResource(Res.string.expiration_date),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    readOnly = true,
-                                    enabled = false,
-                                    trailingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.CalendarMonth,
-                                            contentDescription = null,
-                                            tint = if (endDate != null) Primary else OnSurfaceVariant.copy(alpha = 0.5f),
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                )
-                            }
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = stringResource(Res.string.schedule_days),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = OnSurfaceVariant,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-                            ) {
-                                DayOfWeek.entries.forEachIndexed { index, day ->
-                                    val isSelected = selectedDays.contains(day)
-                                    ToggleButton(
-                                        checked = isSelected,
-                                        onCheckedChange = {
-                                            if (isSelected) selectedDays.remove(day)
-                                            else selectedDays.add(day)
-                                            if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        },
-                                        modifier = Modifier.weight(1f),
-                                        shapes = when (index) {
-                                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                            DayOfWeek.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                        }
-                                    ) {
-                                        Text(
-                                            text = narrowDayName(day),
-                                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = ResponsiveSize.responsiveFontSize(MaterialTheme.typography.bodyLarge.fontSize)),
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        GymInputField(
-                            value = routineNote,
-                            onValueChange = { routineNote = it },
-                            label = stringResource(Res.string.routine_notes),
-                            singleLine = false,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-                SheetFormFooter(horizontalPadding = ResponsiveSize.horizontalPadding) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        GymButton(
-                            onClick = { showSheet = false },
-                            modifier = Modifier.weight(1f),
-                            containerColor = SurfaceContainerHigh,
-                            contentColor = OnSurfaceVariant
-                        ) {
-                            Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                        }
-                    
-                        GymButton(
-                            onClick = {
-                                val trimmedName = routineName.trim()
-                                if (trimmedName.isNotEmpty()) {
-                                    val note = routineNote.trim().takeIf { it.isNotBlank() }
-                                    val daysString = if (selectedDays.isEmpty()) null 
-                                                   else selectedDays.sortedBy { it.isoDayNumber }.joinToString(",") { it.isoDayNumber.toString() }
-                                    state.createEmptyPlan(
-                                        name = trimmedName,
-                                        note = note,
-                                        giorniSettimana = daysString,
-                                        dataInizio = startDate,
-                                        dataFine = endDate
-                                    )
-                                    showSheet = false
-                                }
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.create).uppercaseUi(),
-                                fontWeight = FontWeight.Black
-                            )
-                        }
-                    }
-                }
+            when (action) {
+                GroupAction.ARCHIVE -> state.setGroupArchived(group, archived = true)
+                GroupAction.RESTORE -> state.setGroupArchived(group, archived = false)
+                GroupAction.DISSOLVE -> state.dissolveGroup(group)
             }
+            groupAction = null
         }
     }
 
-    val startDatePickerState = rememberDatePickerState(initialSelectedDateMillis = startDate)
-    val endDatePickerState = rememberDatePickerState(initialSelectedDateMillis = endDate ?: Clock.System.now().toEpochMilliseconds())
-
-    if (showStartDatePicker) {
-        DatePickerDialog(
-            onDismissRequest = { showStartDatePicker = false },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        startDatePickerState.selectedDateMillis?.let { startDate = it }
-                        showStartDatePicker = false
-                    },
-                    containerColor = Color.Transparent,
-                    contentColor = Primary
-                ) {
-                    Text(stringResource(Res.string.confirm).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = { showStartDatePicker = false },
-                    containerColor = Color.Transparent,
-                    contentColor = OnSurfaceVariant
-                ) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            }
+    val count = uiState.selectedPlanIds.size
+    if (confirmBulkDelete) RedesignConfirm(
+        title = pluralStringResource(Res.plurals.bulk_delete_routines_title, count, count),
+        text = pluralStringResource(Res.plurals.bulk_delete_routines_message, count, count),
+        confirmLabel = stringResource(Res.string.delete), colors = look.solid, danger = true, onDismiss = { confirmBulkDelete = false }
+    ) {
+        state.deleteSelectedPlans()
+        confirmBulkDelete = false
+    }
+    if (confirmBulkArchive) RedesignConfirm(
+        title = pluralStringResource(if (shownArchived) Res.plurals.bulk_unarchive_routines_title else Res.plurals.bulk_archive_routines_title, count, count),
+        text = pluralStringResource(if (shownArchived) Res.plurals.bulk_unarchive_routines_message else Res.plurals.bulk_archive_routines_message, count, count),
+        confirmLabel = stringResource(if (shownArchived) Res.string.unarchive else Res.string.archive), colors = look.solid,
+        onDismiss = { confirmBulkArchive = false }
+    ) {
+        if (shownArchived) state.unarchiveSelectedPlans() else state.archiveSelectedPlans()
+        confirmBulkArchive = false
+    }
+    planToDelete?.let { plan ->
+        RedesignConfirm(
+            stringResource(Res.string.delete_routine), stringResource(Res.string.delete_routine_message), stringResource(Res.string.delete),
+            look.solid, onDismiss = { planToDelete = null }, danger = true
         ) {
-            DatePicker(state = startDatePickerState)
+            state.deletePlan(plan)
+            planToDelete = null
         }
     }
-
-    if (showEndDatePicker) {
-        DatePickerDialog(
-            onDismissRequest = { showEndDatePicker = false },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        endDate = endDatePickerState.selectedDateMillis
-                        showEndDatePicker = false
-                    },
-                    containerColor = Color.Transparent,
-                    contentColor = Primary
-                ) {
-                    Text(stringResource(Res.string.confirm).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = {
-                        endDate = null
-                        showEndDatePicker = false
-                    },
-                    containerColor = Color.Transparent,
-                    contentColor = Error
-                ) {
-                    Text(stringResource(Res.string.reset).uppercaseUi())
-                }
-            }
+    planToArchive?.let { plan ->
+        RedesignConfirm(
+            stringResource(if (plan.isActive) Res.string.archive_routine else Res.string.unarchive_routine),
+            stringResource(if (plan.isActive) Res.string.archive_routine_message else Res.string.unarchive_routine_message),
+            stringResource(if (plan.isActive) Res.string.archive else Res.string.unarchive),
+            look.solid, onDismiss = { planToArchive = null }
         ) {
-            DatePicker(state = endDatePickerState)
+            state.toggleArchive(plan)
+            planToArchive = null
         }
     }
-
     exportPrompt?.let { prompt ->
         ExportOptionsDialog(
             prompt = prompt,
-            onConfirm = { includeImages, includeMaximums ->
-                state.exportPromptedPlans(sharePlans, includeImages, includeMaximums)
-            },
+            colors = look.solid,
+            onConfirm = { images, maximums -> state.exportPromptedPlans(sharePlans, images, maximums) },
             onDismiss = { state.dismissExportPrompt() }
         )
+    }
+}
+
+/** What opens and closes inside a card or the header, with the redesign's timing. */
+@Composable
+private fun Shown(visible: Boolean, content: @Composable () -> Unit) = AnimatedVisibility(
+    visible = visible,
+    enter = fadeIn(tween(RedesignMotion.OPEN)) + expandVertically(tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth)),
+    exit = fadeOut(tween(RedesignMotion.CLOSE)) + shrinkVertically(tween(RedesignMotion.CLOSE, easing = RedesignMotion.Smooth))
+) { content() }
+
+/** One group of the list: its head over a card with its [rows], or one card with its covers stacked while folded. */
+@Composable
+private fun RoutineGroupBlock(
+    section: RoutineSection,
+    isFolded: Boolean,
+    onFold: (Boolean) -> Unit,
+    isArchived: Boolean,
+    lastSessionTimes: Map<Int, Long>,
+    monthNames: List<String>,
+    colors: RedesignColors,
+    note: Color,
+    onMenu: ((RoutineGroupEntity) -> Unit)?,
+    modifier: Modifier = Modifier,
+    rows: @Composable () -> Unit
+) {
+    val group = section.group
+    val count = section.plans.size
+    val countText = pluralStringResource(Res.plurals.routine_group_routines, count, count)
+    val subtitle = when {
+        group == null -> countText
+        isArchived -> routineGroupPeriod(section.plans, lastSessionTimes)
+            ?.let { (start, end) -> formatMonthRange(start, end, monthNames) + " · " + countText }
+            ?: countText
+        else -> countText + " · " + stringResource(
+            Res.string.routine_group_since, formatMonthYear(section.plans.minOf { it.plan.dataInizio }, monthNames)
+        )
+    }
+    val title = group?.name ?: stringResource(Res.string.routine_group_none)
+    val cover = if (group != null) routineGroupColors(group) else colors.quietCover()
+    AnimatedContent(
+        targetState = isFolded,
+        transitionSpec = { fadeIn(tween(RedesignMotion.OPEN)) togetherWith fadeOut(tween(RedesignMotion.CLOSE)) },
+        label = "group",
+        modifier = modifier
+    ) { closed ->
+        if (closed) RoutineGroupFoldedCard(
+            title = title, subtitle = subtitle, names = section.plans.joinToString(" · ") { it.plan.nome }, count = count, cover = cover,
+            named = group != null, colors = colors, onExpand = { onFold(false) }, modifier = Modifier.pivotItem().padding(top = Redesign.Gap)
+        ) else Column {
+            RoutineGroupHeader(
+                title = title, subtitle = subtitle, swatch = if (group != null) cover.first else null, colors = colors, note = note,
+                onToggle = { onFold(true) },
+                onMenu = if (group != null && onMenu != null) ({ onMenu(group) }) else null,
+                modifier = Modifier.pivotItem().padding(top = 22.dp, bottom = 10.dp)
+            )
+            RedesignCard(colors.cardMid, Modifier.pivotItem().fillMaxWidth(), contentPadding = PaddingValues(RoutineRowInset)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { rows() }
+            }
+        }
     }
 }
 
@@ -1158,312 +702,36 @@ fun RoutineListContent(
 @Composable
 private fun ExportOptionsDialog(
     prompt: RoutinesState.ExportPrompt,
+    colors: RedesignColors,
     onConfirm: (includeImages: Boolean, includeMaximums: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     var includeImages by remember { mutableStateOf(prompt.hasImages) }
     var includeMaximums by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.share_options_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (prompt.hasImages) {
-                    ExportOptionRow(
-                        title = stringResource(Res.string.share_option_photos),
-                        description = stringResource(Res.string.share_option_photos_desc),
-                        checked = includeImages,
-                        onCheckedChange = { includeImages = it }
-                    )
-                }
-                if (prompt.hasMaximums) {
-                    ExportOptionRow(
-                        title = stringResource(Res.string.share_option_maximums),
-                        description = stringResource(Res.string.share_option_maximums_desc),
-                        checked = includeMaximums,
-                        onCheckedChange = { includeMaximums = it }
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            GymButton(
-                onClick = { onConfirm(includeImages && prompt.hasImages, includeMaximums && prompt.hasMaximums) },
-                modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
-            ) {
-                Text(stringResource(Res.string.share).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-            }
-        },
-        dismissButton = {
-            GymButton(
-                onClick = onDismiss,
-                containerColor = Color.Transparent,
-                contentColor = OnSurfaceVariant,
-                modifier = Modifier.height(48.dp)
-            ) {
-                Text(stringResource(Res.string.cancel).uppercaseUi())
-            }
-        },
-        containerColor = SurfaceContainerHigh,
-        titleContentColor = OnSurface,
-        textContentColor = OnSurfaceVariant
-    )
-}
-
-@Composable
-private fun ExportOptionRow(
-    title: String,
-    description: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    RedesignDialog(
+        title = stringResource(Res.string.share_options_title), colors = colors, onDismiss = onDismiss,
+        body = {
+            if (prompt.hasImages) SheetToggleRow(
+                stringResource(Res.string.share_option_photos), stringResource(Res.string.share_option_photos_desc), includeImages, colors, inset = 6.dp
+            ) { includeImages = it }
+            if (prompt.hasMaximums) SheetToggleRow(
+                stringResource(Res.string.share_option_maximums), stringResource(Res.string.share_option_maximums_desc), includeMaximums, colors, inset = 6.dp
+            ) { includeMaximums = it }
+        }
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = OnSurface, fontWeight = FontWeight.ExtraBold)
-            Text(description, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
-
-@Composable
-private fun RoutineListPage(
-    plans: List<PlanWithDetails>,
-    /** [plans] split by group (see [routineSections]); one section without a group when nothing is grouped. */
-    sections: List<RoutineSection>,
-    lastSessionTimes: Map<Int, Long>,
-    isArchived: Boolean,
-    onNavigateToDetail: (Int) -> Unit,
-    onDelete: (WorkoutPlanEntity) -> Unit,
-    onArchiveToggle: (WorkoutPlanEntity) -> Unit,
-    /** Swaps two routines in the order: a routine moving up or down next to its neighbour in its group. */
-    onSwap: (Int, Int) -> Unit,
-    onGroupMenu: (RoutineGroupEntity) -> Unit,
-    isLoading: Boolean,
-    isSelectionMode: Boolean = false,
-    swipeActionsEnabled: Boolean = true,
-    selectedPlanIds: Set<Int> = emptySet(),
-    onToggleSelection: (Int) -> Unit = {},
-    languageCode: String = "en",
-    listState: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
-    /** Shown above the routines as the first list item (the week card on the Active tab). */
-    header: (@Composable () -> Unit)? = null,
-    /** False while [header] is hidden (selection mode): the first routine is then the top of the group. */
-    headerVisible: Boolean = true
-) {
-    val bottomClearance = navBarBottomClearance()
-    val grouped = sections.isGrouped()
-    // Without groups the week card is the head of the one group of rows; with groups it stands alone
-    val hasHead = header != null && headerVisible && !grouped
-    // A header that appears while the list sits at the top would be placed above the screen (the list keeps the
-    // first routine in place): scroll back up so it is seen.
-    val hasHeader = header != null
-    LaunchedEffect(hasHeader) {
-        if (hasHeader && listState.firstVisibleItemIndex == 1 && listState.firstVisibleItemScrollOffset == 0) {
-            listState.requestScrollToItem(0)
-        }
-    }
-    // Which groups are folded (key -1 = the routines in no group): open on Active, folded on Archived, until tapped
-    val folded = remember(isArchived) { mutableStateMapOf<Int, Boolean>() }
-    val monthNames = remember { MonthCalendar.shortMonthNames() }
-
-    if (isLoading && plans.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            GymLoadingIndicator()
-        }
-    } else if (plans.isEmpty()) {
-        EmptyState(
-            icon = Icons.AutoMirrored.Rounded.Notes,
-            title = if (isArchived) stringResource(Res.string.no_archived) else stringResource(Res.string.no_routines),
-            description = if (isArchived) stringResource(Res.string.archived_appear_here) else stringResource(Res.string.tap_to_create)
-        )
-    } else {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(ResponsiveSize.horizontalPadding),
-            // Rows joined into one group, Material 3 Expressive list style
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            if (header != null) item(key = "routines_week") {
-                Column {
-                    AnimatedVisibility(
-                        visible = headerVisible,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically()
-                    ) { header() }
-                }
-            }
-            sections.forEachIndexed { sectionIndex, section ->
-                val group = section.group
-                val foldKey = group?.id ?: -1
-                val isFolded = grouped && (folded[foldKey] ?: isArchived)
-                if (grouped) item(key = "group_$foldKey") {
-                    val count = section.plans.size
-                    val countText = pluralStringResource(Res.plurals.routine_group_routines, count, count)
-                    val subtitle = when {
-                        group == null -> countText
-                        isArchived -> routineGroupPeriod(section.plans, lastSessionTimes)
-                            ?.let { (start, end) -> formatMonthRange(start, end, monthNames) + " · " + countText }
-                            ?: countText
-                        else -> countText + " · " + stringResource(
-                            Res.string.routine_group_since,
-                            formatMonthYear(section.plans.minOf { it.plan.dataInizio }, monthNames)
-                        )
-                    }
-                    val title = group?.name ?: stringResource(Res.string.routine_group_none)
-                    val colors = if (group != null) routineGroupColors(group) else ungroupedCoverColors()
-                    val onMenu: (() -> Unit)? = if (group != null && !isSelectionMode) {
-                        { onGroupMenu(group) }
-                    } else null
-                    // Air above every group but a first one that opens the list
-                    val top = if (sectionIndex == 0 && header == null) 0.dp else 14.dp
-                    if (isFolded) {
-                        RoutineGroupFoldedCard(
-                            title = title,
-                            subtitle = subtitle,
-                            names = section.plans.joinToString(" · ") { it.plan.nome },
-                            count = count,
-                            colors = colors,
-                            named = group != null,
-                            onExpand = { folded[foldKey] = false },
-                            modifier = Modifier.animateItem().padding(top = top)
-                        )
-                    } else {
-                        RoutineGroupHeader(
-                            title = title,
-                            subtitle = subtitle,
-                            swatch = if (group != null) colors.first else null,
-                            onToggle = { folded[foldKey] = true },
-                            onMenu = onMenu,
-                            modifier = Modifier.animateItem().padding(top = top, bottom = 5.dp)
-                        )
-                    }
-                }
-                if (!isFolded) {
-                    val sectionPlans = section.plans
-                    itemsIndexed(sectionPlans, key = { _, planWithDetails -> planWithDetails.plan.id }) { index, planWithDetails ->
-                        RoutineListItem(
-                            planWithDetails = planWithDetails,
-                            position = index,
-                            count = sectionPlans.size,
-                            hasHead = hasHead && sectionIndex == 0,
-                            cover = when {
-                                !grouped -> null
-                                group != null -> routineGroupColors(group)
-                                else -> ungroupedCoverColors()
-                            },
-                            isArchived = isArchived,
-                            isSelectionMode = isSelectionMode,
-                            isSelected = planWithDetails.plan.id in selectedPlanIds,
-                            swipeActionsEnabled = swipeActionsEnabled,
-                            languageCode = languageCode,
-                            onNavigateToDetail = onNavigateToDetail,
-                            onToggleSelection = onToggleSelection,
-                            onDelete = onDelete,
-                            onArchiveToggle = onArchiveToggle,
-                            onMoveUp = sectionPlans.getOrNull(index - 1)?.let { previous ->
-                                { onSwap(planWithDetails.plan.id, previous.plan.id) }
-                            },
-                            onMoveDown = sectionPlans.getOrNull(index + 1)?.let { next ->
-                                { onSwap(planWithDetails.plan.id, next.plan.id) }
-                            },
-                            modifier = Modifier.animateItem().then(
-                                // The first routine of the list stands for all of them in the guide
-                                if (sectionIndex == 0 && index == 0 && !isArchived && !isSelectionMode) {
-                                    Modifier
-                                        .guideAnchor(GuideTip.RoutinesRowHold)
-                                        .guideAnchor(GuideTip.RoutinesRowSwipe, enabled = swipeActionsEnabled)
-                                } else Modifier
-                            )
-                        )
-                    }
-                }
-            }
-            item { Spacer(modifier = Modifier.height(bottomClearance)) }
-        }
-    }
-}
-
-/** One routine of the list with its swipe actions (archive one way, delete the other). */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun RoutineListItem(
-    planWithDetails: PlanWithDetails,
-    position: Int,
-    count: Int,
-    hasHead: Boolean,
-    cover: Pair<Color, Color>?,
-    isArchived: Boolean,
-    isSelectionMode: Boolean,
-    isSelected: Boolean,
-    swipeActionsEnabled: Boolean,
-    languageCode: String,
-    onNavigateToDetail: (Int) -> Unit,
-    onToggleSelection: (Int) -> Unit,
-    onDelete: (WorkoutPlanEntity) -> Unit,
-    onArchiveToggle: (WorkoutPlanEntity) -> Unit,
-    onMoveUp: (() -> Unit)?,
-    onMoveDown: (() -> Unit)?,
-    modifier: Modifier = Modifier
-) {
-    val plan = planWithDetails.plan
-    val haptic = LocalHapticFeedback.current
-    val hapticEnabled by LocalHapticsSetting.current.collectAsState(initial = true)
-    val rowShape = routineRowCorners(position, count, hasHead).toShape()
-
-    // A fast flick changes tab; the actions need a real drag and fire when the finger is lifted
-    val swipeOn = !isSelectionMode && swipeActionsEnabled
-    QuickSwipeBox(
-        startToEnd = if (swipeOn) quickSwipePrimary(
-            if (isArchived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
-            stringResource(if (isArchived) Res.string.unarchive else Res.string.archive)
-        ) else null,
-        endToStart = if (swipeOn) quickSwipeDanger(Icons.Rounded.DeleteSweep, stringResource(Res.string.delete)) else null,
-        onSwiped = { direction ->
-            if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            when (direction) {
-                SwipeToDismissBoxValue.EndToStart -> onDelete(plan)
-                SwipeToDismissBoxValue.StartToEnd -> onArchiveToggle(plan)
-                SwipeToDismissBoxValue.Settled -> {}
-            }
-        },
-        shape = rowShape,
-        modifier = modifier
-    ) {
-        RoutineRow(
-            planWithDetails = planWithDetails,
-            position = position,
-            count = count,
-            hasHead = hasHead,
-            languageCode = languageCode,
-            cover = cover,
-            onClick = {
-                if (isSelectionMode) {
-                    onToggleSelection(plan.id)
-                } else {
-                    onNavigateToDetail(plan.id)
-                }
-            },
-            onLongClick = {
-                if (!isSelectionMode) {
-                    if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onToggleSelection(plan.id)
-                }
-            },
-            isSelectionMode = isSelectionMode,
-            isSelected = isSelected,
-            isArchived = isArchived,
-            onMoveUp = onMoveUp,
-            onMoveDown = onMoveDown
-        )
+        DialogButtons(stringResource(Res.string.share), colors, onDismiss = onDismiss, onConfirm = {
+            onConfirm(includeImages && prompt.hasImages, includeMaximums && prompt.hasMaximums)
+        })
     }
 }
 
 /** What the group menu asks to do to a whole group, confirmed by the user first. */
-private enum class GroupAction { ARCHIVE, RESTORE, DISSOLVE }
+private enum class GroupAction(
+    val title: StringResource,
+    val text: StringResource,
+    val label: StringResource
+) {
+    ARCHIVE(Res.string.routine_group_archive_confirm, Res.string.routine_group_archive_hint, Res.string.routine_group_archive),
+    RESTORE(Res.string.routine_group_restore_confirm, Res.string.routine_group_restore_hint, Res.string.routine_group_restore),
+    DISSOLVE(Res.string.routine_group_dissolve_confirm, Res.string.routine_group_dissolve_message, Res.string.routine_group_dissolve)
+}

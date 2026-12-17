@@ -1,6 +1,20 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
-import com.emanuel5014.trainable.ui.redesign.redesignPress
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.runtime.key
+import androidx.compose.material3.LocalTextStyle
+import com.emanuel5014.trainable.ui.components.motion.RollingText
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.growsIn
+import com.emanuel5014.trainable.ui.redesign.animatedAmount
+import com.emanuel5014.trainable.ui.redesign.redesignButton
+import androidx.compose.foundation.BorderStroke
+import com.emanuel5014.trainable.ui.redesign.pivotItem
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
@@ -8,7 +22,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.material3.toShape
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material.icons.rounded.Home
@@ -49,7 +62,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -145,7 +157,7 @@ internal fun WidgetsSection(
     note: Color = colors.onVariant
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.pivotItem(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
                     text = stringResource(Res.string.widgets_title),
@@ -164,14 +176,14 @@ internal fun WidgetsSection(
                 )
             }
             val manage = stringResource(Res.string.widgets_manage)
-            val shape = if (colors.material) MaterialShapes.Clover8Leaf.toShape() else CircleShape
             Box(
                 modifier = Modifier
                     .size(Redesign.TopControl)
-                    .clip(shape)
-                    .background(if (colors.material) colors.done else colors.accent.copy(alpha = if (colors.dark) 0.18f else 0.12f))
-                    .then(if (colors.material) Modifier else Modifier.border(1.dp, colors.accent, shape))
-                    .redesignPress(role = Role.Button, onClickLabel = manage, onClick = onManage),
+                    .redesignButton(
+                        CircleShape, if (colors.material) colors.done else colors.accent.copy(alpha = if (colors.dark) 0.18f else 0.12f),
+                        border = if (colors.material) null else BorderStroke(1.dp, colors.accent),
+                        polygon = MaterialShapes.Clover8Leaf, onClickLabel = manage, onClick = onManage
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -181,7 +193,7 @@ internal fun WidgetsSection(
             }
         }
         if (widgets.isEmpty()) {
-            RedesignCard(body = colors.cardMid, onClick = onManage, modifier = Modifier.fillMaxWidth()) {
+            RedesignCard(body = colors.cardMid, onClick = onManage, modifier = Modifier.pivotItem().fillMaxWidth()) {
                 Text(
                     text = stringResource(Res.string.widgets_home_empty, stringResource(Res.string.tab_analytics)),
                     fontSize = 13.sp,
@@ -194,7 +206,7 @@ internal fun WidgetsSection(
             widgets.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     pair.forEach { widget ->
-                        WidgetCard(widget, stats[widget], weightUnit, colors, Modifier.weight(1f))
+                        key(widget) { WidgetCard(widget, stats[widget], weightUnit, colors, Modifier.weight(1f).pivotItem().growsIn(colors.material)) }
                     }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
@@ -248,15 +260,12 @@ internal fun WidgetCard(
                 Text("\u2014", fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight(650), color = quiet)
             } else {
                 val shown = figure(widget, value, weightUnit)
-                Text(
+                RollingText(
                     text = shown.value,
-                    fontSize = 28.sp,
-                    lineHeight = 32.sp,
-                    fontWeight = FontWeight(650),
-                    letterSpacing = (-0.5).sp,
+                    modifier = Modifier.alignByBaseline(),
+                    style = LocalTextStyle.current.copy(fontSize = 28.sp, lineHeight = 32.sp, letterSpacing = (-0.5).sp),
                     color = ink,
-                    maxLines = 1,
-                    modifier = Modifier.alignByBaseline()
+                    fontWeight = FontWeight(650)
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
@@ -306,12 +315,30 @@ internal fun WidgetCard(
             } else {
                 points.forEachIndexed { index, point ->
                     val fraction = (point.value / max).coerceIn(0f, 1f)
+                    val tall = animatedAmount(fraction.coerceAtLeast(0.09f), colors.material, delay = 300 + index * 40)
+                    val body by animateColorAsState(if (index == highlighted) ink else bars, tween(RedesignMotion.OPEN, easing = RedesignMotion.Fade), label = "bar")
                     Box(
                         Modifier
                             .weight(1f)
-                            .fillMaxHeight(fraction.coerceAtLeast(0.09f))
-                            .clip(shape)
-                            .background(if (index == highlighted) ink else bars)
+                            .fillMaxHeight()
+                            .drawBehind {
+                                // Grows from the base, a little past its end in Material
+                                val height = size.height * tall.value.coerceIn(0f, 1f)
+                                if (height <= 0f) return@drawBehind
+                                val top = minOf(4.dp.toPx(), height / 2)
+                                val foot = minOf(2.dp.toPx(), height / 2)
+                                drawPath(
+                                    Path().apply {
+                                        addRoundRect(
+                                            RoundRect(
+                                                0f, size.height - height, size.width, size.height, CornerRadius(top), CornerRadius(top),
+                                                CornerRadius(foot), CornerRadius(foot)
+                                            )
+                                        )
+                                    },
+                                    body
+                                )
+                            }
                     )
                 }
             }
@@ -420,9 +447,10 @@ internal fun WidgetsSheet(
                     Box(
                         modifier = Modifier
                             .heightIn(min = 32.dp)
-                            .clip(CircleShape)
-                            .then(if (home) Modifier.border(1.dp, colors.separator, CircleShape) else Modifier.background(colors.action))
-                            .redesignPress(role = Role.Button) { onToggle(widget, !home) }
+                            .redesignButton(
+                                CircleShape, if (home) Color.Transparent else colors.action,
+                                border = if (home) BorderStroke(1.dp, colors.separator) else null
+                            ) { onToggle(widget, !home) }
                             .padding(horizontal = 14.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {

@@ -1,8 +1,5 @@
 package com.emanuel5014.trainable.ui.components
 
-import com.emanuel5014.trainable.sharedui.resources.routine_photo_remove_message
-import com.emanuel5014.trainable.sharedui.resources.routine_photo_remove_title
-import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDeleteDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.rememberTransformableState
@@ -12,10 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -29,13 +26,10 @@ import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,26 +42,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanImageEntity
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.add_photo
 import com.emanuel5014.trainable.sharedui.resources.camera
+import com.emanuel5014.trainable.sharedui.resources.delete
 import com.emanuel5014.trainable.sharedui.resources.gallery
 import com.emanuel5014.trainable.sharedui.resources.remove_photo
+import com.emanuel5014.trainable.sharedui.resources.routine_photo_remove_message
+import com.emanuel5014.trainable.sharedui.resources.routine_photo_remove_title
 import com.emanuel5014.trainable.sharedui.resources.select_photo_source
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.Shapes
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetRow
+import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
+import com.emanuel5014.trainable.ui.redesign.SheetRows
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.redesignSurface
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.util.fullscreenDialogProperties
 import com.emanuel5014.trainable.ui.util.fullscreenDialogTopInset
 import org.jetbrains.compose.resources.stringResource
@@ -130,7 +133,6 @@ fun RoutineImagePicker(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ImagePickerContent(
     images: List<WorkoutPlanImageEntity>,
@@ -140,86 +142,32 @@ private fun ImagePickerContent(
     platform: RoutinePhotoPlatform,
     modifier: Modifier = Modifier
 ) {
-    var showOptions by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val sources = platform.rememberSources(onAdded = onImageAdd, onFinished = { showOptions = false })
-
-    if (showOptions) {
-        ModalBottomSheet(
-            onDismissRequest = { showOptions = false },
-            sheetState = sheetState,
-            containerColor = Surface,
-            tonalElevation = 0.dp,
-            dragHandle = {
-                Box(
-                    modifier = Modifier
-                        .padding(vertical = 12.dp)
-                        .size(width = 32.dp, height = 4.dp)
-                        .clip(CircleShape)
-                        .background(OnSurfaceVariant.copy(alpha = 0.4f))
-                )
-            }
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 48.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
-            ) {
-                Text(
-                    text = stringResource(Res.string.select_photo_source),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = OnSurface,
-                    fontWeight = FontWeight.Black
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    OptionItem(
-                        icon = Icons.Rounded.PhotoCamera,
-                        label = stringResource(Res.string.camera),
-                        onClick = { sources.takePhoto() },
-                        modifier = Modifier.weight(1f)
-                    )
-                    OptionItem(
-                        icon = Icons.Rounded.PhotoLibrary,
-                        label = stringResource(Res.string.gallery),
-                        onClick = { sources.pickFromGallery() },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
+    val colors = rememberRedesignColors()
+    var choosing by remember { mutableStateOf(false) }
+    val sources = platform.rememberSources(onAdded = onImageAdd, onFinished = { choosing = false })
+    if (choosing) RedesignSheet(stringResource(Res.string.select_photo_source), colors, onDismiss = { choosing = false }) {
+        SheetRows(colors) {
+            SheetRow(Icons.Rounded.PhotoCamera, stringResource(Res.string.camera), colors, filled = true) { sources.takePhoto() }
+            SheetRowSeparator(colors)
+            SheetRow(Icons.Rounded.PhotoLibrary, stringResource(Res.string.gallery), colors, filled = true) { sources.pickFromGallery() }
         }
     }
 
     // Nothing to show yet: a slim button instead of a big empty tile
     if (images.isEmpty()) {
-        Box(modifier = modifier) {
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(SurfaceContainerHigh)
-                    .clickable { showOptions = true }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.AddPhotoAlternate,
-                    contentDescription = null,
-                    tint = Primary,
-                    modifier = Modifier.size(22.dp)
-                )
-                Text(
-                    text = stringResource(Res.string.add_photo),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = OnSurface,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
+        Row(
+            modifier = modifier
+                .padding(horizontal = Redesign.Margin)
+                .redesignSurface(CircleShape, colors.cardMid)
+                .clip(CircleShape)
+                .redesignPress(role = Role.Button) { choosing = true }
+                .heightIn(min = Redesign.TopControl)
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, tint = colors.accent, modifier = Modifier.size(22.dp))
+            Text(stringResource(Res.string.add_photo), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)
         }
         return
     }
@@ -227,115 +175,66 @@ private fun ImagePickerContent(
     // The X deletes the photo file too: asked first, like the photos of a physical check
     var imageToRemove by remember { mutableStateOf<WorkoutPlanImageEntity?>(null) }
     imageToRemove?.let { image ->
-        ConfirmDeleteDialog(
+        RedesignConfirm(
             title = stringResource(Res.string.routine_photo_remove_title),
-            message = stringResource(Res.string.routine_photo_remove_message),
-            onConfirm = {
-                imageToRemove = null
-                onImageRemove(image)
-                platform.deleteFile(image.imageUri)
-            },
+            text = stringResource(Res.string.routine_photo_remove_message),
+            confirmLabel = stringResource(Res.string.delete),
+            colors = colors,
+            danger = true,
             onDismiss = { imageToRemove = null }
-        )
+        ) {
+            imageToRemove = null
+            onImageRemove(image)
+            platform.deleteFile(image.imageUri)
+        }
     }
 
+    val shape = RoundedCornerShape(24.dp)
     LazyRow(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 0.dp),
+        // The strip runs to the edges of the screen, its first photo in line with the cards
+        contentPadding = PaddingValues(horizontal = Redesign.Margin),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(images, key = { it.id }) { image ->
-            Box(
-                modifier = Modifier
-                    .size(112.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .clickable { onImageClick(image) }
-            ) {
-                platform.Image(
-                    uri = image.imageUri,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
+            Box(Modifier.size(PhotoTile).clip(shape).clickable { onImageClick(image) }) {
+                platform.Image(uri = image.imageUri, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                // The touch target is wider than the circle it draws
                 Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(Surface.copy(alpha = 0.8f))
-                        .clickable { imageToRemove = image },
+                    modifier = Modifier.align(Alignment.TopEnd).size(48.dp).clip(CircleShape).clickable(role = Role.Button) { imageToRemove = image },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(Res.string.remove_photo),
-                        tint = OnSurface,
-                        modifier = Modifier.size(16.dp)
-                    )
+                    Box(Modifier.size(32.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Rounded.Close, contentDescription = stringResource(Res.string.remove_photo), tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
-
         item {
-            Box(
+            Column(
                 modifier = Modifier
-                    .size(112.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(SurfaceContainerHigh)
-                    .clickable { showOptions = true },
-                contentAlignment = Alignment.Center
+                    .size(PhotoTile)
+                    .redesignSurface(shape, colors.cardMid)
+                    .clip(shape)
+                    .redesignPress(role = Role.Button) { choosing = true }
+                    .padding(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AddPhotoAlternate,
-                        contentDescription = stringResource(Res.string.add_photo),
-                        tint = Primary,
-                        modifier = Modifier.size(28.dp)
-                    )
-                    Text(
-                        text = stringResource(Res.string.add_photo),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = OnSurfaceVariant
-                    )
-                }
+                Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, tint = colors.accent, modifier = Modifier.size(28.dp))
+                Text(
+                    stringResource(Res.string.add_photo), fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = colors.on,
+                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
 }
 
-@Composable
-private fun OptionItem(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .clip(Shapes.large)
-            .background(SurfaceContainerHigh)
-            .clickable { onClick() }
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = Primary,
-            modifier = Modifier.size(32.dp)
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = OnSurface,
-            fontWeight = FontWeight.ExtraBold
-        )
-    }
-}
+private val PhotoTile = 112.dp
 
 @Composable
 private fun FullscreenImageViewerContent(

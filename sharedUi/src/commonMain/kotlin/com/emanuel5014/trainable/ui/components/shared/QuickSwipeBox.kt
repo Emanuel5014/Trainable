@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
+import com.emanuel5014.trainable.ui.redesign.SectionPivot
 import com.emanuel5014.trainable.ui.components.motion.toComposePath
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import kotlinx.coroutines.CoroutineScope
@@ -96,7 +97,7 @@ import kotlin.math.sin
  * The pager of the four main tabs with a scope that lives as long as it. A row that hands a flick to the pager also
  * settles it in this scope: in the row's own scope the settle stopped half way when the row left the screen first.
  */
-private class MainPagerHost(val state: PagerState, val scope: CoroutineScope)
+private class MainPagerHost(val state: PagerState, val scope: CoroutineScope, val pivot: SectionPivot?)
 
 /** Null outside the main tabs: there a row only has its own actions. */
 private val LocalMainPager = staticCompositionLocalOf<MainPagerHost?> { null }
@@ -106,9 +107,9 @@ private val LocalMainPager = staticCompositionLocalOf<MainPagerHost?> { null }
  * row changes tab instead of firing the action.
  */
 @Composable
-fun ProvideMainPager(state: PagerState, content: @Composable () -> Unit) {
+fun ProvideMainPager(state: PagerState, pivot: SectionPivot? = null, content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
-    val host = remember(state, scope) { MainPagerHost(state, scope) }
+    val host = remember(state, scope, pivot) { MainPagerHost(state, scope, pivot) }
     CompositionLocalProvider(LocalMainPager provides host, content = content)
 }
 
@@ -233,7 +234,8 @@ private fun rememberQuickSwipe(
 ): Modifier {
     val pagerHost = LocalMainPager.current
     val pager = pagerHost?.state
-    val pagerFling = pager?.let { PagerDefaults.flingBehavior(it) }
+    val pivot = pagerHost?.pivot
+    val pagerFling = pivot?.fling ?: pager?.let { PagerDefaults.flingBehavior(it) }
     val density = LocalDensity.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val haptic = LocalHapticFeedback.current
@@ -321,6 +323,12 @@ private fun rememberQuickSwipe(
                 }
             }
 
+            fun movePager(dx: Float) {
+                pivot?.grab()
+                val delta = pagerDelta(dx)
+                pivot?.pullPast(delta - pager!!.dispatchRawDelta(delta)) ?: pager!!.dispatchRawDelta(delta)
+            }
+
             fun handle(dx: Float, uptime: Long) {
                 if (intent == QuickSwipeIntent.UNDECIDED) {
                     travel += abs(dx)
@@ -328,7 +336,7 @@ private fun rememberQuickSwipe(
                     val speed = (abs(start.position.x - down.position.x) + travel).toDp() / (elapsed / 1000f)
                     intent = QuickSwipeMath.opening(travel.toDp(), speed, hasAction(openingDirection), canPage)
                     if (intent == QuickSwipeIntent.PAGE) {
-                        pager!!.dispatchRawDelta(pagerDelta(pendingPagerDelta + dx))
+                        movePager(pendingPagerDelta + dx)
                         settleRow()
                         return
                     }
@@ -337,7 +345,7 @@ private fun rememberQuickSwipe(
                     return
                 }
                 when (intent) {
-                    QuickSwipeIntent.PAGE -> pager!!.dispatchRawDelta(pagerDelta(dx))
+                    QuickSwipeIntent.PAGE -> movePager(dx)
                     else -> moveRow(dx)
                 }
             }
@@ -517,8 +525,8 @@ fun ShrinkSwipeBox(
     onSwiped: (SwipeToDismissBoxValue) -> Unit,
     radius: Dp,
     modifier: Modifier = Modifier,
-    /** Fills the box it is given: the card's body, in its own shape. */
-    surface: @Composable () -> Unit,
+    /** Fills the box it is given: the card's body, in its own shape. A plain row can let it show only as it moves. */
+    surface: @Composable (QuickSwipeState) -> Unit,
     content: @Composable () -> Unit
 ) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -539,7 +547,7 @@ fun ShrinkSwipeBox(
                     val body = measurable.measure(Constraints.fixed((constraints.maxWidth - abs(x)).coerceAtLeast(0), constraints.maxHeight))
                     layout(constraints.maxWidth, constraints.maxHeight) { body.place(x.coerceAtLeast(0), 0) }
                 }
-        ) { surface() }
+        ) { surface(state) }
         Box(
             Modifier
                 .matchParentSize()

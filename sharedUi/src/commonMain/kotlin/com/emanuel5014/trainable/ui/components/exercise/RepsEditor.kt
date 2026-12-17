@@ -13,8 +13,6 @@ import com.emanuel5014.trainable.sharedui.resources.reps_number_error
 import com.emanuel5014.trainable.sharedui.resources.reps_range_error
 import com.emanuel5014.trainable.sharedui.resources.reps_range_hint
 import com.emanuel5014.trainable.sharedui.resources.sets
-import com.emanuel5014.trainable.sharedui.resources.starting_weight_field
-import com.emanuel5014.trainable.sharedui.resources.starting_weight_hint
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.domain.prescription.RepsDraft
 import com.emanuel5014.trainable.domain.prescription.RepsError
 import com.emanuel5014.trainable.domain.prescription.RepsMode
-import com.emanuel5014.trainable.domain.prescription.StartingWeight
 import com.emanuel5014.trainable.ui.components.ConnectedToggleRow
 import com.emanuel5014.trainable.ui.components.GymInputField
 import com.emanuel5014.trainable.ui.theme.Error
@@ -150,28 +147,3 @@ private fun repsErrorText(error: RepsError): String = when (error) {
     RepsError.MAX_NOT_ABOVE_MIN -> stringResource(Res.string.reps_range_error)
     RepsError.BAD_LIST -> stringResource(Res.string.reps_list_error)
 }
-
-/**
- * The weight the sets of this exercise start from (shown when starting weights are on). Blank means none; the
- * value is typed in [weightUnit] and the caller converts it for storage.
- */
-@Composable
-fun StartingWeightField(
-    text: String,
-    onTextChange: (String) -> Unit,
-    weightUnit: String,
-    modifier: Modifier = Modifier
-) {
-    val invalid = text.isNotBlank() && StartingWeight.parse(text) == null
-    GymInputField(
-        value = text,
-        onValueChange = { onTextChange(it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(MAX_LENGTH)) },
-        label = stringResource(Res.string.starting_weight_field, weightUnit),
-        supportingText = stringResource(Res.string.starting_weight_hint),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        isError = invalid,
-        modifier = modifier.fillMaxWidth()
-    )
-}
-
-private const val MAX_LENGTH = 7

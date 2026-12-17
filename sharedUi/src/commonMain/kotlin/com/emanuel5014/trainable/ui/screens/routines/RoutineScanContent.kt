@@ -1,19 +1,24 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,21 +26,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.Psychology
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,8 +44,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ai.ScanDraft
 import com.emanuel5014.trainable.data.ai.ScanPhase
 import com.emanuel5014.trainable.sharedui.resources.Res
@@ -66,7 +68,6 @@ import com.emanuel5014.trainable.sharedui.resources.ai_scan_stop_confirm_title
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_thinking_placeholder
 import com.emanuel5014.trainable.sharedui.resources.ai_scanning
 import com.emanuel5014.trainable.sharedui.resources.camera
-import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.emanuel5014.trainable.sharedui.resources.gallery
 import com.emanuel5014.trainable.sharedui.resources.scan_draft_discard
 import com.emanuel5014.trainable.sharedui.resources.scan_draft_discard_desc
@@ -74,23 +75,25 @@ import com.emanuel5014.trainable.sharedui.resources.scan_draft_discard_title
 import com.emanuel5014.trainable.sharedui.resources.scan_draft_resume
 import com.emanuel5014.trainable.sharedui.resources.scan_draft_subtitle
 import com.emanuel5014.trainable.sharedui.resources.scan_draft_title
-import com.emanuel5014.trainable.ui.components.GlowProgressOverlay
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
 import com.emanuel5014.trainable.ui.components.shared.ScanConsentDialog
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignCard
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.RedesignText
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.redesign.sheet
+import com.emanuel5014.trainable.ui.redesign.sheetRim
 import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Shapes
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import com.emanuel5014.trainable.ui.util.PlatformBackHandler
-import dev.chrisbanes.haze.HazeState
+import com.kyant.shapes.RoundedRectangle
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
-import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /** Shared scan entry, draft banner and review, with the platform's photo sources and error presentation. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -147,81 +150,22 @@ fun <Metrics> rememberRoutineScanUi(
         }
 
         @Composable
-        override fun Overlays(hazeState: HazeState, isDark: Boolean, viewWeek: Int) {
-            if (showScanSourceSheet) {
-                ModalBottomSheet(
-                    onDismissRequest = { showScanSourceSheet = false },
-                    containerColor = Surface,
-                    contentColor = OnSurface,
-                    tonalElevation = 0.dp,
-                    dragHandle = {
-                        Box(
-                            modifier = Modifier
-                                .padding(vertical = 12.dp)
-                                .size(width = 32.dp, height = 4.dp)
-                                .clip(CircleShape)
-                                .background(OnSurfaceVariant.copy(alpha = 0.4f))
-                        )
-                    }
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
-                            .padding(bottom = 48.dp),
-                        verticalArrangement = Arrangement.spacedBy(24.dp)
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.ai_scan_source_title),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = OnSurface,
-                            fontWeight = FontWeight.Black
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            ScanOptionItem(
-                                icon = Icons.Rounded.PhotoCamera,
-                                label = stringResource(Res.string.camera),
-                                onClick = {
-                                    showScanSourceSheet = false
-                                    takePhoto()
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                            ScanOptionItem(
-                                icon = Icons.Rounded.PhotoLibrary,
-                                label = stringResource(Res.string.gallery),
-                                onClick = {
-                                    showScanSourceSheet = false
-                                    pickPhoto()
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
+        override fun Overlays(isDark: Boolean, viewWeek: Int) {
+            val colors = rememberRedesignColors()
+            if (showScanSourceSheet) ScanSourceSheet(
+                stringResource(Res.string.ai_scan_source_title), colors, onCamera = takePhoto, onGallery = pickPhoto, onDismiss = { showScanSourceSheet = false }
+            )
 
-            if (showDiscardDraftDialog) {
-                AlertDialog(
-                    onDismissRequest = { showDiscardDraftDialog = false },
-                    containerColor = SurfaceContainerHigh,
-                    title = { Text(stringResource(Res.string.scan_draft_discard_title), fontWeight = FontWeight.ExtraBold, color = OnSurface) },
-                    text = { Text(stringResource(Res.string.scan_draft_discard_desc), color = OnSurfaceVariant) },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            showDiscardDraftDialog = false
-                            model.discardScanDraft()
-                        }) { Text(stringResource(Res.string.scan_draft_discard).uppercaseUi(), color = Error, fontWeight = FontWeight.ExtraBold) }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showDiscardDraftDialog = false }) {
-                            Text(stringResource(Res.string.cancel).uppercaseUi(), color = OnSurfaceVariant)
-                        }
-                    }
-                )
+            if (showDiscardDraftDialog) RedesignConfirm(
+                title = stringResource(Res.string.scan_draft_discard_title),
+                text = stringResource(Res.string.scan_draft_discard_desc),
+                confirmLabel = stringResource(Res.string.scan_draft_discard),
+                colors = colors,
+                danger = true,
+                onDismiss = { showDiscardDraftDialog = false }
+            ) {
+                showDiscardDraftDialog = false
+                model.discardScanDraft()
             }
 
             when (val state = aiScanState) {
@@ -230,8 +174,6 @@ fun <Metrics> rememberRoutineScanUi(
                     ScanProgressOverlay(
                         phase = state.phase,
                         stream = scanStream,
-                        isDark = isDark,
-                        hazeState = hazeState,
                         onCancel = model::cancelAiScan
                     ) {
                         scanStream.metrics?.let { resourceAnalytics(it, isDark) }
@@ -265,16 +207,15 @@ fun <Metrics> rememberRoutineScanUi(
 }
 
 
+/** The scan at work, over everything: what it is doing and for how long, what the model is thinking, and the way to stop it. */
 @Composable
 fun ScanProgressOverlay(
     phase: ScanPhase,
     stream: RoutineScanStream<*>,
-    isDark: Boolean,
-    /** Null when the overlay lives in its own window (no blurred content behind it): a plain scrim is used. */
-    hazeState: HazeState?,
     onCancel: () -> Unit,
     resourceAnalytics: @Composable () -> Unit = {}
 ) {
+    val colors = rememberRedesignColors()
     var showCancelConfirmation by remember { mutableStateOf(false) }
 
     PlatformBackHandler {
@@ -291,158 +232,80 @@ fun ScanProgressOverlay(
         }
     }
 
-    GlowProgressOverlay(isDark = isDark, hazeState = hazeState) {
-        GymLoadingIndicator()
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = stringResource(Res.string.ai_scanning),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = ResponsiveSize.responsiveFontSize(MaterialTheme.typography.titleMedium.fontSize)
-                ),
-                color = OnSurface,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Text(
-                text = aiPhaseLabel(phase) + " · ${elapsedSeconds}s",
-                style = MaterialTheme.typography.bodySmall,
-                color = OnSurfaceVariant
-            )
-        }
-
-        LinearProgressIndicator(
-            modifier = Modifier.fillMaxWidth(),
-            color = Primary,
-            trackColor = SurfaceContainerHighest
-        )
-
-        resourceAnalytics()
-
-        TextButton(onClick = { showThinking = !showThinking }) {
-            Icon(
-                Icons.Rounded.Psychology,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = Primary
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = if (showThinking) stringResource(Res.string.ai_scan_hide_thinking)
-                else stringResource(Res.string.ai_scan_show_thinking),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.ExtraBold
-            )
-        }
-
-        AnimatedVisibility(visible = showThinking) {
-            val streamText = buildString {
-                if (stream.thinking.isNotBlank()) append(stream.thinking)
-                if (stream.output.isNotBlank()) {
-                    if (isNotEmpty()) append("\n\n")
-                    append(stream.output)
+    val shape = RoundedRectangle(Redesign.BigCardRadius)
+    Box(
+        // The veil takes every touch: nothing under it can be pressed while the sheet is being read
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = if (colors.dark) 0.6f else 0.4f))
+            .pointerInput(Unit) { detectTapGestures {} }
+            .safeDrawingPadding()
+            .padding(20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        RedesignText {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(colors.sheet)
+                    .border(0.5.dp, colors.sheetRim, shape)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                GymLoadingIndicator()
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        stringResource(Res.string.ai_scanning), fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = colors.on,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        aiPhaseLabel(phase) + " · ${elapsedSeconds}s", fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium,
+                        color = colors.onVariant, textAlign = TextAlign.Center
+                    )
                 }
-            }
+                LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 8.dp), color = colors.accent, trackColor = colors.track)
 
-            Column {
-                HorizontalDivider(color = OnSurfaceVariant.copy(alpha = 0.2f))
-                Spacer(modifier = Modifier.height(12.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(160.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(com.emanuel5014.trainable.ui.theme.Surface),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (streamText.isBlank()) {
+                resourceAnalytics()
+
+                SheetButton(
+                    stringResource(if (showThinking) Res.string.ai_scan_hide_thinking else Res.string.ai_scan_show_thinking), colors,
+                    icon = Icons.Rounded.Lightbulb
+                ) { showThinking = !showThinking }
+                AnimatedVisibility(visible = showThinking) {
+                    val text = listOf(stream.thinking, stream.output).filter { it.isNotBlank() }.joinToString("\n\n")
+                    Box(
+                        Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(22.dp)).background(colors.rowBackground), contentAlignment = Alignment.Center
+                    ) {
                         Text(
-                            text = stringResource(Res.string.ai_scan_thinking_placeholder),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OnSurfaceVariant.copy(alpha = 0.5f)
-                        )
-                    } else {
-                        Text(
-                            text = streamText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OnSurfaceVariant,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
-                                .padding(12.dp)
+                            text.ifBlank { stringResource(Res.string.ai_scan_thinking_placeholder) }, fontSize = 13.sp, lineHeight = 18.sp,
+                            fontWeight = FontWeight.Medium, color = colors.onVariant,
+                            modifier = if (text.isBlank()) Modifier.padding(16.dp)
+                            else Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
                         )
                     }
                 }
+                SheetButton(
+                    stringResource(Res.string.ai_scan_stop), colors, Modifier.fillMaxWidth(), icon = Icons.Rounded.Close, danger = true, height = 48.dp
+                ) { showCancelConfirmation = true }
             }
-        }
-
-        OutlinedButton(
-            onClick = { showCancelConfirmation = true },
-            modifier = Modifier.fillMaxWidth(),
-            shape = Shapes.medium,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Error),
-            border = BorderStroke(1.dp, Error.copy(alpha = 0.5f))
-        ) {
-            Icon(
-                Icons.Rounded.Close,
-                contentDescription = null,
-                tint = Error,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(Res.string.ai_scan_stop),
-                color = Error,
-                fontWeight = FontWeight.Bold
-            )
         }
     }
 
-    if (showCancelConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showCancelConfirmation = false },
-            title = {
-                Text(
-                    text = stringResource(Res.string.ai_scan_stop_confirm_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = OnSurface
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(Res.string.ai_scan_stop_confirm_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = OnSurfaceVariant
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showCancelConfirmation = false
-                        onCancel()
-                    }
-                ) {
-                    Text(
-                        text = stringResource(Res.string.ai_scan_stop).uppercaseUi(),
-                        color = Error,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCancelConfirmation = false }) {
-                    Text(
-                        text = stringResource(Res.string.ai_scan_continue).uppercaseUi(),
-                        color = Primary
-                    )
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            shape = Shapes.extraLarge
-        )
+    if (showCancelConfirmation) RedesignConfirm(
+        title = stringResource(Res.string.ai_scan_stop_confirm_title),
+        text = stringResource(Res.string.ai_scan_stop_confirm_desc),
+        confirmLabel = stringResource(Res.string.ai_scan_stop),
+        dismissLabel = stringResource(Res.string.ai_scan_continue),
+        colors = colors,
+        danger = true,
+        onDismiss = { showCancelConfirmation = false }
+    ) {
+        showCancelConfirmation = false
+        onCancel()
     }
 }
 
@@ -455,35 +318,43 @@ private fun aiPhaseLabel(phase: ScanPhase): String =
         ScanPhase.PARSING -> stringResource(Res.string.ai_scan_phase_generating)
     }
 
+/** Where the photo of the sheet comes from; [text] says what will be read. */
 @Composable
-fun ScanOptionItem(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(SurfaceContainerHigh)
-            .clickable { onClick() }
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = Primary,
-            modifier = Modifier.size(32.dp)
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = OnSurface,
-            fontWeight = FontWeight.ExtraBold
-        )
+fun ScanSourceSheet(
+    title: String,
+    colors: RedesignColors,
+    onCamera: () -> Unit,
+    onGallery: () -> Unit,
+    onDismiss: () -> Unit,
+    text: String? = null
+) = RedesignSheet(title, colors, onDismiss) {
+    if (text != null) Text(
+        text, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.onVariant, modifier = Modifier.padding(horizontal = 8.dp)
+    )
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        listOf(
+            Triple(Icons.Rounded.PhotoCamera, Res.string.camera, onCamera), Triple(Icons.Rounded.PhotoLibrary, Res.string.gallery, onGallery)
+        ).forEach { (icon, label, open) ->
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .redesignButton(RoundedCornerShape(28.dp), colors.rowBackground) {
+                        onDismiss()
+                        open()
+                    }
+                    .padding(horizontal = 12.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+            ) {
+                Box(Modifier.size(52.dp).background(colors.tile, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = colors.onTile, modifier = Modifier.size(26.dp))
+                }
+                Text(
+                    stringResource(label), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on, textAlign = TextAlign.Center
+                )
+            }
+        }
     }
 }
 
@@ -495,35 +366,30 @@ private fun ScanDraftBanner(
     onDiscard: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(Shapes.large)
-            .background(Primary.copy(alpha = 0.12f))
-            .clickable(onClick = onResume)
-            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Primary, modifier = Modifier.size(24.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(Res.string.scan_draft_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = OnSurface,
-                fontWeight = FontWeight.ExtraBold
+    val colors = rememberRedesignColors()
+    RedesignCard(colors.cardMid, modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .redesignPress(role = Role.Button, onClick = onResume)
+                .padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(32.dp).background(colors.tile, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.onTile, modifier = Modifier.size(18.dp))
+            }
+            Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                Text(stringResource(Res.string.scan_draft_title), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)
+                Text(
+                    stringResource(Res.string.scan_draft_subtitle, draft.entries.size), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium,
+                    color = colors.onVariant
+                )
+            }
+            SheetButton(stringResource(Res.string.scan_draft_resume), colors, onClick = onResume)
+            SheetRoundButton(
+                Icons.Rounded.Close, stringResource(Res.string.scan_draft_discard), colors, Modifier.size(Redesign.TopControl), onClick = onDiscard
             )
-            Text(
-                text = stringResource(Res.string.scan_draft_subtitle, draft.entries.size),
-                style = MaterialTheme.typography.bodySmall,
-                color = OnSurfaceVariant
-            )
-        }
-        TextButton(onClick = onResume) {
-            Text(stringResource(Res.string.scan_draft_resume).uppercaseUi(), color = Primary, fontWeight = FontWeight.ExtraBold)
-        }
-        IconButton(onClick = onDiscard) {
-            Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.scan_draft_discard), tint = OnSurfaceVariant)
         }
     }
 }

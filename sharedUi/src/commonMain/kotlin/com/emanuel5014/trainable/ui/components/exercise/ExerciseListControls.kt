@@ -1,34 +1,22 @@
 package com.emanuel5014.trainable.ui.components
 
-import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.close
-import com.emanuel5014.trainable.sharedui.resources.create_named_exercise
-import com.emanuel5014.trainable.sharedui.resources.exercise_filters_reset
-import com.emanuel5014.trainable.sharedui.resources.no_exercises_found
-import com.emanuel5014.trainable.sharedui.resources.search_exercises
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import com.emanuel5014.trainable.data.model.GlassPart
-import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
-import com.emanuel5014.trainable.ui.glass.surfaceGlass
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
@@ -37,29 +25,40 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.draw.clip
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.data.model.GlassPart
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.close
+import com.emanuel5014.trainable.sharedui.resources.create_named_exercise
+import com.emanuel5014.trainable.sharedui.resources.exercise_filters_reset
+import com.emanuel5014.trainable.sharedui.resources.no_exercises_found
+import com.emanuel5014.trainable.sharedui.resources.search_exercises
+import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
+import com.emanuel5014.trainable.ui.glass.surfaceGlass
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
+import com.emanuel5014.trainable.ui.theme.OnSurface
 import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The search box of every exercise list: a capsule with the magnifier, the text and a cross that clears it once there is
@@ -144,7 +143,6 @@ fun ExerciseFilterBar(options: List<ExerciseFilterOption>, modifier: Modifier = 
 }
 
 /** What a list of exercises says when the search and the filters leave nothing. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExerciseEmptyState(
     modifier: Modifier = Modifier,
@@ -153,45 +151,25 @@ fun ExerciseEmptyState(
     createName: String? = null,
     onCreate: (() -> Unit)? = null
 ) {
+    val colors = rememberRedesignColors()
     Column(
         modifier = modifier.fillMaxWidth().padding(vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .clip(MaterialShapes.Cookie9Sided.toShape())
-                .background(Primary.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Rounded.Search, contentDescription = null, tint = Primary, modifier = Modifier.size(32.dp))
+        Box(Modifier.size(64.dp).background(colors.track, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(28.dp))
         }
         Text(
-            text = stringResource(Res.string.no_exercises_found),
-            style = MaterialTheme.typography.bodyLarge,
-            color = OnSurfaceVariant,
+            stringResource(Res.string.no_exercises_found), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
             textAlign = TextAlign.Center
         )
         // Nothing matches what was typed: make it a new exercise from here, with the keyboard still up
-        if (onCreate != null && !createName.isNullOrBlank()) {
-            GymButton(onClick = onCreate) {
-                Icon(Icons.Rounded.Add, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    stringResource(Res.string.create_named_exercise, createName.trim()),
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+        if (onCreate != null && !createName.isNullOrBlank()) SheetButton(
+            stringResource(Res.string.create_named_exercise, createName.trim()), colors, icon = Icons.Rounded.Add, main = true, height = 48.dp, onClick = onCreate
+        )
         // With the muscle and equipment filter on, the way out is one tap away instead of a dead end
-        if (onReset != null) {
-            TextButton(onClick = onReset) {
-                Text(stringResource(Res.string.exercise_filters_reset).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-            }
-        }
+        if (onReset != null) SheetButton(stringResource(Res.string.exercise_filters_reset), colors, onClick = onReset)
     }
 }
 

@@ -1,15 +1,14 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import androidx.compose.foundation.BorderStroke
+import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -22,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -29,17 +29,11 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Unarchive
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,13 +43,19 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.local.entity.RoutineGroupEntity
 import com.emanuel5014.trainable.domain.journal.TagContrast
 import com.emanuel5014.trainable.sharedui.resources.Res
@@ -84,20 +84,24 @@ import com.emanuel5014.trainable.sharedui.resources.routine_group_restore
 import com.emanuel5014.trainable.sharedui.resources.routine_group_restore_hint
 import com.emanuel5014.trainable.sharedui.resources.routine_group_routines
 import com.emanuel5014.trainable.sharedui.resources.save
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.components.GymInputField
 import com.emanuel5014.trainable.ui.components.journal.TagColorPickerDialog
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
+import com.emanuel5014.trainable.ui.redesign.DialogButtons
+import com.emanuel5014.trainable.ui.redesign.FieldLabel
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignCard
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignDialog
+import com.emanuel5014.trainable.ui.redesign.RedesignField
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetRow
+import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
+import com.emanuel5014.trainable.ui.redesign.SheetRows
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 private val DarkInk = Color(0xFF1A1A1A)
 
@@ -114,31 +118,22 @@ internal fun routineGroupColors(colorRole: Int, customColor: Int?): Pair<Color, 
         } else DarkInk
         return Color(customColor) to ink
     }
-    val scheme = MaterialTheme.colorScheme
-    return when (colorRole) {
-        // `secondary`, not `secondaryContainer`: in the dark Monolithic theme the container is the row's own grey
-        RoutineGroupColor.SECONDARY -> scheme.secondary to scheme.onSecondary
-        RoutineGroupColor.TERTIARY -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-        else -> scheme.primaryContainer to scheme.onPrimaryContainer
-    }
+    return rememberRedesignColors().cover(colorRole)
 }
 
 /** Covers of the routines in no group while other routines are grouped: quiet, so the groups' colours stand out. */
-@Composable
-internal fun ungroupedCoverColors(): Pair<Color, Color> = SurfaceContainerHighest to OnSurfaceVariant
+internal fun RedesignColors.quietCover(): Pair<Color, Color> =
+    track.compositeOver(if (dark) cardHigh.copy(alpha = 1f) else cardMid.copy(alpha = 1f)) to onVariant
 
 /** The small square (or the empty outline for "no group") that stands for a group next to its name. */
 @Composable
 internal fun GroupSwatch(color: Color?, size: Int = 14) {
     val shape = RoundedCornerShape((size * 0.36f).dp)
+    val outline = rememberRedesignColors().onVariant
     Box(
-        modifier = Modifier
+        Modifier
             .size(size.dp)
-            .clip(shape)
-            .then(
-                if (color != null) Modifier.background(color)
-                else Modifier.border(2.dp, OnSurfaceVariant.copy(alpha = 0.45f), shape)
-            )
+            .then(if (color != null) Modifier.background(color, shape) else Modifier.border(2.dp, outline.copy(alpha = 0.6f), shape))
     )
 }
 
@@ -148,53 +143,53 @@ internal fun RoutineGroupHeader(
     title: String,
     subtitle: String,
     swatch: Color?,
+    colors: RedesignColors,
+    note: Color,
     onToggle: () -> Unit,
     onMenu: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
-    val collapseLabel = stringResource(Res.string.routine_group_collapse)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onToggle)
-            .semantics { contentDescription = "$title, $collapseLabel" }
-            .padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        GroupSwatch(swatch)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = if (swatch != null) OnSurface else OnSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = OnSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        if (onMenu != null) {
-            IconButton(onClick = onMenu) {
-                Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(Res.string.routine_group_options), tint = OnSurfaceVariant)
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(16.dp))
+                .redesignPress(role = Role.Button, onClickLabel = stringResource(Res.string.routine_group_collapse), onClick = onToggle)
+                .padding(start = 8.dp, top = 2.dp, bottom = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            GroupSwatch(swatch)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold,
+                    color = if (swatch != null) colors.on else note, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Text(
+                    subtitle, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = note,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
             }
         }
-        Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = null, tint = OnSurfaceVariant)
-        }
+        if (onMenu != null) GroupButton(Icons.Rounded.MoreVert, stringResource(Res.string.routine_group_options), colors, onMenu)
+        GroupButton(Icons.Rounded.KeyboardArrowUp, stringResource(Res.string.routine_group_collapse), colors, onToggle)
     }
 }
 
+@Composable
+private fun GroupButton(icon: ImageVector, description: String, colors: RedesignColors, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(Redesign.TopControl)
+            .redesignButton(CircleShape, colors.cardHigh, frosted = true, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Icon(icon, contentDescription = description, tint = colors.on, modifier = Modifier.size(22.dp)) }
+}
+
 /**
- * A folded group: one card with its covers stacked (up to three, numbered), the name, a line (period or count) and
- * the names of its routines. Tapping opens it; its ⋮ lives on the open group's head, so the text keeps the room.
+ * A folded group: one card with its covers stacked (up to three), the name, a line (period or count) and the names of
+ * its routines. Tapping opens it; its ⋮ lives on the open group's head, so the text keeps the room.
  */
 @Composable
 internal fun RoutineGroupFoldedCard(
@@ -202,118 +197,93 @@ internal fun RoutineGroupFoldedCard(
     subtitle: String,
     names: String,
     count: Int,
-    colors: Pair<Color, Color>,
+    cover: Pair<Color, Color>,
     named: Boolean,
+    colors: RedesignColors,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val expandLabel = stringResource(Res.string.routine_group_expand)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(ROUTINE_GROUP_END_RADIUS.dp))
-            .background(SurfaceContainerHigh)
-            .clickable(onClick = onExpand)
-            .semantics { contentDescription = "$title, $expandLabel" }
-            .heightIn(min = 88.dp)
-            .padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    RedesignCard(
+        colors.cardMid, modifier = modifier.fillMaxWidth().semantics { contentDescription = "$title, $expandLabel" },
+        contentPadding = PaddingValues(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
+        onClick = onExpand
     ) {
-        val shown = count.coerceIn(1, 3)
-        Box(modifier = Modifier.width((52 + (shown - 1) * 16).dp).height(68.dp)) {
-            for (i in shown - 1 downTo 0) {
-                Box(
+        Row(Modifier.heightIn(min = 72.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            val shown = count.coerceIn(1, 3)
+            val shape = RoundedCornerShape(18.dp)
+            Box(Modifier.width((52 + (shown - 1) * 16).dp).height(72.dp)) {
+                for (i in shown - 1 downTo 0) Box(
                     modifier = Modifier
-                        .offset(x = (i * 16).dp, y = (8 - i * 4).dp)
+                        .offset(x = (i * 16).dp, y = (12 - i * 4).dp)
                         .size(width = 52.dp, height = 56.dp)
                         .alpha(1f - i * 0.18f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(colors.first)
-                        .border(2.dp, SurfaceContainerHigh, RoundedCornerShape(16.dp)),
+                        .background(cover.first, shape)
+                        .border(2.dp, colors.cardMid.copy(alpha = 1f), shape),
                     contentAlignment = Alignment.BottomStart
                 ) {
                     // Only the front cover carries a number: the others peek out behind it
                     if (i == 0) Text(
-                        text = "${i + 1}",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black,
-                        color = colors.second,
-                        modifier = Modifier.padding(start = 9.dp, bottom = 2.dp)
+                        "1", fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold, color = cover.second,
+                        modifier = Modifier.padding(start = 10.dp, bottom = 4.dp)
                     )
                 }
             }
-        }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = if (named) OnSurface else OnSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = OnSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = names,
-                style = MaterialTheme.typography.bodySmall,
-                color = OnSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = OnSurfaceVariant)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    title, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = if (named) colors.on else colors.onVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    subtitle, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = colors.on,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    names, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+            Box(Modifier.size(Redesign.TopControl).background(colors.track, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = colors.on, modifier = Modifier.size(22.dp))
+            }
         }
     }
 }
+
+private val Rainbow = listOf(
+    Color(0xFFFF4D4D), Color(0xFFFFC233), Color(0xFF5BD66B), Color(0xFF33B5FF), Color(0xFFB35CFF), Color(0xFFFF4D4D)
+)
 
 /** The three theme colours and a free one; [onPick] gets the role and the free colour (null for a theme one). */
 @Composable
 internal fun GroupColorPicker(
     colorRole: Int,
     customColor: Int?,
+    colors: RedesignColors,
+    modifier: Modifier = Modifier,
     onPick: (colorRole: Int, customColor: Int?) -> Unit
 ) {
     var picking by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         for (role in 0 until RoutineGroupColor.THEME_ROLES) {
             val (fill, ink) = routineGroupColors(role, null)
+            val chosen = customColor == null && role == colorRole
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(CircleShape)
-                    .background(fill)
-                    .clickable { onPick(role, null) },
+                    .redesignButton(CircleShape, fill, border = BorderStroke(1.dp, colors.separator), role = Role.RadioButton) { onPick(role, null) }
+                    .semantics { selected = chosen },
                 contentAlignment = Alignment.Center
-            ) {
-                if (customColor == null && role == colorRole) {
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
-                }
-            }
+            ) { if (chosen) Icon(Icons.Rounded.Check, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp)) }
         }
-        Box(modifier = Modifier.width(1.dp).height(28.dp).background(OnSurfaceVariant.copy(alpha = 0.3f)))
+        Box(Modifier.size(width = 1.dp, height = 28.dp).background(colors.separator))
         val customLabel = stringResource(Res.string.custom_color)
         Box(
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .then(
-                    if (customColor != null) Modifier.background(Color(customColor))
-                    else Modifier.background(
-                        Brush.sweepGradient(
-                            listOf(Color(0xFFFF4D4D), Color(0xFFFFC233), Color(0xFF5BD66B), Color(0xFF33B5FF), Color(0xFFB35CFF), Color(0xFFFF4D4D))
-                        )
-                    )
-                )
-                .clickable { picking = true }
+                .then(if (customColor != null) Modifier.background(Color(customColor)) else Modifier.background(Brush.sweepGradient(Rainbow)))
+                .redesignPress(role = Role.Button) { picking = true }
                 .semantics { contentDescription = customLabel },
             contentAlignment = Alignment.Center
         ) {
@@ -336,6 +306,12 @@ internal fun GroupColorPicker(
     }
 }
 
+@Composable
+private fun ColorHint(colors: RedesignColors, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) = Text(
+    stringResource(Res.string.routine_group_color_hint), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium,
+    color = colors.onVariant, textAlign = align, modifier = modifier
+)
+
 /** A group the selected routines can move to, with what the sheet says about it. */
 internal data class GroupChoice(val group: RoutineGroupEntity, val count: Int, val archived: Boolean)
 
@@ -343,112 +319,84 @@ internal data class GroupChoice(val group: RoutineGroupEntity, val count: Int, v
  * "Group": a new group from the selected routines (name and colour), or moving them into a group that exists, or out
  * of their groups.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RoutineGroupSheet(
     selectedNames: List<String>,
     choices: List<GroupChoice>,
     canUngroup: Boolean,
     defaultColorRole: Int,
+    colors: RedesignColors,
     onCreate: (name: String, colorRole: Int, customColor: Int?) -> Unit,
     onMoveTo: (groupId: Int?) -> Unit,
     onDismiss: () -> Unit
 ) {
     var name by remember { mutableStateOf("") }
-    var colorRole by remember { mutableStateOf(defaultColorRole) }
+    var colorRole by remember { mutableIntStateOf(defaultColorRole) }
     var customColor by remember { mutableStateOf<Int?>(null) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Surface,
-        tonalElevation = 0.dp,
-        dragHandle = { SheetHandle() }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = ResponsiveSize.horizontalPadding)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(Res.string.routine_group_new),
-                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = ResponsiveSize.responsiveFontSize(MaterialTheme.typography.headlineMedium.fontSize)),
-                    color = OnSurface,
-                    fontWeight = FontWeight.Black
-                )
-                Text(
-                    text = selectedNames.joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = OnSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            GymInputField(
-                value = name,
-                onValueChange = { name = it },
-                label = stringResource(Res.string.routine_group_name),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionLabel(stringResource(Res.string.routine_group_color))
-                GroupColorPicker(colorRole, customColor) { role, custom ->
-                    colorRole = role
-                    customColor = custom
+    RedesignSheet(stringResource(Res.string.routine_group_new), colors, onDismiss) {
+        SheetNames(selectedNames.joinToString(" · "), colors)
+        FieldLabel(stringResource(Res.string.routine_group_name), colors)
+        RedesignField(name, { name = it }, stringResource(Res.string.routine_group_name), colors)
+        FieldLabel(stringResource(Res.string.routine_group_color), colors)
+        GroupColorPicker(colorRole, customColor, colors, Modifier.padding(start = 6.dp)) { role, custom ->
+            colorRole = role
+            customColor = custom
+        }
+        ColorHint(colors, Modifier.padding(horizontal = 6.dp))
+        SheetButton(
+            stringResource(Res.string.routine_group_create), colors, Modifier.fillMaxWidth().padding(top = 8.dp),
+            icon = Icons.Rounded.CreateNewFolder, main = true, enabled = name.isNotBlank()
+        ) { onCreate(name, colorRole, customColor) }
+        if (choices.isNotEmpty() || canUngroup) {
+            FieldLabel(stringResource(Res.string.routine_group_move_to), colors)
+            SheetRows(colors) {
+                choices.forEachIndexed { index, choice ->
+                    if (index > 0) SheetRowSeparator(colors, inset = 44.dp)
+                    ChoiceRow(
+                        swatch = routineGroupColors(choice.group).first,
+                        title = choice.group.name,
+                        trailing = if (choice.archived) stringResource(Res.string.routine_group_archived)
+                        else pluralStringResource(Res.plurals.routine_group_routines, choice.count, choice.count),
+                        colors = colors
+                    ) { onMoveTo(choice.group.id) }
                 }
-                Text(
-                    text = stringResource(Res.string.routine_group_color_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = OnSurfaceVariant
-                )
-            }
-            GymButton(
-                onClick = { onCreate(name, colorRole, customColor) },
-                enabled = name.isNotBlank(),
-                containerColor = Primary,
-                contentColor = OnPrimary,
-                modifier = Modifier.fillMaxWidth().height(56.dp)
-            ) {
-                Text(stringResource(Res.string.routine_group_create).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-            }
-
-            if (choices.isNotEmpty() || canUngroup) {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    SectionLabel(stringResource(Res.string.routine_group_move_to))
-                    Spacer(modifier = Modifier.height(5.dp))
-                    val rows = choices.size + if (canUngroup) 1 else 0
-                    choices.forEachIndexed { index, choice ->
-                        val countText = pluralStringResource(Res.plurals.routine_group_routines, choice.count, choice.count)
-                        ChoiceRow(
-                            swatch = routineGroupColors(choice.group).first,
-                            title = choice.group.name,
-                            trailing = if (choice.archived) stringResource(Res.string.routine_group_archived) else countText,
-                            index = index,
-                            count = rows,
-                            onClick = { onMoveTo(choice.group.id) }
-                        )
-                    }
-                    if (canUngroup) {
-                        ChoiceRow(
-                            swatch = null,
-                            title = stringResource(Res.string.routine_group_none),
-                            trailing = "",
-                            index = rows - 1,
-                            count = rows,
-                            onClick = { onMoveTo(null) }
-                        )
-                    }
+                if (canUngroup) {
+                    if (choices.isNotEmpty()) SheetRowSeparator(colors, inset = 44.dp)
+                    ChoiceRow(null, stringResource(Res.string.routine_group_none), "", colors) { onMoveTo(null) }
                 }
             }
         }
     }
 }
 
+/** The routines a sheet is about, under its title. */
+@Composable
+private fun SheetNames(names: String, colors: RedesignColors) = Text(
+    names, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
+    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 8.dp)
+)
+
+@Composable
+private fun ChoiceRow(swatch: Color?, title: String, trailing: String, colors: RedesignColors, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .redesignPress(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        GroupSwatch(swatch)
+        Text(
+            title, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+        )
+        if (trailing.isNotEmpty()) Text(trailing, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = colors.onVariant)
+    }
+}
+
 /** What can be done to a group from its ⋮ button. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RoutineGroupMenuSheet(
     group: RoutineGroupEntity,
@@ -456,6 +404,7 @@ internal fun RoutineGroupMenuSheet(
     archivedTab: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
+    colors: RedesignColors,
     onRename: () -> Unit,
     onChangeColor: () -> Unit,
     onMove: (up: Boolean) -> Unit,
@@ -463,193 +412,62 @@ internal fun RoutineGroupMenuSheet(
     onDissolve: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Surface,
-        tonalElevation = 0.dp,
-        dragHandle = { SheetHandle() }
+    RedesignSheet(
+        colors = colors,
+        onDismiss = onDismiss,
+        header = {
+            GroupSwatch(routineGroupColors(group).first, size = 40)
+            SheetTitle(group.name, colors, Modifier.padding(start = 12.dp))
+        }
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = ResponsiveSize.horizontalPadding)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GroupSwatch(routineGroupColors(group).first, size = 40)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = group.name,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = OnSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(text = names, style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+        SheetNames(names, colors)
+        SheetRows(colors) {
+            SheetRow(Icons.Rounded.Edit, stringResource(Res.string.routine_group_rename), colors, filled = true, onClick = onRename)
+            SheetRowSeparator(colors)
+            SheetRow(Icons.Rounded.Palette, stringResource(Res.string.routine_group_change_color), colors, filled = true, onClick = onChangeColor)
+            if (canMoveUp) {
+                SheetRowSeparator(colors)
+                SheetRow(Icons.Rounded.KeyboardArrowUp, stringResource(Res.string.routine_group_move_up), colors, filled = true) { onMove(true) }
             }
-            val edits = buildList {
-                add(Triple(Icons.Rounded.Edit, Res.string.routine_group_rename, onRename))
-                add(Triple(Icons.Rounded.Palette, Res.string.routine_group_change_color, onChangeColor))
-                if (canMoveUp) add(Triple(Icons.Rounded.KeyboardArrowUp, Res.string.routine_group_move_up, { onMove(true) }))
-                if (canMoveDown) add(Triple(Icons.Rounded.KeyboardArrowDown, Res.string.routine_group_move_down, { onMove(false) }))
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                edits.forEachIndexed { index, (icon, label, action) ->
-                    MenuRow(icon, stringResource(label), null, index, edits.size, action)
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                MenuRow(
-                    icon = if (archivedTab) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
-                    title = stringResource(if (archivedTab) Res.string.routine_group_restore else Res.string.routine_group_archive),
-                    hint = stringResource(if (archivedTab) Res.string.routine_group_restore_hint else Res.string.routine_group_archive_hint),
-                    index = 0,
-                    count = 2,
-                    onClick = onArchive
-                )
-                MenuRow(
-                    icon = Icons.Rounded.FolderOff,
-                    title = stringResource(Res.string.routine_group_dissolve),
-                    hint = stringResource(Res.string.routine_group_dissolve_hint),
-                    index = 1,
-                    count = 2,
-                    onClick = onDissolve
-                )
+            if (canMoveDown) {
+                SheetRowSeparator(colors)
+                SheetRow(Icons.Rounded.KeyboardArrowDown, stringResource(Res.string.routine_group_move_down), colors, filled = true) { onMove(false) }
             }
         }
-    }
-}
-
-@Composable
-internal fun RoutineGroupRenameDialog(initialName: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var name by remember { mutableStateOf(initialName) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = SurfaceContainerHigh,
-        title = { Text(stringResource(Res.string.routine_group_rename), fontWeight = FontWeight.ExtraBold, color = OnSurface) },
-        text = {
-            GymInputField(
-                value = name,
-                onValueChange = { name = it },
-                label = stringResource(Res.string.routine_group_name),
-                modifier = Modifier.fillMaxWidth()
+        SheetRows(colors) {
+            SheetRow(
+                icon = if (archivedTab) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
+                label = stringResource(if (archivedTab) Res.string.routine_group_restore else Res.string.routine_group_archive),
+                hint = stringResource(if (archivedTab) Res.string.routine_group_restore_hint else Res.string.routine_group_archive_hint),
+                colors = colors, filled = true, onClick = onArchive
             )
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) {
-                Text(stringResource(Res.string.save).uppercaseUi(), color = Primary, fontWeight = FontWeight.ExtraBold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.cancel).uppercaseUi(), color = OnSurfaceVariant)
-            }
-        }
-    )
-}
-
-@Composable
-internal fun RoutineGroupColorDialog(group: RoutineGroupEntity, onDismiss: () -> Unit, onPick: (Int, Int?) -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = SurfaceContainerHigh,
-        title = { Text(stringResource(Res.string.routine_group_change_color), fontWeight = FontWeight.ExtraBold, color = OnSurface) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                GroupColorPicker(group.colorRole, group.customColor, onPick)
-                Text(stringResource(Res.string.routine_group_color_hint), style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.cancel).uppercaseUi(), color = Primary)
-            }
-        }
-    )
-}
-
-@Composable
-private fun SheetHandle() {
-    Box(
-        modifier = Modifier
-            .padding(vertical = 12.dp)
-            .size(width = 32.dp, height = 4.dp)
-            .clip(CircleShape)
-            .background(OnSurfaceVariant.copy(alpha = 0.4f))
-    )
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text.uppercaseUi(),
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Black,
-        color = OnSurfaceVariant
-    )
-}
-
-/** Corners of a row in a short joined list: round at its ends, tight where rows touch. */
-private fun joinedShape(index: Int, count: Int): RoundedCornerShape {
-    val top = if (index == 0) 24.dp else 8.dp
-    val bottom = if (index == count - 1) 24.dp else 8.dp
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
-}
-
-@Composable
-private fun ChoiceRow(swatch: Color?, title: String, trailing: String, index: Int, count: Int, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(joinedShape(index, count))
-            .background(SurfaceContainerHigh)
-            .clickable(onClick = onClick)
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        GroupSwatch(swatch)
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = OnSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        if (trailing.isNotEmpty()) {
-            Text(text = trailing, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
+            SheetRowSeparator(colors)
+            SheetRow(
+                icon = Icons.Rounded.FolderOff, label = stringResource(Res.string.routine_group_dissolve),
+                hint = stringResource(Res.string.routine_group_dissolve_hint), colors = colors, filled = true, danger = true, onClick = onDissolve
+            )
         }
     }
 }
 
 @Composable
-private fun MenuRow(icon: ImageVector, title: String, hint: String?, index: Int, count: Int, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(joinedShape(index, count))
-            .background(SurfaceContainerHigh)
-            .clickable(onClick = onClick)
-            .heightIn(min = if (hint != null) 64.dp else 56.dp)
-            .padding(horizontal = 18.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+internal fun RoutineGroupRenameDialog(initialName: String, colors: RedesignColors, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by remember { mutableStateOf(initialName) }
+    RedesignDialog(
+        title = stringResource(Res.string.routine_group_rename), colors = colors, onDismiss = onDismiss,
+        body = { RedesignField(name, { name = it }, stringResource(Res.string.routine_group_name), colors) }
     ) {
-        Icon(icon, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(22.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = OnSurface)
-            if (hint != null) {
-                Text(text = hint, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
-            }
-        }
+        DialogButtons(stringResource(Res.string.save), colors, onDismiss = onDismiss, onConfirm = { onSave(name) }, enabled = name.isNotBlank())
     }
+}
+
+@Composable
+internal fun RoutineGroupColorDialog(group: RoutineGroupEntity, colors: RedesignColors, onDismiss: () -> Unit, onPick: (Int, Int?) -> Unit) {
+    RedesignDialog(
+        title = stringResource(Res.string.routine_group_change_color), colors = colors, onDismiss = onDismiss,
+        body = {
+            GroupColorPicker(group.colorRole, group.customColor, colors, Modifier.align(Alignment.CenterHorizontally), onPick)
+            ColorHint(colors, Modifier.fillMaxWidth().padding(top = 18.dp), TextAlign.Center)
+        }
+    ) { SheetButton(stringResource(Res.string.cancel), colors, Modifier.fillMaxWidth(), height = 48.dp, onClick = onDismiss) }
 }

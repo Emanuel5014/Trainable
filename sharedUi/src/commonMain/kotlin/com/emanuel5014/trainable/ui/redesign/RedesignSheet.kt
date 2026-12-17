@@ -1,5 +1,23 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.flow.first
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.MotionScheme
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.ScrollState
@@ -26,6 +44,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -46,9 +65,7 @@ import com.emanuel5014.trainable.ui.util.uppercaseUi
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -98,6 +115,13 @@ fun RedesignSheet(title: String, colors: RedesignColors, onDismiss: () -> Unit, 
         content = { content() }
     )
 
+/** The name of a sheet under the line that says what it does ("NEW ROUTINE"), in its header. */
+@Composable
+fun SheetTitle(eyebrow: String, title: String, colors: RedesignColors, modifier: Modifier = Modifier) = Column(modifier) {
+    PageEyebrow(eyebrow, colors)
+    SheetTitle(title, colors)
+}
+
 /** The name of a sheet, in its header. */
 @Composable
 fun SheetTitle(title: String, colors: RedesignColors, modifier: Modifier = Modifier) = Text(
@@ -114,7 +138,7 @@ fun SheetTitle(title: String, colors: RedesignColors, modifier: Modifier = Modif
  * floats over the end of the content, which fades under it. Both the content and the footer get `close`, which slides
  * the sheet away first.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RedesignSheet(
     colors: RedesignColors,
@@ -124,37 +148,86 @@ fun RedesignSheet(
     spacing: Dp = 12.dp,
     /** False for a content that is a list of its own: it then keeps its own margins too. */
     scrolls: Boolean = true,
+    /** The button it grows out of; without one it comes up from the bottom. */
+    origin: SheetOrigin? = null,
     content: @Composable ColumnScope.(close: () -> Unit) -> Unit
 ) {
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val theme = MaterialTheme.motionScheme
+    val motion = remember(origin) { SheetMotionScheme(inPlace = origin != null) }
+    MaterialTheme(motionScheme = motion) {
+        SheetWindow(colors, onDismiss, header, footer, spacing, scrolls, origin, theme, content)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SheetWindow(
+    colors: RedesignColors,
+    onDismiss: () -> Unit,
+    header: @Composable RowScope.(close: () -> Unit) -> Unit,
+    footer: (@Composable RowScope.(close: () -> Unit) -> Unit)?,
+    spacing: Dp,
+    scrolls: Boolean,
+    origin: SheetOrigin?,
+    /** The app's own motion, for what is inside. */
+    theme: MotionScheme,
+    content: @Composable ColumnScope.(close: () -> Unit) -> Unit
+) {
     val scope = rememberCoroutineScope()
-    val close: () -> Unit = { scope.launch { state.hide() }.invokeOnCompletion { if (!state.isVisible) onDismiss() } }
+    val dismiss by rememberUpdatedState(onDismiss)
+    var leaving by remember { mutableStateOf(false) }
+    val handle = remember { arrayOfNulls<SheetState>(1) }
+    val rest = remember { floatArrayOf(Float.NaN) }
+    // Back into the button, unless a finger is already taking the sheet down
+    fun shrink(): Boolean {
+        if (origin == null || rest[0].isNaN()) return false
+        val at = handle[0]?.let { runCatching { it.requireOffset() }.getOrNull() } ?: return false
+        if (at > rest[0] + 1f) return false
+        if (!leaving) {
+            leaving = true
+            scope.launch { origin.close(); dismiss() }
+        }
+        return true
+    }
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { it != SheetValue.Hidden || !shrink() })
+    handle[0] = state
+    if (origin != null) LaunchedEffect(origin) {
+        snapshotFlow { state.currentValue == SheetValue.Expanded && !state.isAnimationRunning }.first { it }
+        rest[0] = state.requireOffset()
+        origin.open()
+    }
+    val close: () -> Unit = { if (!shrink()) scope.launch { state.hide() }.invokeOnCompletion { if (!state.isVisible) dismiss() } }
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val shape = UnevenRoundedRectangle(topStart = SheetRadius, topEnd = SheetRadius)
     val rim = with(LocalDensity.current) {
         Brush.verticalGradient(listOf(colors.sheetRim, colors.sheetRim.copy(alpha = 0f)), startY = 0f, endY = SheetRadius.toPx())
     }
+    val window = LocalWindowInfo.current.containerSize
+    val outline = remember(origin, window) { origin?.shape(shape, SheetRadius, window) ?: shape }
+    // The page darkens as the sheet grows, not before
+    val veil = origin?.grown?.value ?: 1f
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.padding(top = topInset + 8.dp),
         sheetState = state,
         // The surface is the sheet's own, which stretches with its movement: nothing shows through under it
-        shape = shape,
+        shape = outline,
         containerColor = colors.sheet,
         contentColor = colors.on,
         tonalElevation = 0.dp,
-        scrimColor = Color.Black.copy(alpha = if (colors.dark) 0.45f else 0.22f),
+        scrimColor = Color.Black.copy(alpha = (if (colors.dark) 0.45f else 0.22f) * veil),
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
     ) {
         val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val buttons = navigation > ButtonsInset
         val bottom = if (buttons) navigation + 16.dp else SheetMargin + navigation / 2
-        RedesignText {
+        MaterialTheme(motionScheme = theme) { RedesignText {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .border(0.5.dp, rim, shape)
+                    .then(if (origin == null) Modifier else Modifier.growsFrom(origin, if (colors.material) MaterialTheme.colorScheme.primaryContainer else colors.action, window))
+                    .border(0.5.dp, rim, outline)
                     // A field in the sheet stays over the keyboard, with the sheet's body behind it
                     .imePadding()
             ) {
@@ -174,9 +247,7 @@ fun RedesignSheet(
                         modifier = Modifier
                             .padding(start = 8.dp)
                             .size(Redesign.TopControl)
-                            .clip(CircleShape)
-                            .background(colors.track)
-                            .redesignPress(role = Role.Button, onClick = close),
+                            .redesignButton(CircleShape, colors.track, polygon = MaterialShapes.Cookie4Sided, onClick = close),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.close), tint = colors.on, modifier = Modifier.size(22.dp))
@@ -211,9 +282,14 @@ fun RedesignSheet(
                     }
                 }
             }
-        }
+        } }
     }
 }
+
+/** The colour of the button gives way to the sheet, and the content comes up in it. */
+private fun Modifier.growsFrom(origin: SheetOrigin, button: Color, window: IntSize): Modifier = drawBehind {
+    origin.drawButton(this, button, window)
+}.graphicsLayer { alpha = ((origin.grown.value - 0.25f) / 0.6f).coerceIn(0f, 1f) }
 
 /**
  * The content is never cut: it goes out under the header once scrolled and, with floating buttons [footer] above the
@@ -248,19 +324,25 @@ fun SheetButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     main: Boolean = false,
+    /** Deletes or takes something away: the main button is then red. */
+    danger: Boolean = false,
     enabled: Boolean = true,
     height: Dp = if (main) FooterHeight else Redesign.TopControl,
     onClick: () -> Unit
 ) {
     val shown = if (enabled) 1f else OffAlpha
-    val ink = (if (main) colors.onAction else colors.on).copy(alpha = shown)
+    val (body, onBody) = when {
+        main && danger -> colors.danger()
+        main -> colors.action to colors.onAction
+        else -> colors.track to (if (danger) MaterialTheme.colorScheme.error else colors.on)
+    }
+    val ink = onBody.copy(alpha = shown)
     Row(
         modifier = modifier
             .height(height)
-            .clip(CircleShape)
-            .background(colors.sheet)
-            .background(if (main) colors.action.copy(alpha = colors.action.alpha * shown) else colors.track)
-            .redesignPress(role = Role.Button, enabled = enabled, onClick = onClick)
+            .redesignButton(
+                CircleShape, (if (main) body.copy(alpha = body.alpha * shown) else body).compositeOver(colors.sheet), enabled = enabled, onClick = onClick
+            )
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
@@ -279,19 +361,24 @@ fun SheetRoundButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     busy: Boolean = false,
+    danger: Boolean = false,
+    /** Google's shape it has in Material; a circle without one. */
+    polygon: RoundedPolygon? = null,
     onClick: () -> Unit
 ) {
+    val red = MaterialTheme.colorScheme.error
+    val ink = if (danger) red else colors.on
     Box(
         modifier = modifier
             .size(FooterHeight)
-            .clip(CircleShape)
-            .background(colors.sheet)
-            .background(colors.track)
-            .redesignPress(role = Role.Button, enabled = enabled && !busy, onClick = onClick),
+            .redesignButton(
+                CircleShape, (if (danger) red.copy(alpha = 0.18f) else colors.track).compositeOver(colors.sheet), enabled = enabled && !busy,
+                polygon = polygon, onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = colors.accent)
-        else Icon(icon, contentDescription = description, tint = colors.on.copy(alpha = if (enabled) 1f else OffAlpha), modifier = Modifier.size(22.dp))
+        else Icon(icon, contentDescription = description, tint = ink.copy(alpha = if (enabled) 1f else OffAlpha), modifier = Modifier.size(22.dp))
     }
 }
 

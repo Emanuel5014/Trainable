@@ -2,7 +2,6 @@ package com.emanuel5014.trainable.ui.screens.routines
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import dev.chrisbanes.haze.HazeState
 
 /**
  * Scanning a routine sheet with AI from the routine screen. The shared screen asks the
@@ -26,7 +25,7 @@ interface RoutineScanUi {
 
     /** The scan's sheets, dialogs and overlay; [viewWeek] is the week the result goes into. */
     @Composable
-    fun Overlays(hazeState: HazeState, isDark: Boolean, viewWeek: Int)
+    fun Overlays(isDark: Boolean, viewWeek: Int)
 }
 
 object NoRoutineScan : RoutineScanUi {
@@ -40,5 +39,5 @@ object NoRoutineScan : RoutineScanUi {
     override fun openSource() {}
 
     @Composable
-    override fun Overlays(hazeState: HazeState, isDark: Boolean, viewWeek: Int) {}
+    override fun Overlays(isDark: Boolean, viewWeek: Int) {}
 }

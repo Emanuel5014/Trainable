@@ -1,11 +1,15 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -23,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +58,8 @@ fun <T> RedesignSwitch(
     onPage: Boolean = false
 ) {
     val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    // Five words in a line need all the room there is
+    val tight = options.size > 4
     if (colors.material) {
         Row(
             modifier = modifier
@@ -67,7 +72,9 @@ fun <T> RedesignSwitch(
         ) {
             options.forEachIndexed { i, (option, label) ->
                 val on = i == index
-                Segment(label, on, if (on) colors.onDone else colors.on, if (on) colors.done else Color.Transparent, check = on) { onSelect(option) }
+                val ink by animateColorAsState(if (on) colors.onDone else colors.on, tween(RedesignMotion.OPEN), label = "ink")
+                val fill by animateColorAsState(if (on) colors.done else colors.done.copy(alpha = 0f), tween(RedesignMotion.OPEN), label = "fill")
+                Segment(label, on, ink, fill, check = on && !tight, tight = tight) { onSelect(option) }
             }
         }
         return
@@ -89,28 +96,43 @@ fun <T> RedesignSwitch(
         verticalAlignment = Alignment.CenterVertically
     ) {
         options.forEachIndexed { i, (option, label) ->
-            Segment(label, i == index, if (i == index) colors.onAction else colors.on) { onSelect(option) }
+            Segment(label, i == index, if (i == index) colors.onAction else colors.on, tight = tight) { onSelect(option) }
         }
     }
 }
 
 @Composable
-private fun RowScope.Segment(label: String, selected: Boolean, ink: Color, fill: Color = Color.Transparent, check: Boolean = false, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    // The pill that slides is already the answer to the touch; Material keeps its ripple
-    val indication = if (fill != Color.Transparent || check) LocalIndication.current else null
+private fun RowScope.Segment(
+    label: String,
+    selected: Boolean,
+    ink: Color,
+    fill: Color = Color.Transparent,
+    check: Boolean = false,
+    tight: Boolean = false,
+    onClick: () -> Unit
+) {
+    val press = rememberRedesignPress()
     Row(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(CircleShape.takeIf { fill == Color.Transparent } ?: androidx.compose.ui.graphics.RectangleShape)
             .background(fill)
-            .selectable(selected = selected, interactionSource = interaction, indication = indication, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            .selectable(selected = selected, interactionSource = press.interaction, indication = null, role = Role.Tab, onClick = onClick)
+            .pressShrink(press)
+            .padding(horizontal = if (tight) 2.dp else 6.dp),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (check) Icon(Icons.Rounded.Check, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
-        Text(label, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        AnimatedVisibility(
+            visible = check,
+            enter = fadeIn(tween(RedesignMotion.OPEN)) + expandHorizontally(tween(RedesignMotion.OPEN, easing = RedesignMotion.Open)),
+            exit = fadeOut(tween(RedesignMotion.CLOSE)) + shrinkHorizontally(tween(RedesignMotion.CLOSE, easing = RedesignMotion.Close))
+        ) {
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = ink, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+        }
+        Text(
+            label, fontSize = if (tight) 13.sp else 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

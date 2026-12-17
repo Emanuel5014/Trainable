@@ -21,11 +21,10 @@
     <string name="quick_workout">QUICK WORKOUT</string>
     <string name="quick_workout_name_hint">Workout Name (optional)</string>
     <string name="remove_membership">REMOVE MEMBERSHIP</string>
-    <string name="resume_workout">RESUME WORKOUT</string>
+    <string name="resume_workout">Resume workout</string>
     <string name="save">Save</string>
     <string name="select_routine">Select a routine to start</string>
-    <string name="selected">Selected</string>
-    <string name="start">START</string>
+    <string name="start">Start</string>
     <string name="started">Started: %1$s</string>
     <string name="suggested_plan">SUGGESTED PLAN</string>
     <string name="tap_to_set">Tap to set</string>
@@ -45,10 +44,9 @@
     <string name="archive_routine">Archive Routine?</string>
     <string name="archive_routine_message">This routine will be moved to the archived section.</string>
     <string name="archived_appear_here">Archived routines will appear here.</string>
-    <string name="archived_routines">ARCHIVED</string>
     <string name="archived_routines_tab">Archived</string>
     <string name="create">Create</string>
-    <string name="create_routine">CREATE ROUTINE</string>
+    <string name="create_routine">Create routine</string>
     <string name="created_on">Created on:</string>
     <string name="new_routine">New Plan</string>
     <string name="no_routines">No routines yet</string>
@@ -61,8 +59,6 @@
     <string name="unarchive">Restore</string>
     <string name="unarchive_routine">Restore Routine?</string>
     <string name="unarchive_routine_message">This routine will be restored to your active routines.</string>
-    <string name="your_routines">YOUR ROUTINES</string>
-    <string name="routines_week_title">Your week</string>
     <string name="routines_week_today">Today: %1$s</string>
     <string name="routines_week_rest">Rest</string>
     <string name="confirm">Confirm</string>
@@ -74,10 +70,10 @@
     <string name="reset">Reset</string>
     <string name="routine_name">Routine Name</string>
     <string name="routine_notes">Notes (optional)</string>
-    <string name="schedule_days">SCHEDULE DAYS</string>
+    <string name="schedule_days">Scheduled days</string>
     <string name="share">Share</string>
-    <string name="start_date">START DATE:</string>
-    <string name="training_plans">TRAINING PLANS</string>
+    <string name="start_date">Start date</string>
+    <string name="training_plans">Training plans</string>
     <string name="add_block">Add block</string>
     <string name="add_block_short">Block</string>
     <string name="add_week">Add week</string>
@@ -127,7 +123,6 @@
     <string name="rpe_optional">RPE (optional)</string>
     <string name="same_as_exercise">Same as exercise</string>
     <string name="set_one_rep_max">Set 1RM</string>
-    <string name="starting_weight_field">Starting weight (%1$s)</string>
     <string name="starting_weight_hint">Optional · used until the first workout is logged</string>
     <string name="technique_custom">Custom</string>
     <string name="technique_pause">Pause</string>
@@ -186,7 +181,7 @@
     <string name="exercise_filters_reset">Reset</string>
     <string name="exercise_filters_results">Results: %1$d</string>
     <string name="exercise_filters_title">Filters</string>
-    <string name="exercise_name">Exercise Name</string>
+    <string name="exercise_name">Exercise name</string>
     <string name="exercise_name_taken">An exercise with this name already exists</string>
     <string name="exercise_picked_badge">Selected</string>
     <string name="exercise_traits_equipment">Equipment</string>
@@ -201,7 +196,7 @@
     <string name="all_categories">All</string>
     <string name="category">Category</string>
     <string name="close">Close</string>
-    <string name="current_badge">CURRENT</string>
+    <string name="current_badge">Current</string>
     <string name="custom">Custom</string>
     <string name="equipment_barbell">Barbell</string>
     <string name="equipment_bodyweight">Bodyweight</string>
@@ -235,9 +230,9 @@
     <string name="muscle_triceps">Triceps</string>
     <string name="muscle_upper_back">Upper back</string>
     <string name="muscle_upper_chest">Upper chest</string>
-    <string name="new_exercise">New Exercise</string>
+    <string name="new_exercise">New exercise</string>
     <string name="search_exercises">Search exercises</string>
-    <string name="select_exercise">Select Exercise</string>
+    <string name="select_exercise">Select exercise</string>
     <string name="ai_scan_empty_state_add_manual">Add manually</string>
     <string name="ai_scan_empty_state_desc">Scan a photo of your paper training sheet to import exercises automatically, or add them manually.</string>
     <string name="ai_scan_empty_state_scan_button">Scan sheet with AI</string>
@@ -249,12 +244,12 @@
     <string name="delete_week_message">The week is removed from every exercise of this routine and the following weeks move up by one. Past sessions are not affected.</string>
     <string name="delete_week_message_local">The week is removed from this exercise and the following weeks move up by one.</string>
     <string name="delete_week_title">Delete W%1$d?</string>
-    <string name="edit_exercise">EDIT EXERCISE</string>
-    <string name="edit_routine">EDIT ROUTINE</string>
-    <string name="link_with_next">LINK WITH NEXT (SUPERSET)</string>
+    <string name="edit_exercise">Edit exercise</string>
+    <string name="edit_routine">Edit routine</string>
+    <string name="link_with_next">Link with next (superset)</string>
     <string name="no_exercises_in_routine">No exercises in this routine</string>
     <string name="program_current_week">Current week</string>
-    <string name="reset_routine_content">Reset Content?</string>
+    <string name="reset_routine_content">Reset the content?</string>
     <string name="reset_routine_content_message">This will permanently remove all images and exercises from this routine. The routine itself will be kept. This action cannot be undone.</string>
     <string name="routine_details">Details</string>
     <string name="routine_exercises_section">Exercises</string>
@@ -262,18 +257,18 @@
     <string name="routine_header_expand">Show details</string>
     <string name="set_as_current_week">Set as current</string>
     <string name="skip_this_week">Skip in this week</string>
-    <string name="unlink_superset">UNLINK SUPERSET</string>
-    <string name="update_exercise">Update Exercise</string>
-    <string name="update_plan">Update Plan</string>
+    <string name="unlink_superset">Unlink superset</string>
+    <string name="update_exercise">Update exercise</string>
+    <string name="update_plan">Update routine</string>
     <string name="weekly_program">Weekly program</string>
     <string name="weekly_program_desc">Sets, loads and techniques can change week by week</string>
     <string name="weeks_count">Number of weeks</string>
     <string name="add_exercise">ADD EXERCISE</string>
     <string name="advanced_needs_block">Add at least one block</string>
     <string name="cardio_duration_slider">Duration (min)</string>
-    <string name="exercise_details">Exercise Details</string>
+    <string name="exercise_details">Exercise details</string>
     <string name="rest_seconds">Rest (Seconds)</string>
-    <string name="superset">SUPERSET</string>
+    <string name="superset">Superset</string>
     <string name="tap_plus_to_add">Tap the + button to add exercises and start building your workout.</string>
     <string name="week_of">Week %1$d of %2$d</string>
     <plurals name="routine_exercises_count">
@@ -1035,7 +1030,7 @@
     <string name="error">Error</string>
     <string name="export_successful">Export successful</string>
     <string name="report">Report</string>
-    <string name="report_preview">PREVIEW</string>
+    <string name="report_preview">Preview</string>
     <string name="custom_reps">Custom Reps</string>
     <string name="custom_weight">Custom Weight</string>
     <string name="hub_panel_collapse">Collapse panel</string>
@@ -1276,7 +1271,7 @@
     <string name="share_preview">Share Preview</string>
     <string name="image_saved_gallery">Image saved to Gallery!</string>
     <string name="failed_save_image">Failed to save image.</string>
-    <string name="add_photo">ADD PHOTO</string>
+    <string name="add_photo">Add photo</string>
     <string name="remove_photo">REMOVE PHOTO</string>
     <string name="select_photo_source">Select Photo Source</string>
     <string name="camera_permission_denied">Camera permission is required to take photos</string>
@@ -1373,7 +1368,6 @@
     <string name="ai_scan_save_to_library_checkbox">Save to custom exercise library</string>
     <string name="ai_scan_select_from_catalog">Link to existing exercise</string>
     <string name="ai_scan_tap_to_change">Tap to change exercise</string>
-    <string name="ai_scan_review_title">Check the sheet</string>
     <string name="ai_scan_needs_review">Check this</string>
     <string name="ai_scan_read_as">Read: %1$s</string>
     <string name="ai_scan_add_count">Add %1$d</string>
@@ -1838,7 +1832,7 @@
     <string name="physical_check_current_password">Current password</string>
     <string name="physical_check_password_changed">Password changed</string>
     <!-- Routine from a quick workout -->
-    <string name="save_as_routine">SAVE AS ROUTINE</string>
+    <string name="save_as_routine">Save as routine</string>
     <string name="routine_from_workout_of">From the workout of %1$s</string>
     <string name="routine_from_moves_title">The workout moves into the routine.</string>
     <string name="routine_from_moves_body">Next time weights and reps start from here. Weights, RPE and notes stay in the history, not in the routine.</string>
@@ -1849,7 +1843,7 @@
     <string name="routine_from_pick_empty">No quick workouts to start from yet.</string>
     <string name="routine_from_option_title">From a quick workout</string>
     <string name="routine_from_option_body">Exercises, sets and rests ready</string>
-    <string name="routine_from_or_scratch">OR FROM SCRATCH</string>
+    <string name="routine_from_or_scratch">Or from scratch</string>
     <string name="workout_saved">Workout saved</string>
     <string name="routine_created">Routine created</string>
     <plurals name="routine_from_exercises">
@@ -2322,5 +2316,39 @@
     <plurals name="overview_no_gain">
         <item quantity="one">No gain for %1$d workout</item>
         <item quantity="other">No gain for %1$d workouts</item>
+    </plurals>
+    <string name="date_wheel_day">Day</string>
+    <string name="date_wheel_month">Month</string>
+    <string name="date_wheel_year">Year</string>
+    <string name="remove">Remove</string>
+    <plurals name="routines_week_done">
+        <item quantity="one">%1$d done</item>
+        <item quantity="other">%1$d done</item>
+    </plurals>
+    <string name="date_set">Set</string>
+    <string name="exercise_add">Add exercise</string>
+    <string name="exercise_type">Type</string>
+    <string name="reps_scheme">Scheme</string>
+    <string name="reps_fixed_hint">The same reps in every set</string>
+    <string name="exercise_sets_reps">Sets and reps</string>
+    <string name="exercise_sets_time">Sets and time</string>
+    <string name="exercise_sets_reps_time">Sets, reps and time</string>
+    <string name="exercise_duration_sets">Duration and sets</string>
+    <string name="reps_minimum">Minimum</string>
+    <string name="reps_maximum">Maximum</string>
+    <string name="reps_per_set_field">Reps per set</string>
+    <string name="exercise_target_time">Target</string>
+    <string name="exercise_rest">Rest</string>
+    <string name="exercise_rest_between">Between sets</string>
+    <string name="skip_weeks_hint">Tap the weeks this exercise is left out of</string>
+    <string name="program_weeks">Weeks</string>
+    <string name="block_rest_other">Other</string>
+    <plurals name="routines_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="workouts_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
     </plurals>
 </resources>

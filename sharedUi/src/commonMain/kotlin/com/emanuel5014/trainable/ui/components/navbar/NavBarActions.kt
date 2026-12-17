@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.components
 
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.emanuel5014.trainable.ui.redesign.SheetOrigin
+import androidx.compose.ui.geometry.Rect
 import com.emanuel5014.trainable.ui.guide.GuideTip
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -115,6 +118,22 @@ object NavBarActionManager {
     private class Entry(val owner: Any, val action: NavBarAction)
 
     private val entries = mutableStateMapOf<Int, Entry>()
+
+    /** Where the floating button is in the window, for the sheet that grows out of it; null while it is not there. */
+    internal var buttonPlace: Rect? = null
+
+    /** Its corner right now, in px. */
+    internal var buttonCorner = 0f
+
+    /** Draws its icon and words, from its top left corner. */
+    internal var buttonWords: (DrawScope.(alpha: Float) -> Unit)? = null
+
+    /** The sheet it has opened into: the button is not drawn while the sheet takes its place. */
+    internal var openedInto: SheetOrigin? by mutableStateOf(null)
+
+    /** The section on top while the main pager is there: the finger may be dragging the next one in already. */
+    var section by mutableStateOf<Int?>(null)
+        internal set
 
     fun actionFor(page: Int): NavBarAction? = entries[page]?.action
 

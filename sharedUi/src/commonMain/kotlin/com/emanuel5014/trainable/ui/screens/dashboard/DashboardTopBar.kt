@@ -1,10 +1,10 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
-import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.topControl
+import androidx.compose.foundation.BorderStroke
 import com.emanuel5014.trainable.sharedui.resources.home_gym
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.foundation.border
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material3.Icon
@@ -22,9 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -34,7 +31,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
-import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.data.model.ProfileLook
 import com.emanuel5014.trainable.ui.profile.ProfileAvatar
 import androidx.compose.ui.graphics.ImageBitmap
@@ -45,7 +41,6 @@ import com.emanuel5014.trainable.sharedui.resources.dashboard_date
 import com.emanuel5014.trainable.sharedui.resources.expired
 import com.emanuel5014.trainable.sharedui.resources.gym_membership
 import com.emanuel5014.trainable.sharedui.resources.membership_until
-import com.emanuel5014.trainable.sharedui.resources.selected
 import com.emanuel5014.trainable.sharedui.resources.tap_to_set
 import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.guide.guideAnchor
@@ -56,11 +51,12 @@ import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.SectionHeader
 import com.emanuel5014.trainable.ui.redesign.SectionTopBar
 import com.emanuel5014.trainable.ui.redesign.SelectionTopBar
+import com.emanuel5014.trainable.ui.redesign.TopBarProgress
 import com.emanuel5014.trainable.ui.redesign.TopCircleButton
+import com.emanuel5014.trainable.ui.redesign.pivotAction
+import com.emanuel5014.trainable.ui.redesign.pivotActionContent
 import com.emanuel5014.trainable.ui.screens.history.MonthCalendar
 import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
-import com.emanuel5014.trainable.ui.theme.headerGlass
 import com.emanuel5014.trainable.ui.util.DateFormatter
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 import kotlinx.datetime.LocalDate
@@ -131,7 +127,7 @@ internal fun DashboardHeader(
     next: String,
     onNext: () -> Unit,
     colors: RedesignColors,
-    titleAlpha: () -> Float,
+    bar: TopBarProgress,
     modifier: Modifier = Modifier
 ) {
     val weekdays = remember { MonthCalendar.weekdayNames() }
@@ -142,20 +138,11 @@ internal fun DashboardHeader(
         today.day,
         months.getOrElse(today.month.ordinal) { "" }
     )
-    SectionHeader(eyebrow = date, title = title, next = next, onNext = onNext, colors = colors, titleAlpha = titleAlpha, modifier = modifier)
-}
-
-/** The membership chip: tinted with the accent and ringed by it in Ritmo, only outlined in Material, glass when it is on. */
-@Composable
-private fun Modifier.chipSurface(colors: RedesignColors): Modifier = when {
-    LocalGlassSettings.current.isOn(GlassPart.HeaderButtons) -> headerGlass().clip(CircleShape)
-    colors.material -> border(1.dp, colors.separator, CircleShape).clip(CircleShape)
-    else -> background(colors.accent.copy(alpha = if (colors.dark) 0.18f else 0.12f), CircleShape)
-        .border(1.dp, colors.accent, CircleShape).clip(CircleShape)
+    SectionHeader(eyebrow = date, title = title, next = next, onNext = onNext, colors = colors, bar = bar, modifier = modifier)
 }
 
 /**
- * The gym membership as a chip: the user's avatar (in red once the membership is over), the name and until when
+ * The gym membership as a chip, tinted with the accent and ringed by it in Ritmo, only outlined in Material: the user's avatar (in red once the membership is over), the name and until when
  * it is valid. Tapping it opens the membership sheet.
  */
 @Composable
@@ -179,10 +166,14 @@ private fun MembershipChip(
     val membership = stringResource(Res.string.gym_membership)
     Row(
         modifier = modifier
-            .width(width)
+            .pivotAction(width)
             .height(Redesign.TopControl)
-            .chipSurface(colors)
-            .redesignPress(role = Role.Button, onClickLabel = membership, onClick = onClick)
+            .topControl(
+                body = if (colors.material) Color.Transparent else colors.accent.copy(alpha = if (colors.dark) 0.18f else 0.12f),
+                border = BorderStroke(1.dp, if (colors.material) colors.separator else colors.accent),
+                onClickLabel = membership, onClick = onClick
+            )
+            .pivotActionContent()
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

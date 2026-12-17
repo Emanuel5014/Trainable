@@ -13,7 +13,7 @@ import com.emanuel5014.trainable.util.ShareUtils
 fun RoutineListScreen(
     onNavigateToDetail: (Int) -> Unit,
     onGenerateReport: (List<Int>) -> Unit = {},
-    onSwipingItemChange: ((Boolean) -> Unit)? = null,
+    onOpenHistory: () -> Unit = {},
     isVisible: Boolean = true,
     viewModel: RoutinesViewModel = hiltViewModel()
 ) {
@@ -25,7 +25,7 @@ fun RoutineListScreen(
         sharePlans = viewModel.sharePlans(context),
         onNavigateToDetail = onNavigateToDetail,
         onGenerateReport = onGenerateReport,
-        onSwipingItemChange = onSwipingItemChange,
+        onOpenHistory = onOpenHistory,
         isVisible = isVisible
     )
 }

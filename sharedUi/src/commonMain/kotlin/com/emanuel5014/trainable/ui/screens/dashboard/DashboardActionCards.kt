@@ -1,16 +1,17 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
+import com.emanuel5014.trainable.ui.redesign.redesignClick
+import com.emanuel5014.trainable.ui.redesign.pressShrink
 import com.emanuel5014.trainable.ui.screens.history.title
 import com.emanuel5014.trainable.ui.screens.history.displayText
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -204,8 +205,10 @@ internal fun DashboardMainActionCard(
             pulse.snapTo(0f)
         }
     }
+    val press = rememberRedesignPress()
     Row(
         modifier = modifier
+            .pressShrink(press)
             .fillMaxWidth()
             .clip(Shapes.extraLarge)
             .then(
@@ -219,7 +222,7 @@ internal fun DashboardMainActionCard(
                     Modifier.background(selectedContainer(style.container, isSelected))
                 }
             )
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .redesignClick(press, onLongClick = onLongClick, onClick = onClick)
             .padding(20.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -308,12 +311,14 @@ internal fun DashboardActionRow(
     val lead = style.rowLead
     val onLead = style.rowOnLead
     val labelColor = style.rowLabel
+    val press = rememberRedesignPress()
     Row(
         modifier = modifier
+            .pressShrink(press)
             .fillMaxWidth()
             .clip(Shapes.large)
             .background(selectedContainer(SurfaceContainerHigh, isSelected))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .redesignClick(press, onLongClick = onLongClick, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

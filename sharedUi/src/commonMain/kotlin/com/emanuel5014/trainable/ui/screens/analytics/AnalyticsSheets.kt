@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable.ui.screens.analytics
 
+import com.emanuel5014.trainable.ui.redesign.deform
+import com.emanuel5014.trainable.ui.redesign.pressShrink
+import com.emanuel5014.trainable.ui.redesign.redesignClick
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +40,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -54,7 +59,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -356,7 +360,7 @@ internal fun BodyWeightSheet(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(Modifier.weight(1f)) {
-                val figure = TextStyle(fontSize = 44.sp, lineHeight = 52.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1.2).sp, color = colors.on)
+                val figure = LocalTextStyle.current.merge(fontSize = 44.sp, lineHeight = 52.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1.2).sp, color = colors.on)
                 BasicTextField(
                     value = input,
                     onValueChange = onInputChange,
@@ -454,11 +458,12 @@ private fun pickedNoon(utcMillis: Long): Long? {
 /** The small red button that takes a row away, 44 dp to the touch. */
 @Composable
 internal fun DeleteCircle(colors: RedesignColors, modifier: Modifier = Modifier, description: String = stringResource(Res.string.analytics_remove), onClick: () -> Unit) {
+    val press = rememberRedesignPress()
     Box(
-        modifier = modifier.size(Redesign.TopControl).clip(CircleShape).redesignPress(role = Role.Button, onClick = onClick),
+        modifier = modifier.size(Redesign.TopControl).redesignClick(press, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(32.dp).background(colors.track, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.pressShrink(press).size(32.dp).background(colors.track, press.deform(CircleShape)), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.DeleteOutline, contentDescription = description, tint = Error, modifier = Modifier.size(18.dp))
         }
     }

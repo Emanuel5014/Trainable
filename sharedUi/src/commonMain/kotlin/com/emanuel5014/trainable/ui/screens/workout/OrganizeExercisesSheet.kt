@@ -389,7 +389,7 @@ private fun SupersetLabel() {
         Icon(Icons.Rounded.Link, contentDescription = null, tint = Primary, modifier = Modifier.size(14.dp))
         Spacer(modifier = Modifier.width(4.dp))
         Text(
-            text = stringResource(Res.string.superset),
+            text = stringResource(Res.string.superset).uppercaseUi(),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
             color = Primary,
             fontWeight = FontWeight.Black

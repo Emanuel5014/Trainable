@@ -70,7 +70,6 @@ import com.emanuel5014.trainable.sharedui.resources.reps
 import com.emanuel5014.trainable.sharedui.resources.set_duration_label
 import com.emanuel5014.trainable.sharedui.resources.target_seconds
 import com.emanuel5014.trainable.sharedui.resources.weight_label_unit
-import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import com.emanuel5014.trainable.ui.theme.OnSurface
 import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
 import com.emanuel5014.trainable.ui.theme.Primary

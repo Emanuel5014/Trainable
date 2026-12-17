@@ -9,21 +9,14 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,8 +35,6 @@ import com.emanuel5014.trainable.ui.screens.settings.DonorsContent
 import com.emanuel5014.trainable.ui.navigation.Donors
 import com.emanuel5014.trainable.ui.navigation.ImportHistory
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.intl.Locale
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -62,8 +53,6 @@ import com.emanuel5014.trainable.ui.components.BottomBarManager
 import com.emanuel5014.trainable.ui.components.BottomNavBar
 import com.emanuel5014.trainable.ui.components.BottomNavBarExpressive
 import com.emanuel5014.trainable.ui.components.BottomNavBarFlo
-import com.emanuel5014.trainable.ui.components.GymIconButton
-import com.emanuel5014.trainable.ui.components.localizedNavItems
 import com.emanuel5014.trainable.ui.navigation.MainTabs
 import com.emanuel5014.trainable.ui.navigation.PhysicalCheck
 import com.emanuel5014.trainable.ui.navigation.PhysicalCheckCompare
@@ -72,7 +61,6 @@ import com.emanuel5014.trainable.ui.navigation.Report
 import com.emanuel5014.trainable.ui.navigation.EditWorkoutSession
 import com.emanuel5014.trainable.ui.navigation.CompareSessions
 import com.emanuel5014.trainable.ui.screens.settings.PersonalizationSettingsContent
-import com.emanuel5014.trainable.ui.screens.settings.NotificationSettingsContent
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.ui.screens.settings.AiProvidersModel
 import com.emanuel5014.trainable.ui.screens.settings.AiSettingsContent
@@ -404,15 +392,8 @@ private fun IosMainTabs(
     val routineFromWorkout = remember {
         com.emanuel5014.trainable.ui.screens.routines.RoutineFromWorkoutState(IosAppGraph.workouts, routineScope)
     }
-    // Rows with quick swipe actions hand fast flicks back to this pager
-    com.emanuel5014.trainable.ui.components.ProvideMainPager(pagerState) {
     Box(modifier = Modifier.fillMaxSize()) {
-    HorizontalPager(
-        state = pagerState,
-        modifier = Modifier.fillMaxSize(),
-        userScrollEnabled = !BottomBarManager.swipeLocked,
-        beyondViewportPageCount = com.emanuel5014.trainable.ui.components.NavBarPage.Count - 1
-    ) { page ->
+    com.emanuel5014.trainable.ui.redesign.SectionPager(pagerState) { page ->
         when (page) {
             0 -> DashboardContent(
                 uiState = dashboardUi,
@@ -442,7 +423,8 @@ private fun IosMainTabs(
                 sharePlans = shareRoutines,
                 isVisible = pagerState.currentPage == 1,
                 onNavigateToDetail = { planId -> navController.navigate(RoutineDetail(planId)) },
-                onGenerateReport = { planIds -> navController.navigate(Report(planIds.joinToString(","))) }
+                onGenerateReport = { planIds -> navController.navigate(Report(planIds.joinToString(","))) },
+                onOpenHistory = { routineScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.History) } }
             )
             2 -> HistoryContent(
                 state = history,
@@ -473,7 +455,6 @@ private fun IosMainTabs(
         languageCode = com.emanuel5014.trainable.platform.IosAppLocale.language(),
         onOpenRoutine = { planId -> navController.navigate(RoutineDetail(planId)) }
     )
-    }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.ui.redesign.PreviewFinger
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.layout.size
@@ -104,9 +105,10 @@ internal fun RoutinePreview(
     onStart: () -> Unit,
     onOpen: () -> Unit,
     onShare: () -> Unit,
-    onClosed: () -> Unit
+    onClosed: () -> Unit,
+    finger: PreviewFinger
 ) {
-    RowPreview(progress = progress, from = from, colors = colors, line = line, onClosed = onClosed) { close ->
+    RowPreview(progress = progress, from = from, colors = colors, line = line, onClosed = onClosed, finger = finger) { close ->
         PreviewExercises(contents.exercises.size) { index ->
             val (exercise, plan) = contents.exercises[index]
             PreviewExercise(

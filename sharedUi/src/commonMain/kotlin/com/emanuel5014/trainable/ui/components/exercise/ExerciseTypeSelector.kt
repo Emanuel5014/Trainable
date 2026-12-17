@@ -63,7 +63,7 @@ import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
 import com.emanuel5014.trainable.ui.theme.Primary
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 
-private data class ExerciseTypeOption(
+data class ExerciseTypeOption(
     val type: String,
     val label: StringResource,
     val hint: StringResource,
@@ -95,6 +95,10 @@ private val AdvancedOption = ExerciseTypeOption(
     icon = Icons.Rounded.Percent
 )
 
+/** The ways an exercise can be prescribed, the advanced one only with advanced programming on. */
+fun exerciseTypeOptions(showAdvanced: Boolean): List<ExerciseTypeOption> =
+    listOfNotNull(StrengthOption, TimeAndWeightOption, TimeAndRepsOption, AdvancedOption.takeIf { showAdvanced })
+
 private val MIN_TILE_WIDTH = 116.dp
 
 /**
@@ -112,10 +116,7 @@ fun ExerciseTypeSelector(
     /** Chips instead of tiles and no hint line, for a row inside a list (the AI scan review). */
     compact: Boolean = false
 ) {
-    val options = remember(showAdvanced) {
-        if (showAdvanced) listOf(StrengthOption, TimeAndWeightOption, TimeAndRepsOption, AdvancedOption)
-        else listOf(StrengthOption, TimeAndWeightOption, TimeAndRepsOption)
-    }
+    val options = remember(showAdvanced) { exerciseTypeOptions(showAdvanced) }
     if (compact) {
         CompactExerciseTypeSelector(options, selectedType, onTypeSelected, modifier)
         return

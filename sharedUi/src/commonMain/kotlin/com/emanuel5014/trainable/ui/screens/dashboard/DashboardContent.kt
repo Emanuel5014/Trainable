@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.ui.redesign.previewFinger
+import com.emanuel5014.trainable.ui.redesign.PreviewFinger
+import com.emanuel5014.trainable.ui.redesign.pivotItem
+import com.emanuel5014.trainable.ui.redesign.pivotBackground
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -101,7 +105,6 @@ import com.emanuel5014.trainable.sharedui.resources.quick_workout
 import com.emanuel5014.trainable.sharedui.resources.quick_workout_name_hint
 import com.emanuel5014.trainable.sharedui.resources.resume_workout
 import com.emanuel5014.trainable.sharedui.resources.save
-import com.emanuel5014.trainable.sharedui.resources.selected
 import com.emanuel5014.trainable.sharedui.resources.start
 import com.emanuel5014.trainable.sharedui.resources.week_short
 import com.emanuel5014.trainable.ui.util.uppercaseUi
@@ -388,7 +391,6 @@ fun DashboardContent(
             val bar = remember(density, scroll) { TopBarProgress { with(density) { scroll.value.toDp().value } } }
             val collapse by remember(bar) { derivedStateOf { bar.collapse } }
             val smallTitleAlpha by remember(bar) { derivedStateOf { bar.smallTitle } }
-            val bigTitleAlpha = { bar.bigTitle }
             val title = stringResource(Res.string.nav_dashboard)
             val today = uiState.weekDays.firstOrNull { it.isToday }?.date
                 ?: Clock.System.todayIn(TimeZone.currentSystemDefault())
@@ -409,6 +411,7 @@ fun DashboardContent(
             val labels = rememberPrescriptionLabels(uiState.weightUnit)
             var previewed by remember { mutableStateOf<DashboardAction?>(null) }
             val previewProgress = remember { Animatable(0f) }
+            val previewFinger = remember { PreviewFinger() }
             var pageArea by remember { mutableStateOf<LayoutCoordinates?>(null) }
             val rows = remember { mutableMapOf<Int, LayoutCoordinates>() }
             // Whether the card of the workout in progress can be seen right now: the pill over the bar shows when it cannot
@@ -458,11 +461,12 @@ fun DashboardContent(
                 }
             }
 
-            Scaffold(containerColor = colors.page) { paddingValues ->
+            Scaffold(containerColor = Color.Transparent) { paddingValues ->
                 val top = paddingValues.calculateTopPadding()
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .previewFinger(previewFinger)
                         .onGloballyPositioned { pageArea = it }
                         .graphicsLayer {
                             val radius = if (previewed == null) 0f else PreviewBlur.toPx() * previewProgress.value
@@ -473,7 +477,7 @@ fun DashboardContent(
                         background = section.background,
                         colors = colors,
                         photo = section.photo,
-                        modifier = Modifier.fillMaxSize().let { base -> cardGlass?.record(base) ?: base }
+                        modifier = Modifier.fillMaxSize().pivotBackground().let { base -> cardGlass?.record(base) ?: base }
                     )
                     CompositionLocalProvider(
                         LocalCardGlass provides cardGlass,
@@ -490,13 +494,13 @@ fun DashboardContent(
                         ) {
                             DashboardHeader(
                                 today = today, title = title, next = stringResource(Res.string.nav_routines), onNext = onOpenRoutines,
-                                colors = colors, titleAlpha = bigTitleAlpha
+                                colors = colors, bar = bar
                             )
 
                             if (workoutMode && liveUi != null && liveSession != null) {
                                 // Workout mode: the live panel and the exercise list first, the rest under them
                                 val open = { onNavigateToWorkout(liveSession.session.planId, liveSession.session.id) }
-                                Box(liveWatch) { LiveWorkoutPanel(
+                                Box(liveWatch.pivotItem()) { LiveWorkoutPanel(
                                     ui = liveUi,
                                     buttons = uiState.restButtons,
                                     isActive = isActive,
@@ -506,7 +510,7 @@ fun DashboardContent(
                                     // The same confirmation as swiping a resume card away
                                     onDelete = { sessionToDelete = liveSession }
                                 ) }
-                                LiveExerciseList(liveUi, onOpen = open)
+                                LiveExerciseList(liveUi, onOpen = open, modifier = Modifier.pivotItem())
                             }
 
                             // The newcomer's six steps; the Dashboard knows the workout to pick up again
@@ -544,7 +548,7 @@ fun DashboardContent(
                                         index == 0 && session.session.id == it.sessionId && !uiState.isSelectionMode && !workoutMode
                                     }
                                     Box(
-                                        Modifier.guideAnchor(
+                                        Modifier.pivotItem().guideAnchor(
                                             GuideTip.DashboardResume,
                                             enabled = index == 0 && uiState.swipeActionsEnabled && !uiState.isSelectionMode
                                         )
@@ -577,7 +581,7 @@ fun DashboardContent(
                                 weeklyGoal = uiState.weeklyGoal,
                                 cardioThisWeek = uiState.cardioWorkoutsThisWeek,
                                 days = uiState.weekDays,
-                                modifier = Modifier.guideAnchor(GuideTip.DashboardWidgets, enabled = pastFirstSet),
+                                modifier = Modifier.pivotItem().guideAnchor(GuideTip.DashboardWidgets, enabled = pastFirstSet),
                                 isActive = isActive,
                                 bottom = when {
                                     nextRoutine != null -> {
@@ -608,14 +612,14 @@ fun DashboardContent(
                                     body = colors.cardMid,
                                     onClick = { onNavigateToRoutine(plan.id) },
                                     onLongClick = { openPreview(action) },
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.pivotItem().fillMaxWidth()
                                 ) { routineLine(action, plan, Modifier) }
                             }
 
                             if (showQuickButton && !workoutMode) {
                                 QuickWorkoutButton(
                                     onClick = { showQuickWorkoutDialog = true },
-                                    modifier = Modifier.guideAnchor(GuideTip.DashboardQuick)
+                                    modifier = Modifier.pivotItem().guideAnchor(GuideTip.DashboardQuick)
                                 )
                             }
 
@@ -673,7 +677,8 @@ fun DashboardContent(
                                 onStart = { startPlan(plan) },
                                 onOpen = { onNavigateToRoutine(plan.id) },
                                 onShare = { onShareRoutine(plan.id) },
-                                onClosed = { previewed = null }
+                                onClosed = { previewed = null },
+                                finger = previewFinger
                             )
                         }
                     }

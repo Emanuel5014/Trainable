@@ -1,79 +1,70 @@
 package com.emanuel5014.trainable.ui.components
 
-import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
-import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.all_exercises_header
-import com.emanuel5014.trainable.sharedui.resources.all_categories
-import com.emanuel5014.trainable.sharedui.resources.choose_from_library
-import com.emanuel5014.trainable.sharedui.resources.filter_custom
-import com.emanuel5014.trainable.sharedui.resources.filter_favorites
-import com.emanuel5014.trainable.sharedui.resources.new_exercise
-import com.emanuel5014.trainable.sharedui.resources.select_exercise
-import com.emanuel5014.trainable.sharedui.resources.all_cardio
-import com.emanuel5014.trainable.sharedui.resources.create_cardio_exercise
-import com.emanuel5014.trainable.sharedui.resources.days_ago
-import com.emanuel5014.trainable.sharedui.resources.select_activity
-import com.emanuel5014.trainable.sharedui.resources.suggested
-import com.emanuel5014.trainable.sharedui.resources.today
-import com.emanuel5014.trainable.sharedui.resources.which_cardio
-import com.emanuel5014.trainable.domain.exercise.ExerciseForm
-import com.emanuel5014.trainable.domain.exercise.SuggestedExercise
-import org.jetbrains.compose.resources.pluralStringResource
-import kotlin.time.Clock
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
+import com.emanuel5014.trainable.domain.exercise.ExerciseForm
 import com.emanuel5014.trainable.domain.exercise.ExercisePickerFilter
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
+import com.emanuel5014.trainable.domain.exercise.SuggestedExercise
 import com.emanuel5014.trainable.domain.exercise.TraitFilter
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Spacing
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.rememberResponsiveSize
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.all_cardio
+import com.emanuel5014.trainable.sharedui.resources.all_categories
+import com.emanuel5014.trainable.sharedui.resources.all_exercises_header
+import com.emanuel5014.trainable.sharedui.resources.choose_from_library
+import com.emanuel5014.trainable.sharedui.resources.create_cardio_exercise
+import com.emanuel5014.trainable.sharedui.resources.days_ago
+import com.emanuel5014.trainable.sharedui.resources.filter_custom
+import com.emanuel5014.trainable.sharedui.resources.filter_favorites
+import com.emanuel5014.trainable.sharedui.resources.new_exercise
+import com.emanuel5014.trainable.sharedui.resources.select_activity
+import com.emanuel5014.trainable.sharedui.resources.select_exercise
+import com.emanuel5014.trainable.sharedui.resources.suggested
+import com.emanuel5014.trainable.sharedui.resources.today
+import com.emanuel5014.trainable.sharedui.resources.which_cardio
+import com.emanuel5014.trainable.ui.redesign.FieldLabel
+import com.emanuel5014.trainable.ui.redesign.RedesignChip
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import kotlin.time.Clock
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,7 +91,6 @@ fun ExercisePickerBottomSheet(
     refuseNewExercise: (suspend (name: String) -> String?)? = null
 ) {
     val platformUi = LocalExercisePlatformUi.current
-    rememberResponsiveSize()
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf<String?>(null) }
@@ -165,133 +155,114 @@ fun ExercisePickerBottomSheet(
     val hasSuggestions = shownSuggestions.isNotEmpty()
     LaunchedEffect(hasSuggestions) { if (hasSuggestions) listState.scrollToItem(0) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Surface,
-        contentWindowInsets = PickerSheetInsets,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(vertical = 12.dp)
-                    .size(width = 32.dp, height = 4.dp)
-                    .clip(CircleShape)
-                    .background(OnSurfaceVariant.copy(alpha = 0.4f))
+    val colors = rememberRedesignColors()
+    RedesignSheet(
+        colors = colors,
+        onDismiss = onDismiss,
+        header = {
+            SheetTitle(
+                stringResource(if (locked) Res.string.select_activity else Res.string.select_exercise),
+                stringResource(if (locked) Res.string.which_cardio else Res.string.choose_from_library), colors
             )
         },
-        modifier = modifier
+        scrolls = false
     ) {
-        val bottomInset = pickerBottomInset()
-        Box {
-        ExercisePickerSheetLayout(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = ResponsiveSize.cardPadding),
-            header = {
-                Column {
-                    // The title makes way for the list while the keyboard is up
-                    AnimatedVisibility(visible = !imeVisible) {
-                        Column {
-                            ExercisePickerHeader(
-                                eyebrow = stringResource(if (locked) Res.string.select_activity else Res.string.select_exercise),
-                                title = stringResource(if (locked) Res.string.which_cardio else Res.string.choose_from_library),
-                                hint = hint
-                            )
-                            Spacer(modifier = Modifier.height(Spacing.medium))
+        val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        // As tall as the screen lets it, however few the results: the sheet must not jump while searching
+        Box(Modifier.fillMaxSize()) {
+            ExercisePickerSheetLayout(
+                modifier = Modifier.fillMaxSize(),
+                header = {
+                    Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // What is not the search makes way for the list while the keyboard is up
+                        if (hint != null && !imeVisible) Text(
+                            hint, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
+                            modifier = Modifier.padding(horizontal = 28.dp)
+                        )
+                        PickerSearch(
+                            query = searchQuery,
+                            onQueryChange = { searchQuery = it },
+                            traitFilter = traitFilter,
+                            onTraitFilterChange = { traitFilter = it },
+                            resultCount = filteredExercises.size,
+                            languageCode = languageCode,
+                            colors = colors,
+                            modifier = Modifier.padding(horizontal = 20.dp)
+                        )
+                        // Locked to one category there is nothing to filter by category: only favorites remain
+                        AnimatedVisibility(visible = !imeVisible && (!locked || filterOptions.size > 1)) {
+                            Row(
+                                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) { filterOptions.forEach { RedesignChip(it.label, it.checked, colors, onClick = it.onClick) } }
                         }
                     }
-
-                    ExerciseSearchWithTraitFilter(
-                        query = searchQuery,
-                        onQueryChange = { searchQuery = it },
-                        traitFilter = traitFilter,
-                        onTraitFilterChange = { traitFilter = it },
-                        resultCount = filteredExercises.size,
-                        languageCode = languageCode
-                    )
-
-                    AnimatedVisibility(visible = !imeVisible) {
-                        Column {
-                            Spacer(modifier = Modifier.height(Spacing.small))
-                            // Locked to one category there is nothing to filter by category: only favorites remain
-                            if (!locked || filterOptions.size > 1) ExerciseFilterBar(options = filterOptions)
-                        }
-                    }
-                }
-            },
-            list = {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxWidth().closeKeyboardOnTap(),
-                    verticalArrangement = Arrangement.spacedBy(PickerRowGap),
-                    contentPadding = PaddingValues(top = PickerListTop, bottom = bottomInset + if (pickOnly) ResponsiveSize.cardPadding else PickerFabClearance)
-                ) {
-                    @Composable
-                    fun PickRow(exercise: ExerciseEntity, shape: Shape, note: String? = null) {
-                        ExercisePickRow(
+                },
+                list = {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxWidth().closeKeyboardOnTap(),
+                        contentPadding = PaddingValues(
+                            start = 20.dp, end = 20.dp, top = 8.dp, bottom = navigation + if (pickOnly) 20.dp else PickerFabClearance
+                        )
+                    ) {
+                        @Composable
+                        fun PickRow(exercise: ExerciseEntity, note: String? = null) = PickerExerciseRow(
                             exercise = exercise,
                             languageCode = languageCode,
-                            onClick = {
-                                onExerciseSelected(exercise)
-                                onDismiss()
-                            },
+                            colors = colors,
                             showThumbnail = showThumbnails,
                             onThumbnailClick = { exerciseMediaToView = exercise },
                             onInfoClick = if (pickOnly || !platformUi.hasExerciseDetail) null else { { detailExerciseId = exercise.id } },
-                            note = note,
-                            shape = shape
-                        )
-                    }
-                    if (shownSuggestions.isNotEmpty()) {
-                        item(key = "suggested-header") { ExercisePickerSectionLabel(stringResource(Res.string.suggested), first = true) }
-                        pickerGroup(shownSuggestions, "suggested", { it.exercise.id }) { s, shape ->
-                            val days = s.lastUsed?.let { daysBetween(it, nowMillis) }
-                            PickRow(
-                                s.exercise,
-                                shape,
-                                note = days?.let { if (it <= 0) stringResource(Res.string.today) else pluralStringResource(Res.plurals.days_ago, it, it) }
-                            )
+                            note = note
+                        ) {
+                            onExerciseSelected(exercise)
+                            onDismiss()
                         }
-                        if (locked) item(key = "all-header") { ExercisePickerSectionLabel(stringResource(Res.string.all_cardio)) }
-                    }
-                    if (favorites.isNotEmpty()) {
-                        item(key = "favorites-header") {
-                            ExercisePickerSectionLabel(stringResource(Res.string.filter_favorites), first = shownSuggestions.isEmpty())
+                        fun label(key: String, text: StringResource) =
+                            item(key = key) { FieldLabel(stringResource(text), colors, Modifier.padding(bottom = 8.dp)) }
+                        if (shownSuggestions.isNotEmpty()) {
+                            label("suggested-header", Res.string.suggested)
+                            sheetGroup(shownSuggestions, "suggested", { it.exercise.id }, colors) { s ->
+                                val days = s.lastUsed?.let { daysBetween(it, nowMillis) }
+                                PickRow(
+                                    s.exercise,
+                                    note = days?.let { if (it <= 0) stringResource(Res.string.today) else pluralStringResource(Res.plurals.days_ago, it, it) }
+                                )
+                            }
+                            if (locked) label("all-header", Res.string.all_cardio)
                         }
-                        pickerGroup(favorites, "favorite", { it.id }) { exercise, shape -> PickRow(exercise, shape) }
-                        if (others.isNotEmpty()) {
-                            item(key = "others-header") { ExercisePickerSectionLabel(stringResource(Res.string.all_exercises_header)) }
+                        if (favorites.isNotEmpty()) {
+                            label("favorites-header", Res.string.filter_favorites)
+                            sheetGroup(favorites, "favorite", { it.id }, colors) { PickRow(it) }
+                            if (others.isNotEmpty()) label("others-header", Res.string.all_exercises_header)
                         }
-                    }
-                    if (filteredExercises.isEmpty()) {
-                        item(key = "empty") {
-                            ExerciseEmptyState(
-                                onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null,
-                                createName = searchQuery,
-                                onCreate = if (pickOnly) null else ({
-                                    newExerciseName = searchQuery.trim()
-                                    showAddCustomDialog = true
-                                })
-                            )
+                        if (filteredExercises.isEmpty()) {
+                            item(key = "empty") {
+                                ExerciseEmptyState(
+                                    onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null,
+                                    createName = searchQuery,
+                                    onCreate = if (pickOnly) null else ({
+                                        newExerciseName = searchQuery.trim()
+                                        showAddCustomDialog = true
+                                    })
+                                )
+                            }
                         }
+                        sheetGroup(others, "all", { it.id }, colors) { PickRow(it) }
                     }
-                    pickerGroup(others, "all", { it.id }) { exercise, shape -> PickRow(exercise, shape) }
-                }
-            },
-            footer = {}
-        )
-        PickerCreateFab(
-            label = stringResource(if (locked) Res.string.create_cardio_exercise else Res.string.new_exercise),
-            visible = !imeVisible && !pickOnly,
-            expanded = fabExpanded,
-            onClick = {
-                newExerciseName = ""
-                showAddCustomDialog = true
-            },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = ResponsiveSize.cardPadding, bottom = ResponsiveSize.cardPadding + bottomInset)
-        )
+                },
+                footer = {}
+            )
+            PickerCreateFab(
+                label = stringResource(if (locked) Res.string.create_cardio_exercise else Res.string.new_exercise),
+                visible = !imeVisible && !pickOnly,
+                expanded = fabExpanded,
+                onClick = {
+                    newExerciseName = ""
+                    showAddCustomDialog = true
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 16.dp + navigation)
+            )
         }
     }
 

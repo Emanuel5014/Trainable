@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.analytics
 
+import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,8 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,8 +27,6 @@ import com.emanuel5014.trainable.sharedui.resources.widget_move_home
 import com.emanuel5014.trainable.sharedui.resources.widgets_title
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
-import com.emanuel5014.trainable.ui.redesign.redesignPress
-import com.emanuel5014.trainable.ui.redesign.redesignSurface
 import com.emanuel5014.trainable.ui.screens.dashboard.WidgetCard
 import org.jetbrains.compose.resources.stringResource
 
@@ -50,9 +47,7 @@ internal fun StatWidgetsSection(ui: StatWidgetsUi, colors: RedesignColors, onMov
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .redesignSurface(CircleShape, colors.cardMid)
-                                .clip(CircleShape)
-                                .redesignPress(role = Role.Button) { onMoveHome(widget) }
+                                .redesignButton(CircleShape, colors.cardMid, frosted = true) { onMoveHome(widget) }
                                 .heightIn(min = Redesign.TopControl)
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),

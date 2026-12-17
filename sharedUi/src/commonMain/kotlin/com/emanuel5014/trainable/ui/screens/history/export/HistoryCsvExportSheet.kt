@@ -1,11 +1,11 @@
 package com.emanuel5014.trainable.ui.screens.history.export
 
+import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -375,9 +375,7 @@ private fun ExercisesSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(SurfaceContainerHigh)
-                    .clickable(role = Role.Button, onClick = onPickExercises)
+                    .redesignButton(RoundedCornerShape(24.dp), SurfaceContainerHigh, onClick = onPickExercises)
                     .heightIn(min = 64.dp)
                     .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -473,9 +471,7 @@ private fun SwitchRow(title: String, hint: String, checked: Boolean, index: Int,
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(joinedShape(index, 2))
-            .background(SurfaceContainerHigh)
-            .clickable(role = Role.Switch) { onCheckedChange(!checked) }
+            .redesignButton(joinedShape(index, 2), SurfaceContainerHigh, role = Role.Switch) { onCheckedChange(!checked) }
             .heightIn(min = 64.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

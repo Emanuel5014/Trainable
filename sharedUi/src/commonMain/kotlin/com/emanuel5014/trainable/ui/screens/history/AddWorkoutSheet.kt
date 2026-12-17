@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.history
 
+import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.redesign.sheet
 import com.emanuel5014.trainable.sharedui.resources.Res
@@ -18,7 +19,6 @@ import com.emanuel5014.trainable.sharedui.resources.add_workout_exercise_count
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -152,7 +152,7 @@ fun AddWorkoutSheetContent(
                                     modifier = Modifier
                                         .size(32.dp)
                                         .clip(CircleShape)
-                                        .clickable { query = "" },
+                                        .redesignPress { query = "" },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(Icons.Rounded.Close, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
@@ -266,7 +266,7 @@ private fun SectionHeader(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .then(
-                if (expanded != null) Modifier.clickable(onClickLabel = toggleLabel, role = Role.Button, onClick = onToggle)
+                if (expanded != null) Modifier.redesignPress(onClickLabel = toggleLabel, role = Role.Button, onClick = onToggle)
                 else Modifier
             )
             .padding(top = 4.dp),

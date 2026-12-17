@@ -1,13 +1,13 @@
 package com.emanuel5014.trainable.ui.components
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.unit.Constraints
+import com.emanuel5014.trainable.sharedui.resources.close
+import androidx.compose.ui.layout.layout
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -17,8 +17,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,8 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -68,14 +64,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
@@ -86,8 +78,6 @@ import com.emanuel5014.trainable.sharedui.resources.live_pill_rest
 import com.emanuel5014.trainable.sharedui.resources.live_pill_workout
 import com.emanuel5014.trainable.sharedui.resources.next_set_done
 import com.emanuel5014.trainable.sharedui.resources.skip_rest
-import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
-import com.emanuel5014.trainable.ui.glass.actionGlass
 import com.emanuel5014.trainable.ui.guide.guideAnchor
 import com.emanuel5014.trainable.ui.guide.guideCover
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
@@ -161,11 +151,6 @@ fun LivePillEffect(pill: LivePill?) {
     DisposableEffect(Unit) { onDispose { LivePillManager.update(owner, null) } }
 }
 
-private const val WIDTH_MILLIS = 420
-private const val LABEL_MILLIS = 240
-private val ActionPadding = 18.dp
-private val ActionIcon = 20.dp
-private val ActionIconGap = 8.dp
 private val PillGap = 8.dp
 
 /**
@@ -175,151 +160,86 @@ private val PillGap = 8.dp
  */
 @Composable
 fun FloatingNavActions(pagerState: PagerState, hazeState: HazeState, modifier: Modifier = Modifier) {
-    val page by remember(pagerState) { derivedStateOf { pagerState.targetPage } }
+    // The section on top, which changes when the finger lets go, not while it drags
+    val page by remember(pagerState) { derivedStateOf { NavBarActionManager.section ?: pagerState.targetPage } }
     val action = NavBarActionManager.actionFor(page)
-    // The last action stays around so the button can shrink away still showing its icon
-    var retained by remember { mutableStateOf(action) }
-    LaunchedEffect(action) { if (action != null) retained = action }
     var menuExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(page) { menuExpanded = false }
     val menuOpen = menuExpanded && action is NavBarAction.Menu
     PlatformBackHandler(menuOpen) { menuExpanded = false }
+    // The menu is the button grown: while it is there the button is not
+    var buttonThere by remember { mutableStateOf(true) }
+    val items = (action as? NavBarAction.Menu)?.items.orEmpty()
+    var retainedItems by remember { mutableStateOf(items) }
+    SideEffect { if (items.isNotEmpty()) retainedItems = items }
 
     val colors = rememberRedesignColors()
     val live = LivePillManager.pill?.takeIf { !(page == NavBarPage.Dashboard && it.shownOnDashboard) }
     var retainedLive by remember { mutableStateOf(live) }
     LaunchedEffect(live) { if (live != null) retainedLive = live }
+    val face = action?.let { ButtonFace(it.icon, it.label, showLabel = live == null) }
+    val buttonWidth = remember { floatArrayOf(0f) }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = FloatingNavBar.Margin)
-            .padding(bottom = FloatingNavBar.Margin + FloatingNavBar.Height + FloatingNavBar.ActionGap + floatingNavSystemInset()),
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        AnimatedVisibility(
-            visible = menuOpen,
-            enter = fadeIn(tween(RedesignMotion.OPEN)) + scaleIn(tween(RedesignMotion.OPEN, easing = OpenEasing), 0.7f, TransformOrigin(1f, 1f)),
-            exit = fadeOut(tween(RedesignMotion.CLOSE)) + scaleOut(tween(RedesignMotion.CLOSE), 0.7f, TransformOrigin(1f, 1f))
-        ) {
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                (retained as? NavBarAction.Menu)?.items.orEmpty().forEach { item ->
-                    NavAction(
-                        icon = item.icon, label = item.label, showLabel = true, colors = colors,
-                        onClick = { menuExpanded = false; item.onClick() }
-                    )
-                }
-            }
+    Box(if (menuOpen) modifier.fillMaxSize() else modifier, contentAlignment = Alignment.BottomEnd) {
+        if (menuOpen) {
+            val close = stringResource(Res.string.close)
+            Box(
+                Modifier.fillMaxSize()
+                    .clickable(interactionSource = null, indication = null, onClickLabel = close) { menuExpanded = false }
+                    .semantics { contentDescription = close }
+            )
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = FloatingNavBar.Margin)
+                .padding(bottom = FloatingNavBar.Margin + FloatingNavBar.Height + FloatingNavBar.ActionGap + floatingNavSystemInset()),
             horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.End),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = live != null,
-                    enter = fadeIn(tween(RedesignMotion.OPEN)) + scaleIn(tween(RedesignMotion.OPEN, easing = OpenEasing), 0.8f, TransformOrigin(1f, 0.5f)),
+                    enter = fadeIn(tween(RedesignMotion.OPEN)) + scaleIn(tween(RedesignMotion.OPEN, easing = RedesignMotion.Open), 0.8f, TransformOrigin(1f, 0.5f)),
                     exit = fadeOut(tween(RedesignMotion.CLOSE)) + scaleOut(tween(RedesignMotion.CLOSE), 0.8f, TransformOrigin(1f, 0.5f))
                 ) {
                     (live ?: retainedLive)?.let { LiveWorkoutPill(it, colors, hazeState) }
                 }
             }
-            val shown = action ?: retained
-            val presence by animateFloatAsState(if (action != null) 1f else 0f, tween(WIDTH_MILLIS, easing = RedesignMotion.Smooth), label = "navAction")
-            if (shown != null && (action != null || presence > 0.01f)) {
-                NavAction(
-                    icon = shown.icon,
-                    label = shown.label,
-                    showLabel = action != null && live == null,
-                    turned = menuOpen,
+            Box(contentAlignment = Alignment.BottomEnd) {
+                NavActionButton(
+                    target = face,
                     colors = colors,
                     modifier = Modifier
-                        .graphicsLayer { alpha = presence; scaleX = lerp(0.4f, 1f, presence); scaleY = scaleX }
-                        .then(shown.tip?.takeIf { action != null && !menuOpen }?.let { Modifier.guideAnchor(it, onCover = true) } ?: Modifier),
+                        .graphicsLayer { alpha = if (buttonThere) 1f else 0f }
+                        .then(action?.tip?.takeIf { !menuOpen }?.let { Modifier.guideAnchor(it, onCover = true) } ?: Modifier),
+                    onWidth = { buttonWidth[0] = it },
                     onClick = {
                         when (val current = action) {
                             is NavBarAction.Click -> current.onClick()
-                            is NavBarAction.Menu -> menuExpanded = !menuExpanded
+                            is NavBarAction.Menu -> menuExpanded = true
                             null -> Unit
                         }
+                    }
+                )
+                NavActionMenu(
+                    open = menuOpen,
+                    items = retainedItems,
+                    face = face,
+                    from = { buttonWidth[0] },
+                    colors = colors,
+                    onPick = { menuExpanded = false; it.onClick() },
+                    onGone = { buttonThere = it },
+                    // Over the page without taking room in the row
+                    modifier = Modifier.layout { measurable, _ ->
+                        val panel = measurable.measure(Constraints())
+                        layout(0, 0) { panel.place(-panel.width, -panel.height) }
                     }
                 )
             }
         }
     }
 }
-
-private val OpenEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
-
-/** 48 high, as wide as its label: full colour in Ritmo, the primary container in Material. */
-@Composable
-private fun NavAction(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    showLabel: Boolean,
-    colors: RedesignColors,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    turned: Boolean = false
-) {
-    val haptic = LocalHapticFeedback.current
-    val hapticEnabled by LocalHapticsSetting.current.collectAsState(initial = true)
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val style = actionLabelStyle()
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val labelWidth = remember(label, style, density) { with(density) { measurer.measure(label, style, maxLines = 1, softWrap = false).size.width.toDp() } }
-    val height = FloatingNavBar.ActionHeight
-    val width by animateDpAsState(
-        if (showLabel) ActionPadding * 2 + ActionIcon + ActionIconGap + labelWidth + 1.dp else height,
-        tween(WIDTH_MILLIS, easing = RedesignMotion.Smooth), label = "navActionWidth"
-    )
-    // Ritmo's corners tighten under the finger, Material's open up towards a capsule
-    val rest = if (colors.material) 16.dp else height / 2
-    val corner by animateDpAsState(
-        if (!pressed) rest else if (colors.material) height / 2 else height / 2 * 0.6f,
-        tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth), label = "navActionCorner"
-    )
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth), label = "navActionPress")
-    val turn by animateFloatAsState(if (turned) 45f else 0f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth), label = "navActionTurn")
-    val fill = if (colors.material) MaterialTheme.colorScheme.primaryContainer else colors.action
-    val ink = if (colors.material) MaterialTheme.colorScheme.onPrimaryContainer else colors.onAction
-    val shape = RoundedCornerShape(corner)
-    val glass = LocalPlatformGlass.current.rememberNavBarActionSource()
-
-    Row(
-        modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .then(if (glass == null && colors.material) Modifier.shadow(4.dp, shape) else Modifier)
-            .actionGlass(glass, fill, cornerRadius = corner)
-            .then(if (glass == null) Modifier.background(fill, shape) else Modifier)
-            .clip(shape)
-            .clickable(interaction, indication = null, role = Role.Button) {
-                if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onClick()
-            }
-            .semantics(mergeDescendants = true) { contentDescription = label }
-            .height(height)
-            .width(width),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(ActionIcon).rotate(turn))
-        if (showLabel || width > height + 4.dp) {
-            Spacer(Modifier.width(ActionIconGap))
-            Crossfade(if (showLabel) label else "", animationSpec = tween(LABEL_MILLIS), label = "navActionLabel", modifier = Modifier.weight(1f, fill = false)) { text ->
-                Text(text, style = style, color = ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, modifier = Modifier.clearAndSetSemantics {})
-            }
-        }
-    }
-}
-
-@Composable
-private fun actionLabelStyle(): TextStyle =
-    MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight(650), letterSpacing = 0.sp)
 
 /** "ALLENAMENTO · 18:42" and the exercise to do, or the rest and the set after it; its border breathes. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

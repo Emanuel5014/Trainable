@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,13 +12,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.em
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -37,7 +47,9 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,9 +64,10 @@ import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.data.model.ScreenBackground
 import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
 import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.back
 import com.emanuel5014.trainable.sharedui.resources.close
 import com.emanuel5014.trainable.sharedui.resources.ic_app_logo
-import com.emanuel5014.trainable.sharedui.resources.selected
+import com.emanuel5014.trainable.sharedui.resources.workouts_selected
 import com.emanuel5014.trainable.ui.glass.CardGlassSource
 import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.ui.profile.ProfilePhoto
@@ -63,6 +76,7 @@ import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
 import com.emanuel5014.trainable.ui.theme.headerGlass
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
@@ -77,8 +91,8 @@ class SectionLook(
     val photo: ImageBitmap?,
     val cardGlass: CardGlassSource?
 ) {
-    /** The quiet lines written straight on the page: on a photo the usual grey would get lost. */
-    val note: Color get() = if (photo != null) colors.on.copy(alpha = 0.85f) else colors.onVariant
+    /** The quiet lines written straight on the page: on a drawing or a photo the usual grey would get lost. */
+    val note: Color get() = if (background.style != ScreenBackgroundStyle.None) colors.on.copy(alpha = 0.85f) else colors.onVariant
 }
 
 /** Material draws nothing behind its tonal cards; the cards frost a copy of the drawing only when there is one. */
@@ -99,16 +113,42 @@ fun rememberSectionLook(chosen: ScreenBackground): SectionLook {
 }
 
 /**
- * The three steps of a page's top bar as it scrolls, so nothing in it ever overlaps: the veil comes first, then what
- * is on the right shrinks ([collapse]), and the small title shows only once the big one has gone under the bar.
+ * What the head of a page does as it scrolls, point by point with the finger: the veil comes first, then what is on the
+ * right shrinks ([collapse]), while the big title goes up with the page and melts into the small one of the bar.
  */
 class TopBarProgress(private val scrolledDp: () -> Float) {
     private fun step(from: Float, length: Float) = ((scrolledDp() - from) / length).coerceIn(0f, 1f)
     val veil: Float get() = step(0f, 16f)
     val collapse: Float get() = step(8f, 24f)
-    val smallTitle: Float get() = step(28f, 12f)
-    val bigTitle: Float get() = 1f - step(10f, 28f)
+    val smallTitle: Float get() = step(0.15f * TITLE, 0.45f * TITLE).let { it * it * (3f - 2f * it) }
+    val bigTitle: Float get() = 1f - smallTitle
+
+    /** The line over the title does not go up: it fades where it is. */
+    val eyebrow: Float get() = 1f - step(0f, 28f)
+    val scrolled: Float get() = scrolledDp()
+
+    private companion object {
+        /** The scroll that takes the big title under the bar. */
+        const val TITLE = 64f
+    }
 }
+
+/** Holds the line over a title in its place while the page goes up under it, until it has faded. */
+private fun Modifier.staysWhileFading(bar: TopBarProgress?): Modifier = if (bar == null) this else graphicsLayer {
+    alpha = bar.eyebrow
+    translationY = bar.scrolled.coerceIn(0f, 28f) * density
+}
+
+/** Between the big title and the grey one of the next section. */
+private val TitleGap = 24.dp
+
+/** The next section's title: there, but not yet. */
+private val RedesignColors.peek: Color
+    get() = when {
+        material -> lerp(page, onVariant, 0.4f)
+        dark -> Color(0xFF3A3A3E)
+        else -> Color(0xFFC7C7CC)
+    }
 
 /**
  * The top bar of a section, over the page: the logo on the left, the small title that appears as the big one scrolls
@@ -125,7 +165,9 @@ fun SectionTopBar(
     actions: @Composable BoxScope.() -> Unit
 ) {
     Box(modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(horizontal = Redesign.Margin)) {
-        GradientLogo(colors = colors, onTripleClick = onLogoTripleClick, modifier = Modifier.align(Alignment.CenterStart).then(logoModifier))
+        GradientLogo(
+            colors = colors, onTripleClick = onLogoTripleClick, modifier = Modifier.align(Alignment.CenterStart).pivotLogo().then(logoModifier)
+        )
         Text(
             text = title,
             fontSize = 19.sp,
@@ -134,7 +176,35 @@ fun SectionTopBar(
             color = colors.on,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            modifier = Modifier.align(Alignment.Center).graphicsLayer { alpha = titleAlpha() }
+            modifier = Modifier.align(Alignment.Center).pivotStill().graphicsLayer { alpha = titleAlpha() }
+        )
+        actions()
+    }
+}
+
+/**
+ * The top bar of a page that is not a section, or of a section while things are selected: [onBack] on the left, the
+ * small title that appears as the big one scrolls away, and what the page does on the right.
+ */
+@Composable
+fun PageTopBar(
+    title: String,
+    titleAlpha: () -> Float,
+    colors: RedesignColors,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable () -> Unit = {}
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(horizontal = Redesign.Margin),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (onBack != null) TopCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.back), colors, onClick = onBack)
+        Text(
+            text = title, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, color = colors.on,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).graphicsLayer { alpha = titleAlpha() }
         )
         actions()
     }
@@ -151,7 +221,7 @@ fun SelectionTopBar(
 ) {
     Box(modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(horizontal = Redesign.Margin)) {
         Text(
-            text = "$count ${stringResource(Res.string.selected)}",
+            text = pluralStringResource(Res.plurals.workouts_selected, count, count),
             fontSize = 22.sp,
             fontWeight = FontWeight.ExtraBold,
             color = colors.on,
@@ -177,6 +247,7 @@ fun TopBarVeil(top: Dp, alpha: () -> Float, colors: RedesignColors) {
         modifier = Modifier
             .fillMaxWidth()
             .height(veil)
+            .pivotStill(PivotMath.LEAVE)
             .graphicsLayer { this.alpha = alpha() }
             .background(Brush.verticalGradient(0f to colors.page, barBottom / veil to colors.page, 1f to Color.Transparent))
     )
@@ -184,7 +255,7 @@ fun TopBarVeil(top: Dp, alpha: () -> Float, colors: RedesignColors) {
 
 /**
  * The head of a section: a line over the big title, and beside it the name of the next section in grey, cut by the
- * edge of the screen: a tap goes there. The titles fade with [titleAlpha] as the small one takes over in the bar.
+ * edge of the screen: a tap goes there, unless scrolling has already taken it away ([bar]).
  */
 @Composable
 fun SectionHeader(
@@ -193,42 +264,96 @@ fun SectionHeader(
     next: String,
     onNext: () -> Unit,
     colors: RedesignColors,
-    titleAlpha: () -> Float,
+    bar: TopBarProgress,
     modifier: Modifier = Modifier
 ) {
+    val page = LocalPivotPage.current
     Column(modifier) {
-        Text(
-            text = if (colors.material) eyebrow else eyebrow.uppercaseUi(),
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            fontWeight = if (colors.material) FontWeight.Medium else FontWeight(650),
-            letterSpacing = if (colors.material) 0.1.sp else 1.4.sp,
-            color = colors.accent,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        PageEyebrow(eyebrow, colors, Modifier.staysWhileFading(bar).pivotItem(still = true))
         Row(
             // As wide as it needs: the next title runs past the margin and off the screen
             modifier = Modifier
-                .graphicsLayer { alpha = titleAlpha() }
+                .graphicsLayer { alpha = bar.bigTitle }
+                .pivotTitle(TitleGap)
                 .layout { measurable, constraints ->
                     val row = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
                     layout(constraints.maxWidth, row.height) { row.placeRelative(0, 0) }
                 },
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(TitleGap)
         ) {
             Text(
                 text = title, fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1.2).sp,
-                color = colors.on, maxLines = 1, softWrap = false, modifier = Modifier.semantics { heading() }
+                color = colors.on, maxLines = 1, softWrap = false,
+                modifier = Modifier.onSizeChanged { page?.titleWidth = it.width }.semantics { heading() }
             )
             Text(
                 text = next, fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Normal, letterSpacing = (-1.2).sp,
-                color = colors.onVariant.copy(alpha = 0.55f), maxLines = 1, softWrap = false,
+                color = colors.peek, maxLines = 1, softWrap = false,
                 modifier = Modifier.clickable(
-                    interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onNext
+                    interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = { if (bar.bigTitle > 0.05f) onNext() }
                 )
             )
         }
+    }
+}
+
+/** The small line over a title: what it belongs to. */
+@Composable
+fun PageEyebrow(text: String, colors: RedesignColors, modifier: Modifier = Modifier) = Text(
+    text = if (colors.material) text else text.uppercaseUi(),
+    fontSize = 12.sp,
+    lineHeight = 16.sp,
+    fontWeight = if (colors.material) FontWeight.Medium else FontWeight(650),
+    letterSpacing = if (colors.material) 0.1.sp else 1.4.sp,
+    color = colors.accent,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    modifier = modifier
+)
+
+/** The head of a page that is not one of the sections: a name of any length, smaller before it needs a third line. */
+@Composable
+fun PageHeader(eyebrow: String, title: String, colors: RedesignColors, bar: TopBarProgress?, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        PageEyebrow(eyebrow, colors, Modifier.staysWhileFading(bar).pivotItem(still = true))
+        BasicText(
+            text = title,
+            style = LocalTextStyle.current.merge(fontWeight = FontWeight.Medium, letterSpacing = (-0.9).sp, lineHeight = 1.14.em, color = colors.on),
+            autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 36.sp, stepSize = 2.sp),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 2.dp).heightIn(max = 84.dp).semantics { heading() }.graphicsLayer { alpha = bar?.bigTitle ?: 1f }.pivotItem(still = true)
+        )
+    }
+}
+
+/** Nothing to list: why, and what to do about it. */
+@Composable
+fun PageEmpty(
+    icon: ImageVector,
+    title: String,
+    text: String,
+    colors: RedesignColors,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(Modifier.size(64.dp).background(colors.track, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = colors.on, modifier = Modifier.size(28.dp))
+        }
+        Text(
+            title, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = colors.on, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 16.dp)
+        )
+        Text(
+            text, fontSize = 14.sp, lineHeight = 20.sp, color = colors.onVariant, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+        if (action != null) Box(Modifier.padding(top = 20.dp)) { action() }
     }
 }
 
@@ -269,6 +394,19 @@ private fun Modifier.topControlSurface(colors: RedesignColors): Modifier =
     if (LocalGlassSettings.current.isOn(GlassPart.HeaderButtons)) headerGlass().clip(CircleShape)
     else clip(CircleShape).background(colors.cardHigh)
 
+/** A top control to press. The header glass already answers the finger by itself: it swells and lights up. */
+@Composable
+internal fun Modifier.topControl(
+    body: Color,
+    border: BorderStroke? = null,
+    polygon: RoundedPolygon? = null,
+    onClickLabel: String? = null,
+    onClick: () -> Unit
+): Modifier =
+    if (LocalGlassSettings.current.isOn(GlassPart.HeaderButtons)) headerGlass().clip(CircleShape)
+        .redesignClick(rememberRedesignPress(), role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+    else redesignButton(CircleShape, body, border = border, polygon = polygon, onClickLabel = onClickLabel, onClick = onClick)
+
 /** A round control of the top bar; [badge], when above zero, sits on its corner. */
 @Composable
 fun TopCircleButton(
@@ -278,19 +416,45 @@ fun TopCircleButton(
     modifier: Modifier = Modifier,
     tint: Color = colors.on,
     badge: Int = 0,
+    /** The control of a section, which changes shape in place as the sections change. */
+    section: Boolean = false,
+    /** Google's shape it has in Material; a circle without one. */
+    polygon: RoundedPolygon? = null,
     onClick: () -> Unit
 ) {
     Box(modifier) {
         Box(
             modifier = Modifier
-                .size(Redesign.TopControl)
-                .topControlSurface(colors)
-                .clickable(role = Role.Button, onClick = onClick),
+                .then(if (section) Modifier.pivotAction(Redesign.TopControl).height(Redesign.TopControl) else Modifier.size(Redesign.TopControl))
+                .topControl(colors.cardHigh, polygon = polygon, onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.then(if (section) Modifier.pivotActionContent() else Modifier).size(22.dp))
         }
         if (badge > 0) CountBadge(badge, colors, Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/** One of the actions of [TopActions]. */
+class TopAction(val icon: ImageVector, val description: String?, val tint: Color? = null, val onClick: () -> Unit)
+
+/** The actions at the right of a top bar in one capsule, a line between two of them. */
+@Composable
+fun TopActions(actions: List<TopAction>, colors: RedesignColors, modifier: Modifier = Modifier) {
+    Row(modifier.height(Redesign.TopControl).topControlSurface(colors), verticalAlignment = Alignment.CenterVertically) {
+        actions.forEachIndexed { index, action ->
+            if (index > 0) Box(Modifier.size(width = 1.dp, height = 20.dp).background(colors.separator))
+            Box(
+                // The round ends of the capsule take a little of the first and last one
+                modifier = Modifier
+                    .width(if (index == 0 || index == actions.lastIndex) 46.dp else 42.dp)
+                    .fillMaxHeight()
+                    .redesignPress(role = Role.Button, onClick = action.onClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(action.icon, contentDescription = action.description, tint = action.tint ?: colors.on, modifier = Modifier.size(22.dp))
+            }
+        }
     }
 }
 

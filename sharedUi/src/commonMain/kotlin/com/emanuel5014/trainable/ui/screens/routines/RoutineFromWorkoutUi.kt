@@ -1,35 +1,30 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.redesign.redesignButton
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -40,10 +35,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
 import com.emanuel5014.trainable.data.local.entity.TIME_AND_REPS
@@ -77,24 +73,20 @@ import com.emanuel5014.trainable.sharedui.resources.routine_name
 import com.emanuel5014.trainable.sharedui.resources.save_as_routine
 import com.emanuel5014.trainable.sharedui.resources.superset
 import com.emanuel5014.trainable.sharedui.resources.workout_saved
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.components.GymInputField
-import com.emanuel5014.trainable.ui.components.SheetFormBody
-import com.emanuel5014.trainable.ui.components.SheetFormFooter
-import com.emanuel5014.trainable.ui.components.SheetFormLayout
 import com.emanuel5014.trainable.ui.components.navBarBottomClearance
+import com.emanuel5014.trainable.ui.redesign.FieldLabel
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignField
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.RedesignSnackbarHost
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
+import com.emanuel5014.trainable.ui.redesign.SheetRows
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.screens.history.displayText
 import com.emanuel5014.trainable.ui.screens.history.title
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.OutlineVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainer
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import com.emanuel5014.trainable.ui.util.fullDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -107,7 +99,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /**
  * The ways into "save as routine", from anywhere in the app: the History sheet of a quick workout, the end of a quick
@@ -264,6 +255,7 @@ fun RoutineFromWorkoutHost(
 ) {
     val draft by state.draft.collectAsState()
     val sources by state.sources.collectAsState()
+    val colors = rememberRedesignColors()
     val snackbar = remember { SnackbarHostState() }
     val savedText = stringResource(Res.string.workout_saved)
     val saveText = stringResource(Res.string.save_as_routine)
@@ -289,8 +281,9 @@ fun RoutineFromWorkoutHost(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        SnackbarHost(
-            hostState = snackbar,
+        RedesignSnackbarHost(
+            state = snackbar,
+            colors = colors,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = navBarBottomClearance())
@@ -301,6 +294,7 @@ fun RoutineFromWorkoutHost(
         RoutineSourcePickerSheet(
             sources = list,
             languageCode = languageCode,
+            colors = colors,
             onPick = { state.open(it.sessionId) },
             onDismiss = state::dismiss
         )
@@ -310,6 +304,7 @@ fun RoutineFromWorkoutHost(
         SaveAsRoutineSheet(
             draft = current,
             languageCode = languageCode,
+            colors = colors,
             creating = creating,
             onCreate = { name ->
                 state.create(name) { result ->
@@ -323,119 +318,71 @@ fun RoutineFromWorkoutHost(
 }
 
 @Composable
-private fun SheetHandle() {
-    Box(
-        modifier = Modifier
-            .padding(vertical = 12.dp)
-            .size(width = 32.dp, height = 4.dp)
-            .clip(CircleShape)
-            .background(OnSurfaceVariant.copy(alpha = 0.4f))
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 private fun SaveAsRoutineSheet(
     draft: RoutineFromWorkoutDraft,
     languageCode: String,
+    colors: RedesignColors,
     creating: Boolean,
     onCreate: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by rememberSaveable(draft.sessionId) { mutableStateOf(draft.suggestedName) }
     val exercises = draft.exercises.map { it.first }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Surface,
-        tonalElevation = 0.dp,
-        dragHandle = { SheetHandle() }
+    RedesignSheet(
+        colors = colors,
+        onDismiss = onDismiss,
+        header = {
+            SheetTitle(
+                stringResource(Res.string.save_as_routine),
+                stringResource(Res.string.routine_from_workout_of, dateInSentence(draft.timestamp, languageCode)), colors
+            )
+        },
+        footer = { close ->
+            SheetButton(stringResource(Res.string.cancel), colors, Modifier.weight(1f), height = 56.dp, onClick = close)
+            SheetButton(
+                stringResource(Res.string.create_routine), colors, Modifier.weight(1f), icon = Icons.Rounded.Check, main = true,
+                enabled = name.isNotBlank() && !creating
+            ) { onCreate(name) }
+        },
+        spacing = 8.dp
     ) {
-        SheetFormLayout {
-            SheetFormBody(horizontalPadding = ResponsiveSize.horizontalPadding, spacing = 16.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = stringResource(Res.string.save_as_routine),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Primary,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = stringResource(Res.string.routine_from_workout_of, dateInSentence(draft.timestamp, languageCode)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = OnSurfaceVariant
-                    )
-                }
-                GymInputField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = stringResource(Res.string.routine_name),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                MovesNotice()
-                Text(
-                    text = (pluralStringResource(Res.plurals.routine_from_exercises, exercises.size, exercises.size) + " · " +
-                        RoutineFromWorkout.setCount(exercises).let { pluralStringResource(Res.plurals.routine_from_sets, it, it) }).uppercaseUi(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = OnSurfaceVariant,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                DraftList(draft.exercises, languageCode)
-            }
-            SheetFormFooter(horizontalPadding = ResponsiveSize.horizontalPadding) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GymButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
-                        containerColor = SurfaceContainerHigh,
-                        contentColor = OnSurfaceVariant
-                    ) {
-                        Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                    }
-                    GymButton(
-                        onClick = { onCreate(name) },
-                        enabled = name.isNotBlank() && !creating,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(stringResource(Res.string.create_routine), fontWeight = FontWeight.Black, maxLines = 1)
-                    }
-                }
-            }
-        }
+        FieldLabel(stringResource(Res.string.routine_name), colors)
+        RedesignField(name, { name = it }, stringResource(Res.string.routine_name), colors)
+        MovesNotice(colors, Modifier.padding(top = 4.dp))
+        FieldLabel(
+            pluralStringResource(Res.plurals.routine_from_exercises, exercises.size, exercises.size) + " · " +
+                RoutineFromWorkout.setCount(exercises).let { pluralStringResource(Res.plurals.routine_from_sets, it, it) },
+            colors, Modifier.padding(top = 4.dp)
+        )
+        DraftList(draft.exercises, languageCode, colors)
     }
 }
 
+/** What saving the workout does to it: it becomes the first workout of the new routine. */
 @Composable
-private fun MovesNotice() {
+private fun MovesNotice(colors: RedesignColors, modifier: Modifier) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(SurfaceContainer)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = modifier.fillMaxWidth().background(colors.rowBackground, RoundedCornerShape(28.dp)).padding(horizontal = 12.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(Icons.Rounded.Link, contentDescription = null, tint = Primary, modifier = Modifier.size(22.dp))
+        Box(Modifier.size(32.dp).background(colors.track, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Link, contentDescription = null, tint = colors.accent, modifier = Modifier.size(18.dp))
+        }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = stringResource(Res.string.routine_from_moves_title),
-                style = MaterialTheme.typography.bodyMedium,
-                color = OnSurface,
-                fontWeight = FontWeight.SemiBold
+                stringResource(Res.string.routine_from_moves_title), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on
             )
             Text(
-                text = stringResource(Res.string.routine_from_moves_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = OnSurfaceVariant
+                stringResource(Res.string.routine_from_moves_body), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium,
+                color = colors.onVariant
             )
         }
     }
 }
 
-/** The exercises as joined rows; the exercises of a superset share one row under its label. */
+/** The exercises, a card each; those of a superset share one under its label. */
 @Composable
-private fun DraftList(exercises: List<Pair<RoutineExerciseDraft, ExerciseEntity?>>, languageCode: String) {
+private fun DraftList(exercises: List<Pair<RoutineExerciseDraft, ExerciseEntity?>>, languageCode: String, colors: RedesignColors) {
     val groups = remember(exercises) {
         val result = mutableListOf<List<IndexedValue<Pair<RoutineExerciseDraft, ExerciseEntity?>>>>()
         exercises.withIndex().forEach { item ->
@@ -450,74 +397,41 @@ private fun DraftList(exercises: List<Pair<RoutineExerciseDraft, ExerciseEntity?
         result
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        groups.forEachIndexed { index, group ->
-            val top = if (index == 0) 20.dp else 4.dp
-            val bottom = if (index == groups.lastIndex) 20.dp else 4.dp
+        groups.forEach { group ->
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
-                    .background(SurfaceContainer)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth().background(colors.rowBackground, RoundedCornerShape(28.dp)).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (group.size > 1) {
-                    Text(
-                        text = stringResource(Res.string.superset),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Primary,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier
-                            .border(1.dp, Primary.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
+                if (group.size > 1) Row(
+                    modifier = Modifier.border(1.dp, colors.accent.copy(alpha = 0.45f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.Link, contentDescription = null, tint = colors.accent, modifier = Modifier.size(14.dp))
+                    Text(stringResource(Res.string.superset), fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = colors.accent)
                 }
-                group.forEach { (position, item) ->
-                    DraftRow(position + 1, item.first, item.second, languageCode, highlighted = position == 0)
-                }
+                group.forEach { (position, item) -> DraftRow(position + 1, item.first, item.second, languageCode, colors) }
             }
         }
     }
 }
 
 @Composable
-private fun DraftRow(number: Int, draft: RoutineExerciseDraft, exercise: ExerciseEntity?, languageCode: String, highlighted: Boolean) {
+private fun DraftRow(number: Int, draft: RoutineExerciseDraft, exercise: ExerciseEntity?, languageCode: String, colors: RedesignColors) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (highlighted) Primary else SurfaceContainerHighest),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = number.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = if (highlighted) OnPrimary else OnSurface
-            )
+        Box(Modifier.size(40.dp).background(colors.tile, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+            Text("$number", fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.onTile, maxLines = 1)
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(Modifier.weight(1f)) {
             Text(
-                text = exercise?.let { ExerciseTranslations.translate(it.nome, languageCode) }.orEmpty(),
-                style = MaterialTheme.typography.titleMedium,
-                color = OnSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                exercise?.let { ExerciseTranslations.translate(it.nome, languageCode) }.orEmpty(),
+                fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on, maxLines = 2, overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = draftDetail(draft),
-                style = MaterialTheme.typography.bodySmall,
-                color = OnSurfaceVariant,
-                fontWeight = FontWeight.SemiBold
+            Text(draftDetail(draft), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant)
+            if (draft.warmupsLeftOut > 0) Text(
+                pluralStringResource(Res.plurals.routine_from_warmups, draft.warmupsLeftOut, draft.warmupsLeftOut),
+                fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = colors.onVariant
             )
-            if (draft.warmupsLeftOut > 0) {
-                Text(
-                    text = pluralStringResource(Res.plurals.routine_from_warmups, draft.warmupsLeftOut, draft.warmupsLeftOut),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = OnSurfaceVariant
-                )
-            }
         }
     }
 }
@@ -555,153 +469,93 @@ private fun kmText(km: Float): String {
 private fun minutesText(seconds: Int): String =
     if (seconds % 60 == 0) "${seconds / 60} min" else "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')} min"
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RoutineSourcePickerSheet(
     sources: List<RoutineSourceWorkout>,
     languageCode: String,
+    colors: RedesignColors,
     onPick: (RoutineSourceWorkout) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Surface,
-        tonalElevation = 0.dp,
-        dragHandle = { SheetHandle() }
+    RedesignSheet(
+        colors = colors,
+        onDismiss = onDismiss,
+        header = { SheetTitle(stringResource(Res.string.new_routine), stringResource(Res.string.routine_from_pick_title), colors) }
     ) {
-        SheetFormLayout {
-            SheetFormBody(horizontalPadding = ResponsiveSize.horizontalPadding, spacing = 16.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(Res.string.new_routine).uppercaseUi(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Primary,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = stringResource(Res.string.routine_from_pick_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = OnSurface,
-                        fontWeight = FontWeight.Black
-                    )
-                    Text(
-                        text = stringResource(if (sources.isEmpty()) Res.string.routine_from_pick_empty else Res.string.routine_from_pick_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = OnSurfaceVariant
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    sources.forEachIndexed { index, source ->
-                        val top = if (index == 0) 24.dp else 4.dp
-                        val bottom = if (index == sources.lastIndex) 24.dp else 4.dp
-                        SourceRow(
-                            source = source,
-                            languageCode = languageCode,
-                            shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom),
-                            onClick = { onPick(source) }
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(if (sources.isEmpty()) Res.string.routine_from_pick_empty else Res.string.routine_from_pick_hint),
+            fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.onVariant, modifier = Modifier.padding(horizontal = 8.dp)
+        )
+        if (sources.isNotEmpty()) SheetRows(colors) {
+            sources.forEachIndexed { index, source ->
+                if (index > 0) SheetRowSeparator(colors, inset = 16.dp)
+                SourceRow(source, languageCode, colors) { onPick(source) }
             }
         }
     }
 }
 
 @Composable
-private fun SourceRow(source: RoutineSourceWorkout, languageCode: String, shape: RoundedCornerShape, onClick: () -> Unit) {
+private fun SourceRow(source: RoutineSourceWorkout, languageCode: String, colors: RedesignColors, onClick: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(SurfaceContainer)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = Modifier.fillMaxWidth().redesignPress(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = source.title.displayText(),
-                style = MaterialTheme.typography.titleMedium,
-                color = OnSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                source.title.displayText(), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(fullDate(source.timestamp), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = colors.onVariant)
+            Text(
+                source.exerciseNames.joinToString(", ") { ExerciseTranslations.translate(it, languageCode) },
+                fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = fullDate(source.timestamp),
-                style = MaterialTheme.typography.bodySmall,
-                color = OnSurfaceVariant
-            )
-            Text(
-                text = source.exerciseNames.joinToString(", ") { ExerciseTranslations.translate(it, languageCode) },
-                style = MaterialTheme.typography.bodyMedium,
-                color = OnSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = pluralStringResource(Res.plurals.routine_from_exercises, source.exercises, source.exercises) + " · " +
+                pluralStringResource(Res.plurals.routine_from_exercises, source.exercises, source.exercises) + " · " +
                     pluralStringResource(Res.plurals.routine_from_sets, source.sets, source.sets),
-                style = MaterialTheme.typography.labelMedium,
-                color = OnSurfaceVariant,
-                fontWeight = FontWeight.SemiBold
+                fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = colors.accent
             )
         }
-        Spacer(Modifier.width(4.dp))
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = OnSurfaceVariant)
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(22.dp))
     }
 }
 
 /** "From a quick workout" on top of the New routine sheet, then "or from scratch" above the empty form. */
 @Composable
-fun RoutineFromWorkoutOption(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(SurfaceContainer)
-                .border(1.dp, Primary.copy(alpha = 0.45f), RoundedCornerShape(24.dp))
-                .clickable(onClick = onClick)
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Primary.copy(alpha = 0.2f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.History, contentDescription = null, tint = Primary)
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = stringResource(Res.string.routine_from_option_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = OnSurface
-                )
-                Text(
-                    text = stringResource(Res.string.routine_from_option_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = OnSurfaceVariant
-                )
-            }
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = OnSurfaceVariant)
+internal fun RoutineFromWorkoutOption(colors: RedesignColors, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .redesignButton(shape, colors.rowBackground, border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.45f)), onClick = onClick)
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(48.dp).background(colors.track, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.History, contentDescription = null, tint = colors.accent, modifier = Modifier.size(24.dp))
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.weight(1f).height(1.dp).background(OutlineVariant))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(Res.string.routine_from_option_title), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = colors.on)
             Text(
-                text = stringResource(Res.string.routine_from_or_scratch),
-                style = MaterialTheme.typography.labelMedium,
-                color = OnSurfaceVariant,
-                fontWeight = FontWeight.ExtraBold
+                stringResource(Res.string.routine_from_option_body), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium,
+                color = colors.onVariant
             )
-            Box(Modifier.weight(1f).height(1.dp).background(OutlineVariant))
         }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(22.dp))
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.weight(1f).height(1.dp).background(colors.separator))
+        Text(
+            stringResource(Res.string.routine_from_or_scratch), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold,
+            color = colors.onVariant
+        )
+        Box(Modifier.weight(1f).height(1.dp).background(colors.separator))
     }
 }

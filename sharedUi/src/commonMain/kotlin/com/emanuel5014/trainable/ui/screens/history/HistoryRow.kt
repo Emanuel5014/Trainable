@@ -1,10 +1,11 @@
 package com.emanuel5014.trainable.ui.screens.history
 
-import androidx.compose.foundation.LocalIndication
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
+import com.emanuel5014.trainable.ui.redesign.redesignClick
+import com.emanuel5014.trainable.ui.redesign.card
+import com.emanuel5014.trainable.ui.redesign.CardShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,7 +69,6 @@ import com.emanuel5014.trainable.ui.redesign.redesignSurface
 import com.emanuel5014.trainable.ui.util.fullDate
 import com.emanuel5014.trainable.ui.util.monthName
 import com.emanuel5014.trainable.ui.util.shortDayName
-import com.kyant.shapes.RoundedRectangle
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
@@ -89,24 +89,23 @@ internal fun HistoryCard(
     modifier: Modifier = Modifier,
     line: @Composable () -> Unit
 ) {
-    val shape = RoundedRectangle(Redesign.CardRadius)
-    val interaction = remember { MutableInteractionSource() }
+    val press = rememberRedesignPress()
+    val shape = remember(press) { CardShape(Redesign.CardRadius, press) }
     val body = if (isSelected) colors.action.copy(alpha = 0.16f).compositeOver(colors.cardMid) else colors.cardMid
     ShrinkSwipeBox(
         startToEnd = startToEnd,
         endToStart = endToStart,
         onSwiped = onSwiped,
         radius = Redesign.CardRadius,
-        modifier = modifier.fillMaxWidth().pressShrink(interaction, enabled = !colors.material),
-        surface = { Box(Modifier.fillMaxSize().redesignSurface(shape, body)) }
+        modifier = modifier.fillMaxWidth().pressShrink(press),
+        surface = { Box(Modifier.fillMaxSize().redesignSurface(shape, body) { press.card(Redesign.CardRadius) }) }
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .combinedClickable(
-                    interactionSource = interaction,
-                    indication = if (colors.material) LocalIndication.current else null,
+                .redesignClick(
+                    press,
                     onLongClickLabel = if (isSelectionMode) null else stringResource(Res.string.home_preview),
                     onLongClick = onLongClick,
                     onClick = onClick

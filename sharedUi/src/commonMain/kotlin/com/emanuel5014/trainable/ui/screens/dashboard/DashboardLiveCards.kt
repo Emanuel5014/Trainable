@@ -1,16 +1,18 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
+import com.emanuel5014.trainable.ui.redesign.redesignClick
+import com.emanuel5014.trainable.ui.redesign.pressShrink
+import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.screens.history.displayText
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,7 +54,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -299,16 +300,18 @@ private fun LivePlayButton(isActive: Boolean, size: Dp, contentDescription: Stri
             }
         } else pulse.snapTo(0f)
     }
+    val press = rememberRedesignPress()
     Box(
         modifier = Modifier
             .size(size)
+            .pressShrink(press)
             .drawBehind {
                 val p = pulse.value
                 if (p > 0f) drawCircle(ResumeInk.copy(alpha = 0.35f * (1f - p)), radius = this.size.minDimension / 2f * (1f + 0.45f * p))
             }
             .clip(CircleShape)
             .background(ResumeInk)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.redesignClick(press, Role.Button, onClick = onClick) else Modifier)
             .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier),
         contentAlignment = Alignment.Center
     ) {
@@ -436,11 +439,13 @@ private fun liveSummary(ui: LiveWorkoutUi): String {
 @Composable
 internal fun LiveWorkoutCard(ui: LiveWorkoutUi, isActive: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val summary = liveSummary(ui)
+    val press = rememberRedesignPress()
     Column(
         modifier = modifier
+            .pressShrink(press)
             .fillMaxWidth()
             .liveAmber(isActive, Shapes.extraLarge)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .redesignClick(press, onLongClick = onLongClick, onClick = onClick)
             .clearAndSetSemantics { contentDescription = summary }
             .padding(20.dp)
     ) {
@@ -592,11 +597,13 @@ internal fun LiveWorkoutPanel(
     val next = ui.next
     val moving = wavesMove(isActive, ui)
     val bigRing = if (ResponsiveSize.isCompact) 140.dp else 164.dp
+    val press = rememberRedesignPress()
     Column(
         modifier = modifier
+            .pressShrink(press)
             .fillMaxWidth()
             .liveAmber(isActive, RoundedCornerShape(40.dp))
-            .clickable(onClick = onOpen)
+            .redesignClick(press, onClick = onOpen)
             .padding(22.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -607,8 +614,7 @@ internal fun LiveWorkoutPanel(
             Spacer(Modifier.width(8.dp))
             val deleteLabel = stringResource(Res.string.dashboard_live_delete)
             Box(
-                Modifier.size(48.dp).clip(CircleShape).background(ResumeInk.copy(alpha = 0.12f))
-                    .clickable(role = Role.Button, onClick = onDelete)
+                Modifier.size(48.dp).redesignButton(CircleShape, ResumeInk.copy(alpha = 0.12f), onClick = onDelete)
                     .semantics { contentDescription = deleteLabel },
                 contentAlignment = Alignment.Center
             ) { Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = ResumeInk) }
@@ -628,8 +634,7 @@ internal fun LiveWorkoutPanel(
                     if (buttons.showSkip) {
                         val skip = stringResource(Res.string.dashboard_live_skip_rest)
                         Box(
-                            Modifier.size(48.dp).clip(CircleShape).background(ResumeInk)
-                                .clickable(role = Role.Button) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onRest(RestButton.SKIP) }
+                            Modifier.size(48.dp).redesignButton(CircleShape, ResumeInk) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onRest(RestButton.SKIP) }
                                 .semantics { contentDescription = skip },
                             contentAlignment = Alignment.Center
                         ) { Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = ResumeAmber) }
@@ -744,8 +749,7 @@ private fun PanelFootnote(text: String, alpha: Float = 1f) {
 @Composable
 private fun InkButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(56.dp).clip(CircleShape).background(ResumeInk)
-            .clickable(role = Role.Button, onClick = onClick)
+        Modifier.fillMaxWidth().height(56.dp).redesignButton(CircleShape, ResumeInk, onClick = onClick)
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -759,8 +763,7 @@ private fun InkButton(icon: ImageVector, label: String, onClick: () -> Unit) {
 @Composable
 private fun PanelPill(label: String, onClick: () -> Unit) {
     Box(
-        Modifier.height(48.dp).clip(CircleShape).background(ResumeInk.copy(alpha = 0.14f))
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp),
+        Modifier.height(48.dp).redesignButton(CircleShape, ResumeInk.copy(alpha = 0.14f), onClick = onClick).padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(label, color = ResumeInk, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
@@ -803,9 +806,7 @@ internal fun LiveExerciseList(ui: LiveWorkoutUi, onOpen: () -> Unit, modifier: M
             }
             if (more > 0) {
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp, 8.dp, 24.dp, 24.dp))
-                        .background(scheme.surfaceContainerHigh)
-                        .clickable(onClick = onOpen)
+                    Modifier.fillMaxWidth().redesignButton(RoundedCornerShape(8.dp, 8.dp, 24.dp, 24.dp), scheme.surfaceContainerHigh, role = null, onClick = onOpen)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -837,7 +838,7 @@ private fun LiveExerciseRow(number: Int, exercise: LiveExercise, isCurrent: Bool
             .then(if (isCurrent) Modifier.drawBehind {
                 drawRoundRect(scheme.primary.copy(alpha = 0.7f), cornerRadius = CornerRadius(24.dp.toPx()), style = Stroke(2.dp.toPx()))
             } else Modifier)
-            .clickable(onClick = onOpen)
+            .redesignPress(onClick = onOpen)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

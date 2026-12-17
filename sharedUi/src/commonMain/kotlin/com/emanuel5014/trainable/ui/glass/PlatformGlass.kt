@@ -122,7 +122,7 @@ interface CardGlassSource {
 
     /** Frosted glass in [shape] over the recorded background; [body] is the card's own colour, see-through. */
     @Composable
-    fun frost(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, body: Color): Modifier
+    fun frost(modifier: Modifier, shape: () -> androidx.compose.ui.graphics.Shape, body: Color): Modifier
 }
 
 private object ClassicGlass : PlatformGlass {

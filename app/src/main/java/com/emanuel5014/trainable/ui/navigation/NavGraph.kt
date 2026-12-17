@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.EnterExitState
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -160,8 +161,14 @@ fun MainNavGraph(
                 onNavigateBack = { navController.popBackStack() }
             )
         }
-        composable<Report> {
+        // Slides without fading: a fade draws the page through an off-screen layer, and a WebView inside one crashes the app
+        composable<Report>(
+            enterTransition = { slideInHorizontally { it } },
+            popExitTransition = { slideOutHorizontally { it } }
+        ) {
             ReportScreen(
+                // The web page comes once the slide is over, when the glass bar is gone too
+                arrived = transition.currentState == EnterExitState.Visible,
                 onNavigateBack = { navController.popBackStack() }
             )
         }

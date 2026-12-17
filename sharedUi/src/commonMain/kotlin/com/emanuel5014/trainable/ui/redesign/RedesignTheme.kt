@@ -1,6 +1,5 @@
 package com.emanuel5014.trainable.ui.redesign
 
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.sp
@@ -74,6 +73,9 @@ data class RedesignColors(
     /** Squares behind icons and the widgets. */
     val tile: Color,
     val onTile: Color,
+    /** What is picked among neutral tiles and circles: the [tile] colour, or a stronger one where that is as grey as they are. */
+    val pick: Color,
+    val onPick: Color,
     /** What is already done: past days, finished sets. */
     val done: Color,
     val onDone: Color,
@@ -105,31 +107,40 @@ fun rememberRedesignColors(): RedesignColors {
     }
 }
 
-private fun materialRedesignColors(scheme: ColorScheme, dark: Boolean) = RedesignColors(
-    dark = dark,
-    material = true,
-    // Light screens sit on a soft tone so the cards stand out, as in the design
-    page = if (dark) scheme.surface else scheme.surfaceContainerLow,
-    on = scheme.onSurface,
-    onVariant = scheme.onSurfaceVariant,
-    accent = scheme.primary,
-    gradientStart = scheme.primary,
-    gradientEnd = scheme.tertiary,
-    onGradientStart = inkOn(scheme.primary),
-    onGradientEnd = inkOn(scheme.tertiary),
-    action = scheme.primary,
-    onAction = scheme.onPrimary,
-    tile = scheme.primaryContainer,
-    onTile = scheme.onPrimaryContainer,
-    done = scheme.secondaryContainer,
-    onDone = scheme.onSecondaryContainer,
-    cardMid = if (dark) scheme.surfaceContainer else scheme.surfaceContainerLowest,
-    cardHigh = if (dark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest,
-    cardVeil = if (dark) scheme.surfaceContainer else scheme.surfaceContainerLowest,
-    track = scheme.surfaceContainerHighest,
-    separator = scheme.outlineVariant,
-    rowBackground = scheme.onSurface.copy(alpha = if (dark) 0.06f else 0.04f)
-)
+private fun materialRedesignColors(scheme: ColorScheme, dark: Boolean): RedesignColors {
+    // In a theme of greys the primary container is the grey of the tracks: what is picked takes the primary to be seen
+    val plain = contrastRatio(scheme.primaryContainer, scheme.surfaceContainerHighest) < 1.5f &&
+        chroma(scheme.primaryContainer) < 0.04f
+    return RedesignColors(
+        dark = dark,
+        material = true,
+        // Light screens sit on a soft tone so the cards stand out, as in the design
+        page = if (dark) scheme.surface else scheme.surfaceContainerLow,
+        on = scheme.onSurface,
+        onVariant = scheme.onSurfaceVariant,
+        accent = scheme.primary,
+        gradientStart = scheme.primary,
+        gradientEnd = scheme.tertiary,
+        onGradientStart = inkOn(scheme.primary),
+        onGradientEnd = inkOn(scheme.tertiary),
+        action = scheme.primary,
+        onAction = scheme.onPrimary,
+        tile = scheme.primaryContainer,
+        onTile = scheme.onPrimaryContainer,
+        pick = if (plain) scheme.primary else scheme.primaryContainer,
+        onPick = if (plain) scheme.onPrimary else scheme.onPrimaryContainer,
+        done = scheme.secondaryContainer,
+        onDone = scheme.onSecondaryContainer,
+        cardMid = if (dark) scheme.surfaceContainer else scheme.surfaceContainerLowest,
+        cardHigh = if (dark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest,
+        cardVeil = if (dark) scheme.surfaceContainer else scheme.surfaceContainerLowest,
+        track = scheme.surfaceContainerHighest,
+        separator = scheme.outlineVariant,
+        rowBackground = scheme.onSurface.copy(alpha = if (dark) 0.06f else 0.04f)
+    )
+}
+
+private fun chroma(color: Color) = maxOf(color.red, color.green, color.blue) - minOf(color.red, color.green, color.blue)
 
 internal fun ritmoRedesignColors(source: ColorSource.Ritmo, dark: Boolean): RedesignColors {
     val mono = source.accent == null
@@ -153,6 +164,8 @@ internal fun ritmoRedesignColors(source: ColorSource.Ritmo, dark: Boolean): Rede
         onAction = ritmoOnAction(action),
         tile = action,
         onTile = ritmoOnAction(action),
+        pick = action,
+        onPick = ritmoOnAction(action),
         done = done,
         onDone = if (contrastRatio(done, RitmoInk.OnLight) >= contrastRatio(done, Color.White)) RitmoInk.OnLight else Color.White,
         cardMid = if (dark) Color(0xFF141416) else Color(0xFFF2F2F4),
@@ -164,18 +177,6 @@ internal fun ritmoRedesignColors(source: ColorSource.Ritmo, dark: Boolean): Rede
         separator = on.copy(alpha = if (dark) 0.10f else 0.08f),
         rowBackground = on.copy(alpha = if (dark) 0.06f else 0.04f)
     )
-}
-
-/**
- * The motion of the redesign: pages move in [PAGE] ms on one curve, what opens takes [OPEN] and closes in [CLOSE],
- * what is alive breathes every [BREATH].
- */
-object RedesignMotion {
-    const val PAGE = 600
-    const val OPEN = 220
-    const val CLOSE = 180
-    const val BREATH = 2800
-    val Smooth = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
 }
 
 /** The redesign's text starts from no letter spacing: Material's body style would give every line half a point. */

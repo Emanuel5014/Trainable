@@ -1,13 +1,12 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.remember
-import com.emanuel5014.trainable.data.model.AppStyle
-import com.emanuel5014.trainable.ui.theme.LocalAppLook
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -32,11 +31,14 @@ import com.kyant.shapes.RoundedRectangle
  */
 val LocalCardGlass = staticCompositionLocalOf<CardGlassSource?> { null }
 
-/** The card's surface: frosted glass over the background when there is one to frost, otherwise solid [body]. */
+/**
+ * The card's surface: frosted glass over the background when there is one to frost, otherwise solid [body]. Glass only
+ * bends plain rounded shapes: [glassShape] is the one for it when [shape] is drawn by hand.
+ */
 @Composable
-fun Modifier.redesignSurface(shape: Shape, body: Color): Modifier {
+fun Modifier.redesignSurface(shape: Shape, body: Color, glassShape: () -> Shape = { shape }): Modifier {
     val glass = LocalCardGlass.current
-    return if (glass != null) glass.frost(this, shape, body) else background(body, shape)
+    return if (glass != null) glass.frost(this, glassShape, body) else background(body, shape)
 }
 
 /**
@@ -54,26 +56,23 @@ fun RedesignCard(
     onLongClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = RoundedRectangle(radius)
-    val material = LocalAppLook.current.appStyle == AppStyle.Material
-    val interaction = remember { MutableInteractionSource() }
-    val clickable = onClick != null || onLongClick != null
-    Column(
-        modifier
-            .pressShrink(interaction, enabled = clickable && !material)
-            .redesignSurface(shape, body)
+    val rest = RoundedRectangle(radius)
+    val surface = if (onClick == null && onLongClick == null) Modifier.redesignSurface(rest, body).clip(rest) else {
+        val press = rememberRedesignPress()
+        val shape = remember(press, radius) { CardShape(radius, press) }
+        Modifier
+            .pressShrink(press)
+            .redesignSurface(shape, body) { press.card(radius) }
             .clip(shape)
-            .then(
-                if (clickable) Modifier.combinedClickable(
-                    interactionSource = interaction,
-                    indication = if (material) LocalIndication.current else null,
-                    onClick = onClick ?: {},
-                    onLongClick = onLongClick
-                ) else Modifier
-            )
-            .padding(contentPadding),
-        content = content
-    )
+            .redesignClick(press, onLongClick = onLongClick, onClick = onClick ?: {})
+    }
+    Column(modifier.then(surface).padding(contentPadding), content = content)
+}
+
+/** The outline of a card, continuous corners and all, while it gives way under the finger. */
+internal class CardShape(private val radius: Dp, private val press: RedesignPress) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        press.card(radius).createOutline(size, layoutDirection, density)
 }
 
 /** A round or pill-shaped control on the background (the + of the widgets), frosted like the cards. */

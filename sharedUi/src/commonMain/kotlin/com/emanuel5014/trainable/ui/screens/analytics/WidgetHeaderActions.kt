@@ -1,5 +1,13 @@
 package com.emanuel5014.trainable.ui.screens.analytics
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.deform
+import com.emanuel5014.trainable.ui.redesign.pressShrink
+import com.emanuel5014.trainable.ui.redesign.redesignClick
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
 import com.emanuel5014.trainable.ui.components.menu.MenuRowPosition
 import com.emanuel5014.trainable.ui.components.menu.ExpressiveMenuItem
 import com.emanuel5014.trainable.ui.components.menu.ExpressiveMenuGap
@@ -18,7 +26,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,7 +34,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -82,17 +88,28 @@ fun WidgetHeaderActions(
 
 /** A choice written in a 32 dp capsule, 44 to the touch, with the arrow that says it opens. */
 @Composable
-fun ChoiceChip(label: String, description: String, colors: RedesignColors, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun ChoiceChip(
+    label: String,
+    description: String,
+    colors: RedesignColors,
+    modifier: Modifier = Modifier,
+    /** While its menu is open the arrow points back up. */
+    open: Boolean = false,
+    onClick: () -> Unit
+) {
+    val press = rememberRedesignPress()
+    val turn by animateFloatAsState(
+        if (open) 180f else 0f, tween(if (open) RedesignMotion.OPEN else RedesignMotion.CLOSE, easing = RedesignMotion.Open), label = "arrow"
+    )
     Box(
         modifier = modifier
-            .clip(CircleShape)
-            .redesignPress(role = Role.Button, onClick = onClick)
+            .redesignClick(press, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
             .height(Redesign.TopControl),
         contentAlignment = Alignment.Center
     ) {
         Row(
-            modifier = Modifier.height(32.dp).background(colors.track, CircleShape).padding(start = 12.dp, end = 8.dp),
+            modifier = Modifier.pressShrink(press).height(32.dp).background(colors.track, press.deform(CircleShape)).padding(start = 12.dp, end = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -100,7 +117,7 @@ fun ChoiceChip(label: String, description: String, colors: RedesignColors, modif
                 text = label, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = colors.on,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
             )
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = colors.on, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = colors.on, modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = turn })
         }
     }
 }
@@ -110,7 +127,7 @@ private fun PeriodChip(period: AnalyticsTimeRange, onPeriodChange: (AnalyticsTim
     var open by remember { mutableStateOf(false) }
     val label = stringResource(period.labelResId)
     Box {
-        ChoiceChip(label, stringResource(Res.string.analytics_period, label), colors) { open = true }
+        ChoiceChip(label, stringResource(Res.string.analytics_period, label), colors, open = open) { open = true }
         // The periods as joined rows; the chosen one is the filled pill with a check
         val ranges = AnalyticsTimeRange.entries
         ExpressiveMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -133,7 +150,7 @@ private fun PeriodChip(period: AnalyticsTimeRange, onPeriodChange: (AnalyticsTim
 private fun OverflowMenu(actions: List<WidgetMenuAction>, colors: RedesignColors) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.size(Redesign.TopControl)) {
+        Box(Modifier.size(Redesign.TopControl).redesignPress(role = Role.Button) { open = true }, contentAlignment = Alignment.Center) {
             Icon(
                 Icons.Rounded.MoreVert,
                 contentDescription = stringResource(Res.string.analytics_more_options),

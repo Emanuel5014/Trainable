@@ -16,6 +16,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.emanuel5014.trainable.data.model.ScreenBackground
+import com.emanuel5014.trainable.domain.dashboard.WeekDay
+import com.emanuel5014.trainable.domain.dashboard.WeekStrip
+import com.emanuel5014.trainable.ui.screens.dashboard.firstDayOfWeek
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
 /**
@@ -77,6 +83,26 @@ class RoutinesState(
                     isLoading = false
                 )}
             }
+        }
+    }
+
+    /** The day the week is drawn for; the state outlives midnight, so the screen refreshes it when it comes back. */
+    private val today = MutableStateFlow(Clock.System.todayIn(TimeZone.currentSystemDefault()))
+
+    fun refreshToday() {
+        today.value = Clock.System.todayIn(TimeZone.currentSystemDefault())
+    }
+
+    init {
+        scope.launch {
+            userPrefsRepository.screenBackground.collect { background -> _uiState.update { it.copy(background = background) } }
+        }
+        scope.launch {
+            combine(
+                planRepository.getFinishedSessions(), today, userPrefsRepository.weekStartDay, userPrefsRepository.deloadCountsForGoal
+            ) { sessions, day, weekStart, deloadCounts ->
+                WeekStrip.days(day, firstDayOfWeek(weekStart), sessions, TimeZone.currentSystemDefault(), deloadCounts)
+            }.collect { days -> _uiState.update { it.copy(weekDays = days) } }
         }
     }
 
@@ -338,6 +364,10 @@ data class RoutinesUiState(
     val selectedPlanIds: Set<Int> = emptySet(),
     val isSelectionMode: Boolean = false,
     val floatingNavBar: Boolean = false,
+    /** What is drawn behind the list. */
+    val background: ScreenBackground = ScreenBackground(),
+    /** The seven days of this week, from the week-start setting, marked trained or not. */
+    val weekDays: List<WeekDay> = emptyList(),
     val error: String? = null
 )
 

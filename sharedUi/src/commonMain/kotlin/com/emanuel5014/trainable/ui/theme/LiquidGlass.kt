@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceAtMost
 import androidx.compose.ui.util.lerp
 import com.emanuel5014.trainable.data.model.GlassPart
-import com.emanuel5014.trainable.data.model.GlassSettings
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -232,7 +231,7 @@ fun rememberCardGlassBackdrop(): LayerBackdrop? {
  * the body grows denser so the background's sharp edges never run through the numbers.
  */
 @Composable
-fun Modifier.cardGlass(source: Backdrop, shape: Shape, body: Color): Modifier {
+fun Modifier.cardGlass(source: Backdrop, shape: () -> Shape, body: Color): Modifier {
     val glass = LocalGlassSettings.current
     val amount = glass.intensity
     val dark = body.luminance() < 0.5f
@@ -240,7 +239,7 @@ fun Modifier.cardGlass(source: Backdrop, shape: Shape, body: Color): Modifier {
     val fill = body.copy(alpha = body.alpha * lerp(0.84f, lerp(0.86f, 0.58f, amount), blurred))
     return drawBackdrop(
         backdrop = source,
-        shape = { shape },
+        shape = shape,
         effects = {
             vibrancy()
             blur(lerp(16f, 26f, amount).dp.toPx() * glass.blurScale)
@@ -258,11 +257,11 @@ fun Modifier.cardGlass(source: Backdrop, shape: Shape, body: Color): Modifier {
  * blur (Android before 12) the body turns almost solid instead.
  */
 @Composable
-fun Modifier.plainFrost(source: Backdrop, shape: Shape, body: Color): Modifier {
+fun Modifier.plainFrost(source: Backdrop, shape: () -> Shape, body: Color): Modifier {
     val fill = if (GlassCanBlur) body else body.copy(alpha = maxOf(body.alpha, 0.94f))
     return drawBackdrop(
         backdrop = source,
-        shape = { shape },
+        shape = shape,
         effects = {
             vibrancy()
             blur(24.dp.toPx())

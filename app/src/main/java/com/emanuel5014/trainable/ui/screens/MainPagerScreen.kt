@@ -5,7 +5,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -19,8 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.emanuel5014.trainable.R
-import com.emanuel5014.trainable.ui.components.BottomBarManager
-import com.emanuel5014.trainable.ui.components.ProvideMainPager
 import com.emanuel5014.trainable.ui.navigation.RoutineDetail
 import com.emanuel5014.trainable.ui.navigation.WorkoutSettings
 import com.emanuel5014.trainable.ui.navigation.Exercises
@@ -30,6 +27,7 @@ import com.emanuel5014.trainable.ui.navigation.NotificationSettings
 import com.emanuel5014.trainable.ui.navigation.Donors
 import com.emanuel5014.trainable.ui.navigation.ImportHistory
 import com.emanuel5014.trainable.ui.components.NavBarPage
+import com.emanuel5014.trainable.ui.redesign.SectionPager
 import com.emanuel5014.trainable.ui.components.rememberSettingsReady
 import com.emanuel5014.trainable.ui.screens.settings.SettingsScreen
 import com.emanuel5014.trainable.ui.navigation.WorkoutExecution
@@ -76,15 +74,8 @@ fun MainPagerScreen(
     val routinesViewModel: RoutinesViewModel = hiltViewModel()
     val routineLanguage by routineFromWorkout.languageCode.collectAsState()
 
-    // Rows with quick swipe actions hand fast flicks back to this pager
-    ProvideMainPager(pagerState) {
     Box(modifier = Modifier.fillMaxSize()) {
-    HorizontalPager(
-        state = pagerState,
-        modifier = Modifier.fillMaxSize(),
-        userScrollEnabled = !BottomBarManager.swipeLocked,
-        beyondViewportPageCount = NavBarPage.Count - 1
-    ) { page ->
+    SectionPager(pagerState) { page ->
         when (page) {
             0 -> DashboardScreen(
                 isActive = pagerState.currentPage == 0,
@@ -110,7 +101,8 @@ fun MainPagerScreen(
                 },
                 onGenerateReport = { planIds ->
                     navController.navigate(Report(planIds.joinToString(",")))
-                }
+                },
+                onOpenHistory = { scope.launch { pagerState.animateScrollToPage(NavBarPage.History) } }
             )
             2 -> HistoryScreen(
                 navController = navController,
@@ -139,6 +131,5 @@ fun MainPagerScreen(
         languageCode = routineLanguage,
         onOpenRoutine = { planId -> navController.navigate(RoutineDetail(planId)) }
     )
-    }
     }
 }

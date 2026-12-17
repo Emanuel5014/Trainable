@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import androidx.compose.material3.LocalTextStyle
+import com.emanuel5014.trainable.ui.components.motion.RollingText
+import com.emanuel5014.trainable.ui.redesign.turnsInto
+import com.emanuel5014.trainable.ui.redesign.animatedAmount
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.sharedui.resources.widget_goal_title
@@ -52,11 +56,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.domain.dashboard.WeekDay
@@ -153,11 +154,12 @@ internal fun WeekCard(
 private fun GoalRing(done: Int, goal: Int, colors: RedesignColors, isActive: Boolean, modifier: Modifier = Modifier) {
     val segments = goal.coerceAtLeast(1)
     val filled = done.coerceIn(0, segments)
+    val reached = animatedAmount(filled.toFloat(), colors.material, delay = 300)
     Box(modifier.size(76.dp), contentAlignment = Alignment.Center) {
         if (colors.material) {
             val stroke = with(LocalDensity.current) { Stroke(7.dp.toPx(), cap = StrokeCap.Round) }
             CircularWavyProgressIndicator(
-                progress = { filled.toFloat() / segments },
+                progress = { (reached.value / segments).coerceIn(0f, 1f) },
                 modifier = Modifier.size(76.dp),
                 color = colors.accent,
                 trackColor = colors.track,
@@ -174,25 +176,22 @@ private fun GoalRing(done: Int, goal: Int, colors: RedesignColors, isActive: Boo
             val breath = if (breathes) rememberInfiniteTransition(label = "goal").animateFloat(
                 0f, 1f, infiniteRepeatable(tween(RedesignMotion.BREATH / 2, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "goalBreath"
             ) else null
-            SegmentedRing(segments, filled, colors, breath)
-            Text(
-                text = buildAnnotatedString {
-                    append("$done")
-                    withStyle(SpanStyle(color = colors.onVariant, fontSize = 13.sp)) { append("/$goal") }
-                },
-                fontSize = 28.sp,
-                lineHeight = 32.sp,
-                fontWeight = FontWeight(650),
-                letterSpacing = (-0.5).sp,
-                color = colors.on,
-                maxLines = 1
-            )
+            SegmentedRing(segments, filled, reached, colors, breath)
+            Row {
+                val figure = LocalTextStyle.current.copy(fontSize = 28.sp, lineHeight = 32.sp, letterSpacing = (-0.5).sp)
+                RollingText("$done", Modifier.alignByBaseline(), figure, colors.on, FontWeight(650))
+                Text(
+                    "/$goal", fontSize = 13.sp, lineHeight = 32.sp, fontWeight = FontWeight(650), letterSpacing = (-0.5).sp, color = colors.onVariant,
+                    maxLines = 1, modifier = Modifier.alignByBaseline()
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun SegmentedRing(segments: Int, filled: Int, colors: RedesignColors, breath: State<Float>?) {
+/** [reached] goes to [filled] as the ring fills, a segment after the other. */
+private fun SegmentedRing(segments: Int, filled: Int, reached: State<Float>, colors: RedesignColors, breath: State<Float>?) {
     Canvas(Modifier.size(76.dp)) {
         val widest = 10.dp.toPx()
         val thin = 8.dp.toPx()
@@ -202,7 +201,7 @@ private fun SegmentedRing(segments: Int, filled: Int, colors: RedesignColors, br
         val t = breath?.value ?: 0f
         if (segments == 1) {
             drawArc(colors.track, -90f, 360f, false, topLeft, arcSize, style = Stroke(thin))
-            if (filled == 1) drawArc(colors.accent, -90f, 360f, false, topLeft, arcSize, style = Stroke(thin))
+            if (filled == 1) drawArc(colors.accent, -90f, 360f * reached.value.coerceIn(0f, 1f), false, topLeft, arcSize, style = Stroke(thin))
             else drawArc(colors.accent.copy(alpha = 0.25f + 0.35f * t), -90f, 360f, false, topLeft, arcSize, style = Stroke(thin))
             return@Canvas
         }
@@ -213,11 +212,13 @@ private fun SegmentedRing(segments: Int, filled: Int, colors: RedesignColors, br
         for (i in 0 until segments) {
             val start = -90f + i * 360f / segments + gap / 2f + cap
             val (color, width) = when {
-                i < filled -> colors.accent to thin
+                i < filled -> colors.track to thin
                 i == filled -> lerp(colors.track, colors.accent, 0.35f + 0.45f * t) to thin + (widest - thin) * t
                 else -> colors.track to thin
             }
-            drawArc(color, start, sweep, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))
+            val part = if (i < filled) (reached.value - i).coerceIn(0f, 1f) else 0f
+            if (part < 1f) drawArc(color, start, sweep, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))
+            if (part > 0f) drawArc(colors.accent, start, sweep * part, false, topLeft, arcSize, style = Stroke(thin, cap = StrokeCap.Round))
         }
     }
 }
@@ -229,7 +230,6 @@ private fun DayStrip(days: List<WeekDay>, colors: RedesignColors) {
     val letters = remember { MonthCalendar.narrowWeekdayNames() }
     val label = stringResource(Res.string.dashboard_this_week)
     // Material marks today with its own shape too, not only with the colour
-    val todayShape = if (colors.material) MaterialShapes.Cookie9Sided.toShape() else CircleShape
     Row(
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
         horizontalArrangement = Arrangement.SpaceBetween
@@ -255,7 +255,7 @@ private fun DayStrip(days: List<WeekDay>, colors: RedesignColors) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Box(
-                    modifier = Modifier.size(Redesign.NumberCircle).clip(if (day.isToday) todayShape else CircleShape).background(fill),
+                    modifier = Modifier.size(Redesign.NumberCircle).then(if (day.isToday && colors.material) Modifier.turnsInto(MaterialShapes.Cookie9Sided) else Modifier.clip(CircleShape)).background(fill),
                     contentAlignment = Alignment.Center
                 ) {
                     if (day.trained && day.isToday) {
