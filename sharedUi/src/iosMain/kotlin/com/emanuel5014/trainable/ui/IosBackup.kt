@@ -2,27 +2,22 @@
 
 package com.emanuel5014.trainable.ui
 
+import androidx.compose.runtime.rememberUpdatedState
+import com.emanuel5014.trainable.sharedui.resources.restore_action
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.DialogButtons
+import com.emanuel5014.trainable.ui.redesign.RedesignDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.interop.LocalUIViewController
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.sharedui.resources.*
-import com.emanuel5014.trainable.ui.components.GymButton
 import com.emanuel5014.trainable.ui.components.LocalShowMessage
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.Error
 import com.emanuel5014.trainable.util.backup.IosBackupManager
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -35,7 +30,6 @@ import platform.UIKit.*
 import platform.UniformTypeIdentifiers.UTTypeData
 import platform.UniformTypeIdentifiers.UTTypeZIP
 import platform.darwin.NSObject
-import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 internal object IosBackups {
     val manager by lazy { IosBackupManager() }
@@ -104,38 +98,26 @@ internal fun IosBackupStartup(content: @Composable () -> Unit) {
     }
 }
 
-/** The destructive action uses the same cold-start journal and cancellation path as backup restore. */
+/** Erasing everything uses the same cold-start journal and cancellation path as backup restore. */
 @Composable
-internal fun IosResetButton() {
+internal fun rememberIosReset(): () -> Unit {
     val scope = rememberCoroutineScope()
-    val show = LocalShowMessage.current
-    var confirm by remember { mutableStateOf(false) }
+    val show by rememberUpdatedState(LocalShowMessage.current)
     var busy by remember { mutableStateOf(false) }
-    GymButton(onClick = { confirm = true }, enabled = !busy,
-        modifier = Modifier.fillMaxWidth(), containerColor = Error.copy(alpha = 0.15f), contentColor = Error) {
-        Icon(Icons.Rounded.RestartAlt, null, tint = Error)
-        Spacer(Modifier.width(12.dp))
-        Text(stringResource(Res.string.reset_app_button), fontWeight = FontWeight.ExtraBold, color = Error)
-    }
-    if (confirm) AlertDialog(onDismissRequest = { if (!busy) confirm = false }, containerColor = SurfaceContainerHigh,
-        title = { Text(stringResource(Res.string.reset_app_dialog), fontWeight = FontWeight.ExtraBold, color = OnSurface) },
-        text = { Text(stringResource(Res.string.reset_app_message), color = OnSurfaceVariant) },
-        confirmButton = { TextButton(enabled = !busy, onClick = {
+    return {
+        if (!busy) {
             busy = true
             scope.launch {
                 try {
                     withContext(Dispatchers.IO) { IosBackups.manager.stageReset() }
-                    confirm = false
                     IosBackups.resetPending = true
                     IosBackups.restartRequired = true
                 } catch (error: CancellationException) { throw error }
                 catch (_: Exception) { show(getString(Res.string.reset_failed)) }
                 finally { busy = false }
             }
-        }) { Text(stringResource(Res.string.reset_app_button).uppercaseUi(), color = Error) } },
-        dismissButton = { TextButton(enabled = !busy, onClick = { confirm = false }) {
-            Text(stringResource(Res.string.cancel).uppercaseUi(), color = Primary)
-        } })
+        }
+    }
 }
 
 /** A confirmed restore remains cancellable until the next process launch; the live database stays open and intact. */
@@ -144,46 +126,46 @@ internal fun IosBackupDialogs() {
     val scope = rememberCoroutineScope()
     val show = LocalShowMessage.current
     var cancelling by remember { mutableStateOf(false) }
+    val colors = rememberRedesignColors()
     if (IosBackups.restartRequired) {
-        AlertDialog(onDismissRequest = {}, containerColor = SurfaceContainerHigh,
-            title = { Text(stringResource(if (IosBackups.resetPending) Res.string.reset_reopen_title else Res.string.backup_reopen_title), color = OnSurface, fontWeight = FontWeight.ExtraBold) },
-            text = { Text(stringResource(if (IosBackups.resetPending) Res.string.reset_reopen_description else Res.string.backup_reopen_description), color = OnSurfaceVariant) },
-            confirmButton = {}, dismissButton = {
-                TextButton(enabled = !cancelling, onClick = {
-                    cancelling = true
-                    scope.launch {
-                        try {
-                            withContext(Dispatchers.IO) { IosBackups.manager.cancelPendingRestore() }
-                            IosBackups.restartRequired = false
-                        } catch (error: CancellationException) { throw error }
-                        catch (_: Exception) { show(getString(Res.string.import_failed)) }
-                        finally { cancelling = false }
-                    }
-                }) { Text(stringResource(Res.string.cancel), color = Primary) }
-            })
+        RedesignDialog(
+            title = stringResource(if (IosBackups.resetPending) Res.string.reset_reopen_title else Res.string.backup_reopen_title),
+            text = stringResource(if (IosBackups.resetPending) Res.string.reset_reopen_description else Res.string.backup_reopen_description),
+            colors = colors, onDismiss = {}
+        ) {
+            SheetButton(stringResource(Res.string.cancel), colors, enabled = !cancelling) {
+                cancelling = true
+                scope.launch {
+                    try {
+                        withContext(Dispatchers.IO) { IosBackups.manager.cancelPendingRestore() }
+                        IosBackups.restartRequired = false
+                    } catch (error: CancellationException) { throw error }
+                    catch (_: Exception) { show(getString(Res.string.import_failed)) }
+                    finally { cancelling = false }
+                }
+            }
+        }
     }
     val result = IosBackups.startupResult
     if (result != IosBackupManager.RestoreResult.None) {
-        AlertDialog(onDismissRequest = { IosBackups.startupResult = IosBackupManager.RestoreResult.None },
-            containerColor = SurfaceContainerHigh,
-            title = { Text(stringResource(if (result == IosBackupManager.RestoreResult.Restored)
-                Res.string.import_successful else Res.string.import_failed), color = OnSurface) },
-            confirmButton = { TextButton(onClick = { IosBackups.startupResult = IosBackupManager.RestoreResult.None }) {
-                Text(stringResource(Res.string.ok), color = Primary)
-            } })
+        val close = { IosBackups.startupResult = IosBackupManager.RestoreResult.None }
+        RedesignDialog(
+            title = stringResource(if (result == IosBackupManager.RestoreResult.Restored) Res.string.import_successful else Res.string.import_failed),
+            colors = colors, onDismiss = close
+        ) { SheetButton(stringResource(Res.string.ok), colors, main = true, onClick = close) }
     }
 }
 
+internal class IosBackupExport(val start: (images: Boolean) -> Unit, val busy: Boolean)
+
+/** Writes a backup ZIP and asks where to keep it. */
 @Composable
-internal fun IosBackupButtons() {
+internal fun rememberIosBackupExport(): IosBackupExport {
     val scope = rememberCoroutineScope()
     val presenter = LocalUIViewController.current
     val show by rememberUpdatedState(LocalShowMessage.current)
     var exporting by remember { mutableStateOf(false) }
-    var includeImages by remember { mutableStateOf(false) }
     var exported by remember { mutableStateOf<String?>(null) }
-    val restore = rememberIosBackupRestore(completeOnboarding = false)
-    val busy = exporting || restore.busy
 
     fun cleanupExport() {
         val path = exported ?: return
@@ -200,7 +182,6 @@ internal fun IosBackupButtons() {
         }
     }
     fun export(images: Boolean) {
-        includeImages = false
         exporting = true
         scope.launch {
             try {
@@ -217,25 +198,7 @@ internal fun IosBackupButtons() {
             finally { exporting = false }
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        GymButton(onClick = { includeImages = true }, enabled = !busy, modifier = Modifier.weight(1f),
-            containerColor = SurfaceContainerHigh, contentColor = OnSurface) {
-            if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Primary)
-            else Icon(Icons.Rounded.CloudUpload, null, tint = Primary)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.export_database), fontWeight = FontWeight.ExtraBold)
-        }
-        GymButton(onClick = restore.open, enabled = !busy, modifier = Modifier.weight(1f), containerColor = SurfaceContainerHigh, contentColor = OnSurface) {
-            Icon(Icons.Rounded.CloudDownload, null, tint = Primary)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.import_database), fontWeight = FontWeight.ExtraBold)
-        }
-    }
-    if (includeImages) AlertDialog(onDismissRequest = { includeImages = false }, containerColor = SurfaceContainerHigh,
-        title = { Text(stringResource(Res.string.include_images), fontWeight = FontWeight.ExtraBold, color = OnSurface) },
-        text = { Text(stringResource(Res.string.include_images_description), color = OnSurfaceVariant) },
-        confirmButton = { TextButton(onClick = { export(true) }) { Text(stringResource(Res.string.yes), color = Primary) } },
-        dismissButton = { TextButton(onClick = { export(false) }) { Text(stringResource(Res.string.no), color = OnSurfaceVariant) } })
+    return IosBackupExport(start = { images -> if (!exporting) export(images) }, busy = exporting)
 }
 
 internal class IosBackupRestore(val open: () -> Unit, val busy: Boolean)
@@ -256,30 +219,32 @@ internal fun rememberIosBackupRestore(completeOnboarding: Boolean): IosBackupRes
         }
     }
     val selected = picked
-    if (selected != null) AlertDialog(onDismissRequest = { if (!busy) { removePickedBackup(selected); picked = null } },
-        containerColor = SurfaceContainerHigh,
-        title = { Text(stringResource(Res.string.nextcloud_restore_confirm_title), color = OnSurface, fontWeight = FontWeight.ExtraBold) },
-        text = { Text(stringResource(if (busy) Res.string.importing_database else Res.string.backup_restore_confirm_description), color = OnSurfaceVariant) },
-        confirmButton = { TextButton(enabled = !busy, onClick = {
-            busy = true
-            scope.launch {
-                val access = selected.startAccessingSecurityScopedResource()
-                try {
-                    withContext(Dispatchers.IO) { IosBackups.manager.stageRestore(requireNotNull(selected.path), completeOnboarding) }
-                    picked = null
-                    IosBackups.restartRequired = true
-                } catch (error: CancellationException) { throw error }
-                catch (_: Exception) { picked = null; show(getString(Res.string.import_failed)) }
-                finally {
-                    if (access) selected.stopAccessingSecurityScopedResource()
-                    removePickedBackup(selected)
-                    busy = false
+    if (selected != null) {
+        val colors = rememberRedesignColors()
+        val dismiss = { if (!busy) { removePickedBackup(selected); picked = null } }
+        RedesignDialog(
+            title = stringResource(Res.string.nextcloud_restore_confirm_title), colors = colors, onDismiss = dismiss,
+            text = stringResource(if (busy) Res.string.importing_database else Res.string.backup_restore_confirm_description)
+        ) {
+            DialogButtons(stringResource(Res.string.restore_action), colors, onDismiss = dismiss, enabled = !busy, onConfirm = {
+                busy = true
+                scope.launch {
+                    val access = selected.startAccessingSecurityScopedResource()
+                    try {
+                        withContext(Dispatchers.IO) { IosBackups.manager.stageRestore(requireNotNull(selected.path), completeOnboarding) }
+                        picked = null
+                        IosBackups.restartRequired = true
+                    } catch (error: CancellationException) { throw error }
+                    catch (_: Exception) { picked = null; show(getString(Res.string.import_failed)) }
+                    finally {
+                        if (access) selected.stopAccessingSecurityScopedResource()
+                        removePickedBackup(selected)
+                        busy = false
+                    }
                 }
-            }
-        }) { Text(stringResource(Res.string.import_database), color = Primary) } },
-        dismissButton = { TextButton(enabled = !busy, onClick = { removePickedBackup(selected); picked = null }) {
-            Text(stringResource(Res.string.cancel), color = OnSurfaceVariant)
-        } })
+            })
+        }
+    }
     return IosBackupRestore(open = {
         val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeZIP, UTTypeData), asCopy = true)
         picker.delegate = openDelegate

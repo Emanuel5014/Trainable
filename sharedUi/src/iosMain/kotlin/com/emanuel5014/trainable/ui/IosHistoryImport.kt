@@ -2,26 +2,9 @@
 
 package com.emanuel5014.trainable.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.TableChart
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.emanuel5014.trainable.sharedui.resources.data_backup
-import com.emanuel5014.trainable.sharedui.resources.import_csv
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.screens.settings.SettingsSection
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import com.emanuel5014.trainable.ui.screens.settings.DataSettingsSection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -29,7 +12,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.interop.LocalUIViewController
-import androidx.compose.ui.text.intl.Locale
 import com.emanuel5014.trainable.domain.csvimport.HistoryCsvTemplate
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.import_history_template_error
@@ -171,25 +153,21 @@ private fun NSData.toByteArray(): ByteArray {
     return bytes
 }
 
-/** Settings' data section: native backup export/restore and CSV export/import. */
+/** Settings › Data: the shared section with iOS's pickers. */
 @Composable
 internal fun IosDataSection(onNavigateToImportHistory: () -> Unit) {
-    SettingsSection(title = stringResource(Res.string.data_backup)) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            IosBackupSettingsCards()
-            IosBackupButtons()
-            IosHistoryExportButton()
-            GymButton(
-                onClick = onNavigateToImportHistory,
-                modifier = Modifier.fillMaxWidth(),
-                containerColor = SurfaceContainerHigh,
-                contentColor = OnSurface
-            ) {
-                Icon(Icons.Rounded.TableChart, contentDescription = null, tint = Primary)
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(stringResource(Res.string.import_csv), fontWeight = FontWeight.ExtraBold)
-            }
-            IosResetButton()
-        }
-    }
+    val export = rememberIosBackupExport()
+    val restore = rememberIosBackupRestore(completeOnboarding = false)
+    val reset = rememberIosReset()
+    var exportCsv by remember { mutableStateOf(false) }
+    DataSettingsSection(
+        backups = { IosBackupSettingsCards() },
+        busy = export.busy || restore.busy,
+        onExport = export.start,
+        onImport = restore.open,
+        onExportCsv = { exportCsv = true },
+        onImportCsv = onNavigateToImportHistory,
+        onReset = reset
+    )
+    if (exportCsv) IosHistoryCsvExport(onDismiss = { exportCsv = false })
 }

@@ -1,138 +1,42 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import com.emanuel5014.trainable.R
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AddCircleOutline
-import androidx.compose.material.icons.rounded.Backup
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Collections
-import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudSync
-import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.DocumentScanner
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.RemoveCircleOutline
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Scale
-import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material.icons.rounded.TableChart
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material.icons.rounded.VolunteerActivism
-import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
-import com.emanuel5014.trainable.data.model.NavBarStyle
-import com.emanuel5014.trainable.data.remote.nextcloud.NextcloudBackupFile
-import com.emanuel5014.trainable.data.remote.nextcloud.NextcloudConnectionResult
-import java.text.SimpleDateFormat
-import java.util.Locale
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.emanuel5014.trainable.BuildConfig
 import com.emanuel5014.trainable.MainActivity
-import com.emanuel5014.trainable.R
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.components.GymCard
-import com.emanuel5014.trainable.ui.components.GymIconButton
+import com.emanuel5014.trainable.data.remote.ReleaseNoteItem
+import com.emanuel5014.trainable.data.remote.nextcloud.NextcloudBackupFile
+import com.emanuel5014.trainable.ui.redesign.RedesignSnackbarHost
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.util.AppVersion
 import com.emanuel5014.trainable.util.backup.DebugTransfer
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.Surface
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import com.emanuel5014.trainable.ui.theme.OutlineVariant
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
+import java.text.SimpleDateFormat
+import java.util.Locale
 import kotlin.system.exitProcess
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(
     onNavigateToWorkoutSettings: () -> Unit,
@@ -143,6 +47,8 @@ fun SettingsScreen(
     onNavigateToNotificationSettings: () -> Unit,
     onNavigateToDonors: () -> Unit,
     onNavigateToImportHistory: () -> Unit,
+    /** The first section, whose name is beside the title. */
+    onOpenDashboard: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val autoBackupEnabled by viewModel.autoBackupEnabled.collectAsState()
@@ -172,10 +78,19 @@ fun SettingsScreen(
     val betaUpdates by viewModel.betaUpdates.collectAsState()
 
     val context = LocalContext.current
+    // What replaces the database or the language starts the app over
+    val restart = {
+        val intent = Intent(context, MainActivity::class.java)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        context.startActivity(intent)
+        exitProcess(0)
+    }
+    val restartImported = {
+        Toast.makeText(context, context.getString(R.string.database_imported), Toast.LENGTH_LONG).show()
+        restart()
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollState = rememberScrollState()
-    var showResetDialog by remember { mutableStateOf(false) }
-    var showIncludeImagesDialog by remember { mutableStateOf(false) }
     var includeImagesChoice by remember { mutableStateOf(false) }
 
     val backupState = BackupSettingsUiState(
@@ -227,13 +142,7 @@ fun SettingsScreen(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         uri?.let {
-            viewModel.importDatabase(it) {
-                Toast.makeText(context, "Database imported. Restarting app...", Toast.LENGTH_LONG).show()
-                val intent = Intent(context, MainActivity::class.java)
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                context.startActivity(intent)
-                exitProcess(0)
-            }
+            viewModel.importDatabase(it) { restartImported() }
         }
     }
 
@@ -243,13 +152,7 @@ fun SettingsScreen(
     ) { result ->
         val uri = result.data?.data
         if (result.resultCode == android.app.Activity.RESULT_OK && uri != null) {
-            viewModel.importDatabase(uri) {
-                Toast.makeText(context, context.getString(R.string.database_imported), Toast.LENGTH_LONG).show()
-                val intent = Intent(context, MainActivity::class.java)
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                context.startActivity(intent)
-                exitProcess(0)
-            }
+            viewModel.importDatabase(uri) { restartImported() }
         }
     }
 
@@ -259,90 +162,9 @@ fun SettingsScreen(
         uri?.let { viewModel.setAutoBackupFolder(it) }
     }
 
-    if (showIncludeImagesDialog) {
-        AlertDialog(
-            onDismissRequest = { showIncludeImagesDialog = false },
-            containerColor = SurfaceContainerHigh,
-            title = {
-                Text(
-                    stringResource(R.string.include_images),
-                    fontWeight = FontWeight.ExtraBold,
-                    color = OnSurface
-                )
-            },
-            text = {
-                Text(
-                    stringResource(R.string.include_images_description),
-                    color = OnSurfaceVariant
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        includeImagesChoice = true
-                        showIncludeImagesDialog = false
-                        exportLauncher.launch("Trainable_Backup_Full.zip")
-                    }
-                ) {
-                    Text(stringResource(R.string.yes), color = Primary)
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        includeImagesChoice = false
-                        showIncludeImagesDialog = false
-                        exportLauncher.launch("Trainable_Backup.zip")
-                    }
-                ) {
-                    Text(stringResource(R.string.no), color = OnSurfaceVariant)
-                }
-            }
-        )
-    }
-
-    if (showResetDialog) {
-        AlertDialog(
-            onDismissRequest = { showResetDialog = false },
-            containerColor = SurfaceContainerHigh,
-            title = {
-                    Text(
-                        stringResource(R.string.reset_app_dialog),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = OnSurface
-                    )
-            },
-            text = {
-                Text(
-                    stringResource(R.string.reset_app_message),
-                    color = OnSurfaceVariant
-                )
-            },
-            confirmButton = {
-                val restartingText = stringResource(R.string.restarting_app)
-                TextButton(
-                    onClick = {
-                        showResetDialog = false
-                        viewModel.resetApp {
-                            Toast.makeText(context, restartingText, Toast.LENGTH_SHORT).show()
-                            val intent = Intent(context, MainActivity::class.java)
-                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                            context.startActivity(intent)
-                            exitProcess(0)
-                        }
-                    }
-                ) {
-                    Text(stringResource(R.string.reset_app_button).uppercaseUi(), color = Error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) {
-                    Text(stringResource(R.string.cancel).uppercaseUi(), color = Primary)
-                }
-            }
-        )
-    }
-
+    val restartingText = stringResource(R.string.restarting_app)
+    val language by viewModel.userLanguage.collectAsState()
+    val webBrowsers by viewModel.webBrowsers.collectAsState()
     SettingsContent(
         state = viewModel.state,
         onNavigateToWorkoutSettings = onNavigateToWorkoutSettings,
@@ -351,259 +173,67 @@ fun SettingsScreen(
         onNavigateToPersonalizationSettings = onNavigateToPersonalizationSettings,
         onNavigateToProfile = onNavigateToProfile,
         onNavigateToNotificationSettings = onNavigateToNotificationSettings,
+        onOpenDashboard = onOpenDashboard,
         scrollState = scrollState,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        languageUi = {
-                        var showLanguageDialog by remember { mutableStateOf(false) }
-                        val currentLanguage by viewModel.userLanguage.collectAsState()
-                        val context = LocalContext.current
-
-                        if (showLanguageDialog) {
-                            LanguageDialog(
-                                currentLanguage = currentLanguage,
-                                onPick = { code ->
-                                    viewModel.setLanguage(code) {
-                                        showLanguageDialog = false
-                                        val intent = Intent(context, MainActivity::class.java)
-                                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                                        context.startActivity(intent)
-                                        exitProcess(0)
-                                    }
-                                },
-                                onDismiss = { showLanguageDialog = false }
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { showLanguageDialog = true },
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Rounded.Language, contentDescription = null, tint = Primary, modifier = Modifier.size(24.dp))
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column {
-                                    Text(stringResource(R.string.language), style = MaterialTheme.typography.titleMedium, color = OnSurface, fontWeight = FontWeight.ExtraBold)
-                                    Text(
-                                        when (currentLanguage) {
-                                            "en" -> stringResource(R.string.language_english)
-                                            "it" -> stringResource(R.string.language_italian)
-                                            "es" -> stringResource(R.string.language_spanish)
-                                            "fr" -> stringResource(R.string.language_french)
-                                            "de" -> stringResource(R.string.language_german)
-                                            "pt" -> stringResource(R.string.language_portuguese)
-                                            "tr" -> stringResource(R.string.language_turkish)
-                                            else -> stringResource(R.string.language_system_default)
-                                        },
-                                        style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant
-                                    )
-                                }
-                            }
-                            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = OnSurfaceVariant)
-                        }
-                        HorizontalDivider(color = Surface.copy(alpha = 0.5f))
-
-        },
+        snackbarHost = { RedesignSnackbarHost(snackbarHostState, rememberRedesignColors()) },
+        languageRow = { LanguageSettingRow(language) { code -> viewModel.setLanguage(code) { restart() } } },
         platformSections = {
-            SettingsSection(title = stringResource(R.string.data_backup)) {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            DataSettingsSection(
+                backups = {
                     BackupSettingsCards(
                         state = backupState,
                         actions = backupActions,
                         onPickFolder = { folderPickerLauncher.launch(null) },
-                        onRestored = {
-                            Toast.makeText(context, context.getString(R.string.database_imported), Toast.LENGTH_LONG).show()
-                            val intent = Intent(context, MainActivity::class.java)
-                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                            context.startActivity(intent)
-                            exitProcess(0)
-                        },
+                        onRestored = { restartImported() },
                         dateText = ::formatNextcloudBackupDate,
-                        sizeText = { Formatter.formatFileSize(context, it) },
-                        nextcloudIcon = painterResource(R.drawable.ic_nextcloud)
+                        sizeText = { Formatter.formatFileSize(context, it) }
                     )
-
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        GymButton(
-                            onClick = { showIncludeImagesDialog = true },
-                            modifier = Modifier.weight(1f),
-                            containerColor = SurfaceContainerHigh,
-                            contentColor = OnSurface
-                        ) {
-                            Icon(Icons.Rounded.CloudUpload, contentDescription = null, tint = Primary)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.export_database), fontWeight = FontWeight.ExtraBold)
+                },
+                busy = false,
+                onExport = { images ->
+                    includeImagesChoice = images
+                    exportLauncher.launch(if (images) "Trainable_Backup_Full.zip" else "Trainable_Backup.zip")
+                },
+                onImport = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                onExportCsv = { showCsvExport = true },
+                onImportCsv = onNavigateToImportHistory,
+                onReset = {
+                    viewModel.resetApp {
+                        Toast.makeText(context, restartingText, Toast.LENGTH_SHORT).show()
+                        restart()
+                    }
+                },
+                extra = {
+                    if (DebugTransfer.isDebugApp(context)) SettingsRow(
+                        stringResource(R.string.debug_transfer_button), icon = Icons.Rounded.CloudSync,
+                        onClick = {
+                            val request = DebugTransfer.requestIntent(context)
+                            val launched = DebugTransfer.isStableReady(context) && runCatching { stableTransferLauncher.launch(request) }.isSuccess
+                            if (!launched) Toast.makeText(context, context.getString(R.string.debug_transfer_missing), Toast.LENGTH_LONG).show()
                         }
-
-                        GymButton(
-                            onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
-                            modifier = Modifier.weight(1f),
-                            containerColor = SurfaceContainerHigh,
-                            contentColor = OnSurface
-                        ) {
-                            Icon(Icons.Rounded.CloudDownload, contentDescription = null, tint = Primary)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.import_database), fontWeight = FontWeight.ExtraBold)
-                        }
-                    }
-
-                    if (DebugTransfer.isDebugApp(context)) {
-                        GymButton(
-                            onClick = {
-                                val request = DebugTransfer.requestIntent(context)
-                                val launched = DebugTransfer.isStableReady(context) &&
-                                    runCatching { stableTransferLauncher.launch(request) }.isSuccess
-                                if (!launched) {
-                                    Toast.makeText(context, context.getString(R.string.debug_transfer_missing), Toast.LENGTH_LONG).show()
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            containerColor = SurfaceContainerHigh,
-                            contentColor = OnSurface
-                        ) {
-                            Icon(Icons.Rounded.CloudSync, contentDescription = null, tint = Primary)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(stringResource(R.string.debug_transfer_button), fontWeight = FontWeight.ExtraBold)
-                        }
-                    }
-
-                    GymButton(
-                        onClick = { showCsvExport = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        containerColor = SurfaceContainerHigh,
-                        contentColor = OnSurface
-                    ) {
-                        Icon(Icons.Rounded.TableChart, contentDescription = null, tint = Primary)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(stringResource(R.string.export_csv), fontWeight = FontWeight.ExtraBold)
-                    }
-
-                    GymButton(
-                        onClick = onNavigateToImportHistory,
-                        modifier = Modifier.fillMaxWidth(),
-                        containerColor = SurfaceContainerHigh,
-                        contentColor = OnSurface
-                    ) {
-                        Icon(Icons.Rounded.TableChart, contentDescription = null, tint = Primary)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(stringResource(R.string.import_csv), fontWeight = FontWeight.ExtraBold)
-                    }
-
-                    GymButton(
-                        onClick = { showResetDialog = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        containerColor = Error.copy(alpha = 0.15f),
-                        contentColor = Error
-                    ) {
-                        Icon(Icons.Rounded.RestartAlt, contentDescription = null, tint = Error)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(stringResource(R.string.reset_app_button), fontWeight = FontWeight.ExtraBold, color = Error)
-                    }
+                    )
                 }
-            }
-
-            SettingsSection(title = stringResource(R.string.web_server_section_title)) {
-                GymCard(containerColor = SurfaceContainerHigh) {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Rounded.Wifi, contentDescription = null, tint = Primary, modifier = Modifier.size(24.dp))
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column {
-                                    Text(stringResource(R.string.web_dashboard), style = MaterialTheme.typography.titleMedium, color = OnSurface, fontWeight = FontWeight.ExtraBold)
-                                    Text(
-                                        if (webServerState.isRunning) stringResource(R.string.web_server_active) else stringResource(R.string.web_server_inactive),
-                                        style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant
-                                    )
-                                }
-                            }
-                            SettingsSwitch(
-                                checked = webServerState.isRunning,
-                                onCheckedChange = { viewModel.toggleWebServer() }
-                            )
-                        }
-
-                        if (webServerState.isRunning) {
-                            HorizontalDivider(color = Surface.copy(alpha = 0.5f))
-
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    stringResource(R.string.web_server_open_browser),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = OnSurfaceVariant
-                                )
-                                Text(
-                                    webServerState.url,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Primary,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    stringResource(R.string.web_server_instructions),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = OnSurfaceVariant
-                                )
-                            }
-                            WebPairingCode(currentPin = viewModel::currentWebPin)
-                        }
-
-                        val webBrowsers by viewModel.webBrowsers.collectAsState()
-                        if (webServerState.isRunning || webBrowsers.isNotEmpty()) {
-                            HorizontalDivider(color = Surface.copy(alpha = 0.5f))
-                            WebPairedBrowsers(
-                                browsers = webBrowsers,
-                                onPermissions = viewModel::setWebBrowserPermissions,
-                                onRevoke = viewModel::revokeWebBrowser,
-                                onRevokeAll = viewModel::revokeAllWebBrowsers
-                            )
-                        }
-                    }
-                }
-            }
-
+            )
+            WebDashboardSettings(
+                running = webServerState.isRunning,
+                url = webServerState.url,
+                browsers = webBrowsers,
+                currentPin = viewModel::currentWebPin,
+                onToggle = { viewModel.toggleWebServer() },
+                onPermissions = viewModel::setWebBrowserPermissions,
+                onRevoke = viewModel::revokeWebBrowser,
+                onRevokeAll = viewModel::revokeAllWebBrowsers
+            )
         },
         aboutSection = {
             AboutSettingsSection(
                 versionName = BuildConfig.VERSION_NAME,
-                onOpenSource = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Emanuel5014/Trainable"))
-                    context.startActivity(intent)
-                },
-                onSupport = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/emanuel5014"))
-                    context.startActivity(intent)
-                },
+                platform = ReleaseNoteItem.PLATFORM_ANDROID,
+                language = LocalConfiguration.current.locales[0].language,
+                onOpenUrl = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
                 onNavigateToDonors = onNavigateToDonors,
-                onAuthorEasterEgg = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=5jc_R9_im9w"))
-                    context.startActivity(intent)
-                },
-                githubIcon = painterResource(R.drawable.ic_github),
-                kofiIcon = painterResource(R.drawable.ic_kofi),
-                updateAction = {
-                    GymButton(
-                        onClick = { viewModel.checkForUpdates() },
-                        containerColor = Primary.copy(alpha = 0.1f),
-                        contentColor = Primary,
-                        height = 48,
-                        contentPadding = PaddingValues(horizontal = 24.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.check_for_updates),
-                            fontWeight = FontWeight.ExtraBold,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
+                updateRows = {
+                    SettingsRow(stringResource(R.string.check_for_updates), icon = Icons.Rounded.SystemUpdate, onClick = { viewModel.checkForUpdates() })
                     BetaUpdatesRow(
                         betaOn = betaUpdates,
                         installedIsBeta = AppVersion.isPreRelease(BuildConfig.VERSION_NAME),
@@ -611,8 +241,6 @@ fun SettingsScreen(
                     )
                 }
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
         }
     )
 }

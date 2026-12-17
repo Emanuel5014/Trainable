@@ -31,7 +31,7 @@
     <string name="today_workout">ENTRENAMIENTO DE HOY</string>
     <string name="valid_thru">Válida hasta</string>
     <string name="week_short">S%1$d</string>
-    <string name="weekly_goal">OBJETIVO SEMANAL</string>
+    <string name="weekly_goal">Objetivo semanal</string>
     <string name="workout_remaining">%1$d entrenamiento restante</string>
     <string name="workouts_remaining">%1$d entrenamientos restantes</string>
     <string name="year_1">1 Año</string>
@@ -544,13 +544,13 @@
     <string name="notifications_title">Notificaciones</string>
     <string name="one_rep_maxes_empty_desc" formatted="false">Tus máximos convierten las prescripciones %1RM en cargas reales.</string>
     <string name="personalization_desc">Tema, colores y apariencia</string>
-    <string name="personalization_title">Personalización</string>
+    <string name="personalization_title">Apariencia</string>
     <string name="plate_calculator">Calculadora de discos</string>
     <string name="plate_calculator_desc">Muestra qué discos poner en cada lado de la barra. Se activa por ejercicio desde el editor de peso durante un entrenamiento.</string>
     <string name="plate_calculator_plates">Discos disponibles</string>
     <string name="plate_calculator_plates_desc">Los discos que tiene tu gimnasio. Se usan para calcular la carga.</string>
-    <string name="preferences">PREFERENCIAS</string>
-    <string name="profile">PERFIL</string>
+    <string name="preferences">Preferencias</string>
+    <string name="profile">Perfil</string>
     <string name="rest_timer_setting">Temporizador de descanso</string>
     <string name="rest_timer_setting_desc">Inicia una cuenta atrás después de cada serie. Si lo desactivas, pasas de una serie a otra sin esperas</string>
     <string name="rpe_scale_advanced">Avanzada</string>
@@ -566,7 +566,6 @@
     <string name="rpe_setting_desc">Valora lo duro que fue cada serie</string>
     <string name="set_performance_setting">Detalles de las series</string>
     <string name="set_performance_setting_desc">Mini-series tras una pausa corta, reps asistidas y parciales y la técnica con la que hiciste de verdad la serie. Si está apagado, las series solo tienen su nota.</string>
-    <string name="settings_title">AJUSTES</string>
     <string name="starting_weight">Peso inicial</string>
     <string name="starting_weight_desc">Dale a cada ejercicio de una rutina un peso del que partir. Mientras la rutina no tenga un entrenamiento del que copiar, las series empiezan ahí, o en el último peso que usaste para ese ejercicio.</string>
     <string name="starting_reps">Repeticiones iniciales</string>
@@ -581,7 +580,6 @@
     <string name="week_start_title">Inicio de semana</string>
     <string name="week_start_desc">Cuándo se reinicia el objetivo</string>
     <string name="week_start_auto">Auto</string>
-    <string name="week_start_auto_spoken">Automático, según el idioma de la app</string>
     <string name="timer_add_time">Añadir tiempo</string>
     <string name="timer_buttons">Botones del temporizador</string>
     <string name="timer_buttons_desc">Elige cuáles de los botones + y − muestran el temporizador de descanso y el de calentamiento, en la app y en la notificación, y cuánto mueven la cuenta atrás.</string>
@@ -600,10 +598,10 @@
     <string name="miles">Millas</string>
     <string name="mi">mi</string>
     <string name="mph">mph</string>
-    <string name="workout_section_after">DESPUÉS DEL ENTRENAMIENTO</string>
-    <string name="workout_section_programming">RUTINAS Y EJERCICIOS</string>
-    <string name="workout_section_session">DURANTE EL ENTRENAMIENTO</string>
-    <string name="workout_section_timers">TEMPORIZADORES Y CARDIO</string>
+    <string name="workout_section_after">Después del entrenamiento</string>
+    <string name="workout_section_programming">Rutinas y ejercicios</string>
+    <string name="workout_section_session">Durante el entrenamiento</string>
+    <string name="workout_section_timers">Temporizadores y cardio</string>
     <string name="workout_settings">Entrenamiento</string>
     <string name="workout_settings_desc">Temporizador, paradas automáticas y opciones de ejercicios</string>
     <string name="workout_timer">Temporizador de entrenamiento</string>
@@ -613,7 +611,7 @@
     <string name="add_one_rep_max">Añadir 1RM</string>
     <string name="back">Atrás</string>
     <string name="brightness">Brillo</string>
-    <string name="custom_color">Color Personalizado</string>
+    <string name="custom_color">Color personalizado</string>
     <string name="estimated_one_rep_max_short">e1RM %1$s</string>
     <string name="hue">Tono</string>
     <string name="journal_merge_action">Unir</string>
@@ -688,14 +686,12 @@
     <string name="palette_blue">Azul</string>
     <string name="palette_default">Predeterminada</string>
     <string name="palette_green">Verde</string>
-    <string name="palette_monochrome">Monocromática</string>
     <string name="palette_orange">Naranja</string>
     <string name="palette_pink">Rosa</string>
     <string name="palette_purple">Púrpura</string>
     <string name="palette_red">Rojo</string>
     <string name="palette_teal">Verde Azulado</string>
     <string name="pick_theme_color">Elige tu propio color de tema</string>
-    <string name="style">Estilo</string>
     <string name="style_expressive">Expresivo</string>
     <string name="style_fruit_salad">Fruit Salad</string>
     <string name="style_neutral">Neutro</string>
@@ -714,11 +710,11 @@
     <string name="warmup_timer_settings_desc">Mostrar botón de temporizador de calentamiento durante el entrenamiento</string>
 
     <!-- About and donors -->
-    <string name="about">INFORMACIÓN</string>
+    <string name="about">Información</string>
     <string name="buy_me_a_coffee">Invítame un café</string>
     <string name="donor_supporter_badge">Colaborador</string>
     <string name="donors_desc">Un agradecimiento especial a quienes apoyan el proyecto</string>
-    <string name="donors_hall_of_fame">Muro de Agradecimientos</string>
+    <string name="donors_hall_of_fame">Muro de agradecimientos</string>
     <string name="donors_hero_subtitle">Trainable es un proyecto gratuito y de código abierto. ¡Un enorme agradecimiento a quienes apoyan su desarrollo!</string>
     <string name="donors_hero_title">Muchas Gracias</string>
     <string name="donors_support_button">Invítame un café en Ko-fi</string>
@@ -845,17 +841,17 @@
 
     <string name="exercise_media_unsupported">No se pudo abrir el archivo. Elige una imagen o un GIF.</string>
     <string name="exercise_media_too_large">El archivo es demasiado grande. Elige uno de menos de %1$d MB.</string>
-    <string name="data_backup">DATOS Y COPIA</string>
-    <string name="import_csv">IMPORTAR CSV</string>
+    <string name="data_backup">Datos y copia</string>
+    <string name="import_csv">Importar CSV</string>
     <string name="import_history_already_in_app">Ya existe</string>
     <string name="import_history_backup_tip">Consejo: haz antes una copia de seguridad. Justo después de importar aún puedes deshacerlo.</string>
     <plurals name="import_history_button">
-        <item quantity="one">IMPORTAR %1$d ENTRENAMIENTO</item>
-        <item quantity="other">IMPORTAR %1$d ENTRENAMIENTOS</item>
+        <item quantity="one">Importar %1$d entrenamiento</item>
+        <item quantity="other">Importar %1$d entrenamientos</item>
     </plurals>
     <string name="import_history_cardio_workouts">Cardio</string>
-    <string name="import_history_choose_another">ELEGIR OTRO ARCHIVO</string>
-    <string name="import_history_choose_file">ELEGIR ARCHIVO CSV</string>
+    <string name="import_history_choose_another">Elegir otro archivo</string>
+    <string name="import_history_choose_file">Elegir archivo CSV</string>
     <string name="import_history_col_distance">Distancia</string>
     <string name="import_history_col_duration">Duración</string>
     <string name="import_history_col_parts">Mini-series</string>
@@ -905,7 +901,7 @@
     <string name="import_history_fill_routines">Rellenar las rutinas nuevas con ejercicios</string>
     <string name="import_history_fill_routines_desc">Una rutina nueva recibe los ejercicios de su entrenamiento más reciente del archivo.</string>
     <string name="import_history_importing">Importando…</string>
-    <string name="import_history_intro">Trae tus entrenamientos pasados a Trainable desde un archivo CSV. Usa el mismo archivo que la app exporta con EXPORTAR CSV: si tu app anterior exporta algo distinto, adáptalo a las columnas de abajo. Verás todo lo que se va a importar antes de guardar nada.</string>
+    <string name="import_history_intro">Trae tus entrenamientos pasados a Trainable desde un archivo CSV. Usa el mismo archivo que la app exporta con “Exportar CSV”: si tu app anterior exporta algo distinto, adáptalo a las columnas de abajo. Verás todo lo que se va a importar antes de guardar nada.</string>
     <string name="import_history_issue_future">Fecha en el futuro: %1$s</string>
     <string name="import_history_issue_ignored">%1$s ignorado: %2$s</string>
     <string name="import_history_issue_invalid_date">Fecha no reconocida: %1$s</string>
@@ -948,11 +944,11 @@
     <string name="import_history_rule_exercises">Los ejercicios que no están en la app se crean con el nombre y la categoría del archivo.</string>
     <string name="import_history_rule_routines">Cada entrenamiento va a la rutina con el mismo nombre; si no existe, se crea. Los entrenamientos sin rutina pasan a ser entrenamientos rápidos.</string>
     <string name="import_history_rules_title">Cómo funciona la importación</string>
-    <string name="import_history_section_exercises">EJERCICIOS</string>
-    <string name="import_history_section_issues">PROBLEMAS</string>
-    <string name="import_history_section_options">OPCIONES</string>
-    <string name="import_history_section_routines">RUTINAS</string>
-    <string name="import_history_section_workouts">ENTRENAMIENTOS</string>
+    <string name="import_history_section_exercises">Ejercicios</string>
+    <string name="import_history_section_issues">Problemas</string>
+    <string name="import_history_section_options">Opciones</string>
+    <string name="import_history_section_routines">Rutinas</string>
+    <string name="import_history_section_workouts">Entrenamientos</string>
     <plurals name="import_history_sets_count">
         <item quantity="one">%1$d serie</item>
         <item quantity="other">%1$d series</item>
@@ -967,14 +963,14 @@
         <item quantity="one">%1$d superserie</item>
         <item quantity="other">%1$d superseries</item>
     </plurals>
-    <string name="import_history_template_button">DESCARGAR CSV DE EJEMPLO</string>
+    <string name="import_history_template_button">Descargar CSV de ejemplo</string>
     <string name="import_history_template_hint">¿No sabes cómo debe ser el archivo? Descarga un ejemplo con series de fuerza, de tiempo y de cardio, dos rutinas y un entrenamiento sin rutina. Edítalo con tus entrenamientos e impórtalo.</string>
     <string name="import_history_template_note_easy">ritmo fácil</string>
     <string name="import_history_template_note_warmup">calentamiento</string>
     <string name="import_history_template_title">Archivo de ejemplo</string>
     <string name="import_history_title">Importar historial</string>
-    <string name="import_history_undo">DESHACER IMPORTACIÓN</string>
-    <string name="import_history_undo_confirm">ELIMINAR</string>
+    <string name="import_history_undo">Deshacer importación</string>
+    <string name="import_history_undo_confirm">Eliminar</string>
     <string name="import_history_undo_failed">No se pudo deshacer la importación: %1$s</string>
     <string name="import_history_undo_message">Se elimina todo lo que añadió esta importación: sus entrenamientos y los ejercicios y rutinas que creó. Nada más se toca.</string>
     <string name="import_history_undo_title">¿Deshacer la importación?</string>
@@ -1224,8 +1220,8 @@
     <string name="physical_check_weight_label">Peso corporal (kg)</string>
     <string name="physical_check_camera_unavailable">Cámara no disponible en este dispositivo</string>
     <string name="physical_check_auth_reason">Autentícate para acceder a tus controles físicos</string>
-    <string name="export_database">EXPORTAR BASE DE DATOS</string>
-    <string name="import_database">IMPORTAR BASE DE DATOS</string>
+    <string name="export_database">Exportar base de datos</string>
+    <string name="import_database">Importar base de datos</string>
     <string name="export_failed">Exportación fallida</string>
     <string name="import_successful">Importación exitosa</string>
     <string name="import_failed">Importación fallida</string>
@@ -1233,8 +1229,8 @@
     <string name="export_ready">Exportación lista</string>
     <string name="include_images">¿Incluir Imágenes?</string>
     <string name="include_images_description">¿Quieres incluir las fotos de las rutinas y las imágenes de los ejercicios en tu copia? Esto aumentará el tamaño del archivo.</string>
-    <string name="yes">SÍ</string>
-    <string name="no">NO</string>
+    <string name="yes">Sí</string>
+    <string name="no">No</string>
     <string name="nextcloud_restore_confirm_title">¿Restaurar base de datos?</string>
     <string name="backup_restore_confirm_description">Los datos actuales de la app se reemplazarán cuando cierres y vuelvas a abrir Trainable. ¿Continuar?</string>
     <string name="backup_reopen_title">Copia lista para restaurar</string>
@@ -1259,7 +1255,7 @@
     <string name="language_german">Deutsch</string>
     <string name="language_portuguese">Português</string>
     <string name="language_turkish">Türkçe</string>
-    <string name="export_csv">EXPORTAR CSV</string>
+    <string name="export_csv">Exportar CSV</string>
     <string name="import_confirm">IMPORTAR</string>
     <string name="import_includes_maximums">Incluye los 1RM de %1$d ejercicios</string>
     <string name="import_plan_summary">%1$s (%2$d ejercicios)</string>
@@ -1277,7 +1273,7 @@
     <string name="remove_photo">ELIMINAR FOTO</string>
     <string name="select_photo_source">Seleccionar origen de foto</string>
     <string name="camera_permission_denied">Permiso de cámara necesario para tomar fotos</string>
-    <string name="reset_app_button">REINICIAR APP</string>
+    <string name="reset_app_button">Reiniciar app</string>
     <string name="reset_app_dialog">¿Reiniciar App?</string>
     <string name="reset_app_message">Esto eliminará todos tus datos incluidos entrenamientos, rutinas y ajustes. Esta acción no se puede deshacer.</string>
     <string name="reset_reopen_title">Restablecimiento listo</string>
@@ -1455,9 +1451,8 @@
     <string name="backup_type_manual">Manual</string>
     <string name="choose_folder">Elegir carpeta</string>
     <string name="configure_backup">Configura los ajustes de copia de seguridad automática</string>
-    <string name="database_imported">Base de datos importada. Reiniciando app...</string>
     <string name="day_s">%1$d día(s)</string>
-    <string name="edit_backup">EDITAR</string>
+    <string name="edit_backup">Editar</string>
     <string name="folder_required_desc">Seleccionar una carpeta es obligatorio para activar las copias automáticas.</string>
     <string name="frequency">Frecuencia</string>
     <string name="keep_last">Conservar últimos</string>
@@ -1705,8 +1700,6 @@
     <string name="theme_section_color">Color</string>
     <string name="theme_source_system">Sistema</string>
     <string name="theme_source_photo">Foto</string>
-    <string name="theme_source_preset">Predefinido</string>
-    <string name="theme_source_custom">A medida</string>
     <string name="theme_system_desc">Colores tomados del fondo de pantalla del móvil.</string>
     <string name="theme_system_auto">Automático</string>
     <string name="theme_photo_desc">Elige una foto de la galería, por ejemplo tu fondo de pantalla o una captura de la pantalla de inicio. La foto no se guarda.</string>
@@ -1729,7 +1722,7 @@
     <string name="theme_saved_name">Tema %1$d</string>
     <string name="theme_saved_remove">Quitar %1$s</string>
     <string name="theme_section_style">Estilo</string>
-    <string name="theme_style_fixed">Monolithic y Monocromática son temas fijos: el estilo no cambia nada.</string>
+    <string name="theme_style_fixed">Este color es fijo: el esquema no cambia nada.</string>
     <string name="theme_style_hint">Content y Fidelity mantienen el color elegido casi igual.</string>
     <string name="style_content">Content</string>
     <string name="style_fidelity">Fidelity</string>
@@ -1740,7 +1733,6 @@
     <string name="theme_contrast_medium">Medio</string>
     <string name="theme_contrast_high">Alto</string>
     <string name="theme_contrast_desc">Más diferencia entre textos y fondos: útil en gimnasios muy luminosos o si ves peor.</string>
-    <string name="theme_photo_none">Ninguna foto elegida</string>
     <string name="heart_title">Frecuencia cardíaca</string>
     <string name="heart_avg">bpm medios</string>
     <string name="heart_max">bpm máx.</string>
@@ -1880,14 +1872,14 @@
     <string name="deload_records_note">Los récords y gráficos no cuentan los entrenamientos de descarga.</string>
     <string name="deload_last_normal">Último normal: %1$s</string>
     <string name="history_deload_count">%1$d de descarga</string>
-    <string name="workout_section_deload">DESCARGA</string>
+    <string name="workout_section_deload">Descarga</string>
     <string name="deload_weight_percent">Peso propuesto</string>
     <string name="deload_weight_percent_desc">La parte del peso del último entrenamiento normal con la que empieza una descarga</string>
     <string name="deload_counts_for_goal">Cuenta para el objetivo semanal</string>
     <string name="deload_counts_for_goal_desc">Los días de entrenamiento, el objetivo semanal y los widgets cuentan también la descarga</string>
     <!-- CSV export with filters -->
     <string name="csv_export_title">Exportar CSV</string>
-    <string name="csv_export_subtitle">Mismo formato que la importación</string>
+    <string name="csv_export_subtitle">Mismo formato que la importación. Elige qué incluir en el archivo.</string>
     <string name="csv_export_routines">Rutinas</string>
     <string name="csv_export_all">Todas</string>
     <string name="csv_export_last_3_months">Últimos 3 meses</string>
@@ -2379,4 +2371,18 @@
         <item quantity="many">%1$d seleccionados</item>
         <item quantity="other">%1$d seleccionados</item>
     </plurals>
+    <string name="password_show">Mostrar contraseña</string>
+    <string name="password_hide">Ocultar contraseña</string>
+    <string name="refresh">Actualizar</string>
+    <string name="ai_provider_protocol">Protocolo</string>
+    <string name="appearance_intro">Opcional. Trainable ya está lista así: cambia colores y fondo solo si te apetece.</string>
+    <string name="appearance_preview">Vista previa en vivo · los cambios valen para toda la app</string>
+    <string name="appearance_reset">Restaurar valores predeterminados</string>
+    <string name="appearance_reset_text">Los colores, el fondo y el modo vuelven a los iniciales. El estilo, los temas guardados y Liquid Glass no cambian.</string>
+    <string name="color_monochrome_ritmo_desc">Blanco y negro puros</string>
+    <string name="color_monochrome_material_desc">Tonos neutros de Material 3, sin color</string>
+    <string name="color_custom_ritmo_desc">Degradado y acento a elegir</string>
+    <string name="color_custom_material_desc">Cualquier color, con sus acentos</string>
+    <string name="color_photo_desc">Elige una foto de la galería</string>
+    <string name="color_phone">Del teléfono</string>
 </resources>

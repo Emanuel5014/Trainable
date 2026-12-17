@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -88,7 +89,9 @@ fun GlassToggle(
     // A white thumb vanishes on a light accent (the monochrome themes): there it takes the accent's own ink
     val thumbOn = if (trackOn.luminance() > 0.6f) OnPrimary else Color.White
     val trackBackdrop = rememberLayerBackdrop()
-    val around = rememberCanvasBackdrop { drawRect(background) }
+    // Read as state, so the glass draws itself again when the theme changes
+    val behind by rememberUpdatedState(background)
+    val around = rememberCanvasBackdrop { drawRect(behind) }
     val thumbBackdrop = rememberCombinedBackdrop(
         around,
         rememberBackdrop(trackBackdrop) { drawTrack ->

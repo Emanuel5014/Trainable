@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui
 
+import com.emanuel5014.trainable.ui.screens.settings.languageName
+import com.emanuel5014.trainable.ui.screens.settings.LanguageSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -100,8 +102,6 @@ internal fun IosOnboarding() {
         }
     }
 
-    val languageOptions = iosLanguageOptions()
-    val selectedLanguage = language ?: "system"
 
     OnboardingContent(
         model = model,
@@ -109,7 +109,7 @@ internal fun IosOnboarding() {
         choices = choices,
         ai = ai,
         selectedAiModelVariant = IosAppGraph.localModels.variant.id,
-        languageLabel = languageOptions.firstOrNull { it.first == selectedLanguage }?.second ?: languageOptions.first().second,
+        languageLabel = languageName(language),
         onPickLanguage = { showLanguage = true },
         restore = OnboardingRestore(
             fromFile = restoreFromFiles.open,
@@ -166,7 +166,7 @@ internal fun IosOnboarding() {
     )
 
     if (showLanguage) {
-        IosLanguageDialog(selectedLanguage, onPick = { code ->
+        LanguageSheet(language, onPick = { code ->
             showLanguage = false
             scope.launch { IosAppGraph.preferences.setUserLanguage(code) }
         }, onDismiss = { showLanguage = false })

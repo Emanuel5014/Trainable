@@ -5,52 +5,40 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
-import com.emanuel5014.trainable.data.model.AppStyle
-import com.emanuel5014.trainable.data.model.ColorSource
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.model.RitmoCustom
 import com.emanuel5014.trainable.data.model.RitmoPalette
 import com.emanuel5014.trainable.data.model.ThemeSettings
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.app_style_material
-import com.emanuel5014.trainable.sharedui.resources.app_style_material_desc
-import com.emanuel5014.trainable.sharedui.resources.app_style_ritmo
-import com.emanuel5014.trainable.sharedui.resources.app_style_ritmo_desc
+import com.emanuel5014.trainable.sharedui.resources.color_custom_ritmo_desc
+import com.emanuel5014.trainable.sharedui.resources.color_monochrome_ritmo_desc
+import com.emanuel5014.trainable.sharedui.resources.color_photo_desc
 import com.emanuel5014.trainable.sharedui.resources.hue
 import com.emanuel5014.trainable.sharedui.resources.ritmo_coral
 import com.emanuel5014.trainable.sharedui.resources.ritmo_custom
@@ -65,29 +53,18 @@ import com.emanuel5014.trainable.sharedui.resources.ritmo_vividness
 import com.emanuel5014.trainable.sharedui.resources.ritmo_well_accent
 import com.emanuel5014.trainable.sharedui.resources.ritmo_well_end
 import com.emanuel5014.trainable.sharedui.resources.ritmo_well_start
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.Surface
+import com.emanuel5014.trainable.sharedui.resources.theme_section_color
+import com.emanuel5014.trainable.sharedui.resources.theme_source_photo
+import com.emanuel5014.trainable.ui.redesign.ColorSlider
+import com.emanuel5014.trainable.ui.redesign.pressShrink
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
 import com.emanuel5014.trainable.ui.theme.fromHSV
-import com.emanuel5014.trainable.ui.theme.ritmoAction
 import com.emanuel5014.trainable.ui.theme.ritmoGradient
 import com.emanuel5014.trainable.ui.theme.toHSV
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** Ritmo or Material 3, with a line about the one in use. */
-@Composable
-internal fun AppStylePicker(style: AppStyle, onPick: (AppStyle) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PillSegments(
-            labels = listOf(Res.string.app_style_ritmo, Res.string.app_style_material),
-            selected = AppStyle.entries.indexOf(style),
-            onSelect = { onPick(AppStyle.entries[it]) }
-        )
-        Hint(if (style == AppStyle.Ritmo) Res.string.app_style_ritmo_desc else Res.string.app_style_material_desc)
-    }
-}
 
 private fun RitmoPalette.label(): StringResource = when (this) {
     RitmoPalette.Monochrome -> Res.string.ritmo_monochrome
@@ -100,45 +77,55 @@ private fun RitmoPalette.label(): StringResource = when (this) {
     RitmoPalette.Custom -> Res.string.ritmo_custom
 }
 
-/** Ritmo's palettes, each as its action colour over its gradient, and the editor of the custom one while it is on. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The colour of Ritmo: its palettes, black and white, one of the user's own (a gradient and an accent) or one built
+ * from a photo. The last one is a custom palette like any other, known by being what its photo gives.
+ */
 @Composable
-internal fun RitmoPalettes(theme: ThemeSettings, onThemeChange: (ThemeSettings) -> Unit) {
-    val dark = Surface.luminance() < 0.5f
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            maxItemsInEachRow = 4
-        ) {
-            RitmoPalette.entries.forEach { palette ->
-                val on = theme.ritmoPalette == palette
-                val colors = theme.copy(ritmoPalette = palette).ritmoSource
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .selectable(selected = on, role = Role.RadioButton) {
-                            onThemeChange(
-                                if (palette == RitmoPalette.Custom && theme.ritmoCustom == null) theme.copy(ritmoPalette = palette, ritmoCustom = theme.customStart())
-                                else theme.copy(ritmoPalette = palette)
-                            )
-                        }
-                        .padding(vertical = 4.dp)
-                ) {
-                    RitmoSwatch(colors, dark, on)
-                    Text(
-                        stringResource(palette.label()), style = MaterialTheme.typography.labelMedium, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                        color = if (on) OnSurface else OnSurfaceVariant
-                    )
+internal fun RitmoColorPanel(theme: ThemeSettings, onThemeChange: (ThemeSettings) -> Unit) {
+    val current by rememberUpdatedState(theme)
+    fun fromPhoto(seed: Int, found: List<Int> = current.photoColors) =
+        onThemeChange(current.copy(ritmoPalette = RitmoPalette.Custom, ritmoCustom = ritmoFrom(seed), photoSeed = seed, photoColors = found))
+
+    val pickPhoto = rememberPhotoColorsPicker { found -> fromPhoto(found.first(), found) }
+    val custom = theme.ritmoPalette == RitmoPalette.Custom
+    // The colours of a photo can be taken as the start of one's own: the editor then opens on them
+    var editing by remember { mutableStateOf(false) }
+    val ofPhoto = !editing && custom && theme.photoColors.isNotEmpty() && theme.photoSeed?.let(::ritmoFrom) == theme.ritmoCustom
+    SettingsPanel {
+        PickerHeader(stringResource(Res.string.theme_section_color), stringResource(if (ofPhoto) Res.string.theme_source_photo else theme.ritmoPalette.label()))
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                (RitmoPalette.entries - RitmoPalette.Monochrome - RitmoPalette.Custom).forEach { palette ->
+                    ColorDot(Color(palette.accent), stringResource(palette.label()), theme.ritmoPalette == palette) { onThemeChange(theme.copy(ritmoPalette = palette)) }
                 }
             }
+            ColorSourceRow(
+                stringResource(Res.string.ritmo_monochrome), stringResource(Res.string.color_monochrome_ritmo_desc),
+                theme.ritmoPalette == RitmoPalette.Monochrome, mark = { ColorSourceMark(HalfAndHalf) }
+            ) { onThemeChange(theme.copy(ritmoPalette = RitmoPalette.Monochrome)) }
+            val own = theme.ritmoCustom ?: RitmoCustom.Default
+            ColorSourceRow(
+                stringResource(Res.string.ritmo_custom), stringResource(Res.string.color_custom_ritmo_desc), custom && !ofPhoto,
+                mark = { ColorSourceMark(Brush.linearGradient(listOf(Color(own.start), Color(own.end)))) }
+            ) {
+                editing = true
+                if (!custom) onThemeChange(theme.copy(ritmoPalette = RitmoPalette.Custom, ritmoCustom = theme.ritmoCustom ?: theme.customStart()))
+            }
+            ColorSourceRow(
+                stringResource(Res.string.theme_source_photo), stringResource(Res.string.color_photo_desc), ofPhoto, mark = { PhotoMark(theme.photoColors) }
+            ) {
+                editing = false
+                theme.photoColors.firstOrNull()?.let { fromPhoto(theme.photoSeed ?: it) } ?: pickPhoto()
+            }
         }
-        if (theme.ritmoPalette == RitmoPalette.Custom) RitmoCustomEditor(theme, onThemeChange)
+        val dark = settingsColors().dark
+        val (start, end) = ritmoGradient(theme.ritmoSource, dark)
+        Box(Modifier.fillMaxWidth().height(5.dp).background(Brush.horizontalGradient(listOf(start, end)), CircleShape))
+        when {
+            ofPhoto -> PhotoColors(theme.photoColors, pickPhoto) { ColorDot(Color(it), null, theme.photoSeed == it) { fromPhoto(it) } }
+            custom -> RitmoCustomEditor(theme, onThemeChange)
+        }
     }
 }
 
@@ -147,43 +134,28 @@ private fun ThemeSettings.customStart(): RitmoCustom =
     if (ritmoPalette == RitmoPalette.Monochrome || ritmoPalette == RitmoPalette.Custom) RitmoCustom.Default
     else RitmoCustom(ritmoPalette.start, ritmoPalette.end, ritmoPalette.accent)
 
-@Composable
-private fun RitmoSwatch(source: ColorSource.Ritmo, dark: Boolean, selected: Boolean) {
-    val (start, end) = ritmoGradient(source, dark)
-    val action = ritmoAction(source, dark)
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .border(2.dp, if (selected) Primary else Color.Transparent, CircleShape)
-            .padding(5.dp)
-            .clip(CircleShape)
-            .background(Brush.linearGradient(listOf(start, end))),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            Modifier.size(24.dp).clip(CircleShape).background(action),
-            contentAlignment = Alignment.Center
-        ) {
-            if (selected) Icon(
-                Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp),
-                tint = if (action.luminance() > 0.5f) Color.Black else Color.White
-            )
-        }
-    }
+/** A palette from one colour of a photo: strong enough for an accent, with a gradient towards the next hue. */
+internal fun ritmoFrom(seed: Int): RitmoCustom {
+    val (hue, saturation, brightness) = Color(seed).toHSV().toList()
+    // A grey stays one: there is no hue in it to bring out
+    val strong = if (saturation < 0.12f) saturation else saturation.coerceAtLeast(0.55f)
+    val accent = Color.fromHSV(hue, strong, brightness.coerceIn(0.72f, 0.95f)).toArgb()
+    return RitmoCustom(accent, Color.fromHSV((hue + 36f) % 360f, strong * 0.85f, 1f).toArgb(), accent)
 }
 
 /** Three wells (start, end, accent): the chosen one takes the hue, the vividness or a hex code. */
 @Composable
 private fun RitmoCustomEditor(theme: ThemeSettings, onThemeChange: (ThemeSettings) -> Unit) {
     val current by rememberUpdatedState(theme)
+    val look = settingsColors()
     val colors = theme.ritmoCustom ?: RitmoCustom.Default
     var well by remember { mutableIntStateOf(2) }
     val argb = when (well) { 0 -> colors.start; 1 -> colors.end; else -> colors.accent }
     // The sliders move a local colour; the theme is written when a finger lifts, not at every frame
     var hue by remember(argb) { mutableFloatStateOf(Color(argb).toHSV()[0]) }
     var vividness by remember(argb) { mutableFloatStateOf(vividnessOf(argb)) }
-    var moved by remember(argb) { mutableFloatStateOf(0f) }
-    val shown = if (moved == 0f) Color(argb) else vivid(hue, vividness)
+    var moved by remember(argb) { mutableStateOf(false) }
+    val shown = if (moved) vivid(hue, vividness) else Color(argb)
 
     fun write(value: Int) {
         val base = current.ritmoCustom ?: RitmoCustom.Default
@@ -198,52 +170,34 @@ private fun RitmoCustomEditor(theme: ThemeSettings, onThemeChange: (ThemeSetting
         )
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf(
-                Res.string.ritmo_well_start to colors.start, Res.string.ritmo_well_end to colors.end,
-                Res.string.ritmo_well_accent to colors.accent
-            ).forEachIndexed { index, (label, value) ->
-                val name = stringResource(label)
-                val on = well == index
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .selectable(selected = on, role = Role.RadioButton) { well = index }
-                        .semantics { contentDescription = name },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .border(2.dp, if (on) Primary else Color.Transparent, RoundedCornerShape(16.dp))
-                            .padding(5.dp)
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(if (on) shown else Color(value))
-                            .padding(vertical = 22.dp)
-                    )
-                    Text(
-                        name, style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (on) FontWeight.Bold else null, color = if (on) OnSurface else OnSurfaceVariant
-                    )
-                }
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        listOf(
+            Res.string.ritmo_well_start to colors.start, Res.string.ritmo_well_end to colors.end, Res.string.ritmo_well_accent to colors.accent
+        ).forEachIndexed { index, (label, value) ->
+            val on = well == index
+            val press = rememberRedesignPress()
+            Column(
+                modifier = Modifier.weight(1f).pressShrink(press).selectable(on, press.interaction, null, role = Role.RadioButton) { well = index },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().height(54.dp).border(2.dp, if (on) look.accent else Color.Transparent, RoundedCornerShape(20.dp))
+                        .padding(5.dp).background(if (on) shown else Color(value), RoundedCornerShape(15.dp))
+                )
+                Text(
+                    stringResource(label), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                    color = if (on) look.on else look.onVariant
+                )
             }
         }
-        GradientSlider(
-            label = stringResource(Res.string.hue), valueText = "${hue.toInt()}°", value = hue, range = 0f..360f,
-            track = Brush.horizontalGradient(RAINBOW), thumb = shown,
-            onChange = { hue = it; moved = 1f }, onFinished = { write(vivid(hue, vividness).toArgb()) }
-        )
-        GradientSlider(
-            label = stringResource(Res.string.ritmo_vividness), valueText = "${(vividness * 100).toInt()}%", value = vividness, range = 0f..1f,
-            track = Brush.horizontalGradient(listOf(vivid(hue, 0f), vivid(hue, 1f))), thumb = shown,
-            onChange = { vividness = it; moved = 1f }, onFinished = { write(vivid(hue, vividness).toArgb()) }
-        )
-        HexField(argb, onHex = ::write, modifier = Modifier.fillMaxWidth())
-        Hint(Res.string.ritmo_custom_hint)
     }
+    HueSlider(stringResource(Res.string.hue), hue, shown, onChange = { hue = it; moved = true }) { write(vivid(hue, vividness).toArgb()) }
+    ColorSlider(
+        stringResource(Res.string.ritmo_vividness), "${(vividness * 100).toInt()}%", vividness, { vividness = it; moved = true }, 0f..1f,
+        Brush.horizontalGradient(listOf(vivid(hue, 0f), vivid(hue, 1f))), shown, look
+    ) { write(vivid(hue, vividness).toArgb()) }
+    HexField(argb, onHex = ::write, modifier = Modifier.fillMaxWidth())
+    PickerHint(Res.string.ritmo_custom_hint)
 }
 
 /** From a soft grey-ish tone to the full colour; never so dark or pale that it stops being an accent. */

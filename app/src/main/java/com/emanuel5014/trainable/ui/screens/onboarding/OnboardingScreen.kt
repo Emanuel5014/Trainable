@@ -22,7 +22,7 @@ import com.emanuel5014.trainable.data.ai.AiModelVariant
 import com.emanuel5014.trainable.data.remote.nextcloud.NextcloudBackupFile
 import com.emanuel5014.trainable.ui.components.shared.ModelImportOption
 import com.emanuel5014.trainable.ui.screens.settings.AiProvidersViewModel
-import com.emanuel5014.trainable.ui.screens.settings.LanguageDialog
+import com.emanuel5014.trainable.ui.screens.settings.LanguageSheet
 import com.emanuel5014.trainable.ui.screens.settings.languageName
 import kotlin.system.exitProcess
 
@@ -212,8 +212,8 @@ fun OnboardingScreen(
     )
 
     if (showLanguageDialog) {
-        LanguageDialog(
-            currentLanguage = currentLanguage,
+        LanguageSheet(
+            current = currentLanguage,
             onPick = { code ->
                 viewModel.setLanguage(code) {
                     showLanguageDialog = false

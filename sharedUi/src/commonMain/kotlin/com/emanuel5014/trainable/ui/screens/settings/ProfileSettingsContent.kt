@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -17,25 +16,21 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -53,6 +48,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -65,13 +61,10 @@ import com.emanuel5014.trainable.data.model.ProfileLook
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.avatar_initials
 import com.emanuel5014.trainable.sharedui.resources.avatar_photo
-import com.emanuel5014.trainable.sharedui.resources.back
-import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.emanuel5014.trainable.sharedui.resources.card_background
 import com.emanuel5014.trainable.sharedui.resources.card_deco_default
 import com.emanuel5014.trainable.sharedui.resources.card_deco_logo
 import com.emanuel5014.trainable.sharedui.resources.card_deco_photo
-import com.emanuel5014.trainable.sharedui.resources.nav_settings
 import com.emanuel5014.trainable.sharedui.resources.nickname
 import com.emanuel5014.trainable.sharedui.resources.nickname_clear
 import com.emanuel5014.trainable.sharedui.resources.nickname_placeholder
@@ -90,13 +83,11 @@ import com.emanuel5014.trainable.ui.profile.ProfileAvatar
 import com.emanuel5014.trainable.ui.profile.ProfilePhoto
 import com.emanuel5014.trainable.ui.profile.rememberProfilePhoto
 import com.emanuel5014.trainable.ui.profile.rememberProfilePhotoChooser
-import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
-import com.emanuel5014.trainable.ui.redesign.TopCircleButton
-import com.emanuel5014.trainable.ui.util.bodyPadding
-import com.emanuel5014.trainable.ui.util.scrollEndInset
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import kotlinx.coroutines.flow.merge
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -116,7 +107,6 @@ private val CardDecoration.label: StringResource
  */
 @Composable
 fun ProfileSettingsContent(onNavigateBack: () -> Unit, state: SettingsState) {
-    val colors = rememberRedesignColors()
     val user by state.currentUser.collectAsState()
     val look by state.profileLook.collectAsState()
     val expiry by state.membershipExpiry.collectAsState()
@@ -132,166 +122,43 @@ fun ProfileSettingsContent(onNavigateBack: () -> Unit, state: SettingsState) {
     val shownName = nickname?.trim()?.takeIf { it.isNotEmpty() } ?: user?.username ?: "Athlete"
     var confirmReset by remember { mutableStateOf(false) }
 
-    Scaffold(containerColor = colors.page) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues.bodyPadding())
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Redesign.Margin)
-                .padding(top = 4.dp, bottom = 32.dp + paddingValues.scrollEndInset())
-        ) {
-            TopCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.back), colors, onClick = onNavigateBack)
-
-            Header(colors)
-
-            MembershipCard(
-                look = look,
-                name = shownName,
-                expiryMillis = expiry,
-                avatarPhoto = avatarPhoto,
-                cardPhoto = cardPhoto
-            )
-            Spacer(Modifier.height(24.dp))
-
-            Section(colors) {
-                SectionLabel(stringResource(Res.string.profile_photo), colors)
-                PhotoSection(look, shownName, avatarPhoto, colors, onChoose = chooseAvatar, onStyle = state::setAvatarStyle)
+    SettingsPage(stringResource(Res.string.profile_title), onNavigateBack) {
+        val colors = settingsColors()
+        Text(
+            stringResource(Res.string.profile_subtitle), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium,
+            color = LocalSettingsLook.current?.note ?: colors.onVariant, modifier = Modifier.padding(horizontal = 4.dp)
+        )
+        MembershipCard(look = look, name = shownName, expiryMillis = expiry, avatarPhoto = avatarPhoto, cardPhoto = cardPhoto)
+        SettingsPanel {
+            PickerLabel(stringResource(Res.string.profile_photo))
+            PhotoSection(look, shownName, avatarPhoto, colors, onChoose = chooseAvatar, onStyle = state::setAvatarStyle)
+        }
+        SettingsPanel(spacing = 10.dp) {
+            NicknameSection(nickname.orEmpty(), colors) { typed ->
+                nickname = typed
+                typed.trim().takeIf { it.isNotEmpty() && it != user?.username }?.let(state::updateUsername)
             }
-
-            Spacer(Modifier.height(16.dp))
-            Section(colors) {
-                NicknameSection(nickname.orEmpty(), colors) { typed ->
-                    nickname = typed
-                    typed.trim().takeIf { it.isNotEmpty() && it != user?.username }?.let(state::updateUsername)
-                }
+        }
+        SettingsPanel {
+            PickerLabel(stringResource(Res.string.card_background))
+            DecorationRow(look = look, expiry = expiry, cardPhoto = cardPhoto, colors = colors) { decoration ->
+                if (decoration == CardDecoration.Photo && cardPhoto == null) chooseCard() else state.setCardDecoration(decoration)
             }
-
-            Spacer(Modifier.height(16.dp))
-            Section(colors) {
-                SectionLabel(stringResource(Res.string.card_background), colors)
-                Spacer(Modifier.height(14.dp))
-                DecorationRow(
-                    look = look,
-                    expiry = expiry,
-                    cardPhoto = cardPhoto,
-                    colors = colors,
-                    onPick = { decoration ->
-                        if (decoration == CardDecoration.Photo && cardPhoto == null) chooseCard()
-                        else state.setCardDecoration(decoration)
-                    }
-                )
-                if (look.decoration == CardDecoration.Photo && cardPhoto != null) {
-                    Spacer(Modifier.height(12.dp))
-                    PillButton(stringResource(Res.string.profile_change_photo), colors, onClick = chooseCard)
-                }
+            if (look.decoration == CardDecoration.Photo && cardPhoto != null) {
+                SheetButton(stringResource(Res.string.profile_change_photo), colors, icon = Icons.Rounded.AddPhotoAlternate, onClick = chooseCard)
             }
-
-            Spacer(Modifier.height(16.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .clip(RoundedCornerShape(26.dp))
-                    .clickable(role = Role.Button) { confirmReset = true },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(Res.string.profile_reset),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = colors.accent
-                )
-            }
+        }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            SheetButton(stringResource(Res.string.profile_reset), colors, icon = Icons.Rounded.RestartAlt, danger = true) { confirmReset = true }
         }
     }
 
-    if (confirmReset) {
-        AlertDialog(
-            onDismissRequest = { confirmReset = false },
-            title = { Text(stringResource(Res.string.profile_reset)) },
-            text = { Text(stringResource(Res.string.profile_reset_text)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmReset = false
-                    state.resetProfileLook()
-                }) { Text(stringResource(Res.string.reset)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmReset = false }) { Text(stringResource(Res.string.cancel)) }
-            }
-        )
-    }
-}
-
-@Composable
-private fun Header(colors: RedesignColors) {
-    Column(Modifier.padding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = stringResource(Res.string.nav_settings).uppercaseUi(),
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 1.sp,
-            color = colors.accent
-        )
-        Text(
-            text = stringResource(Res.string.profile_title).uppercaseUi(),
-            fontSize = 36.sp,
-            lineHeight = 40.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-1).sp,
-            color = colors.on,
-            maxLines = 1
-        )
-        Text(
-            text = stringResource(Res.string.profile_subtitle),
-            fontSize = 15.sp,
-            lineHeight = 20.sp,
-            fontWeight = FontWeight.Medium,
-            color = colors.onVariant,
-            modifier = Modifier.padding(top = 6.dp)
-        )
-    }
-}
-
-@Composable
-private fun Section(colors: RedesignColors, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Redesign.CardRadius))
-            .background(colors.cardHigh)
-            .padding(18.dp),
-        content = content
-    )
-}
-
-@Composable
-private fun SectionLabel(text: String, colors: RedesignColors, modifier: Modifier = Modifier) {
-    Text(
-        text = text.uppercaseUi(),
-        fontSize = 11.sp,
-        lineHeight = 15.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.6.sp,
-        color = colors.onVariant,
-        modifier = modifier
-    )
-}
-
-@Composable
-private fun PillButton(text: String, colors: RedesignColors, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .heightIn(min = 36.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(colors.accent.copy(alpha = 0.14f))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center
+    if (confirmReset) RedesignConfirm(
+        stringResource(Res.string.profile_reset), stringResource(Res.string.profile_reset_text), stringResource(Res.string.reset),
+        rememberRedesignColors(), onDismiss = { confirmReset = false }, danger = true
     ) {
-        Text(text = text, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, color = colors.accent)
+        confirmReset = false
+        state.resetProfileLook()
     }
 }
 
@@ -306,14 +173,11 @@ private fun PhotoSection(
     onStyle: (AvatarStyle) -> Unit
 ) {
     val changePhoto = stringResource(Res.string.profile_change_photo)
-    Spacer(Modifier.height(14.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClickLabel = changePhoto, onClick = onChoose)
-        ) {
-            ProfileAvatar(look = look, name = name, photo = photo, size = 88.dp, colors = colors)
+        Box {
+            Box(Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = changePhoto, onClick = onChoose)) {
+                ProfileAvatar(look = look, name = name, photo = photo, size = 88.dp, colors = colors)
+            }
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -335,10 +199,10 @@ private fun PhotoSection(
                 fontWeight = FontWeight.Medium,
                 color = colors.onVariant
             )
-            PillButton(changePhoto, colors, onClick = onChoose)
+            SheetButton(changePhoto, colors, icon = Icons.Rounded.AddPhotoAlternate, onClick = onChoose)
         }
     }
-    Box(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp).height(1.dp).background(colors.separator))
+    Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(1.dp).background(colors.separator))
     Row(
         modifier = Modifier.fillMaxWidth().selectableGroup(),
         horizontalArrangement = Arrangement.SpaceEvenly
@@ -393,8 +257,8 @@ private fun PhotoSection(
 @Composable
 private fun NicknameSection(value: String, colors: RedesignColors, onValueChange: (String) -> Unit) {
     val clear = stringResource(Res.string.nickname_clear)
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 12.dp)) {
-        SectionLabel(stringResource(Res.string.nickname), colors, Modifier.weight(1f))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { PickerLabel(stringResource(Res.string.nickname)) }
         Text(
             text = "${value.length}/$NICKNAME_MAX",
             fontSize = 12.sp,
@@ -448,7 +312,7 @@ private fun NicknameSection(value: String, colors: RedesignColors, onValueChange
         lineHeight = 18.sp,
         fontWeight = FontWeight.Medium,
         color = colors.onVariant,
-        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp)
+        modifier = Modifier.padding(horizontal = 4.dp)
     )
 }
 

@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui
 
+import com.emanuel5014.trainable.data.remote.ReleaseNoteItem
 import com.emanuel5014.trainable.ui.guide.guideCover
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -10,8 +11,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -35,7 +34,6 @@ import com.emanuel5014.trainable.ui.screens.settings.DonorsContent
 import com.emanuel5014.trainable.ui.navigation.Donors
 import com.emanuel5014.trainable.ui.navigation.ImportHistory
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
@@ -338,7 +336,7 @@ internal fun IosNavGraph(
 
 /** The Settings, the fifth tab. */
 @Composable
-private fun IosSettingsTab(navController: NavHostController) {
+private fun IosSettingsTab(navController: NavHostController, onOpenDashboard: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     // The app font has no emoji glyph on iOS; keep the original text accessible and draw its heart inline.
     val authorHeart = remember {
@@ -358,19 +356,18 @@ private fun IosSettingsTab(navController: NavHostController) {
         onNavigateToPersonalizationSettings = { navController.navigate(PersonalizationSettings) },
         onNavigateToProfile = { navController.navigate(ProfileSettings) },
         onNavigateToNotificationSettings = { navController.navigate(NotificationSettings) },
-        languageUi = { IosLanguageSetting() },
+        onOpenDashboard = onOpenDashboard,
+        languageRow = { IosLanguageSetting() },
         platformSections = { IosDataSection(onNavigateToImportHistory = { navController.navigate(ImportHistory) }) },
         aboutSection = {
             AboutSettingsSection(
                 versionName = versionName,
-                authorHeart = authorHeart,
-                onOpenSource = { uriHandler.openUri("https://github.com/Emanuel5014/Trainable") },
-                onSupport = { uriHandler.openUri("https://ko-fi.com/emanuel5014") },
+                platform = ReleaseNoteItem.PLATFORM_IOS,
+                language = com.emanuel5014.trainable.platform.IosAppLocale.language(),
+                onOpenUrl = { uriHandler.openUri(it) },
                 onNavigateToDonors = { navController.navigate(Donors) },
-                onAuthorEasterEgg = { uriHandler.openUri("https://www.youtube.com/watch?v=5jc_R9_im9w") },
-                updateAction = { IosWhatsNewButton() }
+                authorHeart = authorHeart
             )
-            Spacer(modifier = Modifier.height(8.dp))
         }
     )
 }
@@ -446,7 +443,9 @@ private fun IosMainTabs(
                 }
             )
             com.emanuel5014.trainable.ui.components.NavBarPage.Settings ->
-                if (com.emanuel5014.trainable.ui.components.rememberSettingsReady(pagerState)) IosSettingsTab(navController)
+                if (com.emanuel5014.trainable.ui.components.rememberSettingsReady(pagerState)) IosSettingsTab(
+                    navController, onOpenDashboard = { routineScope.launch { pagerState.animateScrollToPage(0) } }
+                )
         }
     }
     // "Save as routine": the offer after a quick workout and the sheets the tabs ask for

@@ -121,7 +121,8 @@ fun MainPagerScreen(
                 onNavigateToProfile = { navController.navigate(ProfileSettings) },
                 onNavigateToNotificationSettings = { navController.navigate(NotificationSettings) },
                 onNavigateToDonors = { navController.navigate(Donors) },
-                onNavigateToImportHistory = { navController.navigate(ImportHistory) }
+                onNavigateToImportHistory = { navController.navigate(ImportHistory) },
+                onOpenDashboard = { scope.launch { pagerState.animateScrollToPage(0) } }
             )
         }
     }

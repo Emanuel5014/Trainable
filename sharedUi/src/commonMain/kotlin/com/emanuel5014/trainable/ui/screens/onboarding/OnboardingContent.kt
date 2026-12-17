@@ -1,9 +1,5 @@
 package com.emanuel5014.trainable.ui.screens.onboarding
 
-import com.emanuel5014.trainable.data.model.ThemeSource
-import com.emanuel5014.trainable.ui.screens.settings.PALETTE_NAMES
-import com.emanuel5014.trainable.ui.screens.settings.label
-import kotlinx.coroutines.flow.first
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,13 +33,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.emanuel5014.trainable.sharedui.resources.*
+import com.emanuel5014.trainable.data.model.ThemeSettings
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.ic_app_logo
+import com.emanuel5014.trainable.sharedui.resources.onboarding_save_failed
+import com.emanuel5014.trainable.sharedui.resources.theme_mode_dark
+import com.emanuel5014.trainable.sharedui.resources.theme_mode_light
+import com.emanuel5014.trainable.sharedui.resources.theme_mode_system
 import com.emanuel5014.trainable.ui.components.LocalShowMessage
 import com.emanuel5014.trainable.ui.components.isKeyboardVisible
+import com.emanuel5014.trainable.ui.screens.settings.colorName
 import com.emanuel5014.trainable.ui.theme.Primary
 import com.emanuel5014.trainable.ui.theme.Surface
 import com.emanuel5014.trainable.ui.util.PlatformBackHandler
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
@@ -143,12 +149,8 @@ fun OnboardingContent(
         else -> stringResource(Res.string.theme_mode_system)
     }
 
-    // "Da foto", "Preset · Blu"…: the source, and for a preset its name, in the new section's terms
-    val colorsView = themeSettings?.migrated(wallpaperSupported, wallpaperColors)
-    val colorsSource = colorsView?.source ?: ThemeSource.Preset
-    val colorsLabel = if (colorsSource == ThemeSource.Preset) {
-        stringResource(colorsSource.label()) + " · " + stringResource(PALETTE_NAMES[(colorsView?.palette ?: 0).coerceIn(0, PALETTE_NAMES.lastIndex)])
-    } else stringResource(colorsSource.label())
+    // "Da foto", "Blu"…: the name of the colour in use, in the new section's terms
+    val colorsLabel = (themeSettings ?: ThemeSettings()).migrated(wallpaperSupported, wallpaperColors).colorName()
 
     Box(modifier = Modifier.fillMaxSize().background(Surface)) {
         Box(

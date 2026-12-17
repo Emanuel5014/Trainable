@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -83,6 +84,7 @@ fun RedesignField(
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
     trailing: (@Composable () -> Unit)? = null
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -100,7 +102,8 @@ fun RedesignField(
         textStyle = LocalTextStyle.current.merge(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = colors.on),
         cursorBrush = SolidColor(colors.accent),
         keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions
+        keyboardActions = keyboardActions,
+        visualTransformation = visualTransformation
     ) { field ->
         Row(
             modifier = Modifier

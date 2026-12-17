@@ -1,8 +1,5 @@
 package com.emanuel5014.trainable.ui
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,19 +7,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.data.remote.ReleaseNoteItem
 import com.emanuel5014.trainable.data.remote.ReleaseNotes
 import com.emanuel5014.trainable.platform.IosAppLocale
-import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.whats_new_settings
-import com.emanuel5014.trainable.ui.components.GymButton
 import com.emanuel5014.trainable.ui.components.WhatsNewSheet
 import com.emanuel5014.trainable.ui.components.bundledReleaseNotes
-import com.emanuel5014.trainable.ui.theme.Primary
 import com.emanuel5014.trainable.util.releaseCoreVersion
-import org.jetbrains.compose.resources.stringResource
 import platform.Foundation.NSBundle
 import platform.Foundation.NSUserDefaults
 
@@ -64,29 +54,6 @@ internal fun IosWhatsNewAfterUpdate() {
             notes = null
         })
     }
-}
-
-/** Settings > About: opens the notes of the installed version again; hidden when the build has none. */
-@Composable
-internal fun IosWhatsNewButton() {
-    var available by remember { mutableStateOf<ReleaseNotes?>(null) }
-    var open by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { available = IosWhatsNew.notes() }
-    val notes = available ?: return
-    GymButton(
-        onClick = { open = true },
-        containerColor = Primary.copy(alpha = 0.1f),
-        contentColor = Primary,
-        height = 48,
-        contentPadding = PaddingValues(horizontal = 24.dp)
-    ) {
-        Text(
-            text = stringResource(Res.string.whats_new_settings),
-            fontWeight = FontWeight.ExtraBold,
-            style = MaterialTheme.typography.labelLarge
-        )
-    }
-    if (open) IosWhatsNewSheet(notes, onDismiss = { open = false })
 }
 
 @Composable

@@ -269,6 +269,9 @@ private fun TrainableIosApp() {
         else -> isSystemInDarkTheme()
     }
 
+    val screenBackground by preferences.screenBackground.collectAsState(
+        initial = com.emanuel5014.trainable.data.model.ScreenBackground(com.emanuel5014.trainable.data.model.ScreenBackgroundStyle.None)
+    )
     IosTheme(themeSettings, darkTheme = isDark) {
         // As on Android, nothing until the navbar style is read, so the bar never swaps once drawn
         val style = navBarStyle
@@ -283,6 +286,7 @@ private fun TrainableIosApp() {
             com.emanuel5014.trainable.ui.components.LocalDistanceUnit provides distanceUnit,
             com.emanuel5014.trainable.ui.components.LocalShowMessage provides rememberIosShowMessage(),
             LocalHapticsSetting provides preferences.hapticEnabled,
+            com.emanuel5014.trainable.ui.screens.settings.LocalScreenBackground provides screenBackground,
             com.emanuel5014.trainable.ui.guide.LocalGuide provides IosAppGraph.guide,
             LocalAdvancedProgramming provides advancedProgramming,
             LocalNavBarStyle provides style,

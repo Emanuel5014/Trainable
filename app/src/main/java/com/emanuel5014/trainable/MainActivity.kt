@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable
 
+import com.emanuel5014.trainable.data.model.ScreenBackground
+import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
+import com.emanuel5014.trainable.ui.screens.settings.LocalScreenBackground
 import com.emanuel5014.trainable.ui.guide.guideCover
 import com.emanuel5014.trainable.ui.guide.LocalGuide
 import com.emanuel5014.trainable.ui.guide.GuideLayer
@@ -297,6 +300,7 @@ class MainActivity : FragmentActivity() {
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
 
+            val screenBackground by userPreferencesRepository.screenBackground.collectAsState(initial = ScreenBackground(ScreenBackgroundStyle.None))
             // Null until read, so the first frame never shows the wrong navbar
             val navBarStyle by userPreferencesRepository.navBarStyle.collectAsState(initial = null)
             val glassSettings by userPreferencesRepository.glassSettings.collectAsState(initial = GlassSettings())
@@ -314,6 +318,7 @@ class MainActivity : FragmentActivity() {
             GymTrackingTheme(theme = themeSettings, darkTheme = isDark) {
               CompositionLocalProvider(
                   LocalGuide provides guide,
+                  LocalScreenBackground provides screenBackground,
                   LocalAdvancedProgramming provides advancedProgramming,
                   LocalRpeSettings provides rpeSettings,
                   LocalExerciseMediaEnabled provides exerciseMediaEnabled,

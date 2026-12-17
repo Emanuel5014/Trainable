@@ -2,177 +2,111 @@ package com.emanuel5014.trainable.ui.screens.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.LocalCafe
 import androidx.compose.material.icons.rounded.VolunteerActivism
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.components.GymCard
-import com.emanuel5014.trainable.ui.theme.*
-import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.data.remote.ReleaseNotes
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.ic_github
-import com.emanuel5014.trainable.sharedui.resources.ic_kofi
 import com.emanuel5014.trainable.sharedui.resources.about
 import com.emanuel5014.trainable.sharedui.resources.buy_me_a_coffee
 import com.emanuel5014.trainable.sharedui.resources.donors_desc
 import com.emanuel5014.trainable.sharedui.resources.donors_title
+import com.emanuel5014.trainable.sharedui.resources.ic_github
 import com.emanuel5014.trainable.sharedui.resources.star_on_github
+import com.emanuel5014.trainable.sharedui.resources.whats_new_settings
+import com.emanuel5014.trainable.ui.components.WhatsNewSheet
+import com.emanuel5014.trainable.ui.components.bundledReleaseNotes
+import com.emanuel5014.trainable.util.releaseCoreVersion
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
-/** About links shared by both apps; the Android updater is supplied only by the Android shell. */
+/** About the app, the same on both; the Android updater's rows are supplied only by the Android shell ([updateRows]). */
 @Composable
 fun AboutSettingsSection(
     versionName: String,
-    onOpenSource: () -> Unit,
-    onSupport: () -> Unit,
+    /** Which app this is, for the notes meant only for one of the two. */
+    platform: String,
+    language: String,
+    onOpenUrl: (String) -> Unit,
     onNavigateToDonors: () -> Unit,
-    onAuthorEasterEgg: () -> Unit,
-    githubIcon: Painter = painterResource(Res.drawable.ic_github),
-    kofiIcon: Painter = painterResource(Res.drawable.ic_kofi),
     authorHeart: InlineTextContent? = null,
-    updateAction: @Composable () -> Unit = {}
+    updateRows: @Composable () -> Unit = {}
 ) {
+    val colors = settingsColors()
     var easterEggClicks by remember { mutableIntStateOf(0) }
-    SettingsSection(title = stringResource(Res.string.about)) {
-        GymCard(containerColor = SurfaceContainerHigh) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = if (versionName.isBlank()) "Trainable" else "Trainable v$versionName",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = OnSurface,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = remember {
-                                buildAnnotatedString {
-                                    append("Made with ")
-                                    appendInlineContent("authorHeart", "❤️")
-                                    append(" by Emanuel5014")
-                                }
-                            },
-                            inlineContent = authorHeart?.let { mapOf("authorHeart" to it) } ?: emptyMap(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OnSurfaceVariant,
-                            modifier = Modifier.clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) {
-                                easterEggClicks++
-                                if (easterEggClicks >= 3) {
-                                    onAuthorEasterEgg()
-                                    easterEggClicks = 0
-                                }
-                            }
-                        )
-                    }
-                    updateAction()
-                }
-
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 4.dp),
-                    color = Surface.copy(alpha = 0.5f)
+    SettingsGroup(stringResource(Res.string.about)) {
+        SettingsCard {
+            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    if (versionName.isBlank()) "Trainable" else "Trainable v$versionName",
+                    fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = colors.on
                 )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    GymButton(
-                        onClick = {
-                            onOpenSource()
-                        },
-                        modifier = Modifier.weight(1f),
-                        containerColor = Surface.copy(alpha = 0.5f),
-                        contentColor = OnSurface
-                    ) {
-                        Icon(
-                            painter = githubIcon,
-                            contentDescription = null,
-                            tint = OnSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(Res.string.star_on_github), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelLarge)
-                    }
-
-                    GymButton(
-                        onClick = {
-                            onSupport()
-                        },
-                        modifier = Modifier.weight(1f),
-                        containerColor = Surface.copy(alpha = 0.5f),
-                        contentColor = OnSurface
-                    ) {
-                        Icon(
-                            painter = kofiIcon,
-                            contentDescription = null,
-                            tint = Color.Unspecified,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(Res.string.buy_me_a_coffee), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 4.dp),
-                    color = Surface.copy(alpha = 0.5f)
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { onNavigateToDonors() }
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Icon(
-                            imageVector = Icons.Rounded.VolunteerActivism,
-                            contentDescription = null,
-                            tint = Primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text(
-                                stringResource(Res.string.donors_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = OnSurface,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Text(
-                                stringResource(Res.string.donors_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = OnSurfaceVariant
-                            )
+                Text(
+                    text = remember {
+                        buildAnnotatedString {
+                            append("Made with ")
+                            appendInlineContent("authorHeart", "❤️")
+                            append(" by Emanuel5014")
+                        }
+                    },
+                    inlineContent = authorHeart?.let { mapOf("authorHeart" to it) } ?: emptyMap(),
+                    fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
+                    modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                        easterEggClicks++
+                        if (easterEggClicks >= 3) {
+                            onOpenUrl("https://www.youtube.com/watch?v=5jc_R9_im9w")
+                            easterEggClicks = 0
                         }
                     }
-                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = OnSurfaceVariant)
-                }
+                )
             }
+            updateRows()
+            WhatsNewRow(versionName, platform, language, onOpenUrl)
+            SettingsRow(
+                stringResource(Res.string.star_on_github), painter = painterResource(Res.drawable.ic_github), external = true,
+                onClick = { onOpenUrl("https://github.com/Emanuel5014/Trainable") }
+            )
+            SettingsRow(
+                stringResource(Res.string.buy_me_a_coffee), icon = Icons.Rounded.LocalCafe, external = true,
+                onClick = { onOpenUrl("https://ko-fi.com/emanuel5014") }
+            )
+            SettingsRow(
+                stringResource(Res.string.donors_title), icon = Icons.Rounded.VolunteerActivism,
+                description = stringResource(Res.string.donors_desc), onClick = onNavigateToDonors
+            )
         }
     }
+}
+
+/** Opens the notes of the installed version; nothing when the build carries none of its own. */
+@Composable
+private fun WhatsNewRow(versionName: String, platform: String, language: String, onOpenUrl: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val notes by produceState<ReleaseNotes?>(null, versionName, platform) {
+        value = bundledReleaseNotes(platform)?.takeIf { releaseCoreVersion(it.version) == releaseCoreVersion(versionName) }
+    }
+    val shown = notes ?: return
+    SettingsRow(stringResource(Res.string.whats_new_settings), icon = Icons.Rounded.AutoAwesome, onClick = { open = true })
+    if (open) WhatsNewSheet(shown, language, onOpenUrl, onDismiss = { open = false })
 }

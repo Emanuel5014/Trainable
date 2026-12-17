@@ -8,16 +8,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.data.model.NavBarStyle
-import com.emanuel5014.trainable.data.model.ThemeSource
-import com.emanuel5014.trainable.sharedui.resources.*
-import com.emanuel5014.trainable.ui.screens.settings.ThemeSourceContent
-import com.emanuel5014.trainable.ui.screens.settings.ThemeStyleGrid
-import com.emanuel5014.trainable.ui.screens.settings.customColorStart
-import com.emanuel5014.trainable.ui.screens.settings.label
-import com.emanuel5014.trainable.ui.screens.settings.themeSources
-import com.emanuel5014.trainable.ui.screens.settings.withSource
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.onboarding_colors_more
+import com.emanuel5014.trainable.sharedui.resources.onboarding_colors_title
+import com.emanuel5014.trainable.sharedui.resources.theme_section_color
+import com.emanuel5014.trainable.sharedui.resources.theme_section_style
+import com.emanuel5014.trainable.ui.screens.settings.MaterialColorPicker
+import com.emanuel5014.trainable.ui.screens.settings.SchemeGrid
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -38,23 +38,16 @@ fun ColorsStep(model: OnboardingModel, systemAvailable: Boolean, wallpaperColors
         val loaded = stored ?: return@OnboardingPage
         // A theme from before the Themes section is shown (and first written) in its terms, as in Settings
         val theme = remember(loaded, systemAvailable, wallpaperColors) { loaded.migrated(systemAvailable, wallpaperColors) }
-        val customStart = customColorStart()
 
         Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OptionLabel(stringResource(Res.string.theme_section_color))
-                val sources = themeSources(systemAvailable)
-                val names = sources.associateWith { stringResource(it.label()) }
-                OptionGroup(
-                    sources, theme.source ?: ThemeSource.Preset, { names.getValue(it) },
-                    { model.setThemeSettings(theme.withSource(it, customStart)) }
-                )
-                ThemeSourceContent(theme, wallpaperColors, customStart, model::setThemeSettings, advanced = false)
+                MaterialColorPicker(theme, systemAvailable, wallpaperColors, model::setThemeSettings, advanced = false)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OptionLabel(stringResource(Res.string.theme_section_style))
-                ThemeStyleGrid(theme, systemAvailable, wallpaperColors, model::setThemeSettings)
+                SchemeGrid(theme, systemAvailable, wallpaperColors, model::setThemeSettings)
             }
 
             Text(

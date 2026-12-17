@@ -3,6 +3,7 @@ package com.emanuel5014.trainable.ui.redesign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +46,8 @@ fun RedesignDialog(
     onDismiss: () -> Unit,
     text: String? = null,
     body: (@Composable ColumnScope.() -> Unit)? = null,
+    /** Over the title. */
+    mark: (@Composable () -> Unit)? = null,
     buttons: @Composable () -> Unit
 ) {
     val shape = RoundedRectangle(Redesign.BigCardRadius)
@@ -67,6 +70,7 @@ fun RedesignDialog(
                     modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    if (mark != null) Box(Modifier.padding(bottom = 14.dp)) { mark() }
                     Text(
                         text = title, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = colors.on,
                         textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 6.dp).semantics { heading() }

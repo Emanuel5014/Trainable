@@ -1,9 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
-import com.emanuel5014.trainable.ui.redesign.topControl
 import androidx.compose.foundation.BorderStroke
-import com.emanuel5014.trainable.sharedui.resources.home_gym
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,38 +11,41 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.model.ProfileLook
-import com.emanuel5014.trainable.ui.profile.ProfileAvatar
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.SolidColor
 import com.emanuel5014.trainable.domain.guide.FirstStep
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.dashboard_date
 import com.emanuel5014.trainable.sharedui.resources.expired
 import com.emanuel5014.trainable.sharedui.resources.gym_membership
+import com.emanuel5014.trainable.sharedui.resources.home_gym
 import com.emanuel5014.trainable.sharedui.resources.membership_until
 import com.emanuel5014.trainable.sharedui.resources.tap_to_set
 import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.guide.guideAnchor
 import com.emanuel5014.trainable.ui.guide.guideFirstStepsShown
 import com.emanuel5014.trainable.ui.guide.guideStepDone
+import com.emanuel5014.trainable.ui.profile.ProfileAvatar
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.SectionHeader
@@ -55,14 +55,15 @@ import com.emanuel5014.trainable.ui.redesign.TopBarProgress
 import com.emanuel5014.trainable.ui.redesign.TopCircleButton
 import com.emanuel5014.trainable.ui.redesign.pivotAction
 import com.emanuel5014.trainable.ui.redesign.pivotActionContent
+import com.emanuel5014.trainable.ui.redesign.topControl
 import com.emanuel5014.trainable.ui.screens.history.MonthCalendar
 import com.emanuel5014.trainable.ui.theme.Error
 import com.emanuel5014.trainable.ui.util.DateFormatter
 import com.emanuel5014.trainable.ui.util.uppercaseUi
+import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 
 /** The membership chip at its widest, at the top of the page; it shrinks to the avatar as the page scrolls. */
 private val ChipWide = 178.dp
@@ -119,6 +120,19 @@ internal fun DashboardTopBar(
     }
 }
 
+/** A day as the Dashboard writes it: weekday, day and month. */
+@Composable
+internal fun dashboardDate(day: LocalDate): String {
+    val weekdays = remember { MonthCalendar.weekdayNames() }
+    val months = remember { MonthCalendar.monthNames() }
+    return stringResource(
+        Res.string.dashboard_date,
+        weekdays.getOrElse(day.dayOfWeek.isoDayNumber - 1) { "" },
+        day.day,
+        months.getOrElse(day.month.ordinal) { "" }
+    )
+}
+
 /** The head of the Dashboard: today's date over the big title. */
 @Composable
 internal fun DashboardHeader(
@@ -130,15 +144,7 @@ internal fun DashboardHeader(
     bar: TopBarProgress,
     modifier: Modifier = Modifier
 ) {
-    val weekdays = remember { MonthCalendar.weekdayNames() }
-    val months = remember { MonthCalendar.monthNames() }
-    val date = stringResource(
-        Res.string.dashboard_date,
-        weekdays.getOrElse(today.dayOfWeek.isoDayNumber - 1) { "" },
-        today.day,
-        months.getOrElse(today.month.ordinal) { "" }
-    )
-    SectionHeader(eyebrow = date, title = title, next = next, onNext = onNext, colors = colors, bar = bar, modifier = modifier)
+    SectionHeader(eyebrow = dashboardDate(today), title = title, next = next, onNext = onNext, colors = colors, bar = bar, modifier = modifier)
 }
 
 /**

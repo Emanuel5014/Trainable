@@ -42,9 +42,7 @@ fun ModelImportOption(
     modifier: Modifier = Modifier,
     centered: Boolean = false
 ) {
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) onPicked(uri)
-    }
+    val pick = rememberModelPicker(onPicked)
     val alignment = if (centered) Alignment.CenterHorizontally else Alignment.Start
     val textAlign = if (centered) TextAlign.Center else TextAlign.Start
 
@@ -56,8 +54,7 @@ fun ModelImportOption(
         TextButton(
             onClick = {
                 onClearError()
-                // The picker cannot filter on the .litertlm extension, so every file is offered and checked afterwards
-                picker.launch(arrayOf("*/*"))
+                pick()
             }
         ) {
             Icon(Icons.Rounded.FileOpen, contentDescription = null, tint = Primary, modifier = Modifier.size(20.dp))
@@ -87,8 +84,16 @@ fun ModelImportOption(
     }
 }
 
+/** Opens the files for a model. They cannot be filtered on the .litertlm extension: every one is offered, and checked afterwards. */
 @Composable
-private fun ModelImportError.message(): String = when (this) {
+fun rememberModelPicker(onPicked: (Uri) -> Unit): () -> Unit {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) onPicked(uri) }
+    return { picker.launch(arrayOf("*/*")) }
+}
+
+/** Why the last import was refused. */
+@Composable
+fun ModelImportError.message(): String = when (this) {
     ModelImportError.NotLiteRtLm -> stringResource(R.string.ai_import_error_format)
     ModelImportError.UnsupportedModel -> stringResource(R.string.ai_import_error_unsupported)
     is ModelImportError.NotEnoughSpace ->

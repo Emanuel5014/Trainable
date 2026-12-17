@@ -5,6 +5,8 @@ import androidx.compose.material3.FloatingActionButtonElevation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -105,9 +107,10 @@ fun Modifier.surfaceGlass(part: GlassPart): Modifier {
     val glass = LocalGlassSettings.current
     if (!glass.isOn(part)) return this
     val amount = glass.intensity
-    val background = MaterialTheme.colorScheme.surface
+    // Read as state while drawing: the glass over a plain colour draws itself again only when a state it read changes
+    val background by rememberUpdatedState(MaterialTheme.colorScheme.surface)
     val dark = background.luminance() < 0.5f
-    val body = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = lerp(0.9f, 0.35f, amount))
+    val body by rememberUpdatedState(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = lerp(0.9f, 0.35f, amount)))
     val backdrop = rememberCanvasBackdrop { drawRect(background) }
     val scope = rememberCoroutineScope()
     val touch = remember(scope) { GlassTouch(scope) }

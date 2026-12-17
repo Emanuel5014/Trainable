@@ -330,19 +330,17 @@ fun SheetButton(
     height: Dp = if (main) FooterHeight else Redesign.TopControl,
     onClick: () -> Unit
 ) {
-    val shown = if (enabled) 1f else OffAlpha
-    val (body, onBody) = when {
+    // Off, every button is the same quiet grey: a faded accent leaves its label unreadable
+    val (body, ink) = when {
+        !enabled -> colors.track to colors.onVariant.copy(alpha = 0.7f)
         main && danger -> colors.danger()
         main -> colors.action to colors.onAction
         else -> colors.track to (if (danger) MaterialTheme.colorScheme.error else colors.on)
     }
-    val ink = onBody.copy(alpha = shown)
     Row(
         modifier = modifier
             .height(height)
-            .redesignButton(
-                CircleShape, (if (main) body.copy(alpha = body.alpha * shown) else body).compositeOver(colors.sheet), enabled = enabled, onClick = onClick
-            )
+            .redesignButton(CircleShape, body.compositeOver(colors.sheet), enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically

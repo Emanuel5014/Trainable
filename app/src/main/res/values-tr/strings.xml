@@ -15,11 +15,8 @@
     <string name="confirm">Onayla</string>
     <string name="finish">Bitir</string>
     <string name="continue_text">Devam Et</string>
-    <string name="reset">Sıfırla</string>
     <string name="retry">Tekrar Dene</string>
     <string name="dismiss">Kapat</string>
-    <string name="yes">EVET</string>
-    <string name="no">HAYIR</string>
     <string name="selected">Seçili</string>
     <string name="total">Toplam</string>
     <string name="share">Paylaş</string>
@@ -82,8 +79,6 @@
     <string name="end_date">BİTİŞ TARİHİ:</string>
     <string name="expires">Bitiş:</string>
     <string name="expiration_date">Bitiş Tarihi</string>
-    <string name="swipe_actions">Kaydırma İşlemleri</string>
-    <string name="swipe_actions_desc">Öğeleri düzenlemek/arşivlemek/silmek ve egzersizler arasında geçmek için kaydırmayı etkinleştir</string>
     <string name="edit_category">Kategoriyi Düzenle</string>
 
     <!-- Exercises -->
@@ -120,13 +115,8 @@
     <string name="warmup_timer_finished">Isınma sayacı bitti!</string>
     <string name="warmup_timer_description">Isınma, esneme veya başka bir aktivite için sayaç ayarla</string>
     <string name="warmup_timer_notifications_desc">Isınma sayacını sistem bildirimlerinde göster</string>
-    <string name="auto_stop_cardio_at_target">Hedefte kardiyoyu otomatik durdur</string>
-    <string name="auto_stop_cardio_at_target_desc">Hedef süreye ulaşıldığında sayacı otomatik duraklat</string>
-    <string name="auto_stop_time_weight_at_target">Hedefte süreli setleri otomatik durdur</string>
-    <string name="auto_stop_time_weight_at_target_desc">Set hedef süresine ulaşıldığında sayacı otomatik duraklat</string>
     <string name="exercise_media_too_large">Bu dosya çok büyük. %1$d MB altında bir dosya seç.</string>
     <string name="exercise_media_unsupported">Bu dosya açılamadı. Bir görsel veya GIF seç.</string>
-    <string name="workout_settings">Antrenman</string>
     <string name="add_duration">Süre ekle</string>
 
     <!-- Workout Session -->
@@ -174,11 +164,7 @@
 
     <!-- Settings -->
     <string name="personalization">KİŞİSELLEŞTİRME</string>
-    <string name="data_backup">VERİ VE YEDEKLEME</string>
     <string name="account">Hesap</string>
-    <string name="weekly_goal">HAFTALIK HEDEF</string>
-    <string name="tactile_feedback">Dokunsal Geri Bildirim</string>
-    <string name="tactile_feedback_desc">Etkileşimlerde titreşim</string>
     <string name="vibration_on_interactions">Etkileşimlerde titreşim</string>
     <string name="dynamic_color">Dinamik Renk</string>
     <string name="dynamic_color_desc">Duvar kağıdından Material You renklerini kullan</string>
@@ -186,21 +172,13 @@
     <string name="app_palette_desc">Uygulama için özel bir renk şeması seç</string>
     <string name="theme_mode">Tema</string>
     <string name="theme_mode_system">Sistem varsayılanı</string>
-    <string name="theme_mode_light">Açık</string>
-    <string name="theme_mode_dark">Koyu</string>
     <string name="theme_mode_light_short">A</string>
     <string name="theme_mode_dark_short">K</string>
 
     <!-- Personalization - Palettes & Styles -->
     <string name="notifications">BİLDİRİMLER</string>
-    <string name="timer_notifications">Sayaç Bildirimleri</string>
     <string name="timer_notifications_desc">Dinlenme sayacını ve EMOM turlarını sistem bildirimlerinde göster</string>
-    <string name="lockscreen_vibration">Kilit Ekranı Titreşimi</string>
-    <string name="vibration_default">Varsayılan</string>
-    <string name="vibration_seconds">%d saniye</string>
     <string name="gym_membership_notifications">Üyelik Uyarıları</string>
-    <string name="gym_membership_notifications_desc">Üyeliğin sona ermeden önce bildirim gönder</string>
-    <string name="notify_days_before">Önceden Bildirim Süresi</string>
     <string name="gym_membership_expiring">Üyelik Sona Eriyor</string>
     <string name="gym_membership_expiring_desc">Spor salonu üyeliğin %d gün içinde sona erecek. Yenilemeyi unutma!</string>
     <string name="web_server_notification_channel_name">Web Sunucusu</string>
@@ -215,9 +193,9 @@
     <string name="web_server_inactive">Sunucu pasif</string>
     <string name="web_server_open_browser">Tarayıcıda aç:</string>
     <string name="web_server_instructions">Bilgisayarını aynı Wi-Fi ağına bağla ve yukarıdaki adresi aç.</string>
-    <string name="web_pin_title">TARAYICI İÇİN KOD</string>
+    <string name="web_pin_title">Tarayıcı için kod</string>
     <string name="web_pin_changes_in">Tarayıcıya yaz · %1$s içinde değişir</string>
-    <string name="web_browsers_title">BAĞLI TARAYICILAR</string>
+    <string name="web_browsers_title">Bağlı tarayıcılar</string>
     <string name="web_browsers_empty">Henüz tarayıcı yok. Adresi bilgisayarında aç ve kodu yaz.</string>
     <string name="web_last_seen">Son kullanım %1$s</string>
     <string name="web_last_seen_now">Şu anda kullanılıyor</string>
@@ -239,99 +217,31 @@
     <string name="web_restore_confirm">Geri yükle</string>
     <string name="web_http_note">Bağlantı şifreli değil: paneli yalnızca güvendiğin Wi-Fi ağlarında kullan.</string>
     <string name="web_paired_toast">%1$s artık web paneline bağlı</string>
-    <string name="language">Dil</string>
-    <string name="language_system_default">Sistem Varsayılanı</string>
     <string name="current_language">Mevcut: %s</string>
-    <string name="language_english">English</string>
-    <string name="language_italian">Italiano</string>
-    <string name="language_spanish">Español</string>
-    <string name="language_french">Français</string>
-    <string name="language_german">Deutsch</string>
-    <string name="language_portuguese">Português</string>
-    <string name="language_turkish">Türkçe</string>
 
     <!-- Backup & Data -->
-    <string name="auto_backup">Otomatik Yedekleme</string>
-    <string name="auto_backup_setup">Otomatik Yedekleme Kurulumu</string>
-    <string name="backup_enabled">Her %d günde bir</string>
-    <string name="backup_disabled">Devre dışı</string>
     <string name="backup_settings">Yedekleme Ayarları</string>
-    <string name="storage_location">Depolama Konumu</string>
     <string name="custom_folder">Özel klasör</string>
-    <string name="choose_folder">Klasör seç</string>
     <string name="folder_selected">Klasör seçildi</string>
-    <string name="folder_required_desc">Otomatik yedeklemeleri etkinleştirmek için bir klasör seçilmesi gerekir.</string>
-    <string name="configure_backup">Otomatik yedekleme ayarlarını yapılandır</string>
-    <string name="frequency">Sıklık</string>
-    <string name="keep_last">Son yedekleri tut</string>
-    <string name="backup_s">%d yedek</string>
-    <string name="day_s">%d gün</string>
-    <string name="export_database">VERİTABANINI DIŞA AKTAR</string>
-    <string name="export_csv">CSV DIŞA AKTAR</string>
-    <string name="import_database">VERİTABANINI İÇE AKTAR</string>
     <string name="export_failed">Dışa aktarma başarısız</string>
     <string name="import_successful">İçe aktarma başarılı</string>
     <string name="import_failed">İçe aktarma başarısız</string>
-    <string name="importing_database">İçe aktarılıyor...</string>
     <string name="exporting_csv">CSV dışa aktarılıyor...</string>
     <string name="export_ready">Dışa aktarma hazır</string>
     <string name="csv_exported_successfully">CSV başarıyla dışa aktarıldı!</string>
     <string name="error_writing_file">Dosya yazma hatası: %s</string>
     <string name="database_imported">Veritabanı içe aktarıldı. Uygulama yeniden başlatılıyor...</string>
-    <string name="include_images">Görseller Dahil Edilsin mi?</string>
-    <string name="include_images_description">Yedeğine program fotoğraflarını ve egzersiz görsellerini dahil etmek ister misin? Bu işlem dosya boyutunu artıracaktır.</string>
     <string name="preparing_share">Antrenman kartın hazırlanıyor...</string>
-    <string name="edit_backup">DÜZENLE</string>
 
     <!-- Nextcloud Backup -->
-    <string name="nextcloud_title">Nextcloud Bulut Yedekleme</string>
-    <string name="nextcloud_backup_desc">Verilerini özel Nextcloud sunucuna yedekle ve geri yükle.</string>
     <string name="nextcloud_configured_as">%2$s üzerinde %1$s olarak bağlı</string>
-    <string name="nextcloud_not_configured">Yapılandırılmamış</string>
     <string name="nextcloud_configure">Nextcloud\'u Yapılandır</string>
-    <string name="nextcloud_setup_title">Nextcloud Kurulumu</string>
-    <string name="nextcloud_server_url">Sunucu URL\'si</string>
-    <string name="nextcloud_server_url_hint">https://cloud.example.com</string>
-    <string name="nextcloud_username">Kullanıcı Adı</string>
-    <string name="nextcloud_password_token">Uygulama Şifresi / Şifre</string>
-    <string name="nextcloud_password_hint">Uygulama Şifresi veya Şifre gir</string>
-    <string name="nextcloud_remote_folder">Uzak Klasör</string>
-    <string name="nextcloud_remote_folder_hint">örn. Trainable/Backups</string>
-    <string name="nextcloud_app_password_notice">İpucu: Güvenlik için Nextcloud Ayarlar &gt; Güvenlik &gt; Cihazlar ve oturumlar bölümünden oluşturulan bir Uygulama Şifresi kullan.</string>
-    <string name="nextcloud_test_connection">Bağlantıyı Test Et</string>
-    <string name="nextcloud_testing_connection">Bağlantı test ediliyor...</string>
-    <string name="nextcloud_connection_successful">Bağlantı başarılı!</string>
-    <string name="nextcloud_connection_failed">Bağlantı başarısız: %s</string>
-    <string name="nextcloud_backup_now">Nextcloud\'a Yedekle</string>
-    <string name="nextcloud_restore">Nextcloud\'dan Geri Yükle</string>
-    <string name="nextcloud_disconnect">Bağlantıyı Kes</string>
-    <string name="nextcloud_disconnect_confirm">Nextcloud bağlantısını kesmek istediğine emin misin? Sunucudaki yedekler silinmeyecek.</string>
-    <string name="nextcloud_auto_backup">Nextcloud Otomatik Yedekleme</string>
-    <string name="nextcloud_auto_backup_desc">Planlanmış yedekleri otomatik olarak Nextcloud\'a yükle</string>
-    <string name="nextcloud_auto_backup_setup">Nextcloud Otomatik Yedekleme Kurulumu</string>
-    <string name="nextcloud_auto_backup_summary">Her %1$d günde bir • Son %2$d • %3$s</string>
-    <string name="restore_action">Geri Yükle</string>
-    <string name="backup_type_auto">Otomatik</string>
-    <string name="backup_type_manual">Manuel</string>
-    <string name="with_images">Görsellerle</string>
-    <string name="without_images">Görselsiz</string>
-    <string name="nextcloud_wifi_only">Yalnızca Wi-Fi</string>
-    <string name="nextcloud_wifi_only_desc">Yedekleri Nextcloud\'a yalnızca Wi-Fi bağlıyken yükle</string>
-    <string name="nextcloud_backups_list_title">Nextcloud Yedekleri</string>
-    <string name="nextcloud_restore_picker_desc">Bu cihaza geri yüklenecek yedeği seç</string>
-    <string name="nextcloud_loading_backups">Nextcloud yedekleri yükleniyor...</string>
-    <string name="nextcloud_no_backups_found">Uzak klasörde yedek bulunamadı</string>
-    <string name="nextcloud_restore_confirm_title">Veritabanı Geri Yüklensin mi?</string>
-    <string name="nextcloud_restore_confirm_desc">Bu yedeği geri yüklemek mevcut uygulama verilerinin üzerine yazacak ve Trainable\'ı yeniden başlatacak. Devam edilsin mi?</string>
     <string name="nextcloud_restoring">Nextcloud\'dan geri yükleniyor...</string>
     <string name="nextcloud_backup_success">Yedek Nextcloud\'a başarıyla yüklendi!</string>
     <string name="nextcloud_backup_failed">Nextcloud yedeklemesi başarısız: %s</string>
     <string name="nextcloud_uploading">Yedek Nextcloud\'a yükleniyor...</string>
 
     <!-- Reset -->
-    <string name="reset_app_button">UYGULAMAYI SIFIRLA</string>
-    <string name="reset_app_dialog">Uygulama Sıfırlansın mı?</string>
-    <string name="reset_app_message">Bu işlem antrenmanlar, programlar ve ayarlar dahil tüm verilerini silecek. Bu işlem geri alınamaz.</string>
     <string name="restarting_app">Uygulama yeniden başlatılıyor...</string>
     <string name="reset_complete">Sıfırlama tamamlandı. Yeniden başlatılıyor...</string>
     <string name="reset_failed">Sıfırlama başarısız: %s</string>
@@ -437,16 +347,7 @@
     <string name="update_open_release">GitHub\'da aç</string>
     <string name="update_error_other_source">Trainable\'ın bu kopyası GitHub sürümlerinden farklı bir anahtarla imzalanmış (örneğin başka bir mağazadan gelmiş veya özel derleme), bu nedenle Android buradan güncelleyemiyor. GitHub sürümüne geçmek için: verilerini yedekle, uygulamayı kaldır, sürüm sayfasından APK\'yı yükle ve yedeği geri yükle.</string>
     <string name="update_error_wrong_app">Bu sürümdeki dosya bu uygulamaya ait değil, bu yüzden yüklenmedi. Lütfen GitHub\'da bildir.</string>
-    <string name="update_sheet_title">Trainable %s</string>
-    <string name="update_beta_chip">Beta</string>
-    <string name="update_section_new">Yenilikler</string>
-    <string name="update_section_improved">İyileştirmeler</string>
     <string name="update_download_size">Güncelle · %s</string>
-    <string name="update_show_details">Ayrıntıları göster</string>
-    <plurals name="update_fixes_count">
-        <item quantity="one">%d düzeltme</item>
-        <item quantity="other">%d düzeltme</item>
-    </plurals>
 
     <!-- Camera & Photos -->
     <string name="camera">Kamera</string>
@@ -526,23 +427,13 @@
 
     <!-- AI Scan -->
     <string name="ai_device_unsupported">Bu cihaz yerleşik yapay zeka için RAM gereksinimlerini karşılamıyor</string>
-    <string name="ai_model_variant">Model</string>
-    <string name="ai_model_requirements">%1$s indirme · %2$d GB RAM gerektirir</string>
-    <string name="ai_model_download">%1$s indir</string>
-    <string name="ai_model_download_retry">İndirmeyi tekrar dene</string>
-    <string name="ai_model_downloading">Model indiriliyor… %%%1$d</string>
-    <string name="ai_model_ready">Model hazır</string>
     <string name="ai_model_import">Zaten sahip olduğun bir modeli içe aktar</string>
     <string name="ai_model_import_note">Bir Gemma 4 E2B veya E4B .litertlm dosyası seç. Uygulama içine kopyalanır, bu nedenle orijinalini silene kadar kendi boyutu kadar ek yer kaplar.</string>
-    <string name="ai_model_importing">Model içe aktarılıyor… %%%1$d</string>
     <string name="ai_import_error_format">Bu bir LiteRT-LM model dosyası (.litertlm) değil.</string>
     <string name="ai_import_error_unsupported">Bu dosya Trainable\'ın desteklediği Gemma 4 E2B veya E4B değil. GPU, web veya belirli bir çip için derlenmiş sürümler çalışmaz.</string>
     <string name="ai_import_error_space">Yeterli boş alan yok: yaklaşık %1$s gerekli.</string>
     <string name="ai_import_error_read">Dosya okunamadı veya kopyalanamadı. Tekrar dene.</string>
     <string name="ai_import_error_busy">Bu model zaten indiriliyor veya içe aktarılıyor.</string>
-    <string name="ai_model_delete">Sil</string>
-    <string name="ai_model_delete_confirm_title">Model silinsin mi?</string>
-    <string name="ai_model_delete_confirm_desc">Yapay zeka modeli cihazından silinecek. Daha sonra tekrar indirebilirsin.</string>
     <string name="ai_scan_source_title">Antrenman kağıdını tara</string>
     <string name="ai_scanning">Kağıt analiz ediliyor…</string>
     <string name="ai_scan_no_exercises">Fotoğrafta egzersiz algılanmadı</string>
@@ -573,7 +464,6 @@
     <string name="ai_analytics_backend">Backend</string>
     <string name="ai_analytics_cores">Çekirdekler</string>
     <string name="ai_analytics_cpu">CPU Kullanımı</string>
-    <string name="ai_disclaimer_beta">Yapay zeka özellikleri BETA aşamasındadır ve hata yapabilir. Çıkarılan egzersizleri ve ayrıntıları her zaman kontrol et.</string>
     <string name="ai_download_channel_name">Yapay Zeka Model İndirmeleri</string>
     <string name="ai_download_channel_desc">Arka plandaki yapay zeka model indirmelerinin ilerlemesini gösterir</string>
     <string name="ai_download_notification_title">Yapay Zeka Modeli İndiriliyor</string>
@@ -698,8 +588,6 @@
     <string name="ai_program_import">İçe Aktar</string>
     <string name="edit_prescription">Programlamayı düzenle</string>
     <string name="add_prescription">Programlama ekle</string>
-    <string name="advanced_programming">Gelişmiş programlama</string>
-    <string name="advanced_programming_desc" formatted="false">%1RM setleri, duraklama ve zincir gibi teknikler, haftalık programlar, 1RM takibi ve RPE hedefleri</string>
     <string name="ai_program_review_summary">%1$d hafta · %2$d blok</string>
     <string name="ai_program_found_max">Sayfada 1RM bulundu</string>
     <string name="ai_program_save_max_short">Kaydet</string>
@@ -741,17 +629,12 @@
     <string name="program_edit_block_removed">− Blok %1$d: %2$s</string>
 
     <!-- Import workout history from a CSV file -->
-    <string name="import_csv">CSV İÇE AKTAR</string>
     <string name="import_history_template_saved">Örnek dosya kaydedildi</string>
     <string name="import_history_template_error">Dosya kaydedilemedi: %1$s</string>
     <string name="import_history_template_note_warmup">ısınma</string>
     <string name="import_history_template_note_easy">hafif tempo</string>
 
     <!-- Workout journal -->
-    <plurals name="journal_tag_uses">
-        <item quantity="one">%1$d antrenmanda kullanıldı</item>
-        <item quantity="other">%1$d antrenmanda kullanıldı</item>
-    </plurals>
 
     <!-- RPE: a switch, three scales and the five levels of the simplified one -->
     <string name="rpe_level_warmup">Isınma</string>
