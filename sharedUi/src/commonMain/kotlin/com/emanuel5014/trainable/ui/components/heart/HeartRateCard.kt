@@ -2,10 +2,11 @@ package com.emanuel5014.trainable.ui.components.heart
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,12 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -33,13 +33,15 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.local.entity.SessionHeartDataEntity
@@ -55,32 +57,28 @@ import com.emanuel5014.trainable.sharedui.resources.heart_title
 import com.emanuel5014.trainable.sharedui.resources.heart_total_kcal
 import com.emanuel5014.trainable.sharedui.resources.heart_zones
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
+import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
-import com.emanuel5014.trainable.ui.util.uppercaseUi
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import org.jetbrains.compose.resources.stringResource
 
-/** The heart's own red, the same in every theme: the heart icon and the curve. */
-internal val HeartRed = Color(0xFFE5484D)
-
-/** Zones 1..5, from easy to all-out. */
-internal val ZoneColors = listOf(
-    Color(0xFF8E9AAF),
-    Color(0xFF4C9AFF),
-    Color(0xFF3FB950),
-    Color(0xFFF0A030),
-    Color(0xFFE5484D)
-)
+/** Zones 1..5, from easy to all-out: one colour that grows stronger. */
+internal fun zoneColors(accent: Color): List<Color> = listOf(0.3f, 0.46f, 0.62f, 0.8f, 1f).map { accent.copy(alpha = it) }
 
 /** What the card says when there is nothing saved yet. */
 data class HeartCardMessage(val text: String, val action: String?, val onAction: (() -> Unit)?)
 
 /**
- * The heart rate of a workout on one 16 dp grid: a header (heart, title, source, refresh), three centred tiles
- * (average, highest, calories), the curve with its average dashed and its range on the right, and the time in each
- * zone as a segmented bar with a centred legend. With no [data] it shows [message] (or a loader while [syncing]).
+ * The heart rate of a workout: where it comes from, the average, the highest and the calories, the curve with its
+ * average dashed and its range on the right, and the time in each zone. With no [data] it shows [message] (or a loader
+ * while [syncing]).
  */
 @Composable
 fun HeartRateCard(
@@ -93,73 +91,51 @@ fun HeartRateCard(
 ) {
     val colors = rememberRedesignColors()
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(colors.rowBackground)
-            .padding(16.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.rowBackground).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        HeartHeader(colors, source = data?.source, syncing = syncing, onRefresh = onRefresh.takeIf { data != null })
         if (data != null) {
+            HeartHeader(colors, data.source, syncing, onRefresh)
             HeartData(data, maxHeartRate, colors)
-        } else if (message != null) {
-            Column {
-                Text(message.text, style = MaterialTheme.typography.bodySmall, color = colors.onVariant)
-                if (message.action != null && message.onAction != null && !syncing) {
-                    TextButton(onClick = message.onAction) {
-                        Text(message.action, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
+        } else if (message != null) HeartMessage(message, syncing, colors)
+    }
+}
+
+@Composable
+internal fun HeartBadge(colors: RedesignColors) = Box(Modifier.size(32.dp).background(colors.pick, CircleShape), contentAlignment = Alignment.Center) {
+    Icon(Icons.Rounded.FavoriteBorder, contentDescription = null, tint = colors.onPick, modifier = Modifier.size(18.dp))
+}
+
+@Composable
+private fun HeartMessage(message: HeartCardMessage, syncing: Boolean, colors: RedesignColors) = Column {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (message.action == null && syncing) Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { GymLoadingIndicator(size = 24.dp) }
+        else HeartBadge(colors)
+        Text(
+            message.text, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.on,
+            modifier = Modifier.weight(1f).align(Alignment.CenterVertically)
+        )
+    }
+    if (message.action != null && message.onAction != null && !syncing) {
+        SheetButton(message.action, colors, Modifier.align(Alignment.End).padding(top = 12.dp), onClick = message.onAction)
     }
 }
 
 @Composable
 private fun HeartHeader(colors: RedesignColors, source: String?, syncing: Boolean, onRefresh: (() -> Unit)?) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier.size(34.dp).clip(CircleShape).background(HeartRed.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Rounded.Favorite, contentDescription = null, tint = HeartRed, modifier = Modifier.size(18.dp))
-        }
-        Column(modifier = Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            Text(
-                stringResource(Res.string.heart_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = colors.on
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        HeartBadge(colors)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(Res.string.heart_title), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)
+            if (source != null) Text(
+                stringResource(Res.string.heart_source, source), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
+                color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
-            if (source != null) {
-                Text(
-                    stringResource(Res.string.heart_source, source),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
-        when {
-            syncing -> Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) { GymLoadingIndicator(size = 20.dp) }
-            onRefresh != null -> Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(colors.track)
-                    .clickable(onClick = onRefresh),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Rounded.Refresh,
-                    contentDescription = stringResource(Res.string.heart_refresh),
-                    tint = colors.onVariant,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
+        if (syncing) Box(Modifier.size(Redesign.TopControl), contentAlignment = Alignment.Center) { GymLoadingIndicator(size = 24.dp) }
+        else if (onRefresh != null) SheetRoundButton(
+            Icons.Rounded.Refresh, stringResource(Res.string.heart_refresh), colors, size = Redesign.TopControl, onClick = onRefresh
+        )
     }
 }
 
@@ -172,111 +148,78 @@ private fun HeartData(data: SessionHeartDataEntity, maxHeartRate: Int, colors: R
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         HeartTile(colors, data.avgBpm?.toString() ?: "–", stringResource(Res.string.heart_avg), Modifier.weight(1f))
         HeartTile(colors, data.maxBpm?.toString() ?: "–", stringResource(Res.string.heart_max), Modifier.weight(1f))
-        if (kcal != null) {
-            HeartTile(
-                colors,
-                kcal.roundToInt().toString(),
-                stringResource(if (data.activeKcal != null) Res.string.heart_active_kcal else Res.string.heart_total_kcal),
-                Modifier.weight(1f)
-            )
-        }
+        if (kcal != null) HeartTile(
+            colors, kcal.roundToInt().toString(),
+            stringResource(if (data.activeKcal != null) Res.string.heart_active_kcal else Res.string.heart_total_kcal), Modifier.weight(1f)
+        )
     }
-
-    if (points.size >= 2) {
-        Column {
-            HeartCurve(
-                points = points,
-                durationSeconds = durationSeconds,
-                average = data.avgBpm,
-                // The curve is averaged into buckets: the labels name the real highest and lowest reading
-                highestLabel = data.maxBpm,
-                lowestLabel = data.minBpm,
-                labelColor = colors.onVariant,
-                modifier = Modifier.fillMaxWidth().height(104.dp)
-            )
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, end = CURVE_LABEL_GUTTER)) {
-                val style = MaterialTheme.typography.labelSmall
-                Text("0:00", style = style, color = colors.onVariant, modifier = Modifier.weight(1f))
-                Text(clock(durationSeconds / 2), style = style, color = colors.onVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                Text(clock(durationSeconds), style = style, color = colors.onVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+    if (points.size < 2) return
+    Column {
+        HeartCurve(
+            points = points,
+            durationSeconds = durationSeconds,
+            average = data.avgBpm,
+            color = colors.accent,
+            // The curve is averaged into buckets: the labels name the real highest and lowest reading
+            highestLabel = data.maxBpm,
+            lowestLabel = data.minBpm,
+            labelColor = colors.onVariant,
+            modifier = Modifier.fillMaxWidth().height(104.dp)
+        )
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp, end = CURVE_LABEL_GUTTER)) {
+            listOf(0 to TextAlign.Start, durationSeconds / 2 to TextAlign.Center, durationSeconds to TextAlign.End).forEach { (seconds, align) ->
+                Text(
+                    clock(seconds), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = colors.onVariant, textAlign = align,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
+    }
+    val zones = remember(points, maxHeartRate, durationSeconds) { HeartMath.zoneSeconds(points, durationSeconds, maxHeartRate) }
+    val total = zones.sum()
+    // A band without a workout started reads every few minutes: its zones would cover a few minutes of an hour
+    if (total > 0 && total * 2 >= durationSeconds) ZoneTimes(zones, colors)
+}
 
-        val zones = remember(points, maxHeartRate, durationSeconds) { HeartMath.zoneSeconds(points, durationSeconds, maxHeartRate) }
-        val total = zones.sum()
-        // A band without a workout started reads every few minutes: its zones would cover a few minutes of an hour
-        if (total > 0 && total * 2 >= durationSeconds) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(Res.string.heart_zones).let { if (colors.material) it else it.uppercaseUi() },
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp,
-                    color = colors.onVariant
-                )
-                ZoneBar(zones, height = 10.dp, empty = colors.track)
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    zones.forEachIndexed { index, seconds ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                            Text(
-                                "Z${index + 1}",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = ZoneColors[index]
-                            )
-                            Text(
-                                minutes(seconds),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (seconds > 0) colors.on else colors.onVariant
-                            )
-                        }
-                    }
-                }
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ZoneTimes(zones: List<Int>, colors: RedesignColors) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(
+        stringResource(Res.string.heart_zones), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold,
+        color = if (colors.material) colors.accent else colors.onVariant
+    )
+    val tones = zoneColors(colors.accent)
+    ZoneBar(zones, height = 10.dp, tones, empty = colors.track)
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        zones.forEachIndexed { index, seconds ->
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).background(tones[index], CircleShape))
+                Text("Z${index + 1}", fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, color = colors.on)
+                Text("${(seconds + 30) / 60}m", fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant)
             }
         }
     }
 }
 
 @Composable
-private fun HeartTile(colors: RedesignColors, value: String, label: String, modifier: Modifier = Modifier) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(colors.rowBackground)
-            .padding(horizontal = 6.dp, vertical = 10.dp)
-    ) {
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = colors.on, maxLines = 1)
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
-    }
+private fun HeartTile(colors: RedesignColors, value: String, label: String, modifier: Modifier = Modifier) = Column(
+    modifier.semantics(mergeDescendants = true) {}.clip(RoundedCornerShape(20.dp)).background(colors.rowBackground).padding(horizontal = 14.dp, vertical = 10.dp)
+) {
+    Text(label, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(value, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold, color = colors.on, maxLines = 1)
 }
 
 /** The time in each zone as rounded segments with small gaps; [empty] fills the track when nothing is in a zone. */
 @Composable
-internal fun ZoneBar(zones: List<Int>, height: Dp, empty: Color, modifier: Modifier = Modifier) {
+internal fun ZoneBar(zones: List<Int>, height: Dp, tones: List<Color>, empty: Color, modifier: Modifier = Modifier) {
+    val filled = zones.any { it >= 30 }
     Row(
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        modifier = modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(height / 2)).background(empty)
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = modifier.fillMaxWidth().height(height).clip(CircleShape).background(if (filled) Color.Transparent else empty)
     ) {
         zones.forEachIndexed { index, seconds ->
-            // Under half a minute the legend reads 0': no sliver either
-            if (seconds >= 30) {
-                Box(
-                    Modifier
-                        .weight(seconds.toFloat())
-                        .height(height)
-                        .clip(RoundedCornerShape(height / 2))
-                        .background(ZoneColors[index])
-                )
-            }
+            // Under half a minute the legend reads 0: no sliver either
+            if (seconds >= 30) Box(Modifier.weight(seconds.toFloat()).height(height).background(tones[index]))
         }
     }
 }
@@ -294,6 +237,7 @@ internal fun HeartCurve(
     points: List<HeartPoint>,
     durationSeconds: Int,
     average: Int?,
+    color: Color,
     labelColor: Color?,
     modifier: Modifier = Modifier,
     strokeWidth: Dp = 2.dp,
@@ -306,7 +250,7 @@ internal fun HeartCurve(
     val high = maxOf(highest, points.maxOf { it.bpm }) + 5
     val breakGap = remember(points) { HeartMath.breakGapSeconds(points) }
     val measurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(fontSize = 10.sp, color = labelColor ?: Color.Transparent)
+    val labelStyle = LocalTextStyle.current.merge(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = labelColor ?: Color.Transparent)
 
     Canvas(modifier) {
         val gutter = if (labelColor != null) CURVE_LABEL_GUTTER.toPx() else 0f
@@ -332,7 +276,7 @@ internal fun HeartCurve(
         }
         runs.forEach { run ->
             if (run.size == 1) {
-                drawCircle(HeartRed, radius = strokeWidth.toPx(), center = Offset(x(run[0]), y(run[0].bpm)))
+                drawCircle(color, radius = strokeWidth.toPx(), center = Offset(x(run[0]), y(run[0].bpm)))
                 return@forEach
             }
             val line = Path().apply {
@@ -345,8 +289,8 @@ internal fun HeartCurve(
                 lineTo(x(run[0]), size.height)
                 close()
             }
-            drawPath(area, Brush.verticalGradient(listOf(HeartRed.copy(alpha = 0.30f), HeartRed.copy(alpha = 0.02f))))
-            drawPath(line, HeartRed, style = Stroke(width = strokeWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.26f), color.copy(alpha = 0.1f))))
+            drawPath(line, color, style = Stroke(width = strokeWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
 
         if (labelColor != null) {
@@ -370,5 +314,3 @@ private fun clock(seconds: Int): String {
     val m = (seconds % 3600) / 60
     return "$h:${m.toString().padStart(2, '0')}"
 }
-
-private fun minutes(seconds: Int): String = "${(seconds + 30) / 60}'"

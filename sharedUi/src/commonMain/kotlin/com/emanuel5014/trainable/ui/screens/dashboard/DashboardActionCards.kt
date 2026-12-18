@@ -1,110 +1,51 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
-import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
-import com.emanuel5014.trainable.ui.redesign.redesignClick
-import com.emanuel5014.trainable.ui.redesign.pressShrink
-import com.emanuel5014.trainable.ui.screens.history.title
-import com.emanuel5014.trainable.ui.screens.history.displayText
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
-import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Event
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.emanuel5014.trainable.ui.theme.Surface
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.runtime.remember
-import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.no_active_routines_message
-import com.emanuel5014.trainable.sharedui.resources.quick_workout
-import com.emanuel5014.trainable.sharedui.resources.resume_workout
-import com.emanuel5014.trainable.sharedui.resources.select_routine
 import com.emanuel5014.trainable.sharedui.resources.delete
-import com.emanuel5014.trainable.sharedui.resources.started
-import com.emanuel5014.trainable.sharedui.resources.suggested_plan
-import com.emanuel5014.trainable.sharedui.resources.today_workout
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.components.PrescriptionPill
+import com.emanuel5014.trainable.sharedui.resources.home_quick_workout
+import com.emanuel5014.trainable.sharedui.resources.no_active_routines_message
 import com.emanuel5014.trainable.ui.components.QuickSwipeBox
 import com.emanuel5014.trainable.ui.components.quickSwipeDanger
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.OutlineVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.Shapes
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.util.DateFormatter
-import org.jetbrains.compose.resources.StringResource
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.SheetButton
 import org.jetbrains.compose.resources.stringResource
-
-/** Colours, icon and label that tell the three kinds of action apart at a glance. */
-private data class ActionStyle(
-    val container: Color,
-    val content: Color,
-    val accent: Color,
-    val onAccent: Color,
-    val icon: ImageVector,
-    val label: StringResource,
-    /** Painted instead of [container] on the main card (resume only, like the membership card). */
-    val brush: Brush? = null,
-    /** Leading shape, its icon and the label colour on a neutral row. */
-    val rowLead: Color = accent,
-    val rowOnLead: Color = onAccent,
-    val rowLabel: Color = accent
-)
 
 /**
  * Fixed warm colour of an unfinished workout. Like the red of an expired membership it does not follow the palette,
  * so "resume" stands out even with Monochrome or dynamic colours.
  */
 internal val ResumeAmber = Color(0xFFFFA94D)
-private val ResumeAmberDark = Color(0xFF8A5300)
 internal val ResumeInk = Color(0xFF1A1A1A)
 
 /** The amber gradient of an unfinished workout, with the membership card's light/dark strength. */
@@ -115,267 +56,6 @@ internal fun resumeBrush(): Brush {
         if (isDark) listOf(ResumeAmber.copy(alpha = 0.9f), ResumeAmber.copy(alpha = 0.6f))
         else listOf(ResumeAmber.copy(alpha = 0.45f), ResumeAmber.copy(alpha = 0.25f))
     )
-}
-
-@Composable
-private fun actionStyle(action: DashboardAction): ActionStyle {
-    val scheme = MaterialTheme.colorScheme
-    return when (action) {
-        is DashboardAction.Resume -> {
-            // Same light/dark rule and gradient strength as the membership card (MembershipCard)
-            val isDark = with(scheme.surface) { red + green + blue < 1.5f }
-            ActionStyle(
-                container = ResumeAmber, content = ResumeInk, accent = ResumeInk, onAccent = ResumeAmber,
-                icon = Icons.Rounded.PlayArrow, label = Res.string.resume_workout,
-                brush = Brush.linearGradient(
-                    if (isDark) listOf(ResumeAmber.copy(alpha = 0.9f), ResumeAmber.copy(alpha = 0.6f))
-                    else listOf(ResumeAmber.copy(alpha = 0.45f), ResumeAmber.copy(alpha = 0.25f))
-                ),
-                rowLead = ResumeAmber, rowOnLead = ResumeInk,
-                rowLabel = if (isDark) ResumeAmber else ResumeAmberDark
-            )
-        }
-        is DashboardAction.Today -> ActionStyle(
-            scheme.primary, scheme.onPrimary, scheme.onPrimary, scheme.primary,
-            Icons.Rounded.Event, Res.string.today_workout,
-            // On a neutral row Today's own accent (onPrimary, white) would vanish: there its kind colour is primary.
-            rowLead = scheme.primary, rowOnLead = scheme.onPrimary, rowLabel = scheme.primary
-        )
-        is DashboardAction.Suggested -> ActionStyle(
-            scheme.secondaryContainer, scheme.onSecondaryContainer, scheme.onSecondaryContainer, scheme.secondaryContainer,
-            Icons.Rounded.FitnessCenter, Res.string.suggested_plan
-        )
-    }
-}
-
-@Composable
-private fun DashboardAction.title(): String = when (this) {
-    is DashboardAction.Resume -> session.title.displayText()
-    is DashboardAction.Today -> plan.nome
-    is DashboardAction.Suggested -> plan.nome
-}
-
-@Composable
-private fun DashboardAction.subtitle(): String = when (this) {
-    is DashboardAction.Resume -> stringResource(Res.string.started, DateFormatter.format(session.session.timestamp))
-    is DashboardAction.Today -> plan.note ?: stringResource(Res.string.select_routine)
-    is DashboardAction.Suggested -> plan.note ?: stringResource(Res.string.select_routine)
-}
-
-/** Selected cards get the same light primary wash the old resume card had. */
-@Composable
-private fun selectedContainer(base: Color, isSelected: Boolean): Color =
-    if (isSelected) Primary.copy(alpha = 0.12f).compositeOver(base) else base
-
-/** The big card under the info cards: the first thing to start or continue. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun DashboardMainActionCard(
-    action: DashboardAction,
-    weekPill: String?,
-    isSelected: Boolean,
-    isSelectionMode: Boolean,
-    onClick: () -> Unit,
-    /** Null for routines: a long press there should not buzz and swallow the tap. */
-    onLongClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    /** False while the Dashboard is not on screen: the resume animations stop, like the info cards'. */
-    isActive: Boolean = true
-) {
-    val style = actionStyle(action)
-    val animated = style.brush != null && isActive && !isSelectionMode
-    val wavePhase = remember { Animatable(0f) }
-    val pulse = remember { Animatable(0f) }
-    LaunchedEffect(animated) {
-        if (animated) {
-            while (true) {
-                wavePhase.animateTo(1f, tween(6000, easing = LinearEasing))
-                wavePhase.snapTo(0f)
-            }
-        }
-    }
-    LaunchedEffect(animated) {
-        if (animated) {
-            while (true) {
-                pulse.snapTo(0f)
-                pulse.animateTo(1f, tween(1600, easing = FastOutSlowInEasing))
-                delay(400)
-            }
-        } else {
-            pulse.snapTo(0f)
-        }
-    }
-    val press = rememberRedesignPress()
-    Row(
-        modifier = modifier
-            .pressShrink(press)
-            .fillMaxWidth()
-            .clip(Shapes.extraLarge)
-            .then(
-                if (style.brush != null) {
-                    Modifier
-                        .background(Surface)
-                        .background(style.brush)
-                        .drawBehind { drawResumeWave(wavePhase.value) }
-                        .then(if (isSelected) Modifier.background(Primary.copy(alpha = 0.12f)) else Modifier)
-                } else {
-                    Modifier.background(selectedContainer(style.container, isSelected))
-                }
-            )
-            .redesignClick(press, onLongClick = onLongClick, onClick = onClick)
-            .padding(20.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(style.icon, contentDescription = null, tint = style.accent, modifier = Modifier.size(14.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = stringResource(style.label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = style.accent,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Text(
-                text = action.title(),
-                style = MaterialTheme.typography.headlineSmall,
-                color = style.content,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = action.subtitle(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = style.content.copy(alpha = 0.8f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (weekPill != null) {
-                Spacer(modifier = Modifier.height(6.dp))
-                PrescriptionPill(
-                    text = weekPill,
-                    containerColor = style.content.copy(alpha = 0.14f),
-                    contentColor = style.content,
-                    emphasized = true
-                )
-            }
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .then(
-                    // "Live" wave leaving the play button of an unfinished workout
-                    if (style.brush != null) Modifier.drawBehind {
-                        val p = pulse.value
-                        if (p > 0f) {
-                            drawCircle(
-                                color = style.accent.copy(alpha = 0.35f * (1f - p)),
-                                radius = size.minDimension / 2f * (1f + 0.45f * p)
-                            )
-                        }
-                    } else Modifier
-                )
-                .clip(CircleShape)
-                .background(if (isSelectionMode && !isSelected) style.accent.copy(alpha = 0.3f) else style.accent),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = if (isSelected) Icons.Rounded.Check else Icons.Rounded.PlayArrow,
-                contentDescription = null,
-                tint = style.onAccent,
-                modifier = Modifier.size(28.dp)
-            )
-        }
-    }
-}
-
-/** A further action under the main card: same kind colours, smaller. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun DashboardActionRow(
-    action: DashboardAction,
-    weekPill: String?,
-    isSelected: Boolean,
-    isSelectionMode: Boolean,
-    onClick: () -> Unit,
-    /** Null for routines: a long press there should not buzz and swallow the tap. */
-    onLongClick: (() -> Unit)?,
-    modifier: Modifier = Modifier
-) {
-    val style = actionStyle(action)
-    val lead = style.rowLead
-    val onLead = style.rowOnLead
-    val labelColor = style.rowLabel
-    val press = rememberRedesignPress()
-    Row(
-        modifier = modifier
-            .pressShrink(press)
-            .fillMaxWidth()
-            .clip(Shapes.large)
-            .background(selectedContainer(SurfaceContainerHigh, isSelected))
-            .redesignClick(press, onLongClick = onLongClick, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (isSelectionMode && !isSelected) lead.copy(alpha = 0.4f) else lead),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = if (isSelected) Icons.Rounded.Check else style.icon,
-                contentDescription = null,
-                tint = onLead,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(style.label),
-                style = MaterialTheme.typography.labelSmall,
-                color = labelColor,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = action.title(),
-                style = MaterialTheme.typography.titleMedium,
-                color = OnSurface,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            // Two unfinished workouts can share a name: the start date tells them apart, as on the old cards
-            if (action is DashboardAction.Resume) {
-                Text(
-                    text = action.subtitle(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = OnSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        if (weekPill != null) {
-            PrescriptionPill(
-                text = weekPill,
-                containerColor = Primary.copy(alpha = 0.12f),
-                contentColor = Primary,
-                emphasized = true
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-        }
-        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = OnSurfaceVariant)
-    }
 }
 
 /**
@@ -399,61 +79,27 @@ internal fun SessionSwipeToDelete(
                 onDeleteRequest()
             }
         },
-        shape = Shapes.extraLarge
+        shape = RoundedCornerShape(Redesign.CardRadius)
     ) {
         content()
     }
 }
 
-/** Starts a workout without a routine; replaces the old floating button (hidden with the Expressive navbar). */
+/** Starts a workout without a routine; shown when the bar has no button of its own for it. */
 @Composable
-internal fun QuickWorkoutButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    GymButton(
-        onClick = onClick,
-        containerColor = scheme.primaryContainer,
-        contentColor = scheme.onPrimaryContainer,
-        height = 56,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Icon(Icons.Rounded.Bolt, contentDescription = null)
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = stringResource(Res.string.quick_workout),
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
+internal fun QuickWorkoutButton(colors: RedesignColors, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    SheetButton(stringResource(Res.string.home_quick_workout), colors, modifier.fillMaxWidth(), icon = Icons.Rounded.Bolt, main = true, onClick = onClick)
 
-/** Shown in the action zone when there is nothing to start or continue. Not clickable. */
+/** Shown in the week card when there is nothing to start or continue. Not clickable. */
 @Composable
-internal fun NoRoutinesInvite(modifier: Modifier = Modifier) {
-    val outline = OutlineVariant
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .drawBehind {
-                val radius = 24.dp.toPx()
-                drawRoundRect(
-                    color = outline,
-                    cornerRadius = CornerRadius(radius, radius),
-                    style = Stroke(
-                        width = 1.5.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 6.dp.toPx()))
-                    )
-                )
-            }
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Icon(Icons.AutoMirrored.Rounded.ListAlt, contentDescription = null, tint = OnSurfaceVariant)
+internal fun NoRoutinesInvite(colors: RedesignColors, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(44.dp).background(colors.track, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.AutoMirrored.Rounded.ListAlt, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(22.dp))
+        }
         Text(
-            text = stringResource(Res.string.no_active_routines_message),
-            style = MaterialTheme.typography.bodyMedium,
-            color = OnSurfaceVariant
+            stringResource(Res.string.no_active_routines_message), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium,
+            color = colors.onVariant, modifier = Modifier.weight(1f)
         )
     }
 }

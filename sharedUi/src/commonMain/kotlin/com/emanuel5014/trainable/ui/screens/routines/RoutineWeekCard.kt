@@ -51,7 +51,6 @@ import com.emanuel5014.trainable.sharedui.resources.routines_week_rest
 import com.emanuel5014.trainable.sharedui.resources.routines_week_today
 import com.emanuel5014.trainable.ui.components.menu.ExpressiveMenu
 import com.emanuel5014.trainable.ui.components.menu.ExpressiveMenuItem
-import com.emanuel5014.trainable.ui.components.menu.MenuRowPosition
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
@@ -189,7 +188,6 @@ private fun WeekDayColumn(
         plans.forEachIndexed { i, plan ->
             ExpressiveMenuItem(
                 text = plan.plan.nome,
-                position = MenuRowPosition(i, plans.size),
                 leading = {
                     Box(Modifier.size(28.dp).background(colors.tile, CircleShape), contentAlignment = Alignment.Center) {
                         Text("${numberOf(plan)}", fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = colors.onTile, maxLines = 1)

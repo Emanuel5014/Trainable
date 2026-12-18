@@ -1,47 +1,31 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.RemoveCircleOutline
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,29 +34,31 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.local.entity.ExerciseEquipmentEntity
 import com.emanuel5014.trainable.data.local.entity.SetLogEntity
 import com.emanuel5014.trainable.data.repository.EQUIPMENT_NAME_MAX
 import com.emanuel5014.trainable.domain.exercise.SetupNote
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.emanuel5014.trainable.sharedui.resources.delete
 import com.emanuel5014.trainable.sharedui.resources.equipment_add_cd
 import com.emanuel5014.trainable.sharedui.resources.equipment_add_cd_chip
 import com.emanuel5014.trainable.sharedui.resources.equipment_chip_cd
 import com.emanuel5014.trainable.sharedui.resources.equipment_delete_message
 import com.emanuel5014.trainable.sharedui.resources.equipment_delete_title
-import com.emanuel5014.trainable.sharedui.resources.equipment_edit_hint
 import com.emanuel5014.trainable.sharedui.resources.equipment_first_time
 import com.emanuel5014.trainable.sharedui.resources.equipment_first_time_none
 import com.emanuel5014.trainable.sharedui.resources.equipment_first_time_other
@@ -90,89 +76,78 @@ import com.emanuel5014.trainable.sharedui.resources.equipment_sheet_title
 import com.emanuel5014.trainable.sharedui.resources.equipment_start_from
 import com.emanuel5014.trainable.sharedui.resources.equipment_weights_from
 import com.emanuel5014.trainable.sharedui.resources.save
-import com.emanuel5014.trainable.ui.components.GymInputField
-import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDeleteDialog
 import com.emanuel5014.trainable.ui.components.formatWeight
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.Shapes
-import com.emanuel5014.trainable.ui.theme.Surface as SurfaceColor
-import com.emanuel5014.trainable.ui.theme.SurfaceContainer
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.ui.redesign.DialogButtons
+import com.emanuel5014.trainable.ui.redesign.RedesignCard
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.RedesignDialog
+import com.emanuel5014.trainable.ui.redesign.RedesignField
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetLabel
+import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.deform
+import com.emanuel5014.trainable.ui.redesign.pressShrink
+import com.emanuel5014.trainable.ui.redesign.redesignButton
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * The specific cable or machine of the exercise, under its name: filled with its name once one is chosen, else a faint
- * "+ Equipment" chip like the one of the machine setup.
- */
+/** Height of the pills under the name of the exercise. */
+private val PillHeight = 44.dp
+
+/** "+ Equipment", "+ Setup": what can be added to the exercise on screen, only outlined until there is one. */
+@Composable
+internal fun AddPill(label: String, description: String, colors: RedesignColors, modifier: Modifier = Modifier, onClick: () -> Unit) = Row(
+    modifier = modifier
+        .semantics(mergeDescendants = true) { contentDescription = description }
+        .redesignButton(CircleShape, Color.Transparent, border = BorderStroke(1.dp, colors.onVariant.copy(alpha = 0.45f)), onClick = onClick)
+        .heightIn(min = PillHeight)
+        .padding(start = 12.dp, end = 16.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp)
+) {
+    Icon(Icons.Rounded.Add, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(18.dp))
+    Text(label, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.onVariant, maxLines = 1)
+}
+
+/** The specific cable or machine of the exercise, under its name: filled with its name once one is chosen, else "+ Equipment". */
 @Composable
 fun EquipmentChip(name: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = rememberRedesignColors()
     if (name == null) {
-        val description = stringResource(Res.string.equipment_add_cd_chip)
-        Surface(
-            onClick = onClick,
-            shape = CircleShape,
-            color = Color.Transparent,
-            border = BorderStroke(1.dp, OnSurfaceVariant.copy(alpha = 0.45f)),
-            modifier = modifier.semantics { contentDescription = description }
-        ) {
-            Row(
-                modifier = Modifier.height(40.dp).padding(start = 12.dp, end = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(Icons.Rounded.Add, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
-                Text(
-                    text = stringResource(Res.string.equipment_label),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = OnSurfaceVariant
-                )
-            }
-        }
+        AddPill(stringResource(Res.string.equipment_label), stringResource(Res.string.equipment_add_cd_chip), colors, modifier, onClick)
         return
     }
     val description = stringResource(Res.string.equipment_chip_cd, name)
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = Primary,
-        contentColor = OnPrimary,
-        modifier = modifier.semantics { contentDescription = description }
+    Row(
+        modifier = modifier
+            .semantics(mergeDescendants = true) { contentDescription = description }
+            .redesignButton(CircleShape, colors.action, onClick = onClick)
+            .heightIn(min = PillHeight)
+            .padding(start = 14.dp, end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier.height(40.dp).padding(start = 12.dp, end = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(Icons.Rounded.FitnessCenter, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(
-                text = name,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
-        }
+        Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = colors.onAction, modifier = Modifier.size(18.dp))
+        Text(
+            name, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.onAction, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+        )
+        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = colors.onAction, modifier = Modifier.size(20.dp))
     }
 }
 
 /** "Weights from last time on Straight cable": says where the weights of the sets come from. */
 @Composable
-fun EquipmentWeightsLine(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = stringResource(Res.string.equipment_weights_from, name),
-        style = MaterialTheme.typography.bodySmall,
-        color = OnSurfaceVariant,
-        modifier = modifier
-    )
-}
+fun EquipmentWeightsLine(name: String, modifier: Modifier = Modifier) = Text(
+    stringResource(Res.string.equipment_weights_from, name), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold,
+    color = rememberRedesignColors().onVariant, modifier = modifier
+)
 
 /**
  * The first time on a piece of equipment: nothing to copy, so the weights are left to the lifter, with what was last
@@ -188,40 +163,25 @@ fun EquipmentStartCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = rememberRedesignColors()
     val weight = formatWeight(start.weightKg, weightUnit)
     val last = "$weight × ${start.reps}"
-    Surface(shape = Shapes.large, color = SurfaceContainer, modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = stringResource(Res.string.equipment_first_time, equipmentName),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = OnSurface
-            )
-            Text(
-                text = if (fromName != null) stringResource(Res.string.equipment_first_time_other, fromName, last)
-                else stringResource(Res.string.equipment_first_time_none, last),
-                style = MaterialTheme.typography.bodyMedium,
-                color = OnSurfaceVariant
-            )
+    RedesignCard(colors.cardMid, modifier.fillMaxWidth(), radius = 28.dp, contentPadding = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(Res.string.equipment_first_time, equipmentName), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold,
+                    color = colors.on
+                )
+                Text(
+                    if (fromName != null) stringResource(Res.string.equipment_first_time_other, fromName, last)
+                    else stringResource(Res.string.equipment_first_time_none, last),
+                    fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.onVariant
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(onClick = onStart, shape = CircleShape, color = SurfaceContainerHighest, contentColor = OnSurface) {
-                    Box(modifier = Modifier.heightIn(min = 44.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = stringResource(Res.string.equipment_start_from, weight).uppercaseUi(),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                }
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 44.dp)) {
-                    Text(
-                        text = stringResource(Res.string.equipment_i_choose).uppercaseUi(),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = OnSurface
-                    )
-                }
+                SheetButton(stringResource(Res.string.equipment_i_choose), colors, Modifier.weight(1f), height = 48.dp, onClick = onDismiss)
+                SheetButton(stringResource(Res.string.equipment_start_from, weight), colors, Modifier.weight(1f), main = true, height = 48.dp, onClick = onStart)
             }
         }
     }
@@ -229,9 +189,8 @@ fun EquipmentStartCard(
 
 /**
  * Which cable or machine the exercise is done on: one row per piece of equipment with its last working set and its
- * setup, "no specific equipment", and a field to add one. A long press renames or deletes one.
+ * setup, "no specific equipment", and a field to add one. The pencil renames or deletes one.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EquipmentSheet(
     exerciseName: String,
@@ -245,6 +204,7 @@ fun EquipmentSheet(
     onDelete: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = rememberRedesignColors()
     var newName by rememberSaveable { mutableStateOf("") }
     var editing by remember { mutableStateOf<ExerciseEquipmentEntity?>(null) }
     var deleting by remember { mutableStateOf<ExerciseEquipmentEntity?>(null) }
@@ -255,205 +215,123 @@ fun EquipmentSheet(
             newName = ""
         }
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = SurfaceColor,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .imePadding()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = exerciseName.uppercaseUi(),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Black,
-                    color = Primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+    RedesignSheet(
+        colors, onDismiss,
+        header = { SheetTitle(exerciseName, stringResource(Res.string.equipment_sheet_title), colors) }
+    ) { close ->
+        Text(
+            stringResource(Res.string.equipment_sheet_hint), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            items.forEach { item ->
+                val last = lastSets[item.id]
+                val parts = listOfNotNull(
+                    last?.let { "${formatWeight(it.pesoSollevato, weightUnit)} × ${it.repsEffettive}" },
+                    item.setupNote?.let { SetupNote.oneLine(it) }?.takeIf { it.isNotBlank() }
                 )
-                Text(
-                    text = stringResource(Res.string.equipment_sheet_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = OnSurface
-                )
-                Text(
-                    text = stringResource(Res.string.equipment_sheet_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = OnSurfaceVariant
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items.forEach { item ->
-                    val last = lastSets[item.id]
-                    val parts = listOfNotNull(
-                        last?.let { "${formatWeight(it.pesoSollevato, weightUnit)} × ${it.repsEffettive}" },
-                        item.setupNote?.let { SetupNote.oneLine(it) }?.takeIf { it.isNotBlank() }
-                    )
-                    EquipmentRow(
-                        title = item.name,
-                        subtitle = parts.joinToString(" · ").ifEmpty { stringResource(Res.string.equipment_not_used) },
-                        selected = item.id == chosenId,
-                        onClick = { onChoose(item.id) },
-                        onLongClick = { editing = item }
-                    )
-                }
                 EquipmentRow(
-                    title = stringResource(Res.string.equipment_none),
-                    subtitle = stringResource(Res.string.equipment_none_hint),
-                    selected = chosenId == null,
-                    muted = true,
-                    onClick = { onChoose(null) },
-                    onLongClick = null
+                    title = item.name,
+                    subtitle = parts.joinToString(" · ").ifEmpty { stringResource(Res.string.equipment_not_used) },
+                    icon = Icons.Rounded.FitnessCenter,
+                    selected = item.id == chosenId,
+                    colors = colors,
+                    onEdit = { editing = item },
+                    onClick = { onChoose(item.id); close() }
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(Res.string.equipment_new_label).uppercaseUi(),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = OnSurfaceVariant
-                )
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GymInputField(
-                        value = newName,
-                        onValueChange = { newName = it.take(EQUIPMENT_NAME_MAX) },
-                        label = stringResource(Res.string.equipment_name_label),
-                        placeholder = stringResource(Res.string.equipment_new_placeholder),
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { add() }),
-                        modifier = Modifier.weight(1f)
-                    )
-                    FilledIconButton(
-                        onClick = add,
-                        enabled = newName.isNotBlank(),
-                        modifier = Modifier.size(56.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = Primary, contentColor = OnPrimary)
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = stringResource(Res.string.equipment_add_cd))
-                    }
-                }
-            }
-            if (items.isNotEmpty()) {
-                Text(
-                    text = stringResource(Res.string.equipment_edit_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = OnSurfaceVariant
-                )
-            }
+            EquipmentRow(
+                title = stringResource(Res.string.equipment_none),
+                subtitle = stringResource(Res.string.equipment_none_hint),
+                icon = Icons.Rounded.Block,
+                selected = chosenId == null,
+                colors = colors,
+                onClick = { onChoose(null); close() }
+            )
+        }
+        SheetLabel(stringResource(Res.string.equipment_new_label), colors)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RedesignField(
+                newName, { newName = it.take(EQUIPMENT_NAME_MAX) }, stringResource(Res.string.equipment_name_label), colors, Modifier.weight(1f),
+                placeholder = stringResource(Res.string.equipment_new_placeholder), labelInside = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { add() })
+            )
+            SheetRoundButton(Icons.Rounded.Add, stringResource(Res.string.equipment_add_cd), colors, enabled = newName.isNotBlank(), size = 56.dp) { add() }
         }
     }
 
     editing?.let { item ->
         var name by remember(item.id) { mutableStateOf(item.name) }
-        AlertDialog(
-            onDismissRequest = { editing = null },
-            title = { Text(stringResource(Res.string.equipment_rename_title)) },
-            text = {
-                GymInputField(
-                    value = name,
-                    onValueChange = { name = it.take(EQUIPMENT_NAME_MAX) },
-                    label = stringResource(Res.string.equipment_name_label)
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onRename(item.id, name)
-                        editing = null
-                    },
-                    enabled = name.isNotBlank()
-                ) { Text(stringResource(Res.string.save).uppercaseUi(), fontWeight = FontWeight.ExtraBold) }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = {
-                        editing = null
-                        deleting = item
-                    }) { Text(stringResource(Res.string.delete).uppercaseUi(), color = MaterialTheme.colorScheme.error) }
-                    TextButton(onClick = { editing = null }) { Text(stringResource(Res.string.cancel).uppercaseUi()) }
-                }
-            },
-            containerColor = SurfaceContainerHigh
-        )
+        RedesignDialog(
+            stringResource(Res.string.equipment_rename_title), colors, { editing = null },
+            body = {
+                RedesignField(name, { name = it.take(EQUIPMENT_NAME_MAX) }, stringResource(Res.string.equipment_name_label), colors, labelInside = true)
+            }
+        ) {
+            DialogButtons(
+                stringResource(Res.string.save), colors,
+                onDismiss = {
+                    editing = null
+                    deleting = item
+                },
+                onConfirm = {
+                    onRename(item.id, name)
+                    editing = null
+                },
+                dismissLabel = stringResource(Res.string.delete), dismissDanger = true, enabled = name.isNotBlank()
+            )
+        }
     }
 
     deleting?.let { item ->
-        ConfirmDeleteDialog(
-            title = stringResource(Res.string.equipment_delete_title, item.name),
-            message = stringResource(Res.string.equipment_delete_message),
-            onConfirm = {
-                onDelete(item.id)
-                deleting = null
-            },
-            onDismiss = { deleting = null }
-        )
+        RedesignConfirm(
+            stringResource(Res.string.equipment_delete_title, item.name), stringResource(Res.string.equipment_delete_message),
+            stringResource(Res.string.delete), colors, { deleting = null }, danger = true
+        ) {
+            onDelete(item.id)
+            deleting = null
+        }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun EquipmentRow(
     title: String,
     subtitle: String,
+    icon: ImageVector,
     selected: Boolean,
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)?,
-    muted: Boolean = false
+    colors: RedesignColors,
+    onEdit: (() -> Unit)? = null,
+    onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(if (selected) 36.dp else 20.dp)
-    Surface(
-        shape = shape,
-        color = if (selected) SurfaceContainerHighest else SurfaceContainerHigh,
-        border = if (selected) BorderStroke(2.dp, Primary) else null,
+    val press = rememberRedesignPress()
+    val fill by animateColorAsState(if (selected) colors.pick else colors.track, tween(RedesignMotion.OPEN), label = "equipmentRow")
+    val ink = if (selected) colors.onPick else colors.on
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .semantics { this.selected = selected }
+            .pressShrink(press)
+            .clip(press.deform(CircleShape))
+            .background(fill)
+            .selectable(selected, press.interaction, null, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 60.dp)
+            .padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .combinedClickable(role = Role.RadioButton, onClick = onClick, onLongClick = onLongClick)
-                .heightIn(min = 68.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(if (selected) Primary else SurfaceContainerHighest, RoundedCornerShape(if (selected) 20.dp else 14.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (muted) Icons.Rounded.RemoveCircleOutline else Icons.Rounded.FitnessCenter,
-                    contentDescription = null,
-                    tint = if (selected) OnPrimary else OnSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (muted && !selected) OnSurfaceVariant else OnSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant, maxLines = 2)
-            }
-            if (selected) {
-                Icon(Icons.Rounded.Check, contentDescription = null, tint = Primary, modifier = Modifier.size(22.dp))
-                Spacer(modifier = Modifier.width(2.dp))
-            }
+        Box(Modifier.size(40.dp).background(if (selected) ink.copy(alpha = 0.12f) else colors.tile, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = if (selected) ink else colors.onTile, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                subtitle, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium,
+                color = if (selected) ink.copy(alpha = 0.7f) else colors.onVariant, maxLines = 2, overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (onEdit != null) Box(Modifier.size(44.dp).redesignPress(role = Role.Button, onClick = onEdit), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Edit, contentDescription = stringResource(Res.string.equipment_rename_title), tint = ink, modifier = Modifier.size(20.dp))
         }
     }
 }

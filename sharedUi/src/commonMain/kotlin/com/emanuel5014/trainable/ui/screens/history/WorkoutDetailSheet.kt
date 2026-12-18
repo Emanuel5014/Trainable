@@ -8,12 +8,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,11 +21,9 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
-import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Edit
@@ -35,8 +32,8 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SyncAlt
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,9 +46,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.FirstBaseline
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,7 +76,6 @@ import com.emanuel5014.trainable.sharedui.resources.no_exercises_in_session_deta
 import com.emanuel5014.trainable.sharedui.resources.physical_check_compare_cd
 import com.emanuel5014.trainable.sharedui.resources.quick_repeat_workout
 import com.emanuel5014.trainable.sharedui.resources.routine_archived_badge
-import com.emanuel5014.trainable.sharedui.resources.set_number
 import com.emanuel5014.trainable.sharedui.resources.sets
 import com.emanuel5014.trainable.sharedui.resources.share
 import com.emanuel5014.trainable.sharedui.resources.share_duration
@@ -89,7 +86,6 @@ import com.emanuel5014.trainable.ui.components.DeletedExercisePill
 import com.emanuel5014.trainable.ui.components.LocalAdvancedProgramming
 import com.emanuel5014.trainable.ui.components.LocalPrescriptionText
 import com.emanuel5014.trainable.ui.components.LocalRpeSettings
-import com.emanuel5014.trainable.ui.components.PrescriptionPill
 import com.emanuel5014.trainable.ui.components.ProgramEditHistoryDialog
 import com.emanuel5014.trainable.ui.components.ProgramEditPill
 import com.emanuel5014.trainable.ui.components.RestoreExerciseDialog
@@ -102,22 +98,22 @@ import com.emanuel5014.trainable.ui.components.setValueText
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.RedesignToggle
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.SheetLabel
 import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
 import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.SmallBadge
 import com.emanuel5014.trainable.ui.redesign.redesignPress
-import com.emanuel5014.trainable.ui.screens.settings.SettingsSwitch
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
 import com.emanuel5014.trainable.ui.util.clockTime
 import com.emanuel5014.trainable.ui.util.fullDate
 import com.emanuel5014.trainable.ui.util.shortMonthName
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 import kotlin.math.roundToInt
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
@@ -188,7 +184,7 @@ internal fun WorkoutDetailSheet(
             afterClose = then
             close()
         }
-        WorkoutPills(sessionDetails)
+        WorkoutPills(sessionDetails, colors)
 
         val durationLabel = stringResource(Res.string.share_duration)
         val distanceLabel = stringResource(Res.string.distance)
@@ -251,7 +247,7 @@ internal fun WorkoutDetailSheet(
             SheetButton(stringResource(Res.string.edit), colors, Modifier.weight(1f), icon = Icons.Rounded.Edit) { leave(onEdit) }
             if (onCompare != null) {
                 SheetButton(
-                    stringResource(Res.string.physical_check_compare_cd), colors, Modifier.weight(1f), icon = Icons.AutoMirrored.Rounded.CompareArrows
+                    stringResource(Res.string.physical_check_compare_cd), colors, Modifier.weight(1f), icon = Icons.Rounded.SyncAlt
                 ) { leave(onCompare) }
             }
         }
@@ -268,9 +264,7 @@ internal fun WorkoutDetailSheet(
                 tags = sessionDetails.tags,
                 note = session.journalNote,
                 onTagClick = { tagId -> leave { onTagClick(tagId) } },
-                onEdit = onEditJournal,
-                shape = RowShape,
-                containerColor = colors.rowBackground
+                onEdit = onEditJournal
             )
         }
         if (onSetDeload != null) DeloadSwitchCard(checked = session.isDeload, colors = colors, onCheckedChange = onSetDeload)
@@ -314,17 +308,12 @@ private fun WorkoutSheetHeader(details: SessionWithDetails, planName: String, la
 
 /** The week of the program, the archived routine and the deload, when there is any of them. */
 @Composable
-private fun WorkoutPills(details: SessionWithDetails) {
+private fun WorkoutPills(details: SessionWithDetails, colors: RedesignColors) {
     val week = details.session.programWeek?.takeIf { LocalAdvancedProgramming.current }
     if (week == null && !details.plan.isArchived && !details.session.isDeload) return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(horizontal = 6.dp)) {
         if (week != null) {
-            PrescriptionPill(
-                text = stringResource(Res.string.week_short, week),
-                containerColor = Primary.copy(alpha = 0.12f),
-                contentColor = Primary,
-                emphasized = true
-            )
+            SmallBadge(stringResource(Res.string.week_short, week), colors, strong = true)
         }
         if (details.plan.isArchived) ArchivedRoutineBadge()
         if (details.session.isDeload) DeloadBadge()
@@ -464,158 +453,40 @@ private fun ExerciseLineCard(
                         programEdits.lastOrNull()?.let { edit -> ProgramEditPill(edit, Modifier.clickable { showProgramEdits = true }) }
                     }
                 }
-                line.run?.let { StrengthSets(it, weightUnit) }
-                line.cardio?.let { CardioSets(it) }
+                line.run?.let { StrengthSets(it, weightUnit, colors) }
+                line.cardio?.let { CardioSets(it, colors) }
             }
         }
     }
 }
 
-/** One line per set: number · value · badges (under the value only when the line is too short), the note under it. */
+/** One line per set: number · value · badges, the note under it. */
 @Composable
-private fun StrengthSets(exWithSets: ExerciseWithSets, weightUnit: String) {
-    exWithSets.sets.sortedBy { it.setLog.numeroSerie }.forEach { setWithEx ->
-        val set = setWithEx.setLog
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 3.dp)
-        ) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = set.numeroSerie.toString(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = OnSurfaceVariant,
-                    // On the value's first line, also when taller badges centre the value on the line
-                    modifier = Modifier.width(24.dp).alignByBaseline()
-                )
-                SetValueLine(
-                    modifier = Modifier.weight(1f).alignByBaseline(),
-                    value = {
-                        Text(
-                            text = setValueText(set, weightUnit),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = OnSurface
-                        )
-                    },
-                    badges = { SetLogBadges(set = set) }
-                )
-            }
-            if (!set.note.isNullOrBlank()) {
-                Row(
-                    modifier = Modifier.padding(top = 2.dp, start = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.Notes,
-                        contentDescription = null,
-                        tint = OnSurfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = set.note.orEmpty(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = OnSurfaceVariant,
-                        fontStyle = FontStyle.Italic
-                    )
-                }
-            }
-        }
+private fun StrengthSets(exWithSets: ExerciseWithSets, weightUnit: String, colors: RedesignColors) {
+    exWithSets.sets.map { it.setLog }.sortedBy { it.numeroSerie }.forEach { set ->
+        SetRead(set.numeroSerie, setValueText(set, weightUnit), set.note, colors) { SetLogBadges(set) }
     }
 }
 
-/** Where the parts of a set line go, in px: see [setLinePlacement]. */
-data class SetLinePlacement(
-    val width: Int,
-    val height: Int,
-    val valueY: Int,
-    val badgesX: Int,
-    val badgesY: Int,
-    val badgesBelow: Boolean
-)
-
-/**
- * A set line: the value at its natural width on the left and the badges at the right end of the same line when
- * value + [gap] + badges fit in [maxWidth] (both centred on the line); otherwise the badges go under the value,
- * left-aligned, [wrapGap] below it. Never shrinks the value for the badges. No badges (width 0) → just the value.
- */
-fun setLinePlacement(
-    maxWidth: Int,
-    valueWidth: Int,
-    valueHeight: Int,
-    badgesWidth: Int,
-    badgesHeight: Int,
-    gap: Int,
-    wrapGap: Int
-): SetLinePlacement {
-    if (badgesWidth <= 0 || badgesHeight <= 0) {
-        return SetLinePlacement(maxWidth, valueHeight, valueY = 0, badgesX = 0, badgesY = 0, badgesBelow = false)
-    }
-    return if (valueWidth + gap + badgesWidth <= maxWidth) {
-        val height = maxOf(valueHeight, badgesHeight)
-        SetLinePlacement(
-            width = maxWidth,
-            height = height,
-            valueY = (height - valueHeight) / 2,
-            badgesX = maxWidth - badgesWidth,
-            badgesY = (height - badgesHeight) / 2,
-            badgesBelow = false
-        )
-    } else {
-        SetLinePlacement(
-            width = maxWidth,
-            height = valueHeight + wrapGap + badgesHeight,
-            valueY = 0,
-            badgesX = 0,
-            badgesY = valueHeight + wrapGap,
-            badgesBelow = true
-        )
-    }
-}
-
-/** Value and badges of one set, laid out by [setLinePlacement]; its first baseline is the value's. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SetValueLine(
-    value: @Composable () -> Unit,
-    badges: @Composable () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Layout(
-        contents = listOf(value, badges),
-        modifier = modifier
-    ) { (valueMeasurables, badgeMeasurables), constraints ->
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val valuePlaceable = valueMeasurables.firstOrNull()?.measure(loose)
-        // SetLogBadges emits nothing when the set has no badges
-        val badgesPlaceable = badgeMeasurables.firstOrNull()?.measure(loose)
-        val valueWidth = valuePlaceable?.width ?: 0
-        val valueHeight = valuePlaceable?.height ?: 0
-        val badgesWidth = badgesPlaceable?.width ?: 0
-        val gap = 8.dp.roundToPx()
-        val maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth
-        else valueWidth + gap + badgesWidth
-        val placement = setLinePlacement(
-            maxWidth = maxWidth,
-            valueWidth = valueWidth,
-            valueHeight = valueHeight,
-            badgesWidth = badgesWidth,
-            badgesHeight = badgesPlaceable?.height ?: 0,
-            gap = gap,
-            wrapGap = 4.dp.roundToPx()
-        )
-        val baseline = valuePlaceable?.get(FirstBaseline)?.takeIf { it != androidx.compose.ui.layout.AlignmentLine.Unspecified }
-        layout(
-            width = placement.width.coerceIn(constraints.minWidth, constraints.maxWidth),
-            height = placement.height.coerceIn(constraints.minHeight, constraints.maxHeight),
-            alignmentLines = baseline?.let { mapOf(FirstBaseline to placement.valueY + it) } ?: emptyMap()
-        ) {
-            valuePlaceable?.placeRelative(0, placement.valueY)
-            badgesPlaceable?.placeRelative(placement.badgesX, placement.badgesY)
+private fun SetRead(number: Int, value: String, note: String?, colors: RedesignColors, badges: @Composable () -> Unit = {}) =
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 5.dp)) {
+        Row {
+            Text("$number", fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = colors.onVariant, modifier = Modifier.width(26.dp))
+            FlowRow(
+                Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(value, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = colors.on)
+                badges()
+            }
         }
+        if (!note.isNullOrBlank()) Text(
+            note, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, fontStyle = FontStyle.Italic, color = colors.onVariant,
+            modifier = Modifier.padding(start = 26.dp)
+        )
     }
-}
 
 /** The icon of a cardio activity: bike, walk, or run for everything else. */
 internal fun cardioIcon(categoria: String): ImageVector {
@@ -627,121 +498,45 @@ internal fun cardioIcon(categoria: String): ImageVector {
     }
 }
 
-/** A cardio activity: one line (distance, time) or one line per set, with the notes. */
+/** A cardio activity: a line per set (time, distance, effort) with its note. */
 @Composable
-private fun CardioSets(cardioLogs: CardioExerciseLogs) {
-    val cardio = cardioLogs.first
-    val cardioSets = cardioLogs.sets
+private fun CardioSets(cardio: CardioExerciseLogs, colors: RedesignColors) {
     val rpeScale = LocalRpeSettings.current.scale
-    val rpeText = LocalPrescriptionText.current
-    fun rpeSuffix(rpe: Float?) = rpe?.let { " · " + rpeText.rpeBadge(it, rpeScale) }.orEmpty()
-    if (cardioSets.size > 1) {
-        // Several sets read like the sets of an exercise
-        cardioSets.forEachIndexed { index, set ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp, horizontal = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = stringResource(Res.string.set_number, index + 1),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = OnSurfaceVariant
-                )
-                Text(
-                    text = cardioSetValueText(set) + rpeSuffix(set.rpe),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = OnSurface
-                )
-            }
-            set.note?.takeIf { it.isNotBlank() }?.let { CardioHistoryNote(it) }
+    val text = LocalPrescriptionText.current
+    cardio.sets.forEachIndexed { index, set ->
+        SetRead(index + 1, cardioSetValueText(set), set.note, colors) {
+            set.rpe?.let { SmallBadge(text.rpeBadge(it, rpeScale), colors, quiet = true) }
         }
-    } else Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = com.emanuel5014.trainable.ui.components.distanceLocalText(cardio.distanza),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            color = OnSurface
-        )
-        Text(
-            text = run {
-                val h = cardio.durataSecondi / 3600
-                val m = (cardio.durataSecondi % 3600) / 60
-                val s = cardio.durataSecondi % 60
-                (if (h > 0) "${h}h ${m}m ${s}s" else "${m}m ${s}s") + rpeSuffix(cardio.rpe)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = OnSurfaceVariant
-        )
-    }
-    if (cardioSets.size == 1) cardio.note?.takeIf { it.isNotBlank() }?.let { CardioHistoryNote(it) }
-}
-
-/** The note of a cardio set, under it. */
-@Composable
-private fun CardioHistoryNote(note: String) {
-    Row(
-        modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.AutoMirrored.Rounded.Notes, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(12.dp))
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(text = note, style = MaterialTheme.typography.labelSmall, color = OnSurfaceVariant, fontStyle = FontStyle.Italic)
     }
 }
 
 /** "Deload workout": the switch that takes a workout out of statistics, records and autofill (see DeloadRules). */
 @Composable
 private fun DeloadSwitchCard(checked: Boolean, colors: RedesignColors, onCheckedChange: (Boolean) -> Unit) {
+    val press = rememberRedesignPress()
     Row(
-        modifier = Modifier
+        Modifier
             .fillMaxWidth()
             .clip(RowShape)
-            .background(colors.rowBackground)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+            .background(colors.track)
+            .toggleable(checked, interactionSource = press.interaction, indication = null, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.AutoMirrored.Rounded.TrendingDown, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(22.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(Res.string.deload_workout), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)
-            Text(stringResource(Res.string.deload_sheet_desc), fontSize = 12.sp, lineHeight = 16.sp, color = colors.onVariant)
+        Box(Modifier.size(32.dp).background(colors.pick, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.AutoMirrored.Rounded.TrendingDown, contentDescription = null, tint = colors.onPick, modifier = Modifier.size(18.dp))
         }
-        SettingsSwitch(checked = checked, onCheckedChange = onCheckedChange)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(Res.string.deload_workout), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)
+            Text(stringResource(Res.string.deload_sheet_desc), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = colors.onVariant)
+        }
+        RedesignToggle(checked, colors, press = press, onCheckedChange = onCheckedChange)
     }
 }
 
 /** Marks a workout whose routine has been archived since. */
 @Composable
 internal fun ArchivedRoutineBadge(modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .clip(CircleShape)
-            .background(SurfaceContainerHighest)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Archive,
-            contentDescription = null,
-            tint = OnSurfaceVariant,
-            modifier = Modifier.size(12.dp)
-        )
-        Text(
-            text = stringResource(Res.string.routine_archived_badge).uppercaseUi(),
-            style = MaterialTheme.typography.labelSmall,
-            color = OnSurfaceVariant,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 0.5.sp,
-            maxLines = 1
-        )
-    }
+    SmallBadge(stringResource(Res.string.routine_archived_badge), rememberRedesignColors(), modifier, quiet = true, icon = Icons.Rounded.Archive)
 }

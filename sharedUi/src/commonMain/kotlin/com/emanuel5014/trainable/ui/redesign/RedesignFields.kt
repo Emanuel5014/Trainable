@@ -1,13 +1,8 @@
 package com.emanuel5014.trainable.ui.redesign
 
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.util.lerp
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,9 +26,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,19 +40,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.util.lerp
 import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
@@ -72,6 +80,34 @@ fun RedesignColors.danger(): Pair<Color, Color> {
     return if (material) scheme.errorContainer to scheme.onErrorContainer else scheme.error to inkOn(scheme.error)
 }
 
+/** A small button written on the page that takes something away. */
+@Composable
+fun PageDangerButton(label: String, colors: RedesignColors, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier
+            .redesignButton(CircleShape, if (colors.material) scheme.errorContainer else colors.cardMid, onClick = onClick)
+            .heightIn(min = Redesign.TopControl)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.ExtraBold, color = if (colors.material) scheme.onErrorContainer else scheme.error
+        )
+    }
+}
+
+/** Under a field: why what was typed is refused. */
+@Composable
+fun FieldProblem(text: String, modifier: Modifier = Modifier) = Row(
+    modifier.padding(horizontal = 12.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
+) {
+    val red = MaterialTheme.colorScheme.error
+    Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = red, modifier = Modifier.size(16.dp))
+    Text(text, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = red)
+}
+
 /** A line to type in. Ritmo: a filled pill; Material: its outlined field. [label] is also what a screen reader hears. */
 @Composable
 fun RedesignField(
@@ -81,6 +117,10 @@ fun RedesignField(
     colors: RedesignColors,
     modifier: Modifier = Modifier,
     placeholder: String = label,
+    /** The label goes up inside the field once it is in use, instead of standing over it. */
+    labelInside: Boolean = false,
+    /** How many lines it is tall before anything is typed. */
+    minLines: Int = 1,
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -94,11 +134,20 @@ fun RedesignField(
         colors.material -> MaterialTheme.colorScheme.outline
         else -> Color.Transparent
     }
+    // The cursor starts after what is already written, ready to go on
+    var typed by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    var last by remember(value) { mutableStateOf(value) }
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        value = typed.copy(text = value),
+        onValueChange = {
+            typed = it
+            val changed = it.text != last
+            last = it.text
+            if (changed) onValueChange(it.text)
+        },
         modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.semantics { contentDescription = label },
         singleLine = singleLine,
+        minLines = minLines,
         textStyle = LocalTextStyle.current.merge(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = colors.on),
         cursorBrush = SolidColor(colors.accent),
         keyboardOptions = keyboardOptions,
@@ -110,17 +159,24 @@ fun RedesignField(
                 .clip(shape)
                 .background(if (colors.material) Color.Transparent else colors.track)
                 .border(if (focused && colors.material) 2.dp else 1.dp, line, shape)
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .heightIn(min = if (labelInside) 56.dp else 48.dp)
+                .padding(horizontal = 16.dp, vertical = if (labelInside) 9.dp else 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top
         ) {
-            Box(Modifier.weight(1f)) {
-                if (value.isEmpty()) Text(
-                    placeholder, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
+            val up = labelInside && (focused || value.isNotEmpty())
+            Column(Modifier.weight(1f)) {
+                if (up) Text(
+                    label, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = if (focused) colors.accent else colors.onVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
-                field()
+                Box {
+                    if (value.isEmpty() && (!up || placeholder != label)) Text(
+                        placeholder, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    field()
+                }
             }
             trailing?.invoke()
         }
@@ -259,6 +315,8 @@ fun SheetRow(
     filled: Boolean = false,
     danger: Boolean = false,
     chevron: Boolean = false,
+    /** What it is set to, at the end of the row. */
+    value: String? = null,
     onClick: () -> Unit
 ) {
     val red = MaterialTheme.colorScheme.error
@@ -283,6 +341,7 @@ fun SheetRow(
             Text(label, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = if (danger) red else colors.on)
             if (hint != null) Text(hint, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = colors.onVariant)
         }
+        if (value != null) Text(value, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant, textAlign = TextAlign.End)
         if (chevron) {
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(22.dp))
         }

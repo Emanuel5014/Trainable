@@ -1,135 +1,125 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
-import com.emanuel5014.trainable.ui.redesign.previewFinger
-import com.emanuel5014.trainable.ui.redesign.PreviewFinger
-import com.emanuel5014.trainable.ui.redesign.pivotItem
-import com.emanuel5014.trainable.ui.redesign.pivotBackground
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import com.emanuel5014.trainable.ui.redesign.redesignPress
-import com.emanuel5014.trainable.ui.redesign.RedesignCard
-import com.emanuel5014.trainable.ui.components.rememberPrescriptionLabels
-import com.emanuel5014.trainable.ui.components.navBarCarriesActions
-import com.emanuel5014.trainable.ui.components.LivePillEffect
-import com.emanuel5014.trainable.ui.components.LivePill
-import com.emanuel5014.trainable.sharedui.resources.started
-import com.emanuel5014.trainable.sharedui.resources.open_routine
-import com.emanuel5014.trainable.sharedui.resources.nav_routines
-import com.emanuel5014.trainable.sharedui.resources.home_quick_workout
-import com.emanuel5014.trainable.sharedui.resources.home_preview
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.animation.core.Animatable
-import com.emanuel5014.trainable.ui.guide.guideStepDone
-import com.emanuel5014.trainable.domain.guide.FirstStep
-import com.emanuel5014.trainable.ui.guide.LocalGuide
-import com.emanuel5014.trainable.ui.guide.GuideDestination
-import com.emanuel5014.trainable.ui.guide.FirstStepsCard
-import com.emanuel5014.trainable.ui.guide.guideAnchor
-import com.emanuel5014.trainable.ui.guide.GuideTip
-import com.emanuel5014.trainable.ui.screens.history.title
-import com.emanuel5014.trainable.ui.screens.history.displayText
-import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_message
-import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_title
-import org.jetbrains.compose.resources.pluralStringResource
-import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
-import androidx.compose.runtime.key
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
-import com.emanuel5014.trainable.ui.components.GymButton
+import com.emanuel5014.trainable.data.model.AvatarStyle
+import com.emanuel5014.trainable.data.model.CardDecoration
+import com.emanuel5014.trainable.domain.guide.FirstStep
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_message
+import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_title
+import com.emanuel5014.trainable.sharedui.resources.delete
+import com.emanuel5014.trainable.sharedui.resources.delete_session
+import com.emanuel5014.trainable.sharedui.resources.delete_session_message
+import com.emanuel5014.trainable.sharedui.resources.existing_workout_message
+import com.emanuel5014.trainable.sharedui.resources.expiration_date
+import com.emanuel5014.trainable.sharedui.resources.home_preview
+import com.emanuel5014.trainable.sharedui.resources.home_quick_workout
+import com.emanuel5014.trainable.sharedui.resources.nav_dashboard
+import com.emanuel5014.trainable.sharedui.resources.nav_routines
+import com.emanuel5014.trainable.sharedui.resources.open_routine
+import com.emanuel5014.trainable.sharedui.resources.quick_workout_name_hint
+import com.emanuel5014.trainable.sharedui.resources.resume_workout
+import com.emanuel5014.trainable.sharedui.resources.start
+import com.emanuel5014.trainable.sharedui.resources.started
+import com.emanuel5014.trainable.sharedui.resources.week_short
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
+import com.emanuel5014.trainable.ui.components.LivePill
+import com.emanuel5014.trainable.ui.components.LivePillEffect
 import com.emanuel5014.trainable.ui.components.NavBarAction
 import com.emanuel5014.trainable.ui.components.NavBarActionEffect
 import com.emanuel5014.trainable.ui.components.NavBarPage
 import com.emanuel5014.trainable.ui.components.navBarBottomClearance
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
+import com.emanuel5014.trainable.ui.components.navBarCarriesActions
+import com.emanuel5014.trainable.ui.components.rememberPrescriptionLabels
+import com.emanuel5014.trainable.ui.guide.FirstStepsCard
+import com.emanuel5014.trainable.ui.guide.GuideDestination
+import com.emanuel5014.trainable.ui.guide.GuideTip
+import com.emanuel5014.trainable.ui.guide.LocalGuide
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.guideStepDone
+import com.emanuel5014.trainable.ui.profile.ProfilePhoto
+import com.emanuel5014.trainable.ui.profile.rememberProfilePhoto
+import com.emanuel5014.trainable.ui.redesign.DateWheelDialog
+import com.emanuel5014.trainable.ui.redesign.DialogButtons
+import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
+import com.emanuel5014.trainable.ui.redesign.PreviewBlur
+import com.emanuel5014.trainable.ui.redesign.PreviewFinger
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignCard
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.RedesignDialog
+import com.emanuel5014.trainable.ui.redesign.RedesignField
+import com.emanuel5014.trainable.ui.redesign.RedesignText
+import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
+import com.emanuel5014.trainable.ui.redesign.TopBarProgress
+import com.emanuel5014.trainable.ui.redesign.TopBarVeil
+import com.emanuel5014.trainable.ui.redesign.pivotBackground
+import com.emanuel5014.trainable.ui.redesign.pivotItem
+import com.emanuel5014.trainable.ui.redesign.previewFinger
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.redesign.rememberSectionLook
+import com.emanuel5014.trainable.ui.screens.history.displayText
+import com.emanuel5014.trainable.ui.screens.history.title
 import com.emanuel5014.trainable.ui.util.DateFormatter
-import com.emanuel5014.trainable.sharedui.resources.Res
-import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
-import kotlin.time.Instant
-import com.emanuel5014.trainable.sharedui.resources.cancel
-import com.emanuel5014.trainable.sharedui.resources.delete
-import com.emanuel5014.trainable.sharedui.resources.delete_session
-import com.emanuel5014.trainable.sharedui.resources.delete_session_message
-import com.emanuel5014.trainable.sharedui.resources.existing_workout_message
-import com.emanuel5014.trainable.sharedui.resources.quick_workout
-import com.emanuel5014.trainable.sharedui.resources.quick_workout_name_hint
-import com.emanuel5014.trainable.sharedui.resources.resume_workout
-import com.emanuel5014.trainable.sharedui.resources.save
-import com.emanuel5014.trainable.sharedui.resources.start
-import com.emanuel5014.trainable.sharedui.resources.week_short
-import com.emanuel5014.trainable.ui.util.uppercaseUi
-import androidx.compose.foundation.background
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.ui.unit.sp
-import com.emanuel5014.trainable.ui.redesign.RedesignText
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalDensity
-import com.emanuel5014.trainable.sharedui.resources.nav_dashboard
-import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
-import com.emanuel5014.trainable.ui.redesign.Redesign
-import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
-import com.emanuel5014.trainable.data.model.AvatarStyle
-import com.emanuel5014.trainable.data.model.CardDecoration
-import com.emanuel5014.trainable.ui.profile.ProfilePhoto
-import com.emanuel5014.trainable.ui.profile.rememberProfilePhoto
 import kotlinx.datetime.todayIn
-
-import com.emanuel5014.trainable.ui.redesign.PreviewBlur
-import com.emanuel5014.trainable.ui.redesign.TopBarProgress
-import com.emanuel5014.trainable.ui.redesign.TopBarVeil
-import com.emanuel5014.trainable.ui.redesign.rememberSectionLook
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Dashboard as both apps draw it. The platform owns the state and its changes ([uiState], [actions]); the
@@ -181,178 +171,76 @@ fun DashboardContent(
         }
     )
 
+    val dialogColors = rememberRedesignColors()
     // Read once: on iOS the dialog composes its content once more while closing, after the state is already null
     existingSessionForPlan?.let { session ->
-        AlertDialog(
-            onDismissRequest = { existingSessionForPlan = null },
-            title = { Text(stringResource(Res.string.resume_workout)) },
-            text = { Text(stringResource(Res.string.existing_workout_message, session.title.displayText())) },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        existingSessionForPlan?.let { current ->
-                            onNavigateToWorkout(current.session.planId, current.session.id)
-                        }
-                        existingSessionForPlan = null
-                    },
-                    containerColor = Primary,
-                    contentColor = OnPrimary,
-                    modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.resume_workout), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = { existingSessionForPlan = null },
-                    containerColor = Color.Transparent,
-                    contentColor = OnSurfaceVariant,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            titleContentColor = OnSurface,
-            textContentColor = OnSurfaceVariant
-        )
+        val resume = stringResource(Res.string.resume_workout)
+        RedesignConfirm(
+            title = resume,
+            text = stringResource(Res.string.existing_workout_message, session.title.displayText()),
+            confirmLabel = resume,
+            colors = dialogColors,
+            onDismiss = { existingSessionForPlan = null }
+        ) {
+            existingSessionForPlan = null
+            onNavigateToWorkout(session.session.planId, session.session.id)
+        }
     }
 
     if (showQuickWorkoutDialog) {
-        AlertDialog(
-            modifier = Modifier.imePadding(),
-            onDismissRequest = { showQuickWorkoutDialog = false },
-            title = { Text(stringResource(Res.string.quick_workout)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    com.emanuel5014.trainable.ui.components.GymInputField(
-                        value = quickWorkoutName,
-                        onValueChange = { quickWorkoutName = it },
-                        label = stringResource(Res.string.quick_workout_name_hint),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+        val close = { showQuickWorkoutDialog = false }
+        RedesignDialog(
+            title = stringResource(Res.string.home_quick_workout), colors = dialogColors, onDismiss = close,
+            body = {
+                RedesignField(
+                    value = quickWorkoutName, onValueChange = { quickWorkoutName = it }, label = stringResource(Res.string.quick_workout_name_hint),
+                    colors = dialogColors, modifier = Modifier.fillMaxWidth(), labelInside = true
+                )
+            }
+        ) {
+            DialogButtons(
+                confirmLabel = stringResource(Res.string.start), colors = dialogColors, onDismiss = close,
+                onConfirm = {
+                    onNavigateToQuickWorkout(quickWorkoutName.takeIf { it.isNotBlank() })
+                    close()
+                    quickWorkoutName = ""
                 }
-            },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        onNavigateToQuickWorkout(quickWorkoutName.takeIf { it.isNotBlank() })
-                        showQuickWorkoutDialog = false
-                        quickWorkoutName = ""
-                    },
-                    modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.start).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = { showQuickWorkoutDialog = false },
-                    containerColor = Color.Transparent,
-                    contentColor = OnSurfaceVariant,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            titleContentColor = OnSurface,
-            textContentColor = OnSurfaceVariant
-        )
+            )
+        }
     }
 
     if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.gymMembershipExpiryDate ?: Clock.System.now().toEpochMilliseconds()
-        )
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    datePickerState.selectedDateMillis?.let {
-                        actions.setGymMembershipExpiryDate(it)
-                    }
-                    showDatePicker = false
-                }) {
-                    Text(stringResource(Res.string.save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
-                    Text(stringResource(Res.string.cancel))
-                }
-            }
+        DateWheelDialog(
+            title = stringResource(Res.string.expiration_date),
+            initialMillis = uiState.gymMembershipExpiryDate ?: Clock.System.now().toEpochMilliseconds(),
+            colors = dialogColors,
+            onDismiss = { showDatePicker = false }
         ) {
-            DatePicker(state = datePickerState)
+            actions.setGymMembershipExpiryDate(it)
+            showDatePicker = false
         }
     }
 
     if (sessionToDelete != null) {
-        AlertDialog(
-            onDismissRequest = { sessionToDelete = null },
-            title = { Text(stringResource(Res.string.delete_session)) },
-            text = { Text(stringResource(Res.string.delete_session_message)) },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        sessionToDelete?.let { actions.deleteSession(it.session.id) }
-                        sessionToDelete = null
-                    },
-                    containerColor = Error.copy(alpha = 0.1f),
-                    contentColor = Error,
-                    modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = { sessionToDelete = null },
-                    containerColor = Color.Transparent,
-                    contentColor = OnSurfaceVariant,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            titleContentColor = OnSurface,
-            textContentColor = OnSurfaceVariant
-        )
+        RedesignConfirm(
+            title = stringResource(Res.string.delete_session), text = stringResource(Res.string.delete_session_message),
+            confirmLabel = stringResource(Res.string.delete), colors = dialogColors, danger = true, onDismiss = { sessionToDelete = null }
+        ) {
+            sessionToDelete?.let { actions.deleteSession(it.session.id) }
+            sessionToDelete = null
+        }
     }
 
     if (showBulkDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showBulkDeleteDialog = false },
-            title = { val n = uiState.selectedSessionIds.size; Text(pluralStringResource(Res.plurals.bulk_delete_sessions_title, n, n)) },
-            text = { val n = uiState.selectedSessionIds.size; Text(pluralStringResource(Res.plurals.bulk_delete_sessions_message, n, n)) },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        actions.deleteSelectedSessions()
-                        showBulkDeleteDialog = false
-                    },
-                    containerColor = Error.copy(alpha = 0.1f),
-                    contentColor = Error,
-                    modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = { showBulkDeleteDialog = false },
-                    containerColor = Color.Transparent,
-                    contentColor = OnSurfaceVariant,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            titleContentColor = OnSurface,
-            textContentColor = OnSurfaceVariant
-        )
+        val n = uiState.selectedSessionIds.size
+        RedesignConfirm(
+            title = pluralStringResource(Res.plurals.bulk_delete_sessions_title, n, n),
+            text = pluralStringResource(Res.plurals.bulk_delete_sessions_message, n, n),
+            confirmLabel = stringResource(Res.string.delete), colors = dialogColors, danger = true, onDismiss = { showBulkDeleteDialog = false }
+        ) {
+            actions.deleteSelectedSessions()
+            showBulkDeleteDialog = false
+        }
     }
 
         if (uiState.isLoading) {
@@ -515,7 +403,7 @@ fun DashboardContent(
 
                             // The newcomer's six steps; the Dashboard knows the workout to pick up again
                             if (!uiState.isSelectionMode) {
-                                FirstStepsCard(onStep = { step ->
+                                FirstStepsCard(colors, onStep = { step ->
                                     val open = uiState.unfinishedSessions.firstOrNull()
                                     when (step) {
                                         FirstStep.Setup -> {}
@@ -600,7 +488,7 @@ fun DashboardContent(
                                         }
                                     }
                                     dashboardActionList.isEmpty() -> {
-                                        { NoRoutinesInvite() }
+                                        { NoRoutinesInvite(colors) }
                                     }
                                     else -> null
                                 }
@@ -618,6 +506,7 @@ fun DashboardContent(
 
                             if (showQuickButton && !workoutMode) {
                                 QuickWorkoutButton(
+                                    colors = colors,
                                     onClick = { showQuickWorkoutDialog = true },
                                     modifier = Modifier.pivotItem().guideAnchor(GuideTip.DashboardQuick)
                                 )

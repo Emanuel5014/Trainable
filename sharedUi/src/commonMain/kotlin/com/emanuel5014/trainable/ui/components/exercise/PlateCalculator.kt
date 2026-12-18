@@ -14,29 +14,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -50,18 +35,17 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.emanuel5014.trainable.sharedui.resources.plate_add_hint
 import com.emanuel5014.trainable.sharedui.resources.plate_apply
 import com.emanuel5014.trainable.sharedui.resources.plate_bar
@@ -86,24 +70,26 @@ import com.emanuel5014.trainable.sharedui.resources.plate_reset
 import com.emanuel5014.trainable.sharedui.resources.plate_tap_to_remove
 import com.emanuel5014.trainable.sharedui.resources.plate_total_weight
 import com.emanuel5014.trainable.sharedui.resources.plate_turn_off
-import com.emanuel5014.trainable.sharedui.resources.save
-import com.emanuel5014.trainable.sharedui.resources.weight_label_unit
+import com.emanuel5014.trainable.ui.redesign.DecimalStrip
+import com.emanuel5014.trainable.ui.redesign.RedesignChip
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetLabel
+import com.emanuel5014.trainable.ui.redesign.SheetRows
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.TypeValueDialog
+import com.emanuel5014.trainable.ui.redesign.redesignButton
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.OutlineVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Shapes
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainer
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.util.PlateCalculator
 import com.emanuel5014.trainable.util.WeightUnitConverter
 import kotlin.math.abs
 import kotlin.math.round
 import kotlin.math.sqrt
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.stringResource
 
 // Plate colours follow the competition standard (red, blue, yellow, green, white, black, silver)
 private val PlatePalette = listOf(
@@ -181,49 +167,18 @@ fun PlateChip(
         else -> stringResource(Res.string.plate_chip_short, loaded.ifEmpty { "–" }, "${format(result.missing)} $weightUnit")
     }
     val short = !result.belowBar && !result.isExact
-    val accent = when {
-        short -> Error
-        result.belowBar -> OnSurfaceVariant
-        else -> Primary
-    }
-
+    val colors = rememberRedesignColors()
     HubChip(
-        onClick = onClick,
-        containerColor = if (result.belowBar) SurfaceContainerHigh else accent.copy(alpha = 0.12f),
-        modifier = modifier
-    ) {
-        Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = accent,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = if (short) 2 else 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        Icon(
-            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            contentDescription = null,
-            tint = accent,
-            modifier = Modifier.size(20.dp)
-        )
-    }
+        text, Icons.Rounded.FitnessCenter, colors, modifier, onClick = onClick,
+        ink = if (short) Error else if (result.belowBar) colors.onVariant else colors.on
+    )
 }
 
 /** Shown where the weight is edited for an exercise that does not use the calculator yet. */
 @Composable
 fun PlateCalculatorEnableChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    HubChip(onClick = onClick, containerColor = SurfaceContainerHigh, modifier = modifier) {
-        Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
-        Text(
-            text = stringResource(Res.string.plate_calculator_use),
-            style = MaterialTheme.typography.labelLarge,
-            color = OnSurfaceVariant,
-            fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.weight(1f)
-        )
-    }
+    val colors = rememberRedesignColors()
+    HubChip(stringResource(Res.string.plate_calculator_use), Icons.Rounded.FitnessCenter, colors, modifier, ink = colors.onVariant, onClick = onClick)
 }
 
 /**
@@ -235,7 +190,7 @@ fun PlateCalculatorEnableChip(onClick: () -> Unit, modifier: Modifier = Modifier
  * @param onBarChange remembers the weight of the bar (kg) for this exercise.
  * @param onDisable turns the calculator off for this exercise.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlateCalculatorSheet(
     exerciseName: String,
@@ -248,11 +203,12 @@ fun PlateCalculatorSheet(
     onDisable: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = rememberRedesignColors()
     var bar by remember { mutableFloatStateOf(barDisplay(barKg, weightUnit)) }
     var total by remember { mutableFloatStateOf(displayOf(weightKg, weightUnit)) }
     // null while the plates are the suggested ones, a list once a plate is added or removed by hand
     var manual by remember { mutableStateOf<List<Float>?>(null) }
-    var showBarDialog by remember { mutableStateOf(false) }
+    var typingBar by remember { mutableStateOf(false) }
 
     val suggested = remember(total, bar, plates) { PlateCalculator.solve(total, bar, plates) }
     val shown = manual ?: suggested.platesPerSide
@@ -266,267 +222,99 @@ fun PlateCalculatorSheet(
         total = PlateCalculator.total(bar, updated)
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Surface,
-        tonalElevation = 0.dp
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
-            Column(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = ResponsiveSize.cardPadding),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(Res.string.plate_calculator).uppercaseUi(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Primary,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = exerciseName,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = OnSurface,
-                        fontWeight = FontWeight.Black
-                    )
-                }
-
-                NumberStepper(
-                    value = total,
-                    step = step,
-                    range = 0f..maxTotal,
-                    label = stringResource(Res.string.plate_total_weight),
-                    onValueChange = {
-                        total = it
-                        manual = null
-                    },
-                    suffix = weightUnit
-                )
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SheetLabel(stringResource(Res.string.plate_bar))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val barless = !PlateCalculator.hasBar(bar)
-                        val custom = !barless && presets.none { abs(it - bar) < 0.001f }
-                        presets.forEach { preset ->
-                            SheetChip(
-                                label = "${format(preset)} $weightUnit",
-                                selected = abs(preset - bar) < 0.001f,
-                                onClick = {
-                                    bar = preset
-                                    manual = null
-                                    onBarChange(WeightUnitConverter.convertStorage(preset, weightUnit))
-                                }
-                            )
-                        }
-                        SheetChip(
-                            label = stringResource(Res.string.plate_bar_none),
-                            selected = barless,
-                            onClick = {
-                                bar = 0f
-                                manual = null
-                                onBarChange(0f)
-                            }
-                        )
-                        SheetChip(
-                            label = if (custom) "${format(bar)} $weightUnit" else stringResource(Res.string.plate_bar_other),
-                            selected = custom,
-                            onClick = { showBarDialog = true }
-                        )
-                    }
-                }
-
-                PlateBarbell(
-                    plates = shown,
-                    weightUnit = weightUnit,
-                    onRemove = { index -> editByHand(shown.filterIndexed { i, _ -> i != index }) }
-                )
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    if (manual == null && suggested.belowBar) {
-                        Text(
-                            text = stringResource(Res.string.plate_lighter_than_bar),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = OnSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    } else {
-                        val perSide = (loadedTotal - bar) / 2f
-                        Text(
-                            text = stringResource(Res.string.plate_per_side, "${format(perSide)} $weightUnit"),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = OnSurface,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = when {
-                                shown.isNotEmpty() -> groupPlates(shown)
-                                PlateCalculator.hasBar(bar) -> stringResource(Res.string.plate_no_plates)
-                                else -> stringResource(Res.string.plate_none)
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = OnSurfaceVariant
-                        )
-                    }
-                    if (manual == null && !suggested.belowBar && !suggested.isExact) {
-                        Text(
-                            text = stringResource(Res.string.plate_cannot_load, "${format(suggested.missing)} $weightUnit"),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Error,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                    if (manual != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = stringResource(Res.string.plate_edited),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = OnSurfaceVariant
-                            )
-                            TextButton(onClick = { manual = null }) {
-                                Text(stringResource(Res.string.plate_reset), fontWeight = FontWeight.ExtraBold)
-                            }
-                        }
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SheetLabel(stringResource(Res.string.plate_add_hint))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        plates.forEach { plate ->
-                            PlateAddChip(
-                                plate = plate,
-                                weightUnit = weightUnit,
-                                onClick = { editByHand((shown + plate).sortedDescending()) }
-                            )
-                        }
-                    }
-                    Text(
-                        text = stringResource(Res.string.plate_tap_to_remove),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = OnSurfaceVariant
-                    )
-                }
-            }
-
-            // Pinned under the scrolling part so it is always in reach, even on a short screen
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ResponsiveSize.cardPadding)
-                    .padding(top = 12.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                GymButton(
-                    onClick = {
-                        onApply(WeightUnitConverter.convertStorage(loadedTotal, weightUnit))
-                        onDismiss()
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(Res.string.plate_apply, "${format(loadedTotal)} $weightUnit").uppercaseUi(),
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-                TextButton(
-                    onClick = {
-                        onDisable()
-                        onDismiss()
-                    },
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                ) {
-                    Text(
-                        text = stringResource(Res.string.plate_turn_off),
-                        color = OnSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
+    fun chooseBar(value: Float) {
+        bar = value
+        manual = null
+        onBarChange(if (value == 0f) 0f else WeightUnitConverter.convertStorage(value, weightUnit))
     }
 
-    if (showBarDialog) {
-        BarWeightDialog(
-            initial = bar,
-            weightUnit = weightUnit,
-            onConfirm = { value ->
-                bar = value
+    RedesignSheet(
+        colors, onDismiss,
+        header = { SheetTitle(stringResource(Res.string.plate_calculator), exerciseName, colors) },
+        footer = { close ->
+            SheetButton(
+                stringResource(Res.string.plate_apply, "${format(loadedTotal)} $weightUnit"), colors, Modifier.fillMaxWidth(), main = true
+            ) {
+                onApply(WeightUnitConverter.convertStorage(loadedTotal, weightUnit))
+                close()
+            }
+        }
+    ) { close ->
+        SheetRows(colors) {
+            DecimalStrip(stringResource(Res.string.plate_total_weight), total, 0f..maxTotal, step, colors, unit = weightUnit) {
+                total = it
                 manual = null
-                onBarChange(WeightUnitConverter.convertStorage(value, weightUnit))
-                showBarDialog = false
-            },
-            onDismiss = { showBarDialog = false }
-        )
-    }
-}
+            }
+        }
 
-@Composable
-private fun SheetLabel(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text.uppercaseUi(),
-        style = MaterialTheme.typography.labelMedium,
-        color = OnSurfaceVariant,
-        fontWeight = FontWeight.ExtraBold,
-        modifier = modifier
-    )
-}
+        SheetLabel(stringResource(Res.string.plate_bar), colors)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val barless = !PlateCalculator.hasBar(bar)
+            val custom = !barless && presets.none { abs(it - bar) < 0.001f }
+            presets.forEach { preset ->
+                RedesignChip("${format(preset)} $weightUnit", abs(preset - bar) < 0.001f, colors) { chooseBar(preset) }
+            }
+            RedesignChip(stringResource(Res.string.plate_bar_none), barless, colors) { chooseBar(0f) }
+            RedesignChip(if (custom) "${format(bar)} $weightUnit" else stringResource(Res.string.plate_bar_other), custom, colors) { typingBar = true }
+        }
 
-@Composable
-private fun SheetChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label, maxLines = 1) },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = Primary.copy(alpha = 0.15f),
-            selectedLabelColor = Primary
-        )
-    )
-}
+        PlateBarbell(plates = shown, weightUnit = weightUnit, colors = colors, onRemove = { index -> editByHand(shown.filterIndexed { i, _ -> i != index }) })
 
-@Composable
-private fun PlateAddChip(plate: Float, weightUnit: String, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = SurfaceContainerHigh,
-        modifier = Modifier.height(44.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(14.dp)
-                    .clip(CircleShape)
-                    .background(plateColor(plate, weightUnit))
-                    .border(BorderStroke(1.dp, OutlineVariant), CircleShape)
-            )
-            Text(
-                text = "+ ${format(plate)}",
-                style = MaterialTheme.typography.labelLarge,
-                color = OnSurface,
-                fontWeight = FontWeight.ExtraBold
-            )
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (manual == null && suggested.belowBar) PlateNote(stringResource(Res.string.plate_lighter_than_bar), colors.onVariant)
+            else {
+                Text(
+                    stringResource(Res.string.plate_per_side, "${format((loadedTotal - bar) / 2f)} $weightUnit"),
+                    fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight(650), color = colors.on, textAlign = TextAlign.Center
+                )
+                PlateNote(
+                    when {
+                        shown.isNotEmpty() -> groupPlates(shown)
+                        PlateCalculator.hasBar(bar) -> stringResource(Res.string.plate_no_plates)
+                        else -> stringResource(Res.string.plate_none)
+                    }, colors.onVariant
+                )
+            }
+            if (manual == null && !suggested.belowBar && !suggested.isExact) {
+                PlateNote(stringResource(Res.string.plate_cannot_load, "${format(suggested.missing)} $weightUnit"), Error)
+            }
+            if (manual != null) {
+                PlateNote(stringResource(Res.string.plate_edited), colors.onVariant)
+                RedesignChip(stringResource(Res.string.plate_reset), false, colors, Modifier.padding(top = 6.dp)) { manual = null }
+            }
+        }
+
+        SheetLabel(stringResource(Res.string.plate_add_hint), colors)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            plates.forEach { plate -> PlateAddChip(plate, weightUnit, colors) { editByHand((shown + plate).sortedDescending()) } }
+        }
+        PlateNote(stringResource(Res.string.plate_tap_to_remove), colors.onVariant)
+        SheetButton(stringResource(Res.string.plate_turn_off), colors, Modifier.fillMaxWidth()) {
+            onDisable()
+            close()
         }
     }
+
+    if (typingBar) TypeValueDialog(
+        "${stringResource(Res.string.plate_bar_dialog_title)} ($weightUnit)", format(bar), colors, decimal = true,
+        accept = { PlateCalculator.parseBar(it) != null }, onDismiss = { typingBar = false }
+    ) { text ->
+        PlateCalculator.parseBar(text)?.let(::chooseBar)
+        typingBar = false
+    }
+}
+
+@Composable
+private fun PlateNote(text: String, color: Color) =
+    Text(text, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = color, textAlign = TextAlign.Center)
+
+@Composable
+private fun PlateAddChip(plate: Float, weightUnit: String, colors: RedesignColors, onClick: () -> Unit) = Row(
+    Modifier.height(44.dp).redesignButton(CircleShape, colors.track, onClick = onClick).padding(horizontal = 14.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+) {
+    Box(Modifier.size(14.dp).clip(CircleShape).background(plateColor(plate, weightUnit)).border(BorderStroke(1.dp, colors.separator), CircleShape))
+    Text("+ ${format(plate)}", fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight(650), color = colors.on)
 }
 
 /** One side of the bar: the plates heaviest first against the collar, on a bar that runs on. A tap removes a plate. */
@@ -534,6 +322,7 @@ private fun PlateAddChip(plate: Float, weightUnit: String, onClick: () -> Unit) 
 private fun PlateBarbell(
     plates: List<Float>,
     weightUnit: String,
+    colors: RedesignColors,
     onRemove: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -542,7 +331,7 @@ private fun PlateBarbell(
     val lead = 20.dp
     val stop = 8.dp
 
-    Surface(shape = Shapes.medium, color = SurfaceContainer, modifier = modifier.fillMaxWidth()) {
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.rowBackground)) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
@@ -590,7 +379,7 @@ private fun PlateBarbell(
                                     .height(plateHeight(plate, heaviest))
                                     .clip(shape)
                                     .background(plateColor(plate, weightUnit))
-                                    .border(BorderStroke(1.dp, OutlineVariant), shape)
+                                    .border(BorderStroke(1.dp, colors.separator), shape)
                             )
                         }
                     }
@@ -601,8 +390,7 @@ private fun PlateBarbell(
                         plates.forEach { plate ->
                             Text(
                                 text = format(plate),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = OnSurfaceVariant,
+                                fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = colors.onVariant,
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
                                 modifier = Modifier.width(slot)
@@ -613,44 +401,4 @@ private fun PlateBarbell(
             }
         }
     }
-}
-
-@Composable
-private fun BarWeightDialog(
-    initial: Float,
-    weightUnit: String,
-    onConfirm: (Float) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var text by remember { mutableStateOf("") }
-    val value = PlateCalculator.parseBar(text)
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = true),
-        title = { Text(stringResource(Res.string.plate_bar_dialog_title)) },
-        text = {
-            GymInputField(
-                value = text,
-                onValueChange = { raw -> text = raw.filter { it.isDigit() || it == '.' || it == ',' } },
-                label = stringResource(Res.string.weight_label_unit, weightUnit),
-                placeholder = format(initial),
-                keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { value?.let(onConfirm) }, enabled = value != null) {
-                Text(stringResource(Res.string.save).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.cancel).uppercaseUi())
-            }
-        },
-        containerColor = SurfaceContainerHigh,
-        titleContentColor = OnSurface,
-        textContentColor = OnSurfaceVariant
-    )
 }

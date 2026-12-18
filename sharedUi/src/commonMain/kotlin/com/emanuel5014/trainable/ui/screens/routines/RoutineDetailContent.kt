@@ -243,7 +243,7 @@ fun RoutineDetailContent(
             if (exercises.isNotEmpty()) ExtendedFloatingActionButton(
                 onClick = ::start,
                 expanded = startExpanded,
-                icon = { Icon(Icons.Rounded.PlayArrow, contentDescription = if (startExpanded) null else stringResource(Res.string.start)) },
+                icon = { Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(Res.string.start)) },
                 // Another week shown than the current one: the button says which week it starts
                 text = {
                     val label = stringResource(Res.string.start)

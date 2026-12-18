@@ -3,46 +3,49 @@
 package com.emanuel5014.trainable.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import com.emanuel5014.trainable.ui.components.heart.ShareHeart
-import com.emanuel5014.trainable.ui.components.heart.ShareHeartToggle
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.interop.LocalUIViewController
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
+import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
 import com.emanuel5014.trainable.data.local.relation.PlanExerciseWithDetails
 import com.emanuel5014.trainable.data.local.relation.SessionWithDetails
-import com.emanuel5014.trainable.sharedui.resources.*
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.app_name
+import com.emanuel5014.trainable.sharedui.resources.export_failed
+import com.emanuel5014.trainable.sharedui.resources.failed_save_image
+import com.emanuel5014.trainable.sharedui.resources.ic_app_logo
+import com.emanuel5014.trainable.sharedui.resources.image_saved_gallery
 import com.emanuel5014.trainable.ui.components.BottomBarManager
 import com.emanuel5014.trainable.ui.components.LocalPrescriptionText
 import com.emanuel5014.trainable.ui.components.LocalShowMessage
-import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
 import com.emanuel5014.trainable.ui.components.WorkoutShareCardContent
+import com.emanuel5014.trainable.ui.components.heart.ShareHeart
 import com.emanuel5014.trainable.ui.screens.history.HistoryShareUi
+import com.emanuel5014.trainable.ui.screens.history.SharePreviewLayer
 import com.emanuel5014.trainable.ui.util.PlatformBackHandler
+import kotlin.coroutines.resume
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
@@ -56,12 +59,11 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.skia.EncodedImageFormat
-import platform.CoreGraphics.CGRectMake
 import platform.Foundation.*
 import platform.Photos.*
+import platform.CoreGraphics.CGRectMake
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.popoverPresentationController
-import kotlin.coroutines.resume
 
 private data class HistoryImageRequest(
     val session: SessionWithDetails,
@@ -131,72 +133,42 @@ internal fun rememberIosHistoryShareUi(): HistoryShareUi {
                 val failed = stringResource(Res.string.export_failed)
                 val saved = stringResource(Res.string.image_saved_gallery)
                 val failedSave = stringResource(Res.string.failed_save_image)
-                request?.let { pending ->
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.76f)).clickable {}.zIndex(100f), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator()
-                            Spacer(Modifier.height(16.dp))
-                            Text(stringResource(Res.string.preparing_share), color = Color.White)
-                        }
-                        key(pending) {
-                            RenderHistoryImage(pending, languageCode, weightUnit, showPrescription, exercises,
-                                onReady = { captured = it; request = null },
-                                onFailed = { request = null; show(failed) })
-                        }
-                    }
-                }
-                captured?.let { result ->
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.76f)).clickable { dismiss() }.zIndex(101f), contentAlignment = Alignment.Center) {
-                        Card(Modifier.padding(24.dp).fillMaxWidth().clickable {}, shape = MaterialTheme.shapes.extraLarge) {
-                            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(stringResource(Res.string.share_preview), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                                    IconButton(onClick = { dismiss() }, enabled = !saving) {
-                                        Icon(Icons.Rounded.Close, stringResource(Res.string.close))
-                                    }
-                                }
-                                Box(Modifier.weight(1f, fill = false).heightIn(max = 460.dp).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                                    Image(result.bitmap, null, Modifier.fillMaxWidth().aspectRatio(result.bitmap.width.toFloat() / result.bitmap.height), contentScale = ContentScale.FillWidth)
-                                }
-                                if (result.request.heart != null) {
-                                    ShareHeartToggle(
-                                        checked = result.request.includeHeart,
-                                        onCheckedChange = { include ->
-                                            onIncludeHeartChange(include)
-                                            // Drawn again under the preview, which keeps the old image until the new one is ready
-                                            if (request == null && !saving) request = result.request.copy(includeHeart = include)
-                                        }
-                                    )
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    OutlinedButton(onClick = {
-                                        if (!saving) {
-                                            saving = true
-                                            scope.launch {
-                                                try { show(if (saveHistoryImageToPhotos(result.png)) saved else failedSave) }
-                                                catch (error: CancellationException) { throw error }
-                                                catch (_: Exception) { show(failedSave) }
-                                                finally { saving = false }
-                                            }
-                                        }
-                                    }, enabled = !saving, modifier = Modifier.weight(1f)) {
-                                        if (saving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                                        else Icon(Icons.Rounded.Download, null)
-                                        Spacer(Modifier.width(8.dp)); Text(stringResource(Res.string.save))
-                                    }
-                                    Button(onClick = {
-                                        if (shareSession.directory == null) scope.launch {
-                                            try { shareSession.present(result.png, presenter) { if (it) show(failed) } }
-                                            catch (error: CancellationException) { throw error }
-                                            catch (_: Exception) { show(failed) }
-                                        }
-                                    }, enabled = !saving, modifier = Modifier.weight(1f)) {
-                                        Icon(Icons.Rounded.Share, null)
-                                        Spacer(Modifier.width(8.dp)); Text(stringResource(Res.string.share))
-                                    }
-                                }
+                val result = captured
+                SharePreviewLayer(
+                    open = active,
+                    picture = result?.bitmap,
+                    heart = result?.request?.takeIf { it.heart != null }?.includeHeart,
+                    onHeartChange = { include ->
+                        onIncludeHeartChange(include)
+                        // Drawn again under the preview, which keeps the old image until the new one is ready
+                        if (request == null && !saving) request = result?.request?.copy(includeHeart = include)
+                    },
+                    saving = saving,
+                    onSave = {
+                        if (!saving && result != null) {
+                            saving = true
+                            scope.launch {
+                                try { show(if (saveHistoryImageToPhotos(result.png)) saved else failedSave) }
+                                catch (error: CancellationException) { throw error }
+                                catch (_: Exception) { show(failedSave) }
+                                finally { saving = false }
                             }
                         }
+                    },
+                    onShare = {
+                        if (shareSession.directory == null && result != null) scope.launch {
+                            try { shareSession.present(result.png, presenter) { if (it) show(failed) } }
+                            catch (error: CancellationException) { throw error }
+                            catch (_: Exception) { show(failed) }
+                        }
+                    },
+                    onDismiss = { dismiss() }
+                )
+                request?.let { pending ->
+                    key(pending) {
+                        RenderHistoryImage(pending, languageCode, weightUnit, showPrescription, exercises,
+                            onReady = { captured = it; request = null },
+                            onFailed = { request = null; show(failed) })
                     }
                 }
             }

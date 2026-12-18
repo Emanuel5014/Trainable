@@ -1,81 +1,84 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.workout_progress_description
-import com.emanuel5014.trainable.ui.components.motion.WorkoutMotion
-import com.emanuel5014.trainable.ui.theme.OutlineVariant
-import com.emanuel5014.trainable.ui.theme.Primary
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import org.jetbrains.compose.resources.stringResource
 
-/** Height of the strip: room for the wave of the current exercise to swing, so the strip never changes height. */
-private val STRIP_HEIGHT = 18.dp
+/** Height of the strip, the same in both styles: room for the wave and for the capsule of the exercise on screen. */
+private val StripHeight = 20.dp
+private val BarHeight = 4.dp
+
+/** Past this many sets the exercise on screen is one bar: cells would be too thin to count. */
+private const val MostCells = 8
 
 /**
- * Thickness of the current exercise's line, waving or straight: almost twice the others, so where you are reads from
- * the size alone. Colour cannot carry it by itself: in a monochrome theme every segment is a grey.
+ * How far along the workout is: one bar per exercise, full once done, or as full as its sets. The one on screen is
+ * wider: in Ritmo a capsule with a cell for each of its sets ([currentSets]), in Material a wave up to the sets done.
+ * On the right, the exercises done out of all. With [onSelect], a tap on a bar goes to that exercise: the whole height
+ * of the strip and its side margins take the tap, since a bar alone is too thin for a finger.
  */
-private val CURRENT_STROKE = 6.dp
-private val OTHER_HEIGHT = 4.dp
-
-/**
- * One segment per exercise under the top bar, in three clear steps of brightness: done in full Primary, to do in the
- * outline grey (visible on the bar, which the old surface tone was not), the current one in between and much thicker.
- * While its sets are being done it is a thick wave over a Primary-tinted track, filled by the sets logged; once they
- * are all done it turns into a straight line, still thick, so where you are shows even then. The others are thin
- * straight lines, full when done or partly filled by their sets. [fractions] come from [ExerciseProgress.fractions];
- * on the right, which exercise this is out of all. With [onSelect], a tap on a segment goes to that exercise: the whole height of
- * the strip and its side margins take the tap, since a segment alone is too thin for a finger.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExerciseProgressStrip(
+    /** From [ExerciseProgress.fractions]. */
     fractions: List<Float>,
     currentIndex: Int,
     completedCount: Int,
     modifier: Modifier = Modifier,
     hapticEnabled: Boolean = true,
+    currentSets: List<Boolean> = emptyList(),
     onSelect: ((Int) -> Unit)? = null
 ) {
     if (fractions.isEmpty()) return
+    val colors = rememberRedesignColors()
     val description = stringResource(Res.string.workout_progress_description, currentIndex + 1, fractions.size, completedCount)
     val haptic = LocalHapticFeedback.current
     val count = fractions.size
@@ -83,7 +86,7 @@ fun ExerciseProgressStrip(
     val segments = remember { mutableStateOf<LayoutCoordinates?>(null) }
     // Where each segment sits: they differ in width, so a tap is matched against them one by one
     val segmentCoordinates = remember(count) { arrayOfNulls<LayoutCoordinates>(count) }
-    val gap: Dp = if (count > 12) 2.dp else 3.dp
+    val gap = if (count > 12) 2.dp else 6.dp
     // The tap handler lives across recompositions: it reads the newest values through these
     val shownIndex by rememberUpdatedState(currentIndex)
     val select by rememberUpdatedState(onSelect)
@@ -117,68 +120,76 @@ fun ExerciseProgressStrip(
                         }
                     }
             )
-            .padding(start = 20.dp, end = 20.dp, bottom = 8.dp)
+            .padding(horizontal = Redesign.Margin, vertical = 6.dp)
             .semantics(mergeDescendants = true) { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
-            modifier = Modifier.weight(1f).height(STRIP_HEIGHT).onGloballyPositioned { segments.value = it },
+            modifier = Modifier.weight(1f).height(StripHeight).onGloballyPositioned { segments.value = it },
             horizontalArrangement = Arrangement.spacedBy(gap),
             verticalAlignment = Alignment.CenterVertically
         ) {
             fractions.forEachIndexed { index, fraction ->
-                StripSegment(
-                    fraction = fraction,
-                    isCurrent = index == currentIndex,
-                    modifier = Modifier.weight(1f).onGloballyPositioned { segmentCoordinates[index] = it }
-                )
+                val current = index == currentIndex
+                val share by animateFloatAsState(if (current) 2.6f else 1f, stripMotion(colors), label = "stripShare")
+                Box(
+                    Modifier.weight(share.coerceAtLeast(0.2f)).fillMaxHeight().onGloballyPositioned { segmentCoordinates[index] = it },
+                    contentAlignment = Alignment.Center
+                ) {
+                    when {
+                        current && !colors.material -> CurrentCells(fraction, currentSets, colors)
+                        current && fraction < 1f -> CurrentWave(fraction, colors)
+                        else -> PlainBar(fraction, if (current) 6.dp else BarHeight, colors)
+                    }
+                }
             }
         }
-        Text(
-            text = "${currentIndex + 1}/${fractions.size}",
-            style = MaterialTheme.typography.labelMedium,
-            color = Primary,
-            fontWeight = FontWeight.ExtraBold
-        )
+        Row(Modifier.clearAndSetSemantics {}) {
+            Text("$completedCount", fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.ExtraBold, color = colors.on, modifier = Modifier.alignByBaseline())
+            Text("/${fractions.size}", fontSize = 13.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.onVariant, modifier = Modifier.alignByBaseline())
+        }
     }
 }
 
+private fun stripMotion(colors: RedesignColors) = tween<Float>(RedesignMotion.PAGE, easing = RedesignMotion.spatial(colors.material))
+
+/** A thin bar, [fraction] of it full. */
+@Composable
+internal fun PlainBar(fraction: Float, height: Dp, colors: RedesignColors) {
+    val shown = animateFloatAsState(fraction, stripMotion(colors), label = "stripFill")
+    Box(
+        Modifier.fillMaxWidth().height(height).clip(CircleShape).background(colors.track)
+            .drawBehind { drawRect(colors.accent, size = Size(size.width * shown.value.coerceIn(0f, 1f), size.height)) }
+    )
+}
+
+/** The exercise on screen in Ritmo: a capsule with a cell for each set, the one to do half lit. */
+@Composable
+private fun CurrentCells(fraction: Float, sets: List<Boolean>, colors: RedesignColors) = Row(
+    modifier = Modifier.fillMaxWidth().height(16.dp).border(1.dp, colors.accent.copy(alpha = 0.7f), CircleShape).padding(4.dp),
+    horizontalArrangement = Arrangement.spacedBy(3.dp)
+) {
+    if (sets.isEmpty() || sets.size > MostCells) PlainBar(fraction, 8.dp, colors)
+    else {
+        val next = sets.indexOfFirst { !it }
+        sets.forEachIndexed { index, done ->
+            val fill by animateColorAsState(
+                if (done) colors.accent else if (index == next) colors.accent.copy(alpha = 0.5f) else colors.track, tween(RedesignMotion.PAGE), label = "stripCell"
+            )
+            Box(Modifier.weight(1f).fillMaxHeight().background(fill, CircleShape))
+        }
+    }
+}
+
+/** The exercise on screen in Material: a wave up to the sets done. It stands still: one that travels would draw the screen again on every frame. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StripSegment(fraction: Float, isCurrent: Boolean, modifier: Modifier) {
-    val shown = animateFloatAsState(fraction, WorkoutMotion.spatial(), label = "stripSegmentFill")
-    if (isCurrent && fraction < 1f) {
-        // Under way: a thick wave over a tinted track. Its thickness is what marks it: before the first set it is all
-        // track, which in a monochrome theme is just another grey
-        val strokePx = with(LocalDensity.current) { CURRENT_STROKE.toPx() }
-        val stroke = remember(strokePx) { Stroke(width = strokePx, cap = StrokeCap.Round) }
-        LinearWavyProgressIndicator(
-            progress = { shown.value.coerceIn(0f, 1f) },
-            modifier = modifier.height(STRIP_HEIGHT),
-            color = Primary,
-            trackColor = Primary.copy(alpha = 0.5f),
-            stroke = stroke,
-            trackStroke = stroke,
-            stopSize = 0.dp,
-            amplitude = { 1f },
-            wavelength = 16.dp,
-            // A wave that travels redraws the screen on every frame: the strip stands still, the rest ring is the one that moves
-            waveSpeed = 0.dp
-        )
-    } else {
-        // Done, or not the current one: a straight line. Done ones are in full colour (a dimmed Primary was close to the
-        // grey of the ones to do); the current one, all done, stays thick
-        val thickness by animateDpAsState(if (isCurrent) CURRENT_STROKE else OTHER_HEIGHT, WorkoutMotion.spatial(), label = "stripSegmentHeight")
-        val fill = Primary
-        Box(
-            modifier = modifier
-                // Springs overshoot: a height must stay above zero
-                .height(thickness.coerceAtLeast(1.dp))
-                .clip(CircleShape)
-                // SurfaceContainerHighest was almost the colour of the bar: the exercises still to do disappeared
-                .background(OutlineVariant)
-                .drawBehind { drawRect(fill, size = Size(size.width * shown.value.coerceIn(0f, 1f), size.height)) }
-        )
-    }
+private fun CurrentWave(fraction: Float, colors: RedesignColors) {
+    val shown = animateFloatAsState(fraction, stripMotion(colors), label = "stripFill")
+    val stroke = with(LocalDensity.current) { Stroke(width = BarHeight.toPx(), cap = StrokeCap.Round) }
+    LinearWavyProgressIndicator(
+        progress = { shown.value.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(10.dp), color = colors.accent, trackColor = colors.track,
+        stroke = stroke, trackStroke = stroke, amplitude = { 1f }, wavelength = 16.dp, waveSpeed = 0.dp
+    )
 }

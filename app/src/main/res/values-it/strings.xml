@@ -110,7 +110,7 @@
     <string name="open_app_to_continue">Apri Trainable per continuare</string>
     <string name="add_time">+30s</string>
     <string name="rest_timer">Timer Recupero</string>
-    <string name="warmup_timer">Timer Riscaldamento</string>
+    <string name="warmup_timer">Timer riscaldamento</string>
     <string name="warmup_timer_finished">Timer riscaldamento finito!</string>
     <string name="warmup_timer_description">Imposta un timer per riscaldamento, stretching o altro</string>
     <string name="warmup_timer_notifications_desc">Mostra il timer di riscaldamento nelle notifiche</string>

@@ -1,7 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.util.uppercaseUi
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,26 +16,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,20 +37,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import com.emanuel5014.trainable.ui.components.LocalPrescriptionText
 import androidx.compose.ui.platform.LocalHapticFeedback
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.data.ExerciseTranslations
+import com.emanuel5014.trainable.domain.emom.EmomClock
+import com.emanuel5014.trainable.domain.emom.EmomPhase
+import com.emanuel5014.trainable.domain.prescription.IntensityType
+import com.emanuel5014.trainable.domain.prescription.PrescriptionFormatter
+import com.emanuel5014.trainable.domain.prescription.Technique
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.adjust_set_number
+import com.emanuel5014.trainable.sharedui.resources.done
 import com.emanuel5014.trainable.sharedui.resources.emom_done
 import com.emanuel5014.trainable.sharedui.resources.emom_hint_idle
 import com.emanuel5014.trainable.sharedui.resources.emom_hint_work
@@ -75,36 +76,35 @@ import com.emanuel5014.trainable.sharedui.resources.emom_stop
 import com.emanuel5014.trainable.sharedui.resources.emom_then
 import com.emanuel5014.trainable.sharedui.resources.extra_badge
 import com.emanuel5014.trainable.sharedui.resources.max_label
-import com.emanuel5014.trainable.sharedui.resources.save
 import com.emanuel5014.trainable.sharedui.resources.swap_exercise
 import com.emanuel5014.trainable.sharedui.resources.technique_emom
-import com.emanuel5014.trainable.data.ExerciseTranslations
-import com.emanuel5014.trainable.domain.emom.EmomClock
-import com.emanuel5014.trainable.domain.emom.EmomPhase
-import com.emanuel5014.trainable.domain.prescription.IntensityType
-import com.emanuel5014.trainable.domain.prescription.PrescriptionFormatter
-import com.emanuel5014.trainable.domain.prescription.Technique
-import com.emanuel5014.trainable.ui.components.GymButton
+import com.emanuel5014.trainable.ui.components.LocalPrescriptionText
 import com.emanuel5014.trainable.ui.components.WeightRepsInput
 import com.emanuel5014.trainable.ui.components.rememberPrescriptionLabels
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.SmallBadge
+import com.emanuel5014.trainable.ui.redesign.TimerRing
+import com.emanuel5014.trainable.ui.redesign.TopCircleButton
+import com.emanuel5014.trainable.ui.redesign.redesignSurface
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.screens.dashboard.loadText
+import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.OnTertiary
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import com.emanuel5014.trainable.ui.theme.Tertiary
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import org.jetbrains.compose.resources.stringResource
 
 /**
- * The execution screen of an EMOM exercise: a minute clock built on the timer of the cardio and
- * timed sets, showing the set to do now, the one coming next, and a countdown that gets the
- * lifter ready for the top of every minute.
+ * The screen of an EMOM exercise: a minute clock built on the timer of the timed sets, showing the set to do now, the
+ * one coming next, and a countdown that gets the lifter ready for the top of every minute.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EmomExerciseContent(
     exerciseIndex: Int,
@@ -116,9 +116,8 @@ fun EmomExerciseContent(
     onLogManually: () -> Unit,
     bottomPadding: Dp
 ) {
-    val prescriptionText = LocalPrescriptionText.current
+    val colors = rememberRedesignColors()
     val haptic = LocalHapticFeedback.current
-    val prescriptionLabels = rememberPrescriptionLabels(state.weightUnit)
 
     val run = state.emomRun?.takeIf { it.exerciseIndex == exerciseIndex }
     val sets = exerciseState.sets
@@ -139,356 +138,207 @@ fun EmomExerciseContent(
     val focusSet = sets.getOrNull(focusIndex)?.takeIf { focusIndex < runEnd }
     val thenSet = sets.getOrNull(focusIndex + 1)?.takeIf { focusIndex + 1 < runEnd }
 
-    val accent = if (snapshot.phase == EmomPhase.Work || snapshot.phase == EmomPhase.Idle) Primary else Tertiary
-    val onAccent = if (accent == Primary) OnPrimary else OnTertiary
     val inCountdown = isRunning && EmomClock.isCountdownTick(elapsed)
-    val clockColor = when {
-        inCountdown -> Error
-        isPaused -> OnSurfaceVariant
-        snapshot.phase == EmomPhase.Idle -> OnSurface
-        else -> accent
-    }
-
-    // The ring creeps forward between the one-second ticks instead of jumping.
-    val ringProgress = remember { Animatable(0f) }
-    LaunchedEffect(elapsed, isRunning, snapshot.phase) {
-        ringProgress.snapTo(snapshot.progress)
-        if (isRunning) {
-            val step = if (snapshot.phase == EmomPhase.LeadIn) 1f / EmomClock.LEAD_IN_SECONDS else 1f / EmomClock.MINUTE_SECONDS
-            ringProgress.animateTo((snapshot.progress + step).coerceAtMost(1f), tween(durationMillis = 1000, easing = LinearEasing))
-        }
-    }
-
-    // Each of the last seconds before a round pulses the countdown.
-    val pulse = remember { Animatable(1f) }
-    LaunchedEffect(elapsed, inCountdown) {
-        if (inCountdown) {
-            pulse.snapTo(1.18f)
-            pulse.animateTo(1f, tween(durationMillis = 600))
-        } else {
-            pulse.snapTo(1f)
-        }
-    }
+    val clockColor by animateColorAsState(
+        when {
+            inCountdown -> Error
+            isPaused || snapshot.phase == EmomPhase.Rest || snapshot.phase == EmomPhase.LeadIn -> colors.onVariant
+            else -> colors.on
+        }, tween(RedesignMotion.OPEN), label = "emomClock"
+    )
 
     var editIndex by remember { mutableStateOf<Int?>(null) }
     editIndex?.let { index ->
         val set = sets.getOrNull(index)
-        if (set == null || set.isCompleted) {
-            editIndex = null
-        } else {
-            AlertDialog(
-                onDismissRequest = { editIndex = null },
-                title = { Text(stringResource(Res.string.adjust_set_number, set.setNumber)) },
-                text = {
-                    WeightRepsInput(
-                        weight = set.weight,
-                        reps = set.reps,
-                        onWeightChange = { viewModel.updateSetWeight(exerciseIndex, index, it) },
-                        onRepsChange = { viewModel.updateSetReps(exerciseIndex, index, it) },
-                        weightUnit = state.weightUnit
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = { editIndex = null }) {
-                        Text(stringResource(Res.string.save).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                    }
-                },
-                containerColor = SurfaceContainerHigh,
-                titleContentColor = OnSurface,
-                textContentColor = OnSurfaceVariant
+        if (set == null || set.isCompleted) editIndex = null
+        else RedesignSheet(
+            colors, { editIndex = null },
+            header = { SheetTitle(stringResource(Res.string.adjust_set_number, set.setNumber), colors) },
+            footer = { close -> SheetButton(stringResource(Res.string.done), colors, Modifier.weight(1f), Icons.Rounded.Check, main = true, onClick = close) }
+        ) {
+            WeightRepsInput(
+                set.weight, set.reps, { viewModel.updateSetWeight(exerciseIndex, index, it) }, { viewModel.updateSetReps(exerciseIndex, index, it) },
+                weightUnit = state.weightUnit
             )
         }
     }
 
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = ResponsiveSize.horizontalPadding)
-            .padding(top = 12.dp, bottom = bottomPadding)
-    ) {
-        // The fixed parts of the screen take about 340dp; the ring and clock share the rest.
-        val scale = minOf(maxWidth / 400.dp, (maxHeight - 340.dp) / 236.dp).coerceIn(0.6f, 1.1f)
-        val ringSize = (180f * scale).dp
-        val buttonSize = (120f * scale).dp
-        val clockFontSize = (46f * scale).sp
-        val roomForHint = maxHeight >= 560.dp
-
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(color = Tertiary.copy(alpha = 0.15f), shape = CircleShape) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Icon(Icons.Rounded.Timer, contentDescription = null, tint = Tertiary, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(Res.string.technique_emom),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Tertiary,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
+    BoxWithConstraints(Modifier.fillMaxSize().padding(top = 2.dp, bottom = bottomPadding)) {
+        TimerStage(
+            viewport = maxHeight, ringSizes = 120.dp..208.dp,
+            above = {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    ExerciseName(
+                        ExerciseTranslations.translate(exerciseState.exercise.nome, languageCode), next = null, colors,
+                        Modifier.fillMaxWidth().padding(start = Redesign.Margin)
+                    )
+                    // The exercise cannot be swapped while the clock is on it
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = Redesign.Margin).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SmallBadge(stringResource(Res.string.technique_emom), colors, strong = true, icon = Icons.Rounded.Timer)
+                        if (roundCount > 0) SmallBadge(
+                            stringResource(Res.string.emom_round_progress, (focusIndex - startIndex + 1).coerceIn(1, roundCount), roundCount), colors
+                        )
+                        Spacer(Modifier.weight(1f))
+                        if (run == null) TopCircleButton(Icons.Rounded.SwapHoriz, stringResource(Res.string.swap_exercise), colors, onClick = onSwap)
                     }
-                    if (roundCount > 0) {
-                        Surface(color = Primary.copy(alpha = 0.12f), shape = CircleShape) {
-                            Text(
-                                text = stringResource(
-                                    Res.string.emom_round_progress,
-                                    (focusIndex - startIndex + 1).coerceIn(1, roundCount),
-                                    roundCount
-                                ),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Primary,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                            )
-                        }
-                    }
+                    if (focusSet != null) RoundCard(focusSet, thenSet, snapshot.phase, state.weightUnit, colors) { editIndex = focusIndex }
                 }
-                // The exercise cannot be swapped while the clock is on it.
-                if (run == null) {
-                    IconButton(onClick = onSwap) {
-                        Icon(
-                            imageVector = Icons.Rounded.SwapHoriz,
-                            contentDescription = stringResource(Res.string.swap_exercise),
-                            tint = OnSurfaceVariant
+            },
+            ring = { size ->
+                TimerRing(snapshot.progress, size, size * 0.045f, colors, moving = isRunning) {
+                    TimerToggle(
+                        isRunning, size = size * 0.6f, colors = colors,
+                        onToggle = {
+                            if (state.hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            if (isRunning) viewModel.pauseEmom() else viewModel.startEmom()
+                        }
+                    )
+                }
+            },
+            under = {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = Redesign.Margin), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        StageClock(snapshot.secondsLeft, 58f, clockColor, colors, Modifier.countdownPulse(elapsed, inCountdown))
+                        StageWord(
+                            stringResource(
+                                when {
+                                    isPaused -> Res.string.emom_status_paused
+                                    snapshot.phase == EmomPhase.Idle -> Res.string.emom_status_ready
+                                    snapshot.phase == EmomPhase.LeadIn -> Res.string.emom_status_get_ready
+                                    snapshot.phase == EmomPhase.Rest -> Res.string.emom_status_rest
+                                    EmomClock.isGoFlash(elapsed) -> Res.string.emom_status_go
+                                    else -> Res.string.emom_status_work
+                                }
+                            ), clockColor, colors
                         )
                     }
-                } else {
-                    Spacer(modifier = Modifier.height(48.dp))
+                    if (roundCount > 0) Rounds(roundCount, colors) { round ->
+                        when {
+                            sets.getOrNull(startIndex + round)?.isCompleted == true -> colors.accent
+                            run != null && startIndex + round == focusIndex -> colors.accent.copy(alpha = 0.5f)
+                            else -> colors.track
+                        }
+                    }
+                    EmomActions(
+                        isPaused = isPaused, isWorking = isRunning && snapshot.phase == EmomPhase.Work, isIdle = run == null, colors = colors,
+                        onStop = viewModel::stopEmom, onDone = viewModel::completeEmomRound, onLogManually = onLogManually
+                    )
                 }
             }
+        )
+    }
+}
 
+/** The set of the round, with the one after it; the pencil changes its values. */
+@Composable
+private fun RoundCard(set: WorkoutSetState, thenSet: WorkoutSetState?, phase: EmomPhase, weightUnit: String, colors: RedesignColors, onEdit: () -> Unit) {
+    val prescriptionText = LocalPrescriptionText.current
+    val labels = rememberPrescriptionLabels(weightUnit)
+    val maxLabel = stringResource(Res.string.max_label)
+    val prescription = set.prescription
+    // A fixed weight is already in the load line; only %1RM and RPE add information.
+    val detail = listOfNotNull(
+        prescription
+            ?.takeIf { it.intensityType == IntensityType.PERCENT || it.intensityType == IntensityType.RPE }
+            ?.let { PrescriptionFormatter.intensity(it.intensityType, it.intensityValue, labels) }
+    ) + prescription?.techniques.orEmpty().filter { it != Technique.Emom }.map { prescriptionText.technique(it) } +
+        listOfNotNull(if (set.isExtra) stringResource(Res.string.extra_badge) else null)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Redesign.Margin)
+            .redesignSurface(RoundedCornerShape(28.dp), colors.cardMid)
+            .padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
             Text(
-                text = ExerciseTranslations.translate(exerciseState.exercise.nome, languageCode),
-                style = MaterialTheme.typography.headlineSmall,
-                color = OnSurface,
-                fontWeight = FontWeight.Black,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
+                stringResource(
+                    when (phase) {
+                        EmomPhase.Work -> Res.string.emom_label_now
+                        EmomPhase.Rest -> Res.string.emom_label_next
+                        else -> Res.string.emom_label_first
+                    }, set.setNumber
+                ).let { if (colors.material) it else it.uppercaseUi() },
+                fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight(650), letterSpacing = if (colors.material) 0.1.sp else 1.2.sp, color = colors.on
+            )
+            BasicText(
+                set.loadText(weightUnit, maxLabel), maxLines = 1,
+                style = LocalTextStyle.current.merge(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp, color = colors.on),
+                autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 28.sp, stepSize = 2.sp)
+            )
+            if (detail.isNotEmpty()) Text(
+                detail.joinToString(" · "), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = colors.on, maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-
-            if (focusSet != null) {
-                val maxLabel = stringResource(Res.string.max_label)
-                val prescription = focusSet.prescription
-                // A fixed weight is already in the load line; only %1RM and RPE add information.
-                val detail = listOfNotNull(
-                    prescription
-                        ?.takeIf { it.intensityType == IntensityType.PERCENT || it.intensityType == IntensityType.RPE }
-                        ?.let { PrescriptionFormatter.intensity(it.intensityType, it.intensityValue, prescriptionLabels) }
-                ) +prescription?.techniques.orEmpty().filter { it != Technique.Emom }.map { prescriptionText.technique(it) } +
-                    listOfNotNull(if (focusSet.isExtra) stringResource(Res.string.extra_badge) else null)
-
-                Surface(
-                    color = SurfaceContainerHigh,
-                    shape = RoundedCornerShape(24.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(
-                                    when (snapshot.phase) {
-                                        EmomPhase.Work -> Res.string.emom_label_now
-                                        EmomPhase.Rest -> Res.string.emom_label_next
-                                        else -> Res.string.emom_label_first
-                                    },
-                                    focusSet.setNumber
-                                ),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = accent,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 1.sp
-                            )
-                            Text(
-                                text = focusSet.loadText(state.weightUnit, maxLabel),
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = OnSurface,
-                                fontWeight = FontWeight.Black,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (detail.isNotEmpty()) {
-                                Text(
-                                    text = detail.joinToString(" · "),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = Primary,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            if (thenSet != null) {
-                                Text(
-                                    text = stringResource(Res.string.emom_then, thenSet.loadText(state.weightUnit, maxLabel)),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = OnSurfaceVariant,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        IconButton(onClick = { editIndex = focusIndex }) {
-                            Icon(
-                                imageVector = Icons.Rounded.Edit,
-                                contentDescription = stringResource(Res.string.adjust_set_number, focusSet.setNumber),
-                                tint = OnSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(ringSize)) {
-                CircularWavyProgressIndicator(
-                    progress = { ringProgress.value },
-                    modifier = Modifier.size(ringSize),
-                    color = accent,
-                    trackColor = accent.copy(alpha = 0.2f),
-                    stroke = WavyProgressIndicatorDefaults.circularIndicatorStroke,
-                    trackStroke = WavyProgressIndicatorDefaults.circularTrackStroke,
-                    gapSize = (10f * scale).dp,
-                    wavelength = (34f * scale).dp,
-                    amplitude = { progress ->
-                        if (!isRunning) 0f
-                        else if (progress <= 0.1f) 0f
-                        else 1f
-                    }
-                )
-                CardioToggleButton(
-                    isRunning = isRunning,
-                    isPaused = isPaused,
-                    onToggle = {
-                        if (state.hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        if (isRunning) viewModel.pauseEmom() else viewModel.startEmom()
-                    },
-                    modifier = Modifier.size(buttonSize),
-                    activeColor = accent,
-                    onActiveColor = onAccent
-                )
-            }
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                val left = snapshot.secondsLeft
-                Text(
-                    text = workoutTime(left / 60, left % 60),
-                    style = MaterialTheme.typography.displayLarge.copy(fontSize = clockFontSize),
-                    fontWeight = FontWeight.Black,
-                    color = clockColor,
-                    modifier = Modifier.graphicsLayer {
-                        scaleX = pulse.value
-                        scaleY = pulse.value
-                    }
-                )
-                Text(
-                    text = stringResource(
-                        when {
-                            isPaused -> Res.string.emom_status_paused
-                            snapshot.phase == EmomPhase.Idle -> Res.string.emom_status_ready
-                            snapshot.phase == EmomPhase.LeadIn -> Res.string.emom_status_get_ready
-                            snapshot.phase == EmomPhase.Rest -> Res.string.emom_status_rest
-                            EmomClock.isGoFlash(elapsed) -> Res.string.emom_status_go
-                            else -> Res.string.emom_status_work
-                        }
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = clockColor,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.5.sp
-                )
-            }
-
-            if (roundCount > 0) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (i in 0 until roundCount) {
-                        val setIndex = startIndex + i
-                        val barColor = when {
-                            sets.getOrNull(setIndex)?.isCompleted == true -> Primary
-                            run != null && setIndex == focusIndex -> accent.copy(alpha = 0.55f)
-                            else -> SurfaceContainerHighest
-                        }
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(6.dp)
-                                .clip(CircleShape)
-                                .background(barColor)
-                        )
-                    }
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = if (roomForHint) 96.dp else 52.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                when {
-                    isPaused -> GymButton(
-                        onClick = { viewModel.stopEmom() },
-                        modifier = Modifier.fillMaxWidth(0.7f),
-                        height = 52,
-                        containerColor = Error.copy(alpha = 0.15f),
-                        contentColor = Error
-                    ) {
-                        Icon(Icons.Rounded.Stop, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(Res.string.emom_stop), fontWeight = FontWeight.ExtraBold)
-                    }
-                    isRunning && snapshot.phase == EmomPhase.Work -> GymButton(
-                        onClick = { viewModel.completeEmomRound() },
-                        modifier = Modifier.fillMaxWidth(0.85f),
-                        height = 52
-                    ) {
-                        Icon(Icons.Rounded.Check, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(Res.string.emom_done),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                    run == null -> TextButton(onClick = onLogManually) {
-                        Text(
-                            text = stringResource(Res.string.emom_log_manually),
-                            color = OnSurfaceVariant,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-                if (roomForHint) {
-                    val hint = when {
-                        isRunning && snapshot.phase == EmomPhase.Work -> stringResource(Res.string.emom_hint_work)
-                        run == null -> stringResource(Res.string.emom_hint_idle, EmomClock.LEAD_IN_SECONDS)
-                        else -> null
-                    }
-                    hint?.let {
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = OnSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
+            if (thenSet != null) Text(
+                stringResource(Res.string.emom_then, thenSet.loadText(weightUnit, maxLabel)), fontSize = 13.sp, lineHeight = 18.sp,
+                fontWeight = FontWeight.SemiBold, color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
         }
+        SheetRoundButton(Icons.Rounded.Edit, stringResource(Res.string.adjust_set_number, set.setNumber), colors, onClick = onEdit)
+    }
+}
+
+/** A short bar for each round: done, on the clock, still to do. */
+@Composable
+private fun Rounds(count: Int, colors: RedesignColors, color: (Int) -> Color) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    repeat(count) { round ->
+        val ink by animateColorAsState(color(round), tween(RedesignMotion.PAGE), label = "round")
+        Box(Modifier.weight(1f).height(if (colors.material) 8.dp else 6.dp).background(ink, CircleShape))
+    }
+}
+
+/** What can be done with the clock as it is now: log the round, stop it, or do without it. */
+@Composable
+private fun EmomActions(
+    isPaused: Boolean,
+    isWorking: Boolean,
+    isIdle: Boolean,
+    colors: RedesignColors,
+    onStop: () -> Unit,
+    onDone: () -> Unit,
+    onLogManually: () -> Unit
+) = Column(
+    // Its room is kept while the lifter rests, so the ring does not move with every round
+    Modifier.fillMaxWidth().heightIn(min = 92.dp).padding(bottom = 4.dp),
+    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
+) {
+    when {
+        isPaused -> SheetButton(stringResource(Res.string.emom_stop), colors, Modifier.widthIn(min = 200.dp), Icons.Rounded.Stop, danger = true, height = 48.dp, onClick = onStop)
+        isWorking -> SheetButton(stringResource(Res.string.emom_done), colors, Modifier.widthIn(min = 256.dp), Icons.Rounded.Check, main = true, height = 48.dp, onClick = onDone)
+        isIdle -> SheetButton(stringResource(Res.string.emom_log_manually), colors, height = 44.dp, onClick = onLogManually)
+    }
+    val hint = when {
+        isWorking -> stringResource(Res.string.emom_hint_work)
+        isIdle -> stringResource(Res.string.emom_hint_idle, EmomClock.LEAD_IN_SECONDS)
+        else -> null
+    }
+    if (hint != null) Text(
+        hint, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant, textAlign = TextAlign.Center,
+        modifier = Modifier.widthIn(max = 330.dp)
+    )
+}
+
+/** Each of the last seconds before a round pulses the digits. */
+@Composable
+private fun Modifier.countdownPulse(elapsed: Int, active: Boolean): Modifier {
+    val pulse = remember { Animatable(1f) }
+    val still = rememberReduceMotion()
+    LaunchedEffect(elapsed, active) {
+        if (active && !still) {
+            pulse.snapTo(1.18f)
+            pulse.animateTo(1f, tween(600))
+        } else pulse.snapTo(1f)
+    }
+    return graphicsLayer {
+        scaleX = pulse.value
+        scaleY = pulse.value
     }
 }

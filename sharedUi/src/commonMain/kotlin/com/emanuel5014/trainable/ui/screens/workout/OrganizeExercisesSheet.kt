@@ -1,16 +1,17 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
-import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.layout.navigationBars
+import com.emanuel5014.trainable.ui.redesign.sheet
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -24,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DragIndicator
@@ -31,16 +33,8 @@ import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,18 +47,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
-import androidx.graphics.shapes.Morph
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.add_exercise
-import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.emanuel5014.trainable.sharedui.resources.organize_exercises
 import com.emanuel5014.trainable.sharedui.resources.organize_go_to
 import com.emanuel5014.trainable.sharedui.resources.organize_hint
@@ -80,31 +72,30 @@ import com.emanuel5014.trainable.sharedui.resources.remove_exercise_title
 import com.emanuel5014.trainable.sharedui.resources.routine_exercises_count
 import com.emanuel5014.trainable.sharedui.resources.routine_sets_count
 import com.emanuel5014.trainable.sharedui.resources.superset
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.components.GymCard
 import com.emanuel5014.trainable.ui.components.formatWeight
 import com.emanuel5014.trainable.ui.components.menu.ExpressiveMenu
 import com.emanuel5014.trainable.ui.components.menu.ExpressiveMenuGap
 import com.emanuel5014.trainable.ui.components.menu.ExpressiveMenuItem
-import com.emanuel5014.trainable.ui.components.menu.MenuRowPosition
-import com.emanuel5014.trainable.ui.components.motion.rememberAnimatedShape
 import com.emanuel5014.trainable.ui.components.rememberLazyListReorderState
 import com.emanuel5014.trainable.ui.components.reorderGestures
 import com.emanuel5014.trainable.ui.components.reorderableItem
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSecondaryContainer
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.OnTertiary
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.SecondaryContainer
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainer
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.Tertiary
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.ui.redesign.PageEyebrow
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetLabel
+import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.SmallBadge
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.screens.routines.RowPill
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -114,19 +105,19 @@ private class OrganizeRow(val index: Int, val exercise: WorkoutExerciseState) {
     val started: Boolean get() = exercise.hasExecutionRank
 }
 
-/** Size of the number badge of a card; the superset rail is centred on it, as in the routine screen. */
-private val BadgeSize = 40.dp
-private val CardGap = 12.dp
+/** Size of the number of a card; the line of a superset is centred on it, as in the routine. */
+private val NumberSize = 36.dp
+private val NumberStart = 14.dp
+private val CardGap = 8.dp
+private val CardShape = RoundedCornerShape(28.dp)
 
 /**
  * "Organise exercises" of a workout (a quick one, or a routine with inline changes on), drawn like the exercise list of a routine. The started exercises sit on top
- * in the order they were done, as one segmented block with a lock: they keep their place. The others are the routine's
- * cards (number badge, ⋮⋮ handle, a superset tinted, outlined and joined by a rail) to drag into a new order, a superset
- * moving as a block. A tap on an exercise opens its menu: go to it, make or leave a superset, take it out of the workout
+ * in the order they were done, in one card with a lock: they keep their place. The others are cards of their own (number,
+ * ⋮⋮ handle, the numbers of a superset joined by a line) to drag into a new order, a superset moving as a block. A tap on an exercise opens its menu: go to it, make or leave a superset, take it out of the workout
  * (asking first when sets of it are done). Every change is saved at once; while a timer or a chain follows an exercise by
  * its place, only "go to" is offered and the sheet says why.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OrganizeExercisesSheet(
     state: WorkoutState,
@@ -138,6 +129,7 @@ fun OrganizeExercisesSheet(
     onAddExercise: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = rememberRedesignColors()
     val editable = state.canOrganizeExercises
     val all = state.exercises.mapIndexed { i, ex -> OrganizeRow(i, ex) }
     val started = all.filter { it.started }.sortedBy { it.exercise.executionOrder }
@@ -183,7 +175,6 @@ fun OrganizeExercisesSheet(
             ExpressiveMenuItem(
                 text = stringResource(Res.string.organize_go_to),
                 leadingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
-                position = MenuRowPosition(0, firstGroup),
                 onClick = {
                     onClose()
                     onOpen(row.index)
@@ -194,7 +185,6 @@ fun OrganizeExercisesSheet(
                 ExpressiveMenuItem(
                     text = stringResource(if (leave) Res.string.organize_unlink else Res.string.organize_link_next),
                     leadingIcon = if (leave) Icons.Rounded.LinkOff else Icons.Rounded.Link,
-                    position = MenuRowPosition(1, firstGroup),
                     onClick = {
                         onClose()
                         when {
@@ -216,7 +206,6 @@ fun OrganizeExercisesSheet(
                 ExpressiveMenuItem(
                     text = stringResource(Res.string.organize_remove),
                     leadingIcon = Icons.Rounded.DeleteOutline,
-                    position = MenuRowPosition.Single,
                     destructive = true,
                     onClick = {
                         onClose()
@@ -227,188 +216,105 @@ fun OrganizeExercisesSheet(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Surface,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(vertical = 12.dp)
-                    .size(width = 32.dp, height = 4.dp)
-                    .clip(CircleShape)
-                    .background(OnSurfaceVariant.copy(alpha = 0.4f))
-            )
-        }
+    RedesignSheet(
+        colors = colors,
+        onDismiss = onDismiss,
+        header = { SheetTitle(stringResource(Res.string.organize_exercises), colors) },
+        scrolls = false
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
-            Text(
-                text = stringResource(Res.string.organize_exercises),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black,
-                color = OnSurface
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            val totalSets = state.exercises.sumOf { it.setsTotal() }
-            Text(
-                text = pluralStringResource(Res.plurals.routine_exercises_count, state.exercises.size, state.exercises.size) +
+        val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val totalSets = state.exercises.sumOf { it.setsTotal() }
+        Column(Modifier.padding(horizontal = 28.dp).padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SmallBadge(
+                pluralStringResource(Res.plurals.routine_exercises_count, state.exercises.size, state.exercises.size) +
                     " · " + pluralStringResource(Res.plurals.routine_sets_count, totalSets, totalSets),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = OnSecondaryContainer,
-                modifier = Modifier.clip(CircleShape).background(SecondaryContainer).padding(horizontal = 12.dp, vertical = 6.dp)
+                colors
             )
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = stringResource(if (editable) Res.string.organize_hint else Res.string.organize_locked),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (editable) OnSurfaceVariant else Error
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).reorderGestures(reorder)
-            ) {
-                if (started.isNotEmpty()) {
-                    item(key = "started-header") { SectionLabel(stringResource(Res.string.organize_started)) }
-                    items(started, key = { it.key }) { row ->
-                        val position = started.indexOf(row)
-                        var menuOpen by remember { mutableStateOf(false) }
-                        Box(modifier = Modifier.padding(bottom = 2.dp)) {
-                            StartedRow(
-                                row = row,
-                                number = position + 1,
-                                position = position,
-                                count = started.size,
-                                isCurrent = row.index == state.currentExerciseIndex,
-                                weightUnit = state.weightUnit,
-                                languageCode = languageCode,
-                                onClick = { menuOpen = true }
-                            )
-                            RowMenu(row, menuOpen) { menuOpen = false }
-                        }
-                    }
-                    if (pending.isNotEmpty()) item(key = "pending-header") { SectionLabel(stringResource(Res.string.organize_to_do)) }
-                } else {
-                    item(key = "top-space") { Spacer(modifier = Modifier.height(8.dp)) }
-                }
-                items(pendingShown, key = { it.key }) { row ->
-                    val i = pendingShown.indexOf(row)
-                    val sid = row.exercise.supersetId
-                    val isStart = sid != null && pendingShown.getOrNull(i - 1)?.exercise?.supersetId != sid
-                    val isEnd = sid != null && pendingShown.getOrNull(i + 1)?.exercise?.supersetId != sid
-                    val dragged = reorder.isDragged(row.key)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!editable) Icon(Icons.Rounded.Lock, contentDescription = null, tint = colors.on, modifier = Modifier.size(16.dp))
+                Text(
+                    stringResource(if (editable) Res.string.organize_hint else Res.string.organize_locked), fontSize = 14.sp, lineHeight = 19.sp,
+                    fontWeight = if (editable) FontWeight.Medium else FontWeight.Bold, color = if (editable) colors.onVariant else colors.on
+                )
+            }
+        }
+        LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).reorderGestures(reorder)) {
+            if (started.isNotEmpty()) {
+                item(key = "started-header") { SheetLabel(stringResource(Res.string.organize_started), colors, Modifier.padding(top = 12.dp, bottom = 8.dp)) }
+                items(started, key = { it.key }) { row ->
+                    val position = started.indexOf(row)
                     var menuOpen by remember { mutableStateOf(false) }
-                    Column(modifier = Modifier.then(reorderableItem(reorder, row.key, shape = RoundedCornerShape(40.dp)))) {
-                        if (isStart) SupersetLabel()
-                        Box(
-                            modifier = Modifier.then(
-                                if (sid != null && !reorder.isDragging) Modifier.supersetRail(isStart, isEnd) else Modifier
-                            )
-                        ) {
-                            PendingCard(
-                                row = row,
-                                number = started.size + i + 1,
-                                isSuperset = sid != null,
-                                isDragging = dragged,
-                                editable = editable,
-                                weightUnit = state.weightUnit,
-                                languageCode = languageCode,
-                                onClick = { menuOpen = true }
-                            )
-                            RowMenu(row, menuOpen) { menuOpen = false }
-                        }
-                        Spacer(modifier = Modifier.height(CardGap))
+                    Box {
+                        StartedRow(
+                            row = row, number = position + 1, position = position, count = started.size, isCurrent = row.index == state.currentExerciseIndex,
+                            weightUnit = state.weightUnit, languageCode = languageCode, colors = colors, onClick = { menuOpen = true }
+                        )
+                        RowMenu(row, menuOpen) { menuOpen = false }
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            GymButton(
-                onClick = onAddExercise,
-                modifier = Modifier.fillMaxWidth(),
-                containerColor = SurfaceContainerHigh,
-                contentColor = Primary
-            ) {
-                Icon(Icons.Rounded.FitnessCenter, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(Res.string.add_exercise).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
+            if (pending.isNotEmpty()) item(key = "pending-header") {
+                SheetLabel(stringResource(Res.string.organize_to_do), colors, Modifier.padding(top = 8.dp, bottom = 4.dp)) {
+                    SheetRoundButton(Icons.Rounded.Add, stringResource(Res.string.add_exercise), colors, size = Redesign.TopControl, onClick = onAddExercise)
+                }
+            }
+            items(pendingShown, key = { it.key }) { row ->
+                val i = pendingShown.indexOf(row)
+                val sid = row.exercise.supersetId
+                val isStart = sid != null && pendingShown.getOrNull(i - 1)?.exercise?.supersetId != sid
+                val isEnd = sid != null && pendingShown.getOrNull(i + 1)?.exercise?.supersetId != sid
+                var menuOpen by remember { mutableStateOf(false) }
+                Column(Modifier.then(reorderableItem(reorder, row.key, shape = CardShape, ghostInsetY = CardGap / 2))) {
+                    JointGap(sid != null && !isStart && !reorder.isDragging, colors)
+                    if (isStart) Row(
+                        Modifier.padding(start = 10.dp, top = 4.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.Link, contentDescription = null, tint = colors.accent, modifier = Modifier.size(14.dp))
+                        PageEyebrow(stringResource(Res.string.superset), colors)
+                    }
+                    Box {
+                        PendingCard(
+                            row = row, number = started.size + i + 1, joinedAbove = sid != null && !isStart, joinedBelow = sid != null && !isEnd,
+                            isDragging = reorder.isDragged(row.key), editable = editable, weightUnit = state.weightUnit, languageCode = languageCode,
+                            colors = colors, onClick = { menuOpen = true }
+                        )
+                        RowMenu(row, menuOpen) { menuOpen = false }
+                    }
+                    JointGap(sid != null && !isEnd && !reorder.isDragging, colors)
+                }
+            }
+            item(key = "add") {
+                Row(
+                    modifier = Modifier
+                        .padding(top = 8.dp, bottom = 16.dp + navigation)
+                        .fillMaxWidth()
+                        .clip(CardShape)
+                        .redesignPress(role = Role.Button, onClick = onAddExercise)
+                        .heightIn(min = 60.dp)
+                        .padding(horizontal = NumberStart),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(NumberSize).background(colors.track, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = colors.on, modifier = Modifier.size(18.dp))
+                    }
+                    Text(stringResource(Res.string.add_exercise), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = colors.on)
+                }
             }
         }
     }
 
     confirmRemove?.let { row ->
-        val name = ExerciseTranslations.translate(row.exercise.exercise.nome, languageCode)
         val done = row.exercise.setsDone()
-        AlertDialog(
-            onDismissRequest = { confirmRemove = null },
-            title = { Text(stringResource(Res.string.remove_exercise_title, name)) },
-            text = { Text(pluralStringResource(Res.plurals.remove_exercise_done_sets, done, done)) },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        confirmRemove = null
-                        onRemove(row.index)
-                    },
-                    containerColor = Error.copy(alpha = 0.1f),
-                    contentColor = Error,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.remove_exercise).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = { confirmRemove = null },
-                    containerColor = Color.Transparent,
-                    contentColor = OnSurfaceVariant,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            }
-        )
-    }
-}
-
-/** "ALREADY STARTED" / "TO DO" above the two parts of the list. */
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text.uppercaseUi(),
-        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp),
-        fontWeight = FontWeight.Black,
-        color = OnSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 8.dp)
-    )
-}
-
-/** The "🔗 SUPERSET" line above the first card of a superset, as in the routine screen. */
-@Composable
-private fun SupersetLabel() {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)) {
-        Icon(Icons.Rounded.Link, contentDescription = null, tint = Primary, modifier = Modifier.size(14.dp))
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            text = stringResource(Res.string.superset).uppercaseUi(),
-            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-            color = Primary,
-            fontWeight = FontWeight.Black
-        )
-    }
-}
-
-/** The rail joining the badges of a superset, behind the cards: up to the card before, down to the card after. */
-@Composable
-private fun Modifier.supersetRail(isStart: Boolean, isEnd: Boolean): Modifier {
-    val rail = Primary
-    val badgeCenter = ResponsiveSize.cardPadding + BadgeSize / 2
-    return drawBehind {
-    val x = badgeCenter.toPx()
-    val centerY = size.height / 2f
-    val half = CardGap.toPx() / 2f
-    val width = 4.dp.toPx()
-    if (!isStart) drawLine(rail, Offset(x, centerY), Offset(x, -CardGap.toPx()), strokeWidth = width)
-    if (!isEnd) drawLine(rail, Offset(x, centerY), Offset(x, size.height + half), strokeWidth = width)
+        RedesignConfirm(
+            title = stringResource(Res.string.remove_exercise_title, ExerciseTranslations.translate(row.exercise.exercise.nome, languageCode)),
+            text = pluralStringResource(Res.plurals.remove_exercise_done_sets, done, done), confirmLabel = stringResource(Res.string.remove_exercise),
+            colors = colors, onDismiss = { confirmRemove = null }, danger = true
+        ) {
+            confirmRemove = null
+            onRemove(row.index)
+        }
     }
 }
 
@@ -429,11 +335,7 @@ private fun nextLoadText(exercise: WorkoutExerciseState, weightUnit: String): St
     }
 }
 
-/**
- * A started exercise: one row of a segmented block (round at its ends, tight between rows), its badge a teal circle
- * with a tick once every set is done, else the cookie; a ring marks the exercise on screen, a lock says it stays put.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** A started exercise: a row of one card, filled when it is the one on screen; a lock says it stays put. */
 @Composable
 private fun StartedRow(
     row: OrganizeRow,
@@ -443,139 +345,117 @@ private fun StartedRow(
     isCurrent: Boolean,
     weightUnit: String,
     languageCode: String,
+    colors: RedesignColors,
     onClick: () -> Unit
 ) {
     val exercise = row.exercise
     val done = exercise.setsDone()
     val total = exercise.setsTotal()
     val finished = total > 0 && done >= total
-    val top = if (position == 0) 20.dp else 4.dp
-    val bottom = if (position == count - 1) 20.dp else 4.dp
-    val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
-    val ring = Primary.copy(alpha = 0.3f)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .clip(shape)
-            .background(if (isCurrent) SurfaceContainerHigh else SurfaceContainer)
-            .clickable(role = Role.Button, onClick = onClick)
-            .then(
-                if (isCurrent) Modifier.drawBehind {
-                    drawRoundRect(
-                        color = ring,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(top.toPx())
-                    )
-                } else Modifier
-            )
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    val top = if (position == 0) 30.dp else 0.dp
+    val bottom = if (position == count - 1) 30.dp else 0.dp
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(top, top, bottom, bottom))
+            .background(colors.rowBackground)
+            .padding(start = 4.dp, end = 4.dp, top = if (position == 0) 4.dp else 0.dp, bottom = if (position == count - 1) 4.dp else 0.dp)
     ) {
-        if (finished) {
-            Box(modifier = Modifier.size(32.dp).clip(CircleShape).background(Tertiary), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Check, contentDescription = null, tint = OnTertiary, modifier = Modifier.size(18.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(if (isCurrent) colors.track else Color.Transparent)
+                .redesignPress(role = Role.Button, onClick = onClick)
+                .heightIn(min = 60.dp)
+                .padding(start = NumberStart - 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            NumberDisc(number, colors, done = finished)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    ExerciseTranslations.translate(exercise.exercise.nome, languageCode), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold,
+                    color = colors.on, maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                val load = nextLoadText(exercise, weightUnit)
+                Text(
+                    if (load.isEmpty()) "$done/$total" else "$done/$total · $load", fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold,
+                    color = colors.onVariant
+                )
             }
-        } else {
-            Box(
-                modifier = Modifier.size(32.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(Primary),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("$number", style = MaterialTheme.typography.labelLarge, color = OnPrimary, fontWeight = FontWeight.ExtraBold)
-            }
+            Icon(Icons.Rounded.Lock, contentDescription = null, tint = colors.onVariant.copy(alpha = 0.7f), modifier = Modifier.size(18.dp))
         }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = ExerciseTranslations.translate(exercise.exercise.nome, languageCode),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = OnSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            val load = nextLoadText(exercise, weightUnit)
-            Text(
-                text = if (load.isEmpty()) "$done/$total" else "$done/$total · $load",
-                style = MaterialTheme.typography.bodySmall,
-                color = OnSurfaceVariant
-            )
-        }
-        Icon(Icons.Rounded.Lock, contentDescription = null, tint = OnSurfaceVariant.copy(alpha = 0.55f), modifier = Modifier.size(18.dp))
     }
 }
 
-/**
- * An exercise still to do, as the routine screen draws it: the cookie badge with its number, the name, the sets and
- * the next load, the ⋮⋮ handle. A superset is tinted and outlined in the brand colour. While dragged the card squares
- * off and the badge turns into a rounded square, like the routine's.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Half of the room between two cards, where the line of a superset goes on. */
+@Composable
+private fun JointGap(joined: Boolean, colors: RedesignColors) = Spacer(
+    Modifier.fillMaxWidth().height(CardGap / 2).drawBehind {
+        val x = (NumberStart + NumberSize / 2).toPx()
+        if (joined) drawLine(colors.pick, Offset(x, 0f), Offset(x, size.height), 4.dp.toPx())
+    }
+)
+
+/** The place of an exercise in the workout, a check once it is done. */
+@Composable
+private fun NumberDisc(number: Int, colors: RedesignColors, done: Boolean = false) = Box(
+    Modifier.size(NumberSize).background(if (done) colors.done else colors.pick, CircleShape), contentAlignment = Alignment.Center
+) {
+    if (done) Icon(Icons.Rounded.Check, contentDescription = null, tint = colors.onDone, modifier = Modifier.size(20.dp))
+    else Text("$number", fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.onPick)
+}
+
+/** An exercise still to do: its number, the name, the sets and the next load, the ⋮⋮ handle. Held, it stands out from the others. */
 @Composable
 private fun PendingCard(
     row: OrganizeRow,
     number: Int,
-    isSuperset: Boolean,
+    joinedAbove: Boolean,
+    joinedBelow: Boolean,
     isDragging: Boolean,
     editable: Boolean,
     weightUnit: String,
     languageCode: String,
+    colors: RedesignColors,
     onClick: () -> Unit
 ) {
     val exercise = row.exercise
-    val lift by animateFloatAsState(
-        targetValue = if (isDragging) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
-        label = "organize_card_lift"
-    )
-    val lifted = lift.coerceIn(0f, 1f)
-    val cardShape = RoundedCornerShape(lerp(40.dp, 16.dp, lift).coerceAtLeast(0.dp))
-    val badgeMorph = remember { Morph(MaterialShapes.Cookie9Sided, MaterialShapes.Square) }
-    val badgeShape = rememberAnimatedShape(badgeMorph, lift)
-    val restingColor = if (isSuperset) Primary.copy(alpha = 0.10f) else SurfaceContainer
-    val borderAlpha = androidx.compose.ui.util.lerp(if (isSuperset) 0.45f else 0f, 0.8f, lifted)
-    val badgeColor = lerp(if (isSuperset) Primary else SecondaryContainer, Primary, lifted)
-    val badgeText = lerp(if (isSuperset) OnPrimary else OnSecondaryContainer, OnPrimary, lifted)
-    GymCard(
-        modifier = Modifier.fillMaxWidth().clip(cardShape).clickable(role = Role.Button, onClick = onClick),
-        containerColor = lerp(restingColor, lerp(SurfaceContainer, Primary, 0.2f), lifted),
-        border = if (borderAlpha > 0.01f) BorderStroke(1.5.dp, Primary.copy(alpha = borderAlpha)) else null,
-        shape = cardShape
+    val lift by animateFloatAsState(if (isDragging) 1f else 0f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth), label = "organize_lift")
+    val link = colors.pick
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            // In the hand it covers what is under it
+            .background(colors.accent.copy(alpha = 0.14f).compositeOver(colors.sheet).copy(alpha = lift))
+            .background(colors.rowBackground)
+            .redesignPress(role = Role.Button, onClick = onClick)
+            .drawBehind {
+                val x = (NumberStart + NumberSize / 2).toPx()
+                if (joinedAbove) drawLine(link, Offset(x, 0f), Offset(x, size.height / 2), 4.dp.toPx())
+                if (joinedBelow) drawLine(link, Offset(x, size.height / 2), Offset(x, size.height), 4.dp.toPx())
+            }
+            .heightIn(min = 68.dp)
+            .padding(start = NumberStart, end = 16.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(BadgeSize).clip(badgeShape).background(badgeColor), contentAlignment = Alignment.Center) {
-                Text("$number", style = MaterialTheme.typography.labelLarge, color = badgeText, fontWeight = FontWeight.ExtraBold)
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = ExerciseTranslations.translate(exercise.exercise.nome, languageCode),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = OnSurface
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val total = exercise.setsTotal()
-                    Text(
-                        text = pluralStringResource(Res.plurals.routine_sets_count, total, total),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = OnSurfaceVariant,
-                        modifier = Modifier.background(SurfaceContainerHigh, CircleShape).padding(horizontal = 10.dp, vertical = 3.dp)
-                    )
-                    val load = nextLoadText(exercise, weightUnit)
-                    if (load.isNotEmpty()) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = load, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.Rounded.DragIndicator,
-                contentDescription = null,
-                tint = OnSurfaceVariant.copy(alpha = if (editable) 0.7f else 0.3f)
+        NumberDisc(number, colors)
+        Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(
+                ExerciseTranslations.translate(exercise.exercise.nome, languageCode), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold,
+                color = colors.on
             )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val total = exercise.setsTotal()
+                RowPill(pluralStringResource(Res.plurals.routine_sets_count, total, total), colors)
+                val load = nextLoadText(exercise, weightUnit)
+                if (load.isNotEmpty()) Text(load, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant)
+            }
         }
+        Icon(
+            Icons.Rounded.DragIndicator, contentDescription = null, tint = colors.onVariant.copy(alpha = if (editable) 0.7f else 0.3f),
+            modifier = Modifier.size(22.dp)
+        )
     }
 }

@@ -4,27 +4,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -36,8 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,7 +39,7 @@ import com.emanuel5014.trainable.data.local.entity.OneRepMaxEntity
 import com.emanuel5014.trainable.domain.prescription.LoadCalculator
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.add_one_rep_max
-import com.emanuel5014.trainable.sharedui.resources.back
+import com.emanuel5014.trainable.sharedui.resources.delete
 import com.emanuel5014.trainable.sharedui.resources.estimated_one_rep_max_short
 import com.emanuel5014.trainable.sharedui.resources.one_rep_max_chart_later
 import com.emanuel5014.trainable.sharedui.resources.one_rep_max_current
@@ -58,14 +49,14 @@ import com.emanuel5014.trainable.sharedui.resources.one_rep_max_delete_title
 import com.emanuel5014.trainable.sharedui.resources.one_rep_max_history
 import com.emanuel5014.trainable.sharedui.resources.one_rep_max_rounded
 import com.emanuel5014.trainable.sharedui.resources.one_rep_maxes
+import com.emanuel5014.trainable.sharedui.resources.one_rep_maxes_empty_desc
 import com.emanuel5014.trainable.sharedui.resources.one_rep_maxes_empty_title
-import com.emanuel5014.trainable.sharedui.resources.one_rep_maxes_text
 import com.emanuel5014.trainable.sharedui.resources.percent_table
 import com.emanuel5014.trainable.sharedui.resources.source_estimated
 import com.emanuel5014.trainable.sharedui.resources.source_imported
 import com.emanuel5014.trainable.sharedui.resources.source_manual
 import com.emanuel5014.trainable.sharedui.resources.source_tested
-import com.emanuel5014.trainable.sharedui.resources.tab_analytics
+import com.emanuel5014.trainable.sharedui.resources.workout_settings
 import com.emanuel5014.trainable.ui.components.ExercisePickerBottomSheet
 import com.emanuel5014.trainable.ui.components.OneRepMaxDialog
 import com.emanuel5014.trainable.ui.components.analytics.BigFigure
@@ -74,32 +65,25 @@ import com.emanuel5014.trainable.ui.components.analytics.ChangeTone
 import com.emanuel5014.trainable.ui.components.analytics.Sparkline
 import com.emanuel5014.trainable.ui.components.analytics.TrendChart
 import com.emanuel5014.trainable.ui.components.analytics.tenths
-import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDeleteDialog
 import com.emanuel5014.trainable.ui.components.formatWeight
-import com.emanuel5014.trainable.ui.glass.actionGlass
-import com.emanuel5014.trainable.ui.glass.actionGlassContainer
-import com.emanuel5014.trainable.ui.glass.actionGlassElevation
-import com.emanuel5014.trainable.ui.glass.actionGlassSource
-import com.emanuel5014.trainable.ui.glass.rememberActionGlassSource
-import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
-import com.emanuel5014.trainable.ui.redesign.RedesignText
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.SheetLabel
 import com.emanuel5014.trainable.ui.redesign.SheetTitle
-import com.emanuel5014.trainable.ui.redesign.TopCircleButton
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.redesign.sheet
 import com.emanuel5014.trainable.ui.screens.analytics.AnalyticsChartPoint
 import com.emanuel5014.trainable.ui.screens.analytics.DeleteCircle
+import com.emanuel5014.trainable.ui.screens.settings.SettingsListPage
+import com.emanuel5014.trainable.ui.screens.settings.settingsColors
 import com.emanuel5014.trainable.ui.util.DateFormatter
-import com.emanuel5014.trainable.ui.util.bodyPadding
-import com.emanuel5014.trainable.ui.util.plusBottom
-import com.emanuel5014.trainable.ui.util.scrollEndInset
-import com.emanuel5014.trainable.ui.util.uppercaseUi
 import com.emanuel5014.trainable.util.WeightUnitConverter
+import kotlin.math.abs
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -117,49 +101,15 @@ fun OneRepMaxContent(
     var detailExerciseId by remember { mutableStateOf<Int?>(null) }
 
     val colors = rememberRedesignColors()
-    val actionGlass = rememberActionGlassSource()
-    Scaffold(
-        containerColor = colors.page,
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { showPicker = true },
-                containerColor = actionGlassContainer(actionGlass, colors.action),
-                contentColor = colors.onAction,
-                shape = CircleShape,
-                elevation = actionGlassElevation(actionGlass),
-                modifier = Modifier.actionGlass(actionGlass, colors.action),
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text(stringResource(Res.string.add_one_rep_max), fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp) }
-            )
-        }
-    ) { padding ->
-        RedesignText {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().actionGlassSource(actionGlass).padding(padding.bodyPadding()),
-                contentPadding = PaddingValues(start = Redesign.Margin, end = Redesign.Margin, top = 4.dp, bottom = 120.dp).plusBottom(padding.scrollEndInset()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item(key = "header") { Header(colors, onNavigateBack) }
-                if (!state.isLoading && state.rows.isEmpty()) item(key = "empty") {
-                    RedesignCard(body = colors.cardMid, modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Box(Modifier.size(56.dp).background(colors.track, CircleShape), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = colors.on, modifier = Modifier.size(26.dp))
-                            }
-                            Text(
-                                stringResource(Res.string.one_rep_maxes_empty_title), fontSize = 18.sp, lineHeight = 23.sp,
-                                fontWeight = FontWeight.Bold, color = colors.on, textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
-                items(state.rows, key = { it.exerciseId }) { row ->
-                    OneRepMaxCard(row, languageCode, state.weightUnit, colors) { detailExerciseId = row.exerciseId }
-                }
-            }
+    SettingsListPage(
+        title = stringResource(Res.string.one_rep_maxes),
+        eyebrow = stringResource(Res.string.workout_settings),
+        onBack = onNavigateBack,
+        floating = { SheetButton(stringResource(Res.string.add_one_rep_max), settingsColors(), icon = Icons.Rounded.Add, main = true) { showPicker = true } }
+    ) {
+        if (!state.isLoading && state.rows.isEmpty()) item(key = "empty") { EmptyMaxes(Modifier.fillParentMaxHeight(0.6f)) }
+        items(state.rows, key = { it.exerciseId }) { row ->
+            OneRepMaxCard(row, languageCode, state.weightUnit, settingsColors(), Modifier.animateItem()) { detailExerciseId = row.exerciseId }
         }
     }
 
@@ -213,32 +163,27 @@ fun OneRepMaxContent(
     }
 }
 
+/** Nothing written yet: what a 1RM is for. */
 @Composable
-private fun Header(colors: RedesignColors, onNavigateBack: () -> Unit) {
-    Column(Modifier.padding(bottom = 8.dp)) {
-        TopCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.back), colors, onClick = onNavigateBack)
-        val eyebrow = stringResource(Res.string.tab_analytics)
-        Text(
-            text = if (colors.material) eyebrow else eyebrow.uppercaseUi(),
-            fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (colors.material) FontWeight.Medium else FontWeight(650),
-            letterSpacing = if (colors.material) 0.1.sp else 1.4.sp, color = colors.accent,
-            modifier = Modifier.padding(top = 20.dp)
-        )
-        Text(
-            text = stringResource(Res.string.one_rep_maxes), fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Medium,
-            letterSpacing = (-1.2).sp, color = colors.on, maxLines = 1, modifier = Modifier.semantics { heading() }
-        )
-        Text(
-            stringResource(Res.string.one_rep_maxes_text), fontSize = 15.sp, lineHeight = 21.sp, color = colors.onVariant,
-            modifier = Modifier.padding(top = 6.dp)
-        )
-    }
+private fun EmptyMaxes(modifier: Modifier) = Column(
+    modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+) {
+    val colors = settingsColors()
+    Text(
+        stringResource(Res.string.one_rep_maxes_empty_title), fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.ExtraBold, color = colors.on,
+        textAlign = TextAlign.Center
+    )
+    Text(
+        stringResource(Res.string.one_rep_maxes_empty_desc), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium,
+        color = colors.on.copy(alpha = 0.7f), textAlign = TextAlign.Center
+    )
 }
 
 /** One exercise: its 1RM today, when and how it came, how it moved since the one before. */
 @Composable
-private fun OneRepMaxCard(row: OneRepMaxRow, languageCode: String, weightUnit: String, colors: RedesignColors, onClick: () -> Unit) {
-    RedesignCard(body = colors.cardHigh, radius = 28.dp, modifier = Modifier.fillMaxWidth(), onClick = onClick) {
+private fun OneRepMaxCard(row: OneRepMaxRow, languageCode: String, weightUnit: String, colors: RedesignColors, modifier: Modifier, onClick: () -> Unit) {
+    RedesignCard(body = colors.cardHigh, radius = 28.dp, modifier = modifier.fillMaxWidth(), onClick = onClick) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -285,15 +230,14 @@ private fun OneRepMaxDetailSheet(
 ) {
     var entryToDelete by remember { mutableStateOf<OneRepMaxEntity?>(null) }
     entryToDelete?.let { entry ->
-        ConfirmDeleteDialog(
-            title = stringResource(Res.string.one_rep_max_delete_title),
-            message = stringResource(Res.string.one_rep_max_delete_message, formatWeight(entry.weightKg, weightUnit), DateFormatter.format(entry.date)),
-            onConfirm = {
-                entryToDelete = null
-                onDelete(entry)
-            },
-            onDismiss = { entryToDelete = null }
-        )
+        RedesignConfirm(
+            stringResource(Res.string.one_rep_max_delete_title),
+            stringResource(Res.string.one_rep_max_delete_message, formatWeight(entry.weightKg, weightUnit), DateFormatter.format(entry.date)),
+            stringResource(Res.string.delete), colors, onDismiss = { entryToDelete = null }, danger = true
+        ) {
+            entryToDelete = null
+            onDelete(entry)
+        }
     }
     val name = ExerciseTranslations.translate(row.exerciseName, languageCode)
     val display: (Float) -> Float = { WeightUnitConverter.convertDisplay(it, weightUnit) }

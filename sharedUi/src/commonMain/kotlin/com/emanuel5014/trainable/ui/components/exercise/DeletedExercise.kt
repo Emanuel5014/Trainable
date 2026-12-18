@@ -2,7 +2,6 @@ package com.emanuel5014.trainable.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.deleted_exercise_message
 import com.emanuel5014.trainable.sharedui.resources.deleted_exercise_restore
@@ -12,14 +11,15 @@ import com.emanuel5014.trainable.sharedui.resources.exercise_deleted_badge
 import com.emanuel5014.trainable.sharedui.resources.not_now
 import com.emanuel5014.trainable.ui.redesign.DialogButtons
 import com.emanuel5014.trainable.ui.redesign.RedesignDialog
+import com.emanuel5014.trainable.ui.redesign.SmallBadge
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 
 /** Marks an exercise the user deleted from the exercise list while a routine or a workout still has it. */
 @Composable
-fun DeletedExercisePill(modifier: Modifier = Modifier, containerColor: Color = SurfaceContainerHigh) {
-    PrescriptionPill(text = stringResource(Res.string.exercise_deleted_badge), modifier = modifier, containerColor = containerColor)
+fun DeletedExercisePill(modifier: Modifier = Modifier) {
+    SmallBadge(stringResource(Res.string.exercise_deleted_badge), rememberRedesignColors(), modifier, quiet = true)
 }
 
 /**

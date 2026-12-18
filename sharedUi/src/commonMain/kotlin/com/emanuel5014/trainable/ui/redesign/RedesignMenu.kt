@@ -23,9 +23,9 @@ import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 
 /** Something a menu does; [danger] writes it in red. */
-class RedesignMenuAction(val label: String, val icon: ImageVector, val danger: Boolean = false, val onClick: () -> Unit)
+class RedesignMenuAction(val label: String, val icon: ImageVector?, val danger: Boolean = false, val onClick: () -> Unit)
 
-/** The menu of a small button: what can be done, each with its icon at the right. */
+/** The menu of a small button: what can be done, each with its icon, if it has one, at the right. */
 @Composable
 fun RedesignMenu(open: Boolean, onDismiss: () -> Unit, actions: List<RedesignMenuAction>) {
     val colors = rememberRedesignColors()
@@ -39,7 +39,7 @@ fun RedesignMenu(open: Boolean, onDismiss: () -> Unit, actions: List<RedesignMen
             val ink = if (action.danger) MaterialTheme.colorScheme.error else colors.on
             DropdownMenuItem(
                 text = { Text(action.label, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, color = ink) },
-                trailingIcon = { Icon(action.icon, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp)) },
+                trailingIcon = action.icon?.let { { Icon(it, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp)) } },
                 contentPadding = PaddingValues(horizontal = 18.dp),
                 modifier = Modifier.widthIn(min = 200.dp),
                 onClick = { onDismiss(); action.onClick() }

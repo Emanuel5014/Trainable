@@ -2,14 +2,11 @@ package com.emanuel5014.trainable.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -32,19 +29,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.theme.OnPrimary
 import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
 import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Spacing
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /** Gap between the joined rows of one group of a picker. */
@@ -53,67 +45,9 @@ val PickerRowGap = 2.dp
 /** Room left under a picker's list so its last row can scroll out from under the floating create button. */
 val PickerFabClearance = 88.dp
 
-/**
- * The insets a picker sheet keeps for itself: only the top. At the bottom its list runs to the edge of the screen,
- * under the navigation bar, and keeps that room inside the list instead ([pickerBottomInset]); a sheet that kept it
- * as padding left an empty band under the last row.
- */
-val PickerSheetInsets: @Composable () -> WindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Top) }
-
 /** What covers the bottom of a picker sheet: the navigation bar, or the keyboard while it is up. */
 @Composable
 fun pickerBottomInset(): Dp = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
-
-/**
- * The top of an exercise picker: a [eyebrow] in capitals, a short [title] and, when there is one, a [hint] under it.
- * Smaller than a screen title, so the list starts higher.
- */
-@Composable
-fun ExercisePickerHeader(eyebrow: String, title: String, hint: String? = null) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xtraSmall)) {
-        Text(
-            text = eyebrow.uppercaseUi(),
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = ResponsiveSize.labelLargeSize),
-            color = Primary,
-            fontWeight = FontWeight.ExtraBold
-        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = OnSurface,
-            fontWeight = FontWeight.Black,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (hint != null) {
-            Text(
-                text = hint,
-                style = MaterialTheme.typography.bodyMedium,
-                color = OnSurfaceVariant,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-/** Room between a picker's filters and the top of its list. */
-val PickerListTop = 12.dp
-
-/**
- * The label over a group of rows in a picker ("RECENTI", "TUTTI GLI ESERCIZI"); the [first] one of the list sits right
- * under the filters, the others leave room after the group above.
- */
-@Composable
-fun ExercisePickerSectionLabel(text: String, modifier: Modifier = Modifier, first: Boolean = false) {
-    Text(
-        text = text.uppercaseUi(),
-        style = MaterialTheme.typography.labelMedium,
-        color = OnSurfaceVariant,
-        fontWeight = FontWeight.ExtraBold,
-        modifier = modifier.padding(start = 4.dp, top = if (first) 0.dp else Spacing.medium, bottom = Spacing.small - PickerRowGap)
-    )
-}
 
 /** The shape of row [index] of [count] in a joined group: big corners at the ends of the group, small between rows. */
 fun pickerRowShape(index: Int, count: Int): Shape {
@@ -180,26 +114,6 @@ fun CategoryAvatar(category: String, label: String, size: Dp = 48.dp) {
     }
 }
 
-/** The place of an exercise among the ones picked together, in the spot of its picture: a filled cookie. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun SelectionNumberBadge(number: Int, size: Dp = 48.dp) {
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(MaterialShapes.Cookie9Sided.toShape())
-            .background(Primary),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = number.toString(),
-            style = MaterialTheme.typography.titleMedium,
-            color = OnPrimary,
-            fontWeight = FontWeight.Black
-        )
-    }
-}
-
 /** A picked exercise of a picker that keeps no order: a filled cookie with a check, in the spot of its picture. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -232,13 +146,12 @@ fun PickerCreateFab(
         ExtendedFloatingActionButton(
             onClick = onClick,
             expanded = expanded,
-            // Shrunk to its icon, the button still says what it does
-            icon = { Icon(Icons.Rounded.Add, contentDescription = if (expanded) null else label) },
+            // The button never reads its own text out: the icon speaks for it
+            icon = { Icon(Icons.Rounded.Add, contentDescription = label) },
             text = { Text(label, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold) },
             containerColor = colors.action,
             contentColor = colors.onAction,
-            shape = CircleShape,
-            modifier = Modifier.semantics { if (expanded) contentDescription = label }
+            shape = CircleShape
         )
     }
 }

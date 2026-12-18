@@ -191,12 +191,12 @@ private fun timerFootnote(ui: LiveWorkoutUi): String? = when {
 }
 
 /**
- * How far a ring is: the rest or warm-up gone (it fills clockwise, as the rest card of the workout does), the share of
+ * How far a ring is: the rest or warm-up left (it empties, as the ring of the workout page does), the share of
  * a set or cardio target, the minute of a stopwatch, the EMOM rounds done.
  */
 private fun LiveWorkoutUi.ringProgress(): Float = when (phase) {
     LiveWorkoutUi.Phase.REST, LiveWorkoutUi.Phase.WARMUP ->
-        if (totalSeconds > 0) 1f - seconds.toFloat() / totalSeconds else 0f
+        if (totalSeconds > 0) seconds.toFloat() / totalSeconds else 0f
     LiveWorkoutUi.Phase.SET_TIMER, LiveWorkoutUi.Phase.CARDIO ->
         if (totalSeconds > 0) seconds.toFloat() / totalSeconds else (seconds % 60) / 60f
     LiveWorkoutUi.Phase.EMOM -> next?.let { n ->

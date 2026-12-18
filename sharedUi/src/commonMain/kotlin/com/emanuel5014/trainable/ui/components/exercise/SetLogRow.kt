@@ -1,31 +1,25 @@
 package com.emanuel5014.trainable.ui.components
 
-import androidx.compose.ui.platform.testTag
-import androidx.compose.animation.core.Animatable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Color
-import androidx.compose.animation.core.animateDpAsState
-import com.emanuel5014.trainable.ui.components.motion.WorkoutMotion
-import com.emanuel5014.trainable.data.local.entity.SetLogKind
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Notes
@@ -34,13 +28,9 @@ import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,23 +38,65 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSecondaryContainer
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.OnTertiary
-import com.emanuel5014.trainable.ui.theme.OnTertiaryContainer
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SecondaryContainer
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainer
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import com.emanuel5014.trainable.ui.theme.Tertiary
-import com.emanuel5014.trainable.ui.theme.TertiaryContainer
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.data.local.entity.SetLogKind
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.set_mark_done
+import com.emanuel5014.trainable.sharedui.resources.set_mark_to_do
+import com.emanuel5014.trainable.sharedui.resources.set_note_edit_cd
+import com.emanuel5014.trainable.sharedui.resources.set_note_placeholder
+import com.emanuel5014.trainable.sharedui.resources.set_state_next
+import com.emanuel5014.trainable.sharedui.resources.set_state_now
+import com.emanuel5014.trainable.sharedui.resources.set_state_running
+import com.emanuel5014.trainable.sharedui.resources.set_timer_collapse
+import com.emanuel5014.trainable.sharedui.resources.set_timer_expand
+import com.emanuel5014.trainable.sharedui.resources.warmup_label
+import com.emanuel5014.trainable.ui.components.motion.WorkoutMotion
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignField
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.RedesignText
+import com.emanuel5014.trainable.ui.redesign.SmallBadge
+import com.emanuel5014.trainable.ui.redesign.pressShrink
+import com.emanuel5014.trainable.ui.redesign.redesignButton
+import com.emanuel5014.trainable.ui.redesign.redesignClick
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
+import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
+import com.emanuel5014.trainable.ui.util.uppercaseUi
+import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+/** What the set to do now is waiting for; null leaves it unmarked. */
+enum class SetMoment { NOW, NEXT, RUNNING }
+
+private val RowRadius = 28.dp
+private val CircleSize = 36.dp
+/** From the edge of the card to the numbers, and to the text beside them. */
+private val CircleStart = 14.dp
+private val TextStart = 62.dp
+private val RowHeight = 52.dp
+
+/**
+ * One set in the card of its block: its number, on the line that joins them all, what it asks or what was done, and
+ * the round check at the right. The set to do now stands out in a capsule of its own.
+ */
 @Composable
 fun SetLogRow(
     setNumber: Int,
@@ -83,7 +115,11 @@ fun SetLogRow(
     /** This set is the one being edited. */
     isEditing: Boolean = false,
     isActive: Boolean = false,
+    /** The word beside the active set. */
+    moment: SetMoment? = null,
     weightUnit: String = "kg",
+    /** Under the value: last time's, or the goal that was missed. */
+    detail: String? = null,
     previousNote: String? = null,
     timeSeconds: Int? = null,
     isExpanded: Boolean = false,
@@ -97,320 +133,209 @@ fun SetLogRow(
     badges: List<String> = emptyList(),
     /** A Time & Reps set: written "45s · 20 reps", without a weight. */
     isTimeAndReps: Boolean = false,
-    /** Corner radii of the row, from its place in the segmented list of its block. */
-    corners: SegmentCorners = SegmentCorners(SegmentedShapes.OUTER_DP, SegmentedShapes.OUTER_DP)
+    /** The value as written, in place of weight and reps (a cardio set), and the unit it ends with. */
+    valueText: String? = null,
+    valueUnit: String = weightUnit,
+    /** Where the set stands in the card of its block. */
+    position: GroupPosition = GroupPosition(0, 1)
 ) {
-    val topCorners by animateDpAsState(corners.topDp.dp, WorkoutMotion.spatial(), label = "set_row_top_corners")
-    val bottomCorners by animateDpAsState(corners.bottomDp.dp, WorkoutMotion.spatial(), label = "set_row_bottom_corners")
-    // The active set steps out of its group
-    val activeMargin by animateDpAsState(if (isActive) 4.dp else 0.dp, WorkoutMotion.spatial(), label = "set_row_active_margin")
-    // The springs overshoot: a size never goes below zero
-    val top = topCorners.coerceAtLeast(0.dp)
-    val bottom = bottomCorners.coerceAtLeast(0.dp)
-    val rowShape = RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
-    val backgroundColor by animateColorAsState(
-        targetValue = when {
-            isCompleted -> TertiaryContainer
-            isActive -> Primary.copy(alpha = 0.08f)
-            else -> SurfaceContainer
-        },
-        label = "set_row_bg"
-    )
-    val numberContainerColor by animateColorAsState(
-        targetValue = when {
-            isCompleted -> Tertiary
-            isActive -> Primary
-            else -> SurfaceContainerHighest
-        },
-        label = "set_row_num_bg"
-    )
-    val textColor by animateColorAsState(
-        targetValue = when {
-            isCompleted -> OnTertiaryContainer
-            isActive -> Primary
-            else -> OnSurface
-        },
-        label = "set_row_text_col"
-    )
-
-    var isNoteEditing by remember { mutableStateOf(false) }
-
-    Column(
-        modifier = modifier
-            .padding(vertical = activeMargin.coerceAtLeast(0.dp))
-            .fillMaxWidth()
-            .testTag("set_row")
-            .clip(rowShape)
-            .then(
-                when {
-                    isActive && !isCompleted -> Modifier.border(2.dp, Primary.copy(alpha = 0.3f), rowShape)
-                    isEditing -> Modifier.border(2.dp, Primary.copy(alpha = 0.7f), rowShape)
-                    else -> Modifier
-                }
-            )
-            .background(backgroundColor)
-            .combinedClickable(
-                onClick = {
+    val colors = rememberRedesignColors()
+    val first = position.index == 0
+    val last = position.index >= position.count - 1
+    // Once done, the set gives its place to the next one: the capsule fades here and lights up there
+    val lit by animateFloatAsState(if (isActive || isEditing) 1f else 0f, tween(RedesignMotion.PAGE), label = "setLit")
+    val ink by animateColorAsState(if (isCompleted || isActive || isEditing) colors.on else colors.onVariant, tween(RedesignMotion.PAGE), label = "setInk")
+    var noteOpen by remember { mutableStateOf(false) }
+    val top = if (first) RowRadius else 0.dp
+    val bottom = if (last) RowRadius else 0.dp
+    val press = rememberRedesignPress()
+    RedesignText {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .testTag("set_row")
+                .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
+                .background(colors.cardMid)
+                .redesignClick(press, onLongClick = onLongClick) {
                     when {
                         isActive && onEditValues != null -> onEditValues()
                         onEdit != null -> onEdit()
                         else -> onToggleComplete()
                     }
-                },
-                onLongClick = onLongClick
-            )
-            .animateContentSize(WorkoutMotion.spatial())
-    ) {
-        val hasPills = intensityBadge != null || badges.isNotEmpty()
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = if (hasPills) 8.dp else 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                }
+                .drawBehind {
+                    // The line between the numbers, and the one between two sets that are both at rest
+                    val x = (CircleStart + CircleSize / 2).toPx()
+                    val circleTop = (RowHeight - CircleSize).toPx() / 2
+                    if (!first) drawLine(colors.separator, Offset(x, 0f), Offset(x, circleTop), 2.dp.toPx())
+                    if (!last) drawLine(colors.separator, Offset(x, circleTop + CircleSize.toPx()), Offset(x, size.height), 2.dp.toPx())
+                    if (!last && lit < 1f) drawLine(
+                        colors.separator.copy(alpha = colors.separator.alpha * (1f - lit)), Offset(TextStart.toPx(), size.height),
+                        Offset(size.width - 12.dp.toPx(), size.height), 0.5.dp.toPx()
+                    )
+                }
+                .pressShrink(press)
         ) {
-        // Set Number Badge
-        SetNumberBadge(
-            number = setNumber,
-            shape = when {
-                isCompleted -> BadgeShape.Done
-                isActive -> BadgeShape.Active
-                else -> BadgeShape.Pending
-            },
-            containerColor = numberContainerColor,
-            contentColor = when {
-                isCompleted -> OnTertiary
-                isActive -> OnPrimary
-                else -> OnSurfaceVariant
-            }
-        )
-
-        Spacer(modifier = Modifier.width(16.dp))
-
-        // Set Details
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = setValueText(
-                        kind = when {
-                            isTimeAndReps -> SetLogKind.TIME_AND_REPS
-                            timeSeconds != null -> SetLogKind.TIME_AND_WEIGHT
-                            else -> SetLogKind.STRENGTH
-                        },
-                        weightKg = weight,
-                        reps = reps,
-                        seconds = timeSeconds,
-                        weightUnit = weightUnit,
-                        repsText = repsLabel?.takeIf { !isCompleted }
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = textColor
-                )
-                if (isWarmup) {
-                    Surface(
-                        color = SecondaryContainer,
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
-                            text = "WARM UP",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = OnSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        // Optional Expand/Collapse Button (next to Note icon)
-        if (onToggleExpanded != null) {
-            IconButton(onClick = onToggleExpanded) {
-                Icon(
-                    imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = if (isExpanded) "Collapse timer" else "Expand timer",
-                    tint = if (isExpanded) Primary else OnSurfaceVariant.copy(alpha = 0.7f)
-                )
-            }
-        }
-
-        // Note Icon Button
-        val hasPreviousHint = !isCompleted && note.isNullOrBlank() && !previousNote.isNullOrBlank()
-        IconButton(onClick = { isNoteEditing = !isNoteEditing }) {
-            Icon(
-                imageVector = if (!note.isNullOrBlank()) Icons.AutoMirrored.Rounded.Notes else Icons.Rounded.EditNote,
-                contentDescription = "Edit Note",
-                tint = when {
-                    isCompleted -> OnTertiaryContainer.copy(alpha = if (!note.isNullOrBlank()) 1f else 0.7f)
-                    !note.isNullOrBlank() -> Primary
-                    hasPreviousHint -> OnSurfaceVariant.copy(alpha = 0.4f)
-                    else -> OnSurfaceVariant.copy(alpha = 0.6f)
-                }
+            if (lit > 0f) Box(
+                Modifier
+                    .matchParentSize()
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .graphicsLayer { alpha = lit }
+                    .background(colors.cardHigh, RoundedCornerShape(26.dp))
+                    .border(1.dp, colors.accent.copy(alpha = 0.7f), RoundedCornerShape(26.dp))
             )
-        }
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        // Checkbox area
-        SetCheckTarget(isCompleted = isCompleted, isActive = isActive, onClick = onToggleComplete)
-        }
-
-        // What the set asks on top of its weight and reps, under the whole row
-        if (hasPills) {
-            FlowRow(
-                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                intensityBadge?.let {
-                    PrescriptionPill(
-                        text = it,
-                        containerColor = if (isCompleted) Tertiary.copy(alpha = 0.3f) else Primary.copy(alpha = 0.14f),
-                        contentColor = if (isCompleted) OnTertiaryContainer else Primary,
-                        emphasized = true
+            Column(Modifier.fillMaxWidth().animateContentSize(WorkoutMotion.spatial())) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = RowHeight).padding(start = CircleStart, end = 10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    SetNumberBadge(
+                        number = setNumber,
+                        shape = if (isActive) BadgeShape.Active else if (isCompleted) BadgeShape.Done else BadgeShape.Pending,
+                        containerColor = animateColorAsState(
+                            if (isActive) colors.pick else colors.track.compositeOver(colors.cardMid), tween(RedesignMotion.PAGE), label = "setNumber"
+                        ).value,
+                        contentColor = if (isActive) colors.onPick else if (isCompleted) colors.on else colors.onVariant,
+                        modifier = Modifier.padding(top = (RowHeight - CircleSize) / 2)
                     )
-                }
-                badges.forEach {
-                    PrescriptionPill(
-                        text = it,
-                        containerColor = if (isCompleted) OnTertiaryContainer.copy(alpha = 0.1f) else SurfaceContainerHighest,
-                        contentColor = if (isCompleted) OnTertiaryContainer else OnSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        // Expanded Content (e.g. Timer for Time & Weight)
-        if (isExpanded && expandedContent != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp)
-            ) {
-                expandedContent()
-            }
-        }
-
-        // Note Input Area (Expandable)
-        val showPreviousHint = !isCompleted && note.isNullOrBlank() && !previousNote.isNullOrBlank()
-        if (isNoteEditing || !note.isNullOrBlank() || showPreviousHint) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 12.dp)
-            ) {
-                if (isNoteEditing) {
-                    TextField(
-                        value = note ?: "",
-                        onValueChange = onNoteChange,
-                        placeholder = { Text("Add a note for this set...", style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant) },
-                        modifier = Modifier.fillMaxWidth(),
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = OnSurface),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = SurfaceContainer,
-                            unfocusedContainerColor = SurfaceContainer,
-                            focusedIndicatorColor = Primary,
-                            unfocusedIndicatorColor = OnSurfaceVariant.copy(alpha = 0.5f),
-                            cursorColor = Primary
-                        ),
-                        singleLine = false
-                    )
-                } else if (!note.isNullOrBlank()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Surface.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
-                            .padding(8.dp)
+                    Column(
+                        modifier = Modifier.weight(1f).heightIn(min = RowHeight).padding(start = TextStart - CircleStart - CircleSize, top = 5.dp, bottom = 5.dp),
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Text(
-                            text = note,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OnSurface,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { isNoteEditing = true }
-                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val value = valueText ?: setValueText(
+                                kind = when {
+                                    isTimeAndReps -> SetLogKind.TIME_AND_REPS
+                                    timeSeconds != null -> SetLogKind.TIME_AND_WEIGHT
+                                    else -> SetLogKind.STRENGTH
+                                },
+                                weightKg = weight,
+                                reps = reps,
+                                seconds = timeSeconds,
+                                weightUnit = weightUnit,
+                                repsText = repsLabel?.takeIf { !isCompleted }
+                            )
+                            Text(withSmallUnit(value, valueUnit, colors), fontSize = 19.sp, lineHeight = 23.sp, fontWeight = FontWeight.ExtraBold, color = ink)
+                            if (isWarmup) SmallBadge(stringResource(Res.string.warmup_label), colors)
+                            if (moment != null && isActive) SmallBadge(
+                                stringResource(
+                                    when (moment) {
+                                        SetMoment.NOW -> Res.string.set_state_now
+                                        SetMoment.NEXT -> Res.string.set_state_next
+                                        SetMoment.RUNNING -> Res.string.set_state_running
+                                    }
+                                ).let { if (colors.material) it else it.uppercaseUi() },
+                                colors
+                            )
+                        }
+                        if (detail != null) Text(detail, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant)
                     }
-                } else if (showPreviousHint) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Surface.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
-                            .padding(8.dp)
-                            .clickable {
-                                onNoteChange(previousNote)
-                                isNoteEditing = true
-                            }
-                    ) {
-                        Text(
-                            text = previousNote,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OnSurfaceVariant.copy(alpha = 0.5f),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    if (onToggleExpanded != null) RowIcon(
+                        if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                        stringResource(if (isExpanded) Res.string.set_timer_collapse else Res.string.set_timer_expand), colors.onVariant, onToggleExpanded
+                    )
+                    val hasNote = !note.isNullOrBlank()
+                    RowIcon(
+                        if (hasNote) Icons.AutoMirrored.Rounded.Notes else Icons.Rounded.EditNote, stringResource(Res.string.set_note_edit_cd),
+                        if (hasNote) colors.on else colors.onVariant.copy(alpha = if (previousNote.isNullOrBlank() || isCompleted) 0.7f else 0.4f)
+                    ) { noteOpen = !noteOpen }
+                    SetCheck(setNumber, isCompleted, isActive, colors, onToggleComplete)
                 }
+
+                // What the set asks on top of its weight and reps, under the whole row
+                if (intensityBadge != null || badges.isNotEmpty()) FlowRow(
+                    modifier = Modifier.padding(start = TextStart, end = 16.dp, bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    intensityBadge?.let { SmallBadge(it, colors, strong = true) }
+                    badges.forEach { SmallBadge(it, colors) }
+                }
+
+                if (isExpanded && expandedContent != null) Box(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) { expandedContent() }
+
+                SetNote(note, previousNote.takeIf { !isCompleted }, noteOpen, { noteOpen = true }, onNoteChange, colors)
             }
         }
     }
 }
 
-/** The square on the right that checks and unchecks the set: an outline with a faint check to do, filled with a check popping in once done. */
+/** "72,5 kg × 8" with its unit small and quiet, so the numbers read first. */
+internal fun withSmallUnit(value: String, unit: String, colors: RedesignColors): AnnotatedString = buildAnnotatedString {
+    append(value)
+    val at = value.indexOf(" $unit", ignoreCase = true)
+    if (at >= 0) addStyle(SpanStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.onVariant), at, at + unit.length + 1)
+}
+
 @Composable
-private fun SetCheckTarget(isCompleted: Boolean, isActive: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
-    val fill by animateColorAsState(if (isCompleted) Tertiary else Color.Transparent, label = "set_check_fill")
+private fun RowIcon(icon: ImageVector, description: String, tint: Color, onClick: () -> Unit) = Box(
+    Modifier.size(width = 36.dp, height = RowHeight).redesignPress(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center
+) { Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(20.dp)) }
+
+/** The note of the set; while it has none, the one of last time is a faint hint that a tap copies. */
+@Composable
+private fun SetNote(note: String?, previousNote: String?, open: Boolean, onOpen: () -> Unit, onChange: (String) -> Unit, colors: RedesignColors) {
+    val hint = previousNote?.takeIf { note.isNullOrBlank() && it.isNotBlank() }
+    if (!open && note.isNullOrBlank() && hint == null) return
+    Box(Modifier.fillMaxWidth().padding(start = if (open) 14.dp else TextStart, end = 14.dp, bottom = 12.dp)) {
+        when {
+            open -> RedesignField(note.orEmpty(), onChange, stringResource(Res.string.set_note_edit_cd), colors, placeholder = stringResource(Res.string.set_note_placeholder), singleLine = false, labelInside = true)
+            !note.isNullOrBlank() -> Text(
+                note, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.on,
+                modifier = Modifier.fillMaxWidth().redesignPress(role = Role.Button, onClick = onOpen)
+            )
+            hint != null -> Text(
+                hint, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.onVariant.copy(alpha = 0.6f),
+                modifier = Modifier.fillMaxWidth().redesignPress(role = Role.Button) {
+                    onChange(hint)
+                    onOpen()
+                }
+            )
+        }
+    }
+}
+
+/** The circle at the right that checks and unchecks the set: an outline to do, filled with a check popping in once done. */
+@Composable
+private fun SetCheck(number: Int, isCompleted: Boolean, isActive: Boolean, colors: RedesignColors, onClick: () -> Unit) {
+    val fill by animateColorAsState(if (isCompleted) colors.done else colors.done.copy(alpha = 0f), tween(RedesignMotion.OPEN), label = "setCheckFill")
     val outline by animateColorAsState(
-        when {
-            isCompleted -> Color.Transparent
-            isActive -> Primary.copy(alpha = 0.5f)
-            else -> OnSurfaceVariant.copy(alpha = 0.25f)
-        },
-        label = "set_check_outline"
-    )
-    val tint by animateColorAsState(
-        when {
-            isCompleted -> OnTertiary
-            isActive -> Primary.copy(alpha = 0.5f)
-            else -> OnSurfaceVariant.copy(alpha = 0.3f)
-        },
-        label = "set_check_tint"
+        if (isCompleted) Color.Transparent else colors.onVariant.copy(alpha = if (isActive) 1f else 0.5f), tween(RedesignMotion.OPEN), label = "setCheckOutline"
     )
     // The check pops in when the set is logged, not when a done set first appears
     val pop = remember { Animatable(1f) }
-    var firstComposition by remember { mutableStateOf(true) }
+    var fresh by remember { mutableStateOf(true) }
+    val still = rememberReduceMotion()
     LaunchedEffect(isCompleted) {
-        if (isCompleted && !firstComposition) {
+        if (isCompleted && !fresh && !still) {
             pop.snapTo(0.6f)
             pop.animateTo(1f, WorkoutMotion.spatial())
         }
-        firstComposition = false
+        fresh = false
     }
+    val description = stringResource(if (isCompleted) Res.string.set_mark_to_do else Res.string.set_mark_done, number)
     Box(
         modifier = Modifier
-            .size(48.dp)
-            .clip(shape)
-            .background(fill)
-            .border(1.5.dp, outline, shape)
+            .padding(start = 2.dp, top = (RowHeight - 44.dp) / 2)
+            .size(44.dp)
             .testTag("set_check")
-            .clickable { onClick() },
+            .semantics {
+                contentDescription = description
+                toggleableState = ToggleableState(isCompleted)
+            }
+            .redesignButton(CircleShape, fill, border = BorderStroke(1.5.dp, outline), role = Role.Checkbox, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = Icons.Rounded.Check,
-            contentDescription = if (isCompleted) "Completed" else null,
-            tint = tint,
-            modifier = Modifier
-                .size(24.dp)
-                .graphicsLayer {
-                    scaleX = pop.value
-                    scaleY = pop.value
-                }
+        if (isCompleted) Icon(
+            Icons.Rounded.Check, contentDescription = null, tint = colors.onDone,
+            modifier = Modifier.size(22.dp).graphicsLayer {
+                scaleX = pop.value
+                scaleY = pop.value
+            }
         )
     }
 }

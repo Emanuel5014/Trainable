@@ -37,13 +37,11 @@ import com.emanuel5014.trainable.data.repository.JournalRepository
 import com.emanuel5014.trainable.data.repository.OneRepMaxRepository
 import com.emanuel5014.trainable.domain.journal.SessionJournal
 import com.emanuel5014.trainable.data.local.entity.OneRepMaxEntity
-import com.emanuel5014.trainable.data.local.relation.PlanExerciseWithDetails
 import com.emanuel5014.trainable.data.local.entity.repsRange
 import com.emanuel5014.trainable.data.local.entity.toPrescriptionBlocks
 import com.emanuel5014.trainable.data.local.entity.wasPrescribedLike
 import com.emanuel5014.trainable.data.local.entity.withRepsRange
 import com.emanuel5014.trainable.domain.emom.EmomClock
-import com.emanuel5014.trainable.domain.rpe.RpeScale
 import com.emanuel5014.trainable.domain.emom.EmomPhase
 import com.emanuel5014.trainable.domain.prescription.DoubleProgression
 import com.emanuel5014.trainable.domain.prescription.LegacyReps
@@ -57,7 +55,6 @@ import com.emanuel5014.trainable.domain.prescription.ProgramEditKind
 import com.emanuel5014.trainable.domain.prescription.ProgramEditScope
 import com.emanuel5014.trainable.domain.prescription.RepMode
 import com.emanuel5014.trainable.domain.prescription.RepRange
-import com.emanuel5014.trainable.domain.prescription.RepsTarget
 import com.emanuel5014.trainable.domain.prescription.ResolvedPrescription
 import com.emanuel5014.trainable.domain.prescription.Technique
 import com.emanuel5014.trainable.domain.prescription.TechniqueCodec
@@ -79,9 +76,6 @@ import com.emanuel5014.trainable.util.notification.LiveSegment
 import com.emanuel5014.trainable.util.notification.LiveSetKind
 import com.emanuel5014.trainable.util.notification.WorkoutLiveCard
 import com.emanuel5014.trainable.domain.session.WorkoutTitle
-import com.emanuel5014.trainable.util.PlateCalculator
-import com.emanuel5014.trainable.util.RestSeconds
-import com.emanuel5014.trainable.util.TimerAdjustment
 import com.emanuel5014.trainable.data.repository.ExerciseMediaImport
 import com.emanuel5014.trainable.util.sortedByKeys
 import kotlinx.coroutines.IO
@@ -1511,10 +1505,12 @@ class WorkoutModel(
         val loggedByBlock = loggedSorted.filter { it.blockIndex != null && !it.isExtra }.groupBy { it.blockIndex!! }
         val result = mutableListOf<WorkoutSetState>()
 
+        fun previousOf(p: PlannedSet): SetLogEntity? = previousByBlock[p.blockIndex]?.getOrNull(p.indexInBlock)
+            ?: previousWithoutBlock.getOrNull(planned.count { it.blockIndex < p.blockIndex } + p.indexInBlock)
+
         fun plannedState(p: PlannedSet, lastWeightInBlock: Float?): WorkoutSetState {
             val prevBlock = previousByBlock[p.blockIndex]
-            val prev = prevBlock?.getOrNull(p.indexInBlock)
-                ?: previousWithoutBlock.getOrNull(planned.count { it.blockIndex < p.blockIndex } + p.indexInBlock)
+            val prev = previousOf(p)
             val prevNote = prev?.note.takeIf { prevBlock == null || sameBlockAsLastTime[p.blockIndex] == true }
             val target = LoadCalculator.targetWeightKg(p, oneRepMaxKg, unit, increment)
             val reps = when (p.repMode) {
@@ -1540,6 +1536,8 @@ class WorkoutModel(
             loggedInBlock.forEachIndexed { i, row ->
                 val fallback = blockPlan.getOrNull(i) ?: blockPlan.last().copy(indexInBlock = i)
                 lastWeight = row.pesoSollevato
+                // A workout taken up again still says what was done last time
+                val prev = previousOf(fallback.copy(indexInBlock = i))
                 result += WorkoutSetState(
                     id = row.id,
                     setNumber = 0,
@@ -1549,6 +1547,8 @@ class WorkoutModel(
                     isCompleted = row.isCompleted,
                     isWarmup = row.isWarmup,
                     timeSeconds = row.durataSecondi,
+                    previousReps = prev?.repsEffettive,
+                    previousWeight = prev?.pesoSollevato,
                     prescription = row.snapshotPrescription(fallback) ?: fallback,
                     rpe = row.rpe
                 ).withPerformanceOf(row)
@@ -3140,11 +3140,43 @@ class WorkoutModel(
      */
     private fun noteBrowsing(from: Int, to: Int) {
         if (from == to) return
+        putCardioTimerAway(from, to)
         val state = _state.value
         if (restFocus != null) {
             if (to == lifterExerciseIndex()) restFocus = null
         } else if (inRest || state.restTimerEndTime != null) {
             state.exercises.getOrNull(from)?.let { restFocus = from to it.exercise.id }
+        }
+    }
+
+    /** The log of the cardio set whose timer goes on while the lifter looks at another exercise. */
+    private var cardioTimerLogId: Int? = null
+
+    /**
+     * There is one cardio timer. It goes on while the lifter looks at a strength exercise; on another cardio exercise
+     * it would count for that one, so the time it has is left on its own set, which starts again from there.
+     */
+    private fun putCardioTimerAway(from: Int, to: Int) {
+        val state = _state.value
+        if (!state.cardioTimerRunning && !state.cardioTimerPaused) return
+        state.exercises.getOrNull(from)?.takeIf { it.isCardio }?.let { cardioTimerLogId = it.cardioLogId }
+        val logId = cardioTimerLogId ?: return
+        val target = state.exercises.getOrNull(to)?.takeIf { it.isCardio } ?: return
+        if (target.cardioLogId == logId) return
+        val elapsed = state.cardioTimerStartedAt?.takeIf { state.cardioTimerRunning }
+            ?.let { state.cardioTimerBaseSeconds + ((nowMillis() - it) / 1000).toInt().coerceAtLeast(0) } ?: state.cardioTimerSeconds
+        cardioTimerJob?.cancel()
+        cardioTimerJob = null
+        cardioTimerLogId = null
+        _state.update { s ->
+            s.copy(
+                exercises = s.exercises.map { ex -> if (ex.cardioLogId == logId) ex.withActiveCardioSet { it.copy(elapsedSeconds = elapsed) } else ex },
+                cardioTimerRunning = false, cardioTimerPaused = false, cardioTimerSeconds = 0, cardioTimerStartedAt = null, cardioTimerBaseSeconds = 0
+            )
+        }
+        clearCardioTimerInSession()
+        state.exercises.firstNotNullOfOrNull { ex -> ex.cardioSets.firstOrNull { it.id == logId } }?.let { set ->
+            modelScope.launch { workoutRepository.updateCardioSetValues(logId, elapsed, set.distanceKm, set.note, set.rpe) }
         }
     }
 
@@ -4980,9 +5012,9 @@ class WorkoutModel(
     /** The note of a cardio set; one that has no log yet takes it with it when it gets one. */
     fun updateCardioSetNote(exerciseIndex: Int, setIndex: Int, note: String) {
         val set = _state.value.exercises.getOrNull(exerciseIndex)?.cardioSets?.getOrNull(setIndex) ?: return
-        val cleanNote = note.trim().ifBlank { null }
-        updateCardioSets(exerciseIndex) { sets -> sets.toMutableList().also { it[setIndex] = set.copy(note = cleanNote) } }
-        set.id?.let { id -> modelScope.launch { workoutRepository.updateCardioNote(id, cleanNote) } }
+        // As typed while it is being written, so a space between two words is not lost; trimmed where it is stored
+        updateCardioSets(exerciseIndex) { sets -> sets.toMutableList().also { it[setIndex] = set.copy(note = note.ifBlank { null }) } }
+        set.id?.let { id -> modelScope.launch { workoutRepository.updateCardioNote(id, note.trim().ifBlank { null }) } }
     }
 
     private var setTimerJob: Job? = null

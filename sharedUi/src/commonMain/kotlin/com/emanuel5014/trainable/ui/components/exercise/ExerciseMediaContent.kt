@@ -2,16 +2,15 @@ package com.emanuel5014.trainable.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -25,12 +24,8 @@ import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -47,9 +42,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -59,18 +54,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.emanuel5014.trainable.sharedui.resources.close
 import com.emanuel5014.trainable.sharedui.resources.exercise_media_add
 import com.emanuel5014.trainable.sharedui.resources.exercise_media_open
@@ -79,7 +69,13 @@ import com.emanuel5014.trainable.sharedui.resources.exercise_media_remove
 import com.emanuel5014.trainable.sharedui.resources.exercise_media_remove_message
 import com.emanuel5014.trainable.sharedui.resources.exercise_media_remove_title
 import com.emanuel5014.trainable.sharedui.resources.exercise_media_replace
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.StageBody
+import com.emanuel5014.trainable.ui.redesign.StageButton
+import com.emanuel5014.trainable.ui.redesign.StageRed
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun SharedExerciseMediaSlot(
@@ -90,37 +86,36 @@ fun SharedExerciseMediaSlot(
     size: Dp = 56.dp,
     playing: Boolean = true
 ) {
-    val shape = RoundedCornerShape(if (size < 56.dp) 12.dp else 16.dp)
+    val colors = rememberRedesignColors()
+    val shape = mediaShape(size)
     if (fileName != null) {
         val description = stringResource(Res.string.exercise_media_open)
         Box(
             modifier = modifier
                 .size(size)
                 .clip(shape)
-                .background(SurfaceContainerHigh)
-                .clickable(role = Role.Button, onClick = onOpen)
+                .background(colors.track)
+                .redesignPress(role = Role.Button, onClick = onOpen)
                 .semantics { contentDescription = description }
         ) {
             LocalExercisePlatformUi.current.MediaImage(fileName = fileName, modifier = Modifier.fillMaxSize(), playing = playing, maxPx = 256)
         }
     } else {
         val description = stringResource(Res.string.exercise_media_add)
-        val outline = OnSurfaceVariant.copy(alpha = 0.55f)
+        val outline = colors.onVariant.copy(alpha = 0.6f)
         Box(
             modifier = modifier
                 .size(size)
                 .clip(shape)
-                .clickable(role = Role.Button, onClick = onAdd)
+                .redesignPress(role = Role.Button, onClick = onAdd)
                 .drawBehind {
-                    val stroke = 1.5.dp.toPx()
+                    val stroke = 1.dp.toPx()
                     drawRoundRect(
                         color = outline,
                         topLeft = Offset(stroke / 2, stroke / 2),
                         size = androidx.compose.ui.geometry.Size(this.size.width - stroke, this.size.height - stroke),
-                        cornerRadius = CornerRadius(
-                            if (size < 56.dp) 12.dp.toPx() else 16.dp.toPx()
-                        ),
-                        style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f)))
+                        cornerRadius = CornerRadius(mediaRadius(size).toPx()),
+                        style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())))
                     )
                 }
                 .semantics { contentDescription = description },
@@ -129,7 +124,7 @@ fun SharedExerciseMediaSlot(
             Icon(
                 imageVector = Icons.Rounded.AddPhotoAlternate,
                 contentDescription = null,
-                tint = OnSurfaceVariant,
+                tint = colors.onVariant,
                 modifier = Modifier.size(if (size < 56.dp) 20.dp else 26.dp)
             )
         }
@@ -144,18 +139,19 @@ fun SharedExerciseMediaSlot(
  */
 @Composable
 fun SharedExerciseListThumbnail(fileName: String?, onClick: (() -> Unit)?, size: Dp = ExerciseListThumbnailSize) {
-    val shape = RoundedCornerShape(if (size < 56.dp) 12.dp else 16.dp)
+    val colors = rememberRedesignColors()
+    val shape = mediaShape(size)
     if (fileName != null) {
         val description = stringResource(Res.string.exercise_media_open)
         Box(
             modifier = Modifier
                 .size(size)
                 .clip(shape)
-                .background(SurfaceContainerHighest)
+                .background(colors.track)
                 .then(
                     if (onClick != null) {
                         Modifier
-                            .clickable(role = Role.Button, onClick = onClick)
+                            .redesignPress(role = Role.Button, onClick = onClick)
                             .semantics { contentDescription = description }
                     } else {
                         Modifier.clearAndSetSemantics { }
@@ -174,14 +170,14 @@ fun SharedExerciseListThumbnail(fileName: String?, onClick: (() -> Unit)?, size:
             modifier = Modifier
                 .size(size)
                 .clip(shape)
-                .background(SurfaceContainerHighest)
+                .background(colors.track)
                 .clearAndSetSemantics { },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 Icons.Rounded.FitnessCenter,
                 contentDescription = null,
-                tint = OnSurfaceVariant.copy(alpha = 0.45f),
+                tint = colors.onVariant.copy(alpha = 0.7f),
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -189,6 +185,9 @@ fun SharedExerciseListThumbnail(fileName: String?, onClick: (() -> Unit)?, size:
 }
 
 private val ExerciseListThumbnailSize = 56.dp
+
+private fun mediaRadius(size: Dp): Dp = if (size < 56.dp) 16.dp else 20.dp
+private fun mediaShape(size: Dp) = RoundedCornerShape(mediaRadius(size))
 
 /** The full-screen, look-only viewer of [exercise]'s media; nothing while [exercise] is null or has no media. */
 @Composable
@@ -221,9 +220,9 @@ fun SharedExerciseMediaCard(
             modifier = Modifier
                 .aspectRatio(aspect)
                 .alpha(alpha)
-                .clip(RoundedCornerShape(24.dp))
-                .background(SurfaceContainerHigh)
-                .clickable(role = Role.Button, onClick = onOpen)
+                .clip(RoundedCornerShape(28.dp))
+                .background(rememberRedesignColors().cardHigh)
+                .redesignPress(role = Role.Button, onClick = onOpen)
                 .semantics { contentDescription = description }
         ) {
             LocalExercisePlatformUi.current.MediaImage(
@@ -276,34 +275,12 @@ fun SharedExerciseMediaViewer(
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
 
-    if (showRemoveConfirm && onRemove != null) {
-        AlertDialog(
-            onDismissRequest = { showRemoveConfirm = false },
-            containerColor = SurfaceContainerHigh,
-            title = {
-                Text(
-                    stringResource(Res.string.exercise_media_remove_title),
-                    fontWeight = FontWeight.ExtraBold,
-                    color = OnSurface
-                )
-            },
-            text = {
-                Text(stringResource(Res.string.exercise_media_remove_message), color = OnSurfaceVariant)
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showRemoveConfirm = false
-                    onRemove()
-                }) {
-                    Text(stringResource(Res.string.exercise_media_remove).uppercaseUi(), color = Error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRemoveConfirm = false }) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi(), color = Primary)
-                }
-            }
-        )
+    if (showRemoveConfirm && onRemove != null) RedesignConfirm(
+        stringResource(Res.string.exercise_media_remove_title), stringResource(Res.string.exercise_media_remove_message),
+        stringResource(Res.string.exercise_media_remove), rememberRedesignColors(), onDismiss = { showRemoveConfirm = false }, danger = true
+    ) {
+        showRemoveConfirm = false
+        onRemove()
     }
 
     Dialog(
@@ -317,44 +294,17 @@ fun SharedExerciseMediaViewer(
                 .systemBarsPadding()
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(0.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.close), tint = Color.White)
-                }
+                StageButton(Icons.Rounded.Close, stringResource(Res.string.close), onClick = onDismiss)
                 Text(
-                    text = exerciseName,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp)
+                    exerciseName, fontSize = 18.sp, lineHeight = 23.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 6.dp)
                 )
-                if (onReplace != null) {
-                    IconButton(onClick = onReplace) {
-                        Icon(
-                            Icons.Rounded.SwapHoriz,
-                            contentDescription = stringResource(Res.string.exercise_media_replace),
-                            tint = Color.White
-                        )
-                    }
-                }
-                if (onRemove != null) {
-                    IconButton(onClick = { showRemoveConfirm = true }) {
-                        Icon(
-                            Icons.Rounded.Delete,
-                            contentDescription = stringResource(Res.string.exercise_media_remove),
-                            tint = Error
-                        )
-                    }
-                }
+                if (onReplace != null) StageButton(Icons.Rounded.SwapHoriz, stringResource(Res.string.exercise_media_replace), onClick = onReplace)
+                if (onRemove != null) StageButton(Icons.Rounded.Delete, stringResource(Res.string.exercise_media_remove), ink = StageRed) { showRemoveConfirm = true }
             }
 
             val playPauseDescription = stringResource(Res.string.exercise_media_play_pause)
@@ -420,7 +370,7 @@ fun SharedExerciseMediaViewer(
                         modifier = Modifier
                             .size(64.dp)
                             .clip(CircleShape)
-                            .background(SurfaceContainerHighest.copy(alpha = 0.85f))
+                            .background(StageBody.copy(alpha = 0.85f))
                             .clearAndSetSemantics { },
                         contentAlignment = Alignment.Center
                     ) {

@@ -135,6 +135,7 @@ fun SettingsPage(
     actions: @Composable () -> Unit = {},
     /** The button that floats at the end of the page. */
     floating: (@Composable () -> Unit)? = null,
+    subtitle: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val look = rememberSectionLook(LocalScreenBackground.current)
@@ -143,13 +144,7 @@ fun SettingsPage(
     val bar = remember(density, scroll) { TopBarProgress { with(density) { scroll.value.toDp().value } } }
     Scaffold(containerColor = look.colors.page, snackbarHost = snackbarHost) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
-        PageFrame(look, bar, top, sections = false, footer = floating?.let { button ->
-            {
-                Box(
-                    Modifier.fillMaxSize().padding(end = Redesign.Margin, bottom = paddingValues.calculateBottomPadding() + 20.dp), contentAlignment = Alignment.BottomEnd
-                ) { button() }
-            }
-        }, topBar = { modifier ->
+        PageFrame(look, bar, top, sections = false, footer = floating?.let { { Floating(paddingValues.calculateBottomPadding(), it) } }, topBar = { modifier ->
             RedesignText { PageTopBar(title, { bar.smallTitle }, look.colors, modifier, onBack = onBack, actions = actions) }
         }) {
             Column(
@@ -161,12 +156,16 @@ fun SettingsPage(
                     .padding(top = top + Redesign.TopBarHeight + 12.dp, bottom = paddingValues.calculateBottomPadding() + if (floating == null) 32.dp else 96.dp),
                 verticalArrangement = Arrangement.spacedBy(GroupGap)
             ) {
-                PageHeader(eyebrow, title, look.colors, bar)
+                PageHeader(eyebrow, title, look.colors, bar, subtitle = subtitle)
                 content()
             }
         }
     }
 }
+
+@Composable
+private fun Floating(bottom: Dp, button: @Composable () -> Unit) =
+    Box(Modifier.fillMaxSize().imePadding().padding(end = Redesign.Margin, bottom = bottom + 20.dp), contentAlignment = Alignment.BottomEnd) { button() }
 
 /** The same page over a list that may be long. The [footer] floats over its end, [footerHeight] tall. */
 @Composable
@@ -180,6 +179,14 @@ fun SettingsListPage(
     actions: @Composable () -> Unit = {},
     footerHeight: Dp = 0.dp,
     footer: (@Composable (bottom: Dp) -> Unit)? = null,
+    floating: (@Composable () -> Unit)? = null,
+    subtitle: String? = null,
+    dimmed: Boolean = false,
+    /** Back only leaves what was started on the page: see [PageTopBar]. */
+    cancels: Boolean = false,
+    listModifier: Modifier = Modifier,
+    /** False while something of the list is held: the finger then moves that. */
+    scrolls: Boolean = true,
     content: LazyListScope.() -> Unit
 ) {
     val look = rememberSectionLook(LocalScreenBackground.current)
@@ -190,19 +197,20 @@ fun SettingsListPage(
     Scaffold(containerColor = look.colors.page, snackbarHost = snackbarHost) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
         val bottom = paddingValues.calculateBottomPadding()
-        PageFrame(look, bar, top, sections = false, footer = footer?.let { { it(bottom) } }, topBar = { modifier ->
-            RedesignText { PageTopBar(title, { bar.smallTitle }, look.colors, modifier, onBack = onBack, actions = actions) }
+        PageFrame(look, bar, top, sections = false, footer = footer?.let { { it(bottom) } } ?: floating?.let { { Floating(bottom, it) } }, topBar = { modifier ->
+            RedesignText { PageTopBar(title, { bar.smallTitle }, look.colors, modifier, onBack = onBack, cancels = cancels, actions = actions) }
         }) {
             LazyColumn(
                 state = state,
-                modifier = Modifier.fillMaxSize().imePadding(),
+                userScrollEnabled = scrolls,
+                modifier = Modifier.fillMaxSize().imePadding().then(listModifier),
                 contentPadding = PaddingValues(
                     start = Redesign.Margin, end = Redesign.Margin,
-                    top = top + Redesign.TopBarHeight + 12.dp, bottom = bottom + 32.dp + footerHeight
+                    top = top + Redesign.TopBarHeight + 12.dp, bottom = bottom + footerHeight + if (floating == null) 32.dp else 96.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing)
             ) {
-                item(key = "page_header") { PageHeader(eyebrow, title, look.colors, bar, Modifier.padding(bottom = (GroupGap - spacing).coerceAtLeast(0.dp))) }
+                item(key = "page_header") { PageHeader(eyebrow, title, look.colors, bar, Modifier.padding(bottom = (GroupGap - spacing).coerceAtLeast(0.dp)), subtitle, dimmed) }
                 content()
             }
         }

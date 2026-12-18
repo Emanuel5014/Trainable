@@ -23,15 +23,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.kyant.shapes.RoundedRectangle
 import org.jetbrains.compose.resources.stringResource
 
-private val DialogWidth = 300.dp
+internal val DialogWidth = 300.dp
 private val DialogButtonHeight = 48.dp
 private val DialogButtonGap = 8.dp
 
@@ -48,15 +50,18 @@ fun RedesignDialog(
     body: (@Composable ColumnScope.() -> Unit)? = null,
     /** Over the title. */
     mark: (@Composable () -> Unit)? = null,
+    /** A calendar needs more room than the words of a question. */
+    width: Dp = DialogWidth,
     buttons: @Composable () -> Unit
 ) {
     val shape = RoundedRectangle(Redesign.BigCardRadius)
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = width <= DialogWidth)) {
         RedesignText {
             Column(
                 modifier = Modifier
                     .imePadding()
-                    .widthIn(max = DialogWidth)
+                    .padding(horizontal = if (width > DialogWidth) 16.dp else 0.dp)
+                    .widthIn(max = width)
                     .fillMaxWidth()
                     .clip(shape)
                     .background(colors.sheet)

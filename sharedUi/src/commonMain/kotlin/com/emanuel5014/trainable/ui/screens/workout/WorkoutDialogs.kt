@@ -1,48 +1,38 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
-import com.emanuel5014.trainable.data.local.entity.SetLogEntity
-import androidx.compose.runtime.produceState
-import com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi
-import com.emanuel5014.trainable.ui.components.journal.FinishWorkoutSheet
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import com.emanuel5014.trainable.ui.components.QuickAddPicker
-import com.emanuel5014.trainable.sharedui.resources.today
-import com.emanuel5014.trainable.sharedui.resources.yesterday
-import com.emanuel5014.trainable.sharedui.resources.days_ago
-import org.jetbrains.compose.resources.pluralStringResource
-import com.emanuel5014.trainable.ui.components.formatWeight
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.ui.platform.LocalHapticFeedback
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.data.ExerciseTranslations
+import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
+import com.emanuel5014.trainable.data.local.entity.SetLogEntity
+import com.emanuel5014.trainable.domain.prescription.PrescriptionExpander
+import com.emanuel5014.trainable.domain.prescription.ProgramEditScope
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.emanuel5014.trainable.sharedui.resources.cancel_workout_message
 import com.emanuel5014.trainable.sharedui.resources.cancel_workout_title
+import com.emanuel5014.trainable.sharedui.resources.days_ago
 import com.emanuel5014.trainable.sharedui.resources.delete
+import com.emanuel5014.trainable.sharedui.resources.duration
 import com.emanuel5014.trainable.sharedui.resources.finish_confirm
 import com.emanuel5014.trainable.sharedui.resources.finish_workout_message
 import com.emanuel5014.trainable.sharedui.resources.finish_workout_message_incomplete
@@ -56,33 +46,39 @@ import com.emanuel5014.trainable.sharedui.resources.routine_name
 import com.emanuel5014.trainable.sharedui.resources.save
 import com.emanuel5014.trainable.sharedui.resources.save_new_one_rep_max
 import com.emanuel5014.trainable.sharedui.resources.start
+import com.emanuel5014.trainable.sharedui.resources.today
+import com.emanuel5014.trainable.sharedui.resources.warmup_stops_rest
 import com.emanuel5014.trainable.sharedui.resources.warmup_timer
 import com.emanuel5014.trainable.sharedui.resources.warmup_timer_description
-import com.emanuel5014.trainable.sharedui.resources.warmup_stops_rest
-import com.emanuel5014.trainable.data.ExerciseTranslations
-import com.emanuel5014.trainable.ui.components.GymButton
+import com.emanuel5014.trainable.sharedui.resources.yesterday
 import com.emanuel5014.trainable.ui.components.ExercisePrescriptionSheet
+import com.emanuel5014.trainable.ui.components.ExerciseSetupSheet
 import com.emanuel5014.trainable.ui.components.LoadPercentSheet
+import com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi
+import com.emanuel5014.trainable.ui.components.PlateCalculatorSheet
 import com.emanuel5014.trainable.ui.components.ProgramEditHistoryDialog
 import com.emanuel5014.trainable.ui.components.ProgramEditScopeDialog
-import com.emanuel5014.trainable.domain.prescription.ProgramEditScope
-import com.emanuel5014.trainable.ui.components.PlateCalculatorSheet
-import androidx.compose.ui.semantics.contentDescription
+import com.emanuel5014.trainable.ui.components.QuickAddPicker
+import com.emanuel5014.trainable.ui.components.RestStrip
 import com.emanuel5014.trainable.ui.components.RestoreExerciseDialog
 import com.emanuel5014.trainable.ui.components.SwapExerciseBottomSheet
-import com.emanuel5014.trainable.ui.components.ExerciseSetupSheet
-import com.emanuel5014.trainable.ui.components.RestSlider
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
+import com.emanuel5014.trainable.ui.components.journal.FinishWorkoutSheet
+import com.emanuel5014.trainable.ui.redesign.DialogButtons
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.RedesignDialog
+import com.emanuel5014.trainable.ui.redesign.RedesignField
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetRows
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.util.RestSeconds
 import com.emanuel5014.trainable.util.WeightUnitConverter
-import com.emanuel5014.trainable.domain.prescription.PrescriptionExpander
-import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** The dialogs that can open before the workout has loaded (technique as done, media viewer, detail, rename, new 1RM, restore). */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -97,6 +93,7 @@ fun WorkoutEarlyDialogs(
     detailExerciseId: Int?,
     onDetailDismiss: () -> Unit
 ) {
+    val colors = rememberRedesignColors()
     ui.techniqueDialogFor?.let { (exIndex, setIndex) ->
         state.exercises.getOrNull(exIndex)?.sets?.getOrNull(setIndex)?.let { set ->
             PerformedTechniqueDialog(
@@ -144,72 +141,31 @@ fun WorkoutEarlyDialogs(
 
     detailExerciseId?.let { LocalExercisePlatformUi.current.ExerciseDetail(exerciseId = it, onDismiss = onDetailDismiss) }
 
-    if (ui.showRenameDialog) {
-        AlertDialog(
-            modifier = Modifier.imePadding(),
-            onDismissRequest = { ui.showRenameDialog = false },
-            title = { Text(stringResource(Res.string.rename_workout)) },
-            text = {
-                com.emanuel5014.trainable.ui.components.GymInputField(
-                    value = ui.newSessionName,
-                    onValueChange = { ui.newSessionName = it },
-                    label = stringResource(Res.string.routine_name),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.updateSessionName(ui.newSessionName)
-                    ui.showRenameDialog = false
-                }) {
-                    Text(stringResource(Res.string.save).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { ui.showRenameDialog = false }) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            titleContentColor = OnSurface,
-            textContentColor = OnSurfaceVariant
-        )
+    if (ui.showRenameDialog) RedesignDialog(
+        stringResource(Res.string.rename_workout), colors, onDismiss = { ui.showRenameDialog = false },
+        body = { RedesignField(ui.newSessionName, { ui.newSessionName = it }, stringResource(Res.string.routine_name), colors, Modifier.fillMaxWidth(), labelInside = true) }
+    ) {
+        DialogButtons(stringResource(Res.string.save), colors, onDismiss = { ui.showRenameDialog = false }, onConfirm = {
+            viewModel.updateSessionName(ui.newSessionName)
+            ui.showRenameDialog = false
+        })
     }
 
     state.oneRepMaxSuggestions.firstOrNull()?.let { suggestion ->
         val fmt = { kg: Float -> WeightUnitConverter.formatWithUnit(WeightUnitConverter.convertDisplay(kg, state.weightUnit), state.weightUnit) }
-        AlertDialog(
-            onDismissRequest = { viewModel.resolveOneRepMaxSuggestion(accept = false) },
-            icon = { Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = Primary) },
-            title = { Text(stringResource(Res.string.new_one_rep_max_title), fontWeight = FontWeight.ExtraBold) },
-            text = {
-                Text(
-                    stringResource(
-                        Res.string.new_one_rep_max_message,
-                        fmt(suggestion.weightKg), suggestion.reps, suggestion.exerciseName,
-                        fmt(suggestion.currentKg), fmt(suggestion.suggestedKg)
-                    )
-                )
-            },
-            confirmButton = {
-                GymButton(
-                    onClick = { viewModel.resolveOneRepMaxSuggestion(accept = true) },
-                    containerColor = Primary,
-                    contentColor = OnPrimary,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.save_new_one_rep_max).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.resolveOneRepMaxSuggestion(accept = false) }) {
-                    Text(stringResource(Res.string.not_now).uppercaseUi(), color = OnSurfaceVariant)
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            titleContentColor = OnSurface,
-            textContentColor = OnSurfaceVariant
-        )
+        RedesignDialog(
+            stringResource(Res.string.new_one_rep_max_title), colors, onDismiss = { viewModel.resolveOneRepMaxSuggestion(accept = false) },
+            text = stringResource(
+                Res.string.new_one_rep_max_message,
+                fmt(suggestion.weightKg), suggestion.reps, suggestion.exerciseName, fmt(suggestion.currentKg), fmt(suggestion.suggestedKg)
+            ),
+            mark = { Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = colors.accent, modifier = Modifier.size(32.dp)) }
+        ) {
+            DialogButtons(
+                stringResource(Res.string.save_new_one_rep_max), colors, dismissLabel = stringResource(Res.string.not_now),
+                onDismiss = { viewModel.resolveOneRepMaxSuggestion(accept = false) }, onConfirm = { viewModel.resolveOneRepMaxSuggestion(accept = true) }
+            )
+        }
     }
 
     // The routine has exercises the user deleted from the exercise list: offer to add them back
@@ -237,8 +193,13 @@ fun WorkoutDialogs(
     languageCode: String,
     availableExercises: List<ExerciseEntity>,
     categories: List<String>,
+    onOpenDetail: (Int) -> Unit,
     safeNavigateBack: () -> Unit
 ) {
+    val colors = rememberRedesignColors()
+    if (ui.showActionsSheet) WorkoutActionsSheet(state, ui, viewModel, languageCode, colors, onOpenDetail)
+    if (ui.showExerciseList) ExerciseListSheet(state, languageCode, colors, viewModel::goToExercise) { ui.showExerciseList = false }
+
     ui.equipmentSheetFor?.let { index ->
         // The exercise may be gone (removed meanwhile): the sheet closes instead
         val exState = state.exercises.getOrNull(index) ?: run {
@@ -270,57 +231,28 @@ fun WorkoutDialogs(
         )
     }
 
-    if (ui.showWarmupTimerDialog) {
-        AlertDialog(
-            onDismissRequest = { ui.showWarmupTimerDialog = false },
-            title = {
-                Text(stringResource(Res.string.warmup_timer), fontWeight = FontWeight.Black)
-            },
-            text = {
-                Column {
-                    Text(
-                        text = stringResource(Res.string.warmup_timer_description),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = OnSurfaceVariant
-                    )
-                    // One countdown at a time: starting this one ends the rest
-                    if (state.restTimerEndTime != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(Res.string.warmup_stops_rest),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    val haptic = LocalHapticFeedback.current
-                    RestSlider(
-                        value = ui.warmupTimerDuration,
-                        onValueChange = { ui.warmupTimerDuration = it },
-                        hapticEnabled = true,
-                        haptic = haptic,
-                        steps = RestSeconds.WARMUP_STEPS
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.startWarmupTimer(ui.warmupTimerDuration)
-                    ui.showWarmupTimerDialog = false
-                }) {
-                    Text(stringResource(Res.string.start).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { ui.showWarmupTimerDialog = false }) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            titleContentColor = OnSurface,
-            textContentColor = OnSurfaceVariant
+    if (ui.showWarmupTimerDialog) RedesignSheet(
+        colors, { ui.showWarmupTimerDialog = false },
+        header = { SheetTitle(stringResource(Res.string.warmup_timer), colors) },
+        footer = { close ->
+            SheetButton(stringResource(Res.string.start), colors, Modifier.weight(1f), Icons.Rounded.PlayArrow, main = true) {
+                viewModel.startWarmupTimer(ui.warmupTimerDuration)
+                close()
+            }
+        }
+    ) {
+        Text(
+            // One countdown at a time: starting this one ends the rest
+            listOfNotNull(
+                stringResource(Res.string.warmup_timer_description), if (state.restTimerEndTime != null) stringResource(Res.string.warmup_stops_rest) else null
+            ).joinToString("\n"),
+            fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, color = colors.onVariant, modifier = Modifier.padding(horizontal = 6.dp)
         )
+        SheetRows(colors) {
+            RestStrip(
+                ui.warmupTimerDuration, { ui.warmupTimerDuration = it }, colors, stringResource(Res.string.duration), RestSeconds.WARMUP_STEPS
+            )
+        }
     }
 
     if (ui.showPlateSheet && activeSet != null) {
@@ -408,7 +340,6 @@ fun WorkoutDialogs(
                 roundingIncrement = state.loadRoundingIncrement,
                 programWeek = state.programWeek,
                 canUpdatePlan = exercise.planDetails != null && exercise.swappedExerciseId == null,
-                hapticEnabled = state.hapticEnabled,
                 onApply = { blockIndices, delta, scope ->
                     viewModel.shiftLoad(exerciseIndex, blockIndices, delta, scope)
                     ui.loadSheetFor = null
@@ -538,93 +469,28 @@ fun WorkoutDialogs(
         )
     }
 
-    if (ui.showCancelDialog) {
-        AlertDialog(
-            onDismissRequest = { ui.showCancelDialog = false },
-            title = { Text(stringResource(Res.string.cancel_workout_title)) },
-            text = { Text(stringResource(Res.string.cancel_workout_message)) },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        viewModel.cancelWorkout { safeNavigateBack() }
-                        ui.showCancelDialog = false
-                    },
-                    containerColor = Error.copy(alpha = 0.1f),
-                    contentColor = Error,
-                    modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = { ui.showCancelDialog = false },
-                    containerColor = Color.Transparent,
-                    contentColor = OnSurfaceVariant,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            titleContentColor = OnSurface,
-            textContentColor = OnSurfaceVariant
-        )
+    if (ui.showCancelDialog) RedesignConfirm(
+        stringResource(Res.string.cancel_workout_title), stringResource(Res.string.cancel_workout_message), stringResource(Res.string.delete), colors,
+        onDismiss = { ui.showCancelDialog = false }, danger = true
+    ) {
+        viewModel.cancelWorkout { safeNavigateBack() }
+        ui.showCancelDialog = false
     }
 
-    if (ui.showFinishDialog && state.journalEnabled && state.journalPromptAtFinish) {
-        FinishWorkoutSheet(
-            title = stringResource(Res.string.finish_workout_title),
-            message = stringResource(
-                if (state.completedExercises == state.totalExercises) Res.string.finish_workout_message
-                else Res.string.finish_workout_message_incomplete
-            ),
-            journal = state.journalDraft,
-            onJournalChange = viewModel::updateJournalDraft,
-            hapticEnabled = state.hapticEnabled,
-            onFinish = {
-                viewModel.finishWorkout()
-                ui.showFinishDialog = false
-            },
-            onCancel = { ui.showFinishDialog = false }
+    if (ui.showFinishDialog) {
+        val title = stringResource(Res.string.finish_workout_title)
+        val message = stringResource(
+            if (state.completedExercises == state.totalExercises) Res.string.finish_workout_message else Res.string.finish_workout_message_incomplete
         )
-    } else if (ui.showFinishDialog) {
-        AlertDialog(
-            onDismissRequest = { ui.showFinishDialog = false },
-            title = { Text(stringResource(Res.string.finish_workout_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        if (state.completedExercises == state.totalExercises) Res.string.finish_workout_message
-                        else Res.string.finish_workout_message_incomplete
-                    )
-                )
-            },
-            confirmButton = {
-                GymButton(
-                    onClick = {
-                        viewModel.finishWorkout()
-                        ui.showFinishDialog = false
-                    },
-                    modifier = Modifier.padding(horizontal = 8.dp).height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.finish_confirm).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                }
-            },
-            dismissButton = {
-                GymButton(
-                    onClick = { ui.showFinishDialog = false },
-                    containerColor = Color.Transparent,
-                    contentColor = OnSurfaceVariant,
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(Res.string.cancel).uppercaseUi())
-                }
-            },
-            containerColor = SurfaceContainerHigh,
-            titleContentColor = OnSurface,
-            textContentColor = OnSurfaceVariant
-        )
+        val close = { ui.showFinishDialog = false }
+        val finish = {
+            viewModel.finishWorkout()
+            close()
+        }
+        if (state.journalEnabled && state.journalPromptAtFinish) FinishWorkoutSheet(
+            title = title, message = message, journal = state.journalDraft, onJournalChange = viewModel::updateJournalDraft,
+            hapticEnabled = state.hapticEnabled, onFinish = finish, onCancel = close
+        ) else RedesignConfirm(title, message, stringResource(Res.string.finish_confirm), colors, onDismiss = close, danger = true, onConfirm = finish)
     }
 }
 

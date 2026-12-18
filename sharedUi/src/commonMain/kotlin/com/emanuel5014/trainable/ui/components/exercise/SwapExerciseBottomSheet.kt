@@ -1,49 +1,37 @@
 package com.emanuel5014.trainable.ui.components
 
-import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
-import com.emanuel5014.trainable.domain.exercise.ExerciseForm
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.rememberLazyListState
-import com.emanuel5014.trainable.data.local.entity.TIME_AND_REPS
-import com.emanuel5014.trainable.domain.exercise.ExercisePickerFilter
-import com.emanuel5014.trainable.domain.exercise.ExerciseTypeMemory
-import com.emanuel5014.trainable.domain.exercise.TraitFilter
-import com.emanuel5014.trainable.domain.prescription.TimeAndReps
+import androidx.compose.foundation.layout.navigationBars
+import com.emanuel5014.trainable.ui.redesign.fadesUnderButtons
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import com.emanuel5014.trainable.domain.prescription.PrescriptionBlock
-import com.emanuel5014.trainable.domain.prescription.RepsDraft
-import com.emanuel5014.trainable.domain.prescription.RepsTarget
-import com.emanuel5014.trainable.ui.components.exercise.RepsEditor
-import com.emanuel5014.trainable.ui.components.exercise.TimeAndRepsEditor
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -51,50 +39,68 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import org.jetbrains.compose.resources.stringResource
-import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.current_badge
-import com.emanuel5014.trainable.sharedui.resources.picker_same_category
-import com.emanuel5014.trainable.sharedui.resources.add_n_exercises
-import com.emanuel5014.trainable.sharedui.resources.all_exercises_header
-import com.emanuel5014.trainable.sharedui.resources.cancel
-import com.emanuel5014.trainable.sharedui.resources.quick_picker_hint
-import com.emanuel5014.trainable.sharedui.resources.quick_picker_hint_selecting
-import com.emanuel5014.trainable.sharedui.resources.quick_picker_title
-import com.emanuel5014.trainable.sharedui.resources.recent_exercises
-import org.jetbrains.compose.resources.pluralStringResource
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.data.ExerciseTranslations
+import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
+import com.emanuel5014.trainable.data.local.entity.TIME_AND_REPS
+import com.emanuel5014.trainable.domain.exercise.ExerciseForm
+import com.emanuel5014.trainable.domain.exercise.ExercisePickerFilter
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
+import com.emanuel5014.trainable.domain.exercise.ExerciseTypeMemory
+import com.emanuel5014.trainable.domain.exercise.TraitFilter
+import com.emanuel5014.trainable.domain.prescription.PrescriptionBlock
+import com.emanuel5014.trainable.domain.prescription.RepsDraft
+import com.emanuel5014.trainable.domain.prescription.RepsTarget
+import com.emanuel5014.trainable.domain.prescription.TimeAndReps
+import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.add_exercise
+import com.emanuel5014.trainable.sharedui.resources.add_n_exercises
 import com.emanuel5014.trainable.sharedui.resources.advanced_needs_block
 import com.emanuel5014.trainable.sharedui.resources.all_categories
+import com.emanuel5014.trainable.sharedui.resources.all_exercises_header
 import com.emanuel5014.trainable.sharedui.resources.back
-import com.emanuel5014.trainable.sharedui.resources.cardio_duration_slider
+import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.emanuel5014.trainable.sharedui.resources.confirm
-import com.emanuel5014.trainable.sharedui.resources.select_exercise
+import com.emanuel5014.trainable.sharedui.resources.current_badge
+import com.emanuel5014.trainable.sharedui.resources.exercise_type
 import com.emanuel5014.trainable.sharedui.resources.filter_custom
 import com.emanuel5014.trainable.sharedui.resources.filter_favorites
 import com.emanuel5014.trainable.sharedui.resources.keep_prescription_on_swap
 import com.emanuel5014.trainable.sharedui.resources.new_exercise
-import com.emanuel5014.trainable.sharedui.resources.rest_seconds
-import com.emanuel5014.trainable.sharedui.resources.sets
+import com.emanuel5014.trainable.sharedui.resources.picker_same_category
+import com.emanuel5014.trainable.sharedui.resources.quick_picker_hint
+import com.emanuel5014.trainable.sharedui.resources.quick_picker_hint_selecting
+import com.emanuel5014.trainable.sharedui.resources.quick_picker_title
+import com.emanuel5014.trainable.sharedui.resources.recent_exercises
+import com.emanuel5014.trainable.sharedui.resources.select_exercise
 import com.emanuel5014.trainable.sharedui.resources.swap_exercise
 import com.emanuel5014.trainable.sharedui.resources.swap_exercise_message
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.emanuel5014.trainable.data.ExerciseTranslations
-import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Spacing
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import com.emanuel5014.trainable.ui.theme.rememberResponsiveSize
+import com.emanuel5014.trainable.ui.redesign.FieldLabel
+import com.emanuel5014.trainable.ui.redesign.RedesignChip
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.screens.routines.CardioFields
+import com.emanuel5014.trainable.ui.screens.routines.RepsFields
+import com.emanuel5014.trainable.ui.screens.routines.RestFields
+import com.emanuel5014.trainable.ui.screens.routines.TimeAndRepsFields
+import com.emanuel5014.trainable.ui.screens.routines.TimeFields
+import com.emanuel5014.trainable.ui.screens.routines.TypeTiles
 import com.emanuel5014.trainable.util.RestSeconds
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * How the picker adds exercises to a quick workout: a tap opens the usual sets, reps and rest, the clock of a row done
@@ -122,7 +128,6 @@ private const val RECENT_SHOWN = 6
 /** How many exercises of the same muscle group the swap picker lists under the one being replaced. */
 private const val SAME_CATEGORY_SHOWN = 6
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SwapExerciseBottomSheet(
     currentSets: Int,
@@ -133,7 +138,6 @@ fun SwapExerciseBottomSheet(
     onExerciseSelected: (ExerciseEntity, Int, RepsTarget, Int?, String, Int?) -> Unit,
     onAddCustomExercise: (String, String, ExerciseTraits, (ExerciseEntity) -> Unit) -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
     isAdding: Boolean = false,
     categories: List<String>? = null,
     /** Receives the exercise, the minutes of each set, the rest in seconds and the number of sets. */
@@ -153,9 +157,9 @@ fun SwapExerciseBottomSheet(
     /** When set, the picker adds to a quick workout with one tap (see [QuickAddPicker]). */
     quickAdd: QuickAddPicker? = null
 ) {
-    rememberResponsiveSize()
-
-    var step by remember { mutableStateOf(1) }
+    val colors = rememberRedesignColors()
+    // The exercise being set up, in a sheet over the list
+    var settingUp by remember { mutableStateOf(false) }
     var selectedExercise by remember { mutableStateOf<ExerciseEntity?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf<String?>(null) }
@@ -177,7 +181,7 @@ fun SwapExerciseBottomSheet(
             onDismiss()
         } else {
             selectedExercise = exercise
-            step = 2
+            settingUp = true
         }
     }
 
@@ -274,249 +278,178 @@ fun SwapExerciseBottomSheet(
     val hasRecent = recentExercises.isNotEmpty()
     LaunchedEffect(hasRecent) { if (hasRecent) listState.scrollToItem(0) }
 
-    when (step) {
-        1 -> {
-            ModalBottomSheet(
-                onDismissRequest = onDismiss,
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = Surface,
-                contentWindowInsets = PickerSheetInsets,
-                dragHandle = {
-                    Box(
-                        modifier = Modifier
-                            .padding(vertical = 12.dp)
-                            .size(width = 32.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(OnSurfaceVariant.copy(alpha = 0.4f))
-                    )
-                },
-                modifier = modifier
-            ) {
-                val bottomInset = pickerBottomInset()
-                Box {
-                ExercisePickerSheetLayout(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = ResponsiveSize.cardPadding),
-                    header = {
-                        Column {
-                            // The title makes way for the list while the keyboard is up
-                            AnimatedVisibility(visible = !imeVisible) {
-                                Column {
-                                    ExercisePickerHeader(
-                                        eyebrow = stringResource(if (isAdding) Res.string.add_exercise else Res.string.swap_exercise),
-                                        title = when {
-                                            quickAdd != null -> stringResource(Res.string.quick_picker_title)
-                                            // A list to pick from: the details come in the next step
-                                            isAdding -> stringResource(Res.string.select_exercise)
-                                            else -> stringResource(Res.string.swap_exercise_message)
-                                        },
-                                        hint = if (quickAdd == null) null else stringResource(
-                                            if (picked.isEmpty()) Res.string.quick_picker_hint else Res.string.quick_picker_hint_selecting
-                                        )
-                                    )
-                                    Spacer(modifier = Modifier.height(Spacing.medium))
-                                }
-                            }
-
-                            ExerciseSearchWithTraitFilter(
-                                query = searchQuery,
-                                onQueryChange = { searchQuery = it },
-                                traitFilter = traitFilter,
-                                onTraitFilterChange = { traitFilter = it },
-                                resultCount = filteredExercises.size,
-                                languageCode = languageCode
-                            )
-
-                            AnimatedVisibility(visible = !imeVisible) {
-                                Column {
-                                    Spacer(modifier = Modifier.height(Spacing.small))
-                                    ExerciseFilterBar(options = filterOptions)
-                                }
-                            }
-                        }
-                    },
-                    list = {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxWidth().closeKeyboardOnTap(),
-                            verticalArrangement = Arrangement.spacedBy(PickerRowGap),
-                            contentPadding = PaddingValues(top = PickerListTop, bottom = if (picked.isEmpty()) bottomInset + PickerFabClearance else 0.dp)
-                        ) {
-                            @Composable
-                            fun PickRow(exercise: ExerciseEntity, shape: Shape) {
-                                if (quickAdd == null) {
-                                    ExercisePickRow(
-                                        exercise = exercise,
-                                        languageCode = languageCode,
-                                        onClick = { pick(exercise) },
-                                        isSelected = exercise.id == selectedExercise?.id,
-                                        isCurrent = exercise.id == currentExerciseId,
-                                        showThumbnail = showThumbnails,
-                                        onThumbnailClick = { exerciseMediaToView = exercise },
-                                        onInfoClick = { detailExerciseId = exercise.id },
-                                        shape = shape
-                                    )
-                                } else {
-                                    val place = picked.indexOfFirst { it.id == exercise.id }
-                                    ExercisePickRow(
-                                        exercise = exercise,
-                                        languageCode = languageCode,
-                                        onClick = { quickTap(exercise) },
-                                        onLongClick = { quickLongPress(exercise) },
-                                        selectionNumber = (place + 1).takeIf { place >= 0 },
-                                        showThumbnail = showThumbnails,
-                                        onThumbnailClick = { exerciseMediaToView = exercise },
-                                        onInfoClick = { detailExerciseId = exercise.id },
-                                        // Only one done before has past times to repeat
-                                        onPastTimesClick = if (picked.isEmpty() && exercise.id in quickAdd.lastDone) {
-                                            { pastTimesFor = exercise }
-                                        } else null,
-                                        note = quickAdd.note(exercise.id),
-                                        shape = shape
-                                    )
-                                }
-                            }
-                            val showRecent = quickAdd != null && recentExercises.isNotEmpty() && !narrowed
-                            // Swapping: the exercise being replaced on top, then the others of its muscle group
-                            val current = currentExercise.takeIf { !narrowed }
-                            val sameCategory = if (current == null) emptyList() else filteredExercises
-                                .filter { it.categoria == current.categoria && it.id != current.id }
-                                .take(SAME_CATEGORY_SHOWN)
-                            if (current != null) {
-                                item(key = "current-header") { ExercisePickerSectionLabel(stringResource(Res.string.current_badge), first = true) }
-                                pickerGroup(listOf(current), "current", { it.id }) { exercise, shape -> PickRow(exercise, shape) }
-                            }
-                            if (sameCategory.isNotEmpty() && current != null) {
-                                item(key = "same-header") {
-                                    ExercisePickerSectionLabel(
-                                        stringResource(
-                                            Res.string.picker_same_category,
-                                            ExerciseTranslations.translateCategory(current.categoria, languageCode)
-                                        )
-                                    )
-                                }
-                                pickerGroup(sameCategory, "same", { it.id }) { exercise, shape -> PickRow(exercise, shape) }
-                            }
-                            if (showRecent) {
-                                item(key = "recent-header") {
-                                    ExercisePickerSectionLabel(stringResource(Res.string.recent_exercises), first = current == null)
-                                }
-                                pickerGroup(recentExercises, "recent", { it.id }) { exercise, shape -> PickRow(exercise, shape) }
-                            }
-                            if (current != null || showRecent) {
-                                item(key = "all-header") { ExercisePickerSectionLabel(stringResource(Res.string.all_exercises_header)) }
-                            }
-                            if (filteredExercises.isEmpty()) {
-                                item(key = "empty") {
-                                    ExerciseEmptyState(
-                                        onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null,
-                                        createName = searchQuery,
-                                        onCreate = {
-                                            newExerciseName = searchQuery.trim()
-                                            showAddCustomDialog = true
-                                        }
-                                    )
-                                }
-                            }
-                            // The exercise being replaced is already on top
-                            val all = if (current == null) filteredExercises else filteredExercises.filter { it.id != current.id }
-                            pickerGroup(all, "all", { it.id }) { exercise, shape -> PickRow(exercise, shape) }
-                        }
-                    },
-                    footer = {
-                        // Picking several: the button that adds them takes the place of the custom-exercise one
-                        if (quickAdd != null && picked.isNotEmpty()) {
-                            Column(modifier = Modifier.padding(bottom = ResponsiveSize.cardPadding + bottomInset)) {
-                                Spacer(modifier = Modifier.height(Spacing.medium))
-                                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium), verticalAlignment = Alignment.CenterVertically) {
-                                    GymButton(
-                                        onClick = { picked = emptyList() },
-                                        containerColor = SurfaceContainerHigh,
-                                        contentColor = OnSurface
-                                    ) {
-                                        Text(stringResource(Res.string.cancel), fontWeight = FontWeight.ExtraBold)
-                                    }
-                                    GymButton(
-                                        onClick = { addNow(picked) },
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Icon(Icons.Rounded.Add, contentDescription = null)
-                                        Spacer(modifier = Modifier.width(Spacing.small))
-                                        Text(
-                                            pluralStringResource(Res.plurals.add_n_exercises, picked.size, picked.size).uppercaseUi(),
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                )
-                PickerCreateFab(
-                    label = stringResource(Res.string.new_exercise),
-                    // Picking several, the add button at the bottom takes its place
-                    visible = !imeVisible && picked.isEmpty(),
-                    expanded = fabExpanded,
-                    onClick = {
-                        newExerciseName = ""
-                        showAddCustomDialog = true
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = ResponsiveSize.cardPadding, bottom = ResponsiveSize.cardPadding + bottomInset)
-                )
-                }
-            }
+    RedesignSheet(
+        colors = colors,
+        onDismiss = onDismiss,
+        header = {
+            SheetTitle(
+                stringResource(if (isAdding) Res.string.add_exercise else Res.string.swap_exercise),
+                stringResource(if (quickAdd != null) Res.string.quick_picker_title else Res.string.select_exercise), colors
+            )
+        },
+        scrolls = false
+    ) {
+        val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val hint = when {
+            quickAdd != null -> stringResource(if (picked.isEmpty()) Res.string.quick_picker_hint else Res.string.quick_picker_hint_selecting)
+            isAdding -> null
+            else -> stringResource(Res.string.swap_exercise_message)
         }
-        2 -> {
-            if (selectedExercise != null) {
-                val isCardio = selectedExercise!!.categoria.equals("Cardio", ignoreCase = true)
-                if (isCardio && onCardioExerciseSelected != null) {
-                    SwapCardioConfigDialog(
-                        exercise = selectedExercise!!,
-                        languageCode = languageCode,
-                        initialRestSeconds = rememberedRest ?: RestSeconds.DEFAULT,
-                        onConfirm = { durationMinutes, rest, sets ->
-                            rest?.let { memory.rememberRest(it) }
-                            onCardioExerciseSelected(selectedExercise!!, durationMinutes, rest, sets)
-                            onDismiss()
-                        },
-                        onBack = { step = 1 },
-                        onDismiss = onDismiss,
-                        isAdding = isAdding
-                    )
-                } else {
-                    selectedExercise?.let { ex ->
-                        SwapExerciseConfigSheet(
-                            exercise = ex,
-                            languageCode = languageCode,
-                            initialSets = currentSets.toString(),
-                            initialReps = currentReps,
-                            initialRepsMax = currentRepsMax,
-                            initialBlocks = initialBlocks,
-                            advancedEnabled = onAdvancedExerciseSelected != null && LocalAdvancedProgramming.current,
-                            initialType = ExerciseTypeMemory.typeFor(rememberedTypes, ex.id),
-                            initialRestSeconds = rememberedRest ?: RestSeconds.DEFAULT,
-                            onConfirm = { sets, reps, rest, exerciseType, durataTargetSec ->
-                                rest?.let { memory.rememberRest(it) }
-                                memory.rememberType(ex.id, exerciseType)
-                                onExerciseSelected(ex, sets, reps, rest, exerciseType, durataTargetSec)
-                                onDismiss()
-                            },
-                            onConfirmAdvanced = { blocks, rest ->
-                                rest?.let { memory.rememberRest(it) }
-                                onAdvancedExerciseSelected?.invoke(ex, blocks, rest)
-                                onDismiss()
-                            },
-                            onBack = { step = 1 },
-                            onDismiss = onDismiss,
-                            isAdding = isAdding
+        Box(Modifier.fillMaxSize()) {
+            ExercisePickerSheetLayout(
+                modifier = Modifier.fillMaxSize(),
+                header = {
+                    Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // What is not the search makes way for the list while the keyboard is up
+                        if (hint != null && !imeVisible) Text(
+                            hint, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
+                            modifier = Modifier.padding(horizontal = 28.dp).animateContentSize(tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth))
                         )
+                        PickerSearch(
+                            query = searchQuery,
+                            onQueryChange = { searchQuery = it },
+                            traitFilter = traitFilter,
+                            onTraitFilterChange = { traitFilter = it },
+                            resultCount = filteredExercises.size,
+                            languageCode = languageCode,
+                            colors = colors,
+                            modifier = Modifier.padding(horizontal = 20.dp)
+                        )
+                        AnimatedVisibility(visible = !imeVisible) {
+                            Row(
+                                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) { filterOptions.forEach { RedesignChip(it.label, it.checked, colors, onClick = it.onClick) } }
+                        }
                     }
+                },
+                list = {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxWidth().then(if (picked.isEmpty()) Modifier else Modifier.fadesUnderButtons(navigation)).closeKeyboardOnTap(),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = navigation + PickerFabClearance)
+                    ) {
+                        @Composable
+                        fun PickRow(exercise: ExerciseEntity) {
+                            val place = picked.indexOfFirst { it.id == exercise.id }
+                            PickerExerciseRow(
+                                exercise = exercise,
+                                languageCode = languageCode,
+                                colors = colors,
+                                showThumbnail = showThumbnails,
+                                onThumbnailClick = { exerciseMediaToView = exercise },
+                                onInfoClick = { detailExerciseId = exercise.id },
+                                note = quickAdd?.note?.invoke(exercise.id),
+                                mark = if (exercise.id == currentExerciseId) stringResource(Res.string.current_badge) else null,
+                                // Only one done before has past times to repeat
+                                onPastTimesClick = if (quickAdd != null && picked.isEmpty() && exercise.id in quickAdd.lastDone) {
+                                    { pastTimesFor = exercise }
+                                } else null,
+                                selectionNumber = (place + 1).takeIf { place >= 0 },
+                                onLongClick = if (quickAdd != null) ({ quickLongPress(exercise) }) else null
+                            ) { if (quickAdd == null) pick(exercise) else quickTap(exercise) }
+                        }
+                        fun label(key: String, text: @Composable () -> String) = item(key = key) { FieldLabel(text(), colors, Modifier.padding(bottom = 8.dp)) }
+                        val showRecent = quickAdd != null && recentExercises.isNotEmpty() && !narrowed
+                        // Swapping: the exercise being replaced on top, then the others of its muscle group
+                        val current = currentExercise.takeIf { !narrowed }
+                        val sameCategory = if (current == null) emptyList() else filteredExercises
+                            .filter { it.categoria == current.categoria && it.id != current.id }
+                            .take(SAME_CATEGORY_SHOWN)
+                        if (current != null) sheetGroup(listOf(current), "current", { it.id }, colors) { PickRow(it) }
+                        if (sameCategory.isNotEmpty() && current != null) {
+                            label("same-header") {
+                                stringResource(Res.string.picker_same_category, ExerciseTranslations.translateCategory(current.categoria, languageCode))
+                            }
+                            sheetGroup(sameCategory, "same", { it.id }, colors) { PickRow(it) }
+                        }
+                        if (showRecent) {
+                            label("recent-header") { stringResource(Res.string.recent_exercises) }
+                            sheetGroup(recentExercises, "recent", { it.id }, colors) { PickRow(it) }
+                        }
+                        if (current != null || showRecent) label("all-header") { stringResource(Res.string.all_exercises_header) }
+                        if (filteredExercises.isEmpty()) {
+                            item(key = "empty") {
+                                ExerciseEmptyState(
+                                    onReset = if (traitFilter.isActive) ({ traitFilter = TraitFilter.NONE }) else null,
+                                    createName = searchQuery,
+                                    onCreate = {
+                                        newExerciseName = searchQuery.trim()
+                                        showAddCustomDialog = true
+                                    }
+                                )
+                            }
+                        }
+                        // The exercise being replaced is already on top
+                        val all = if (current == null) filteredExercises else filteredExercises.filter { it.id != current.id }
+                        sheetGroup(all, "all", { it.id }, colors) { PickRow(it) }
+                    }
+                },
+                footer = {}
+            )
+            PickerCreateFab(
+                label = stringResource(Res.string.new_exercise),
+                // Picking several, the add button at the bottom takes its place
+                visible = !imeVisible && picked.isEmpty(),
+                expanded = fabExpanded,
+                onClick = {
+                    newExerciseName = ""
+                    showAddCustomDialog = true
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 16.dp + navigation)
+            )
+            androidx.compose.animation.AnimatedVisibility(
+                picked.isNotEmpty(), Modifier.align(Alignment.BottomCenter),
+                enter = fadeIn(tween(RedesignMotion.OPEN)) + slideInVertically(tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth)) { it / 2 },
+                exit = fadeOut(tween(RedesignMotion.CLOSE)) + slideOutVertically(tween(RedesignMotion.CLOSE, easing = RedesignMotion.Smooth)) { it / 2 }
+            ) {
+                // Emptied, it goes away with the number it had
+                var count by remember { mutableIntStateOf(1) }
+                if (picked.isNotEmpty()) count = picked.size
+                Row(
+                    Modifier.fillMaxWidth().pointerInput(Unit) {}.padding(start = 20.dp, end = 20.dp, bottom = 16.dp + navigation),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SheetButton(stringResource(Res.string.cancel), colors, Modifier.weight(1f), height = 56.dp) { picked = emptyList() }
+                    SheetButton(pluralStringResource(Res.plurals.add_n_exercises, count, count), colors, Modifier.weight(1.7f), main = true) { addNow(picked) }
                 }
             }
         }
+    }
+
+    val setUp = selectedExercise
+    if (settingUp && setUp != null) {
+        val cardio = setUp.isCardioExercise() && onCardioExerciseSelected != null
+        ExerciseSetupSheet(
+            exercise = setUp,
+            languageCode = languageCode,
+            cardio = cardio,
+            isAdding = isAdding,
+            initialSets = if (cardio) 1 else currentSets,
+            initialReps = currentReps,
+            initialRepsMax = currentRepsMax,
+            initialBlocks = initialBlocks,
+            advancedOn = onAdvancedExerciseSelected != null && LocalAdvancedProgramming.current,
+            initialType = ExerciseTypeMemory.typeFor(rememberedTypes, setUp.id),
+            initialRest = rememberedRest ?: RestSeconds.DEFAULT,
+            colors = colors,
+            onCardio = { minutes, rest, sets ->
+                memory.rememberRest(rest)
+                onCardioExerciseSelected?.invoke(setUp, minutes, rest, sets)
+                onDismiss()
+            },
+            onConfirm = { sets, reps, rest, type, seconds ->
+                memory.rememberRest(rest)
+                memory.rememberType(setUp.id, type)
+                onExerciseSelected(setUp, sets, reps, rest, type, seconds)
+                onDismiss()
+            },
+            onConfirmAdvanced = { blocks, rest ->
+                memory.rememberRest(rest)
+                onAdvancedExerciseSelected?.invoke(setUp, blocks, rest)
+                onDismiss()
+            },
+            onDismiss = { settingUp = false }
+        )
     }
 
     val platformUi = LocalExercisePlatformUi.current
@@ -555,8 +488,6 @@ fun SwapExerciseBottomSheet(
             initial = ExerciseForm(name = newExerciseName, category = selectedCategory.orEmpty()),
             existingExercises = platformUi.namesInUse(),
             languageCode = languageCode,
-            showDescription = false,
-            showEquipment = true,
             onConfirm = { form ->
                 onAddCustomExercise(form.name, form.category, ExerciseTraits(equipment = form.equipment)) { createdExercise ->
                     when {
@@ -574,375 +505,93 @@ fun SwapExerciseBottomSheet(
 }
 
 /**
- * Step 2 of adding / swapping an exercise: sets × reps, timed sets, or an advanced (%1RM) prescription.
- * A bottom sheet rather than a dialog so the advanced block editor has room to breathe.
+ * How the chosen exercise is done: sets and reps, timed sets or an advanced (%1RM) prescription, or the minutes of a
+ * [cardio] one; and the rest. It opens over the list, which is still there when it closes.
  */
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun SwapExerciseConfigSheet(
+private fun ExerciseSetupSheet(
     exercise: ExerciseEntity,
     languageCode: String,
-    initialSets: String,
+    cardio: Boolean,
+    isAdding: Boolean,
+    initialSets: Int,
     initialReps: String,
     initialRepsMax: Int?,
     initialBlocks: List<PrescriptionBlock>,
-    advancedEnabled: Boolean,
-    /** The type the selector opens on: the one this exercise was last added with. A swap that keeps a prescription opens on advanced. */
+    advancedOn: Boolean,
+    /** The type the sheet opens on: the one this exercise was last added with. A swap that keeps a prescription opens on advanced. */
     initialType: String,
-    /** The rest the slider opens on: the one confirmed last time. */
-    initialRestSeconds: Int,
-    onConfirm: (Int, RepsTarget, Int?, String, Int?) -> Unit,
-    onConfirmAdvanced: (List<PrescriptionBlock>, Int?) -> Unit,
-    onBack: () -> Unit,
-    onDismiss: () -> Unit,
-    isAdding: Boolean = false
+    /** The rest confirmed last time. */
+    initialRest: Int,
+    colors: RedesignColors,
+    onCardio: (minutes: Int, rest: Int, sets: Int) -> Unit,
+    onConfirm: (sets: Int, reps: RepsTarget, rest: Int, type: String, seconds: Int?) -> Unit,
+    onConfirmAdvanced: (List<PrescriptionBlock>, Int) -> Unit,
+    onDismiss: () -> Unit
 ) {
-    var selectedExerciseType by remember {
-        mutableStateOf(if (advancedEnabled && initialBlocks.isNotEmpty()) "advanced" else initialType)
-    }
-    var setsText by remember { mutableStateOf(initialSets) }
+    var type by remember { mutableStateOf(if (advancedOn && initialBlocks.isNotEmpty()) ADVANCED else initialType) }
+    var sets by remember { mutableIntStateOf(initialSets.coerceAtLeast(1)) }
     // What the exercise had before ("45s" of a timed one is no reps: start from the usual 8)
-    var repsDraft by remember { mutableStateOf(RepsDraft.from(initialReps, initialRepsMax).takeIf { it.isValid } ?: RepsDraft()) }
-    var timeTargetSecondsText by remember { mutableStateOf("45") }
-    var repsGoalText by remember { mutableStateOf(TimeAndReps.goalOf(initialReps).toString()) }
-    var restText by remember { mutableStateOf(initialRestSeconds.toString()) }
-    var advancedBlocks by remember { mutableStateOf(mapOf(1 to initialBlocks)) }
-
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val hapticEnabled by LocalHapticsSetting.current.collectAsState(initial = true)
+    var reps by remember { mutableStateOf(RepsDraft.from(initialReps, initialRepsMax).takeIf { it.isValid } ?: RepsDraft()) }
+    var seconds by remember { mutableIntStateOf(45) }
+    var repsGoal by remember { mutableIntStateOf(TimeAndReps.goalOf(initialReps)) }
+    var minutes by remember { mutableIntStateOf(20) }
+    var rest by remember { mutableIntStateOf(initialRest) }
+    var blocks by remember { mutableStateOf(mapOf(1 to initialBlocks)) }
+    val name = ExerciseTranslations.translate(exercise.nome, languageCode)
     val showMessage = LocalShowMessage.current
-    val advancedNeedsBlock = stringResource(Res.string.advanced_needs_block)
+    val needsBlock = stringResource(Res.string.advanced_needs_block)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Surface,
-        contentColor = OnSurface,
-        tonalElevation = 0.dp
+    fun confirm() {
+        when {
+            cardio -> onCardio(minutes, rest, sets)
+            type == ADVANCED -> blocks[1].orEmpty().let { if (it.isEmpty()) showMessage(needsBlock) else onConfirmAdvanced(it, rest) }
+            type == TIME_AND_WEIGHT -> onConfirm(sets, RepsTarget("${seconds}s", null), rest, type, seconds)
+            type == TIME_AND_REPS -> onConfirm(sets, RepsTarget(repsGoal.toString(), null), rest, type, seconds)
+            else -> reps.target?.let { onConfirm(sets, it, rest, STRENGTH, null) }
+        }
+    }
+
+    RedesignSheet(
+        colors = colors,
+        onDismiss = onDismiss,
+        header = { SheetTitle(stringResource(if (isAdding) Res.string.add_exercise else Res.string.swap_exercise), name, colors) },
+        footer = { close ->
+            SheetButton(stringResource(Res.string.back), colors, Modifier.weight(1f), height = 56.dp, onClick = close)
+            SheetButton(
+                stringResource(Res.string.confirm), colors, Modifier.weight(1f), main = true, enabled = cardio || type != STRENGTH || reps.isValid,
+                onClick = ::confirm
+            )
+        },
+        spacing = 8.dp
     ) {
-        SheetFormLayout {
-            SheetFormBody(horizontalPadding = ResponsiveSize.cardPadding, spacing = Spacing.large) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xtraSmall)) {
-                    Text(
-                        text = (if (isAdding) stringResource(Res.string.add_exercise) else stringResource(Res.string.swap_exercise)).uppercaseUi(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Primary,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = ExerciseTranslations.translate(exercise.nome, languageCode),
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = ResponsiveSize.responsiveFontSize(MaterialTheme.typography.headlineMedium.fontSize)
-                        ),
-                        color = OnSurface,
-                        fontWeight = FontWeight.Black
-                    )
-                    if (!isAdding && initialBlocks.isNotEmpty() && advancedEnabled) {
-                        Text(
-                            text = stringResource(Res.string.keep_prescription_on_swap),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OnSurfaceVariant
-                        )
-                    }
-                }
-
-                ExerciseTypeSelector(
-                    selectedType = selectedExerciseType,
-                    showAdvanced = advancedEnabled,
-                    onTypeSelected = { type ->
-                        if (type == "advanced" && advancedBlocks[1].isNullOrEmpty()) {
-                            // Carry the plain sets × reps over as a first free block
-                            val sets = setsText.trim().toIntOrNull() ?: 3
-                            val reps = repsDraft.target?.repsTarget ?: "5"
-                            advancedBlocks = mapOf(1 to listOf(PrescriptionBlock(sets = sets, reps = reps)))
-                        }
-                        selectedExerciseType = type
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                when (selectedExerciseType) {
-                    "advanced" -> AdvancedPrescriptionEditor(
-                        blocksByWeek = advancedBlocks,
-                        onBlocksByWeekChange = { advancedBlocks = it },
-                        exerciseId = exercise.id,
-                        exerciseName = ExerciseTranslations.translate(exercise.nome, languageCode)
-                    )
-                    "time_and_weight" -> {
-                        GymInputField(
-                            value = setsText,
-                            onValueChange = { setsText = it },
-                            label = stringResource(Res.string.sets),
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        TargetSecondsSlider(
-                            valueSeconds = timeTargetSecondsText.toIntOrNull() ?: 45,
-                            onValueChange = { timeTargetSecondsText = it.toString() },
-                            hapticEnabled = hapticEnabled,
-                            haptic = haptic,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    TIME_AND_REPS -> TimeAndRepsEditor(
-                        setsText = setsText,
-                        onSetsChange = { setsText = it },
-                        repsGoalText = repsGoalText,
-                        onRepsGoalChange = { repsGoalText = it },
-                        seconds = timeTargetSecondsText.toIntOrNull() ?: TimeAndReps.DEFAULT_SECONDS,
-                        onSecondsChange = { timeTargetSecondsText = it.toString() },
-                        hapticEnabled = hapticEnabled,
-                        haptic = haptic,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    else -> RepsEditor(
-                        draft = repsDraft,
-                        onDraftChange = { repsDraft = it },
-                        setsText = setsText,
-                        onSetsChange = { setsText = it },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                RestSlider(
-                    value = restText.toIntOrNull() ?: RestSeconds.DEFAULT,
-                    onValueChange = { restText = it.toString() },
-                    hapticEnabled = hapticEnabled,
-                    haptic = haptic,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            SheetFormFooter(horizontalPadding = ResponsiveSize.cardPadding) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.medium)
-                ) {
-                    GymButton(
-                        onClick = onBack,
-                        modifier = Modifier.weight(1f),
-                        containerColor = SurfaceContainerHigh,
-                        contentColor = OnSurfaceVariant
-                    ) {
-                        Text(stringResource(Res.string.back).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                    }
-                    GymButton(
-                        onClick = {
-                            val rest = restText.toIntOrNull()
-                            when (selectedExerciseType) {
-                                "advanced" -> {
-                                    val blocks = advancedBlocks[1].orEmpty()
-                                    if (blocks.isEmpty()) {
-                                        showMessage(advancedNeedsBlock)
-                                        return@GymButton
-                                    }
-                                    onConfirmAdvanced(blocks, rest)
-                                }
-                                "time_and_weight" -> {
-                                    val sets = setsText.trim().toIntOrNull() ?: return@GymButton
-                                    val targetSec = timeTargetSecondsText.trim().toIntOrNull() ?: 45
-                                    onConfirm(sets, RepsTarget("${targetSec}s", null), rest, "time_and_weight", targetSec)
-                                }
-                                TIME_AND_REPS -> {
-                                    val sets = setsText.trim().toIntOrNull() ?: return@GymButton
-                                    val goal = TimeAndReps.parseGoal(repsGoalText) ?: return@GymButton
-                                    val targetSec = timeTargetSecondsText.trim().toIntOrNull() ?: TimeAndReps.DEFAULT_SECONDS
-                                    onConfirm(sets, RepsTarget(goal.toString(), null), rest, TIME_AND_REPS, targetSec)
-                                }
-                                else -> {
-                                    val sets = setsText.trim().toIntOrNull() ?: return@GymButton
-                                    val reps = repsDraft.target ?: return@GymButton
-                                    onConfirm(sets, reps, rest, "strength", null)
-                                }
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                        // Plain exercises need valid reps (a range with its top above its bottom, a list of numbers...)
-                        enabled = when (selectedExerciseType) {
-                            "strength" -> repsDraft.isValid
-                            TIME_AND_REPS -> TimeAndReps.parseGoal(repsGoalText) != null
-                            else -> true
-                        }
-                    ) {
-                        Text(stringResource(Res.string.confirm).uppercaseUi(), fontWeight = FontWeight.Black)
-                    }
-                }
+        if (!cardio) {
+            if (!isAdding && initialBlocks.isNotEmpty() && advancedOn) Text(
+                stringResource(Res.string.keep_prescription_on_swap), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium,
+                color = colors.onVariant, modifier = Modifier.padding(horizontal = 8.dp)
+            )
+            FieldLabel(stringResource(Res.string.exercise_type), colors)
+            TypeTiles(type, advancedOn, colors) { to ->
+                // The plain sets and reps become a first free block
+                if (to == ADVANCED && blocks[1].isNullOrEmpty()) blocks = mapOf(1 to listOf(PrescriptionBlock(sets = sets, reps = reps.target?.repsTarget ?: "5")))
+                type = to
             }
         }
+        when {
+            cardio -> CardioFields(minutes, sets, colors, onMinutes = { minutes = it }, onSets = { sets = it })
+            type == ADVANCED -> AdvancedPrescriptionEditor(
+                blocksByWeek = blocks, onBlocksByWeekChange = { blocks = it }, exerciseId = exercise.id, exerciseName = name, modifier = Modifier.padding(top = 8.dp)
+            )
+            type == TIME_AND_WEIGHT -> TimeFields(sets, seconds, colors, onSets = { sets = it }, onSeconds = { seconds = it })
+            type == TIME_AND_REPS -> TimeAndRepsFields(
+                sets, repsGoal, seconds, colors, onSets = { sets = it }, onReps = { repsGoal = it }, onSeconds = { seconds = it }
+            )
+            else -> RepsFields(reps, sets, colors, onReps = { reps = it }, onSets = { sets = it })
+        }
+        RestFields(rest, colors) { rest = it }
     }
 }
 
-@Composable
-private fun SwapCardioConfigDialog(
-    exercise: ExerciseEntity,
-    languageCode: String,
-    /** The rest the slider opens on: the one confirmed last time. */
-    initialRestSeconds: Int,
-    onConfirm: (minutes: Int, rest: Int?, sets: Int) -> Unit,
-    onBack: () -> Unit,
-    onDismiss: () -> Unit,
-    isAdding: Boolean = false
-) {
-    var durationText by remember { mutableStateOf("20") }
-    var setsText by remember { mutableStateOf("1") }
-    var restText by remember { mutableStateOf(initialRestSeconds.toString()) }
-
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val hapticEnabled by LocalHapticsSetting.current.collectAsState(initial = true)
-
-    val durationSteps = listOf(5, 10, 15, 20, 25, 30, 45, 60, 90, 120)
-    val durationMinutes = durationText.toIntOrNull() ?: 20
-    val closestIndex = remember(durationMinutes) {
-        durationSteps.indexOf(durationSteps.minByOrNull { kotlin.math.abs(it - durationMinutes) } ?: 20).coerceAtLeast(0)
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Surface,
-        title = {
-            Text(
-                text = if (isAdding) stringResource(Res.string.add_exercise) else stringResource(Res.string.swap_exercise),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.ExtraBold
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(
-                    text = ExerciseTranslations.translate(exercise.nome, languageCode),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = OnSurface
-                )
-
-                Text(
-                    text = stringResource(Res.string.cardio_duration_slider),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = OnSurfaceVariant
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "${durationMinutes} min",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Primary,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-
-                com.emanuel5014.trainable.ui.components.Slider(
-                    value = closestIndex.toFloat(),
-                    onValueChange = { rawValue ->
-                        val index = kotlin.math.round(rawValue).toInt()
-                        val clampedIndex = index.coerceIn(0, durationSteps.size - 1)
-                        if (clampedIndex != closestIndex) {
-                            if (hapticEnabled) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            durationText = durationSteps[clampedIndex].toString()
-                        }
-                    },
-                    valueRange = 0f..(durationSteps.size - 1).toFloat(),
-                    steps = durationSteps.size - 2,
-                    colors = androidx.compose.material3.SliderDefaults.colors(
-                        thumbColor = Primary,
-                        activeTrackColor = Primary,
-                        inactiveTrackColor = SurfaceContainerHighest
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                GymInputField(
-                    value = setsText,
-                    onValueChange = { setsText = it.filter { c -> c.isDigit() }.take(2) },
-                    label = stringResource(Res.string.sets),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                RestSlider(
-                    value = restText.toIntOrNull() ?: RestSeconds.DEFAULT,
-                    onValueChange = { restText = it.toString() },
-                    hapticEnabled = hapticEnabled,
-                    haptic = haptic,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val duration = durationText.trim().toIntOrNull() ?: return@TextButton
-                    val rest = restText.toIntOrNull()
-                    onConfirm(duration, rest, (setsText.toIntOrNull() ?: 1).coerceIn(1, 20))
-                }
-            ) {
-                Text(stringResource(Res.string.confirm), color = Primary, fontWeight = FontWeight.ExtraBold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onBack) {
-                Text(stringResource(Res.string.back), color = OnSurfaceVariant)
-            }
-        }
-    )
-}
-
-@Composable
-fun RestSlider(
-    value: Int,
-    onValueChange: (Int) -> Unit,
-    hapticEnabled: Boolean,
-    haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
-    modifier: Modifier = Modifier,
-    /** The values the slider moves through; the warmup leaves out 0. */
-    steps: List<Int> = RestSeconds.EXERCISE_STEPS
-) {
-    val currentIndex = remember(value, steps) { steps.indexOf(value).coerceAtLeast(0) }
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(Res.string.rest_seconds),
-            style = MaterialTheme.typography.labelSmall,
-            color = OnSurfaceVariant
-        )
-        
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "${value}s",
-                style = MaterialTheme.typography.titleMedium,
-                color = Primary,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Text(
-                text = formatRestTime(value),
-                style = MaterialTheme.typography.labelSmall,
-                color = OnSurfaceVariant
-            )
-        }
-        
-        com.emanuel5014.trainable.ui.components.Slider(
-            value = currentIndex.toFloat(),
-            onValueChange = { rawValue ->
-                val index = kotlin.math.round(rawValue).toInt()
-                val clampedIndex = index.coerceIn(0, steps.size - 1)
-                if (clampedIndex != currentIndex) {
-                    if (hapticEnabled) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                    onValueChange(steps[clampedIndex])
-                }
-            },
-            valueRange = 0f..(steps.size - 1).toFloat(),
-            steps = steps.size - 2,
-            colors = androidx.compose.material3.SliderDefaults.colors(
-                thumbColor = Primary,
-                activeTrackColor = Primary,
-                inactiveTrackColor = SurfaceContainerHighest
-            ),
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
+private const val STRENGTH = "strength"
+private const val TIME_AND_WEIGHT = "time_and_weight"
+private const val ADVANCED = "advanced"

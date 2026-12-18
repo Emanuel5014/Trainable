@@ -1,133 +1,46 @@
 package com.emanuel5014.trainable.ui.screens.history
 
-import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
-import com.emanuel5014.trainable.ui.redesign.redesignClick
-import com.emanuel5014.trainable.ui.redesign.pressShrink
-import com.emanuel5014.trainable.ui.redesign.previewFinger
-import com.emanuel5014.trainable.ui.redesign.PreviewFinger
-import com.emanuel5014.trainable.ui.redesign.pivotItem
-import com.emanuel5014.trainable.ui.redesign.pivotBackground
-import com.emanuel5014.trainable.ui.redesign.RedesignSheet
-import com.emanuel5014.trainable.ui.redesign.SheetTitle
-import com.emanuel5014.trainable.sharedui.resources.select_plan_to_add
-import com.emanuel5014.trainable.data.local.entity.isArchived
-import com.emanuel5014.trainable.domain.session.WorkoutTitle
-import com.emanuel5014.trainable.domain.session.WorkoutRecords
-import com.emanuel5014.trainable.domain.guide.FirstStep
-import com.emanuel5014.trainable.ui.guide.LocalGuide
-import com.emanuel5014.trainable.ui.guide.guideAnchor
-import com.emanuel5014.trainable.ui.guide.GuideTip
-import com.emanuel5014.trainable.domain.csvimport.HistoryCsvFileName
-import com.emanuel5014.trainable.ui.screens.history.export.HistoryCsvQuickExport
-import com.emanuel5014.trainable.sharedui.resources.remove_set_confirm
-import com.emanuel5014.trainable.sharedui.resources.cardio_remove_set
-import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDeleteDialog
-import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_message
-import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_title
-import org.jetbrains.compose.resources.pluralStringResource
-import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
-import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.util.WeightUnitConverter
-import com.emanuel5014.trainable.sharedui.resources.add
-import com.emanuel5014.trainable.sharedui.resources.add_cardio
-import com.emanuel5014.trainable.sharedui.resources.add_workout
-import com.emanuel5014.trainable.sharedui.resources.assisted_reps_label
-import com.emanuel5014.trainable.sharedui.resources.cancel
-import com.emanuel5014.trainable.sharedui.resources.clear_filters
-import com.emanuel5014.trainable.sharedui.resources.close
-import com.emanuel5014.trainable.sharedui.resources.delete
-import com.emanuel5014.trainable.sharedui.resources.delete_session
-import com.emanuel5014.trainable.sharedui.resources.delete_session_message
-import com.emanuel5014.trainable.sharedui.resources.edit
-import com.emanuel5014.trainable.sharedui.resources.edit_exercise_title
-import com.emanuel5014.trainable.sharedui.resources.edit_session
-import com.emanuel5014.trainable.sharedui.resources.edit_session_message
-import com.emanuel5014.trainable.sharedui.resources.mini_set_parts_label
-import com.emanuel5014.trainable.sharedui.resources.no_history_description_screen
-import com.emanuel5014.trainable.sharedui.resources.no_history_yet
-import com.emanuel5014.trainable.sharedui.resources.no_results_filters
-import com.emanuel5014.trainable.sharedui.resources.no_routine
-import com.emanuel5014.trainable.sharedui.resources.partial_reps_label
-import com.emanuel5014.trainable.sharedui.resources.parts_error
-import com.emanuel5014.trainable.sharedui.resources.pause_field_hint
-import com.emanuel5014.trainable.sharedui.resources.pause_field_label
-import com.emanuel5014.trainable.sharedui.resources.performed_technique_badge
-import com.emanuel5014.trainable.sharedui.resources.performed_technique_none
-import com.emanuel5014.trainable.sharedui.resources.performed_technique_title
-import com.emanuel5014.trainable.sharedui.resources.reps
-import com.emanuel5014.trainable.sharedui.resources.routine_notes
-import com.emanuel5014.trainable.sharedui.resources.save
-import com.emanuel5014.trainable.sharedui.resources.set_duration_label
-import com.emanuel5014.trainable.sharedui.resources.try_adjust_filters
-import com.emanuel5014.trainable.sharedui.resources.weight_label_unit
-import com.emanuel5014.trainable.ui.components.LocalHapticsSetting
-import com.emanuel5014.trainable.ui.components.LocalPrescriptionText
-import com.emanuel5014.trainable.ui.components.quickSwipeDanger
-import com.emanuel5014.trainable.ui.components.quickSwipePrimary
-import com.emanuel5014.trainable.ui.glass.GlassSource
-import com.emanuel5014.trainable.ui.util.PlatformBackHandler
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.draw.rotate
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import com.emanuel5014.trainable.ui.glass.actionGlass
-import com.emanuel5014.trainable.ui.glass.actionGlassContainer
-import com.emanuel5014.trainable.ui.glass.actionGlassSource
-import com.emanuel5014.trainable.ui.glass.rememberActionGlassSource
-import com.emanuel5014.trainable.data.local.entity.encodePerformed
-import com.emanuel5014.trainable.data.local.entity.parts
-import com.emanuel5014.trainable.data.local.entity.pauses
-import com.emanuel5014.trainable.data.local.entity.performed
-import com.emanuel5014.trainable.data.local.entity.isInParts
-import com.emanuel5014.trainable.domain.prescription.SetPerformance
-import com.emanuel5014.trainable.data.local.entity.SetLogKind
-import com.emanuel5014.trainable.data.local.entity.TIME_AND_REPS
-import com.emanuel5014.trainable.data.local.entity.TIME_AND_WEIGHT
-import com.emanuel5014.trainable.data.local.entity.asKind
-import com.emanuel5014.trainable.data.local.entity.kind
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Assignment
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
+import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.FilterListOff
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SyncAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
@@ -140,6 +53,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -154,58 +68,95 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.emanuel5014.trainable.data.local.entity.SetLogEntity
-import com.emanuel5014.trainable.data.local.relation.toJournal
-import com.emanuel5014.trainable.ui.components.journal.JournalSheet
 import com.emanuel5014.trainable.data.local.entity.WorkoutSessionEntity
+import com.emanuel5014.trainable.data.local.entity.isArchived
 import com.emanuel5014.trainable.data.local.entity.isSystemPlan
 import com.emanuel5014.trainable.data.local.relation.SessionWithDetails
+import com.emanuel5014.trainable.data.local.relation.toJournal
+import com.emanuel5014.trainable.domain.csvimport.HistoryCsvFileName
+import com.emanuel5014.trainable.domain.guide.FirstStep
+import com.emanuel5014.trainable.domain.session.WorkoutRecords
+import com.emanuel5014.trainable.domain.session.WorkoutTitle
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.add
+import com.emanuel5014.trainable.sharedui.resources.add_cardio
+import com.emanuel5014.trainable.sharedui.resources.add_workout
+import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_message
+import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_title
+import com.emanuel5014.trainable.sharedui.resources.clear_filters
+import com.emanuel5014.trainable.sharedui.resources.close
+import com.emanuel5014.trainable.sharedui.resources.dashboard_live_more_exercises
+import com.emanuel5014.trainable.sharedui.resources.delete
+import com.emanuel5014.trainable.sharedui.resources.delete_session
+import com.emanuel5014.trainable.sharedui.resources.delete_session_message
+import com.emanuel5014.trainable.sharedui.resources.edit
+import com.emanuel5014.trainable.sharedui.resources.edit_session
+import com.emanuel5014.trainable.sharedui.resources.edit_session_message
+import com.emanuel5014.trainable.sharedui.resources.filters
+import com.emanuel5014.trainable.sharedui.resources.history_log
+import com.emanuel5014.trainable.sharedui.resources.history_open_summary
+import com.emanuel5014.trainable.sharedui.resources.history_select
+import com.emanuel5014.trainable.sharedui.resources.nav_history
+import com.emanuel5014.trainable.sharedui.resources.no_history_description_screen
+import com.emanuel5014.trainable.sharedui.resources.no_history_yet
+import com.emanuel5014.trainable.sharedui.resources.no_results_filters
+import com.emanuel5014.trainable.sharedui.resources.no_routine
+import com.emanuel5014.trainable.sharedui.resources.physical_check_compare_cd
+import com.emanuel5014.trainable.sharedui.resources.select_plan_to_add
+import com.emanuel5014.trainable.sharedui.resources.share
+import com.emanuel5014.trainable.sharedui.resources.tab_analytics
+import com.emanuel5014.trainable.sharedui.resources.try_adjust_filters
 import com.emanuel5014.trainable.ui.components.CardioAddFlow
 import com.emanuel5014.trainable.ui.components.CardioEntryMode
-import com.emanuel5014.trainable.ui.components.ExerciseTypeSelector
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.components.GymInputField
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
+import com.emanuel5014.trainable.ui.components.LocalHapticsSetting
 import com.emanuel5014.trainable.ui.components.NavBarAction
 import com.emanuel5014.trainable.ui.components.NavBarActionEffect
 import com.emanuel5014.trainable.ui.components.NavBarMenuItem
 import com.emanuel5014.trainable.ui.components.NavBarPage
+import com.emanuel5014.trainable.ui.components.journal.JournalSheet
 import com.emanuel5014.trainable.ui.components.navBarBottomClearance
 import com.emanuel5014.trainable.ui.components.navBarCarriesActions
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.Spacing
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.todayIn
-import kotlin.time.Clock
-import com.emanuel5014.trainable.ui.util.uppercaseUi
-
+import com.emanuel5014.trainable.ui.components.quickSwipeDanger
+import com.emanuel5014.trainable.ui.components.quickSwipePrimary
+import com.emanuel5014.trainable.ui.glass.GlassSource
+import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
+import com.emanuel5014.trainable.ui.glass.actionGlass
+import com.emanuel5014.trainable.ui.glass.actionGlassContainer
+import com.emanuel5014.trainable.ui.glass.actionGlassSource
+import com.emanuel5014.trainable.ui.glass.rememberActionGlassSource
+import com.emanuel5014.trainable.ui.guide.GuideTip
+import com.emanuel5014.trainable.ui.guide.LocalGuide
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.navigation.WorkoutExecution
 import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
 import com.emanuel5014.trainable.ui.redesign.PageEmpty
 import com.emanuel5014.trainable.ui.redesign.PreviewAction
 import com.emanuel5014.trainable.ui.redesign.PreviewBlur
 import com.emanuel5014.trainable.ui.redesign.PreviewExercise
 import com.emanuel5014.trainable.ui.redesign.PreviewExercises
+import com.emanuel5014.trainable.ui.redesign.PreviewFinger
 import com.emanuel5014.trainable.ui.redesign.PreviewSeparator
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
 import com.emanuel5014.trainable.ui.redesign.RedesignText
 import com.emanuel5014.trainable.ui.redesign.RowPreview
 import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
@@ -213,33 +164,32 @@ import com.emanuel5014.trainable.ui.redesign.SectionHeader
 import com.emanuel5014.trainable.ui.redesign.SectionTopBar
 import com.emanuel5014.trainable.ui.redesign.SelectionTopBar
 import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
 import com.emanuel5014.trainable.ui.redesign.TopBarProgress
 import com.emanuel5014.trainable.ui.redesign.TopBarVeil
 import com.emanuel5014.trainable.ui.redesign.TopCircleButton
+import com.emanuel5014.trainable.ui.redesign.pivotBackground
+import com.emanuel5014.trainable.ui.redesign.pivotItem
+import com.emanuel5014.trainable.ui.redesign.pressShrink
+import com.emanuel5014.trainable.ui.redesign.previewFinger
+import com.emanuel5014.trainable.ui.redesign.redesignClick
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
 import com.emanuel5014.trainable.ui.redesign.rememberSectionLook
-import com.emanuel5014.trainable.sharedui.resources.nav_history
-import com.emanuel5014.trainable.sharedui.resources.tab_analytics
-import com.emanuel5014.trainable.sharedui.resources.history_log
-import com.emanuel5014.trainable.sharedui.resources.history_open_summary
-import com.emanuel5014.trainable.sharedui.resources.history_select
-import com.emanuel5014.trainable.sharedui.resources.share
-import com.emanuel5014.trainable.sharedui.resources.filters
-import com.emanuel5014.trainable.sharedui.resources.physical_check_compare_cd
-import com.emanuel5014.trainable.sharedui.resources.dashboard_live_more_exercises
-import com.emanuel5014.trainable.ui.navigation.WorkoutExecution
-import androidx.compose.animation.core.Animatable
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.BlurEffect
-import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.material.icons.automirrored.rounded.ListAlt
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Share
-
+import com.emanuel5014.trainable.ui.screens.history.export.HistoryCsvQuickExport
+import com.emanuel5014.trainable.ui.theme.Error
+import com.emanuel5014.trainable.ui.theme.Surface
+import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
+import com.emanuel5014.trainable.ui.util.PlatformBackHandler
+import kotlin.time.Clock
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** The exercises a workout's preview lists before "+N". */
 private const val PREVIEW_EXERCISES = 3
@@ -315,11 +265,7 @@ fun HistoryContent(
 
     // Resolve colors at the top of the Composable
     val surfaceColor = Surface
-    val onSurfaceColor = OnSurface
-    val onSurfaceVariantColor = OnSurfaceVariant
-    val primaryColor = Primary
     val errorColor = Error
-    val surfaceContainerHighColor = SurfaceContainerHigh
     val surfaceContainerHighestColor = SurfaceContainerHighest
 
     var sessionToEdit by remember { mutableStateOf<SessionWithDetails?>(null) }
@@ -661,7 +607,7 @@ fun HistoryContent(
                         ) {
                             if (uiState.selectedSessionIds.size == 2) {
                                 TopCircleButton(
-                                    Icons.AutoMirrored.Rounded.CompareArrows, stringResource(Res.string.physical_check_compare_cd), colors, tint = colors.accent
+                                    Icons.Rounded.SyncAlt, stringResource(Res.string.physical_check_compare_cd), colors, tint = colors.accent
                                 ) { state.compareSelectedSessions() }
                             }
                             TopCircleButton(Icons.Rounded.DeleteSweep, stringResource(Res.string.delete), colors, tint = errorColor) { showBulkDeleteDialog = true }
@@ -806,108 +752,35 @@ fun HistoryContent(
         }
 
         if (showBulkDeleteDialog) {
-            AlertDialog(
-                onDismissRequest = { showBulkDeleteDialog = false },
-                title = { val n = uiState.selectedSessionIds.size; Text(pluralStringResource(Res.plurals.bulk_delete_sessions_title, n, n)) },
-                text = { val n = uiState.selectedSessionIds.size; Text(pluralStringResource(Res.plurals.bulk_delete_sessions_message, n, n)) },
-                confirmButton = {
-                    GymButton(
-                        onClick = {
-                            state.deleteSelectedSessions()
-                            showBulkDeleteDialog = false
-                        },
-                        containerColor = errorColor.copy(alpha = 0.1f),
-                        contentColor = errorColor
-                    ) {
-                        Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                    }
-                },
-                dismissButton = {
-                    GymButton(
-                        onClick = { showBulkDeleteDialog = false },
-                        containerColor = Color.Transparent,
-                        contentColor = onSurfaceVariantColor
-                    ) {
-                        Text(stringResource(Res.string.cancel).uppercaseUi())
-                    }
-                },
-                containerColor = surfaceContainerHighColor,
-                titleContentColor = onSurfaceColor,
-                textContentColor = onSurfaceVariantColor
-            )
+            val n = uiState.selectedSessionIds.size
+            RedesignConfirm(
+                pluralStringResource(Res.plurals.bulk_delete_sessions_title, n, n), pluralStringResource(Res.plurals.bulk_delete_sessions_message, n, n),
+                stringResource(Res.string.delete), look.solid, onDismiss = { showBulkDeleteDialog = false }, danger = true
+            ) {
+                state.deleteSelectedSessions()
+                showBulkDeleteDialog = false
+            }
         }
 
-        if (sessionToDelete != null) {
-            AlertDialog(
-                onDismissRequest = { sessionToDelete = null },
-                title = { Text(stringResource(Res.string.delete_session)) },
-                text = { Text(stringResource(Res.string.delete_session_message)) },
-                confirmButton = {
-                    GymButton(
-                        onClick = {
-                            sessionToDelete?.let { state.deleteSession(it.id) }
-                            sessionToDelete = null
-                        },
-                        containerColor = errorColor.copy(alpha = 0.1f),
-                        contentColor = errorColor
-                    ) {
-                        Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                    }
-                },
-                dismissButton = {
-                    GymButton(
-                        onClick = { sessionToDelete = null },
-                        containerColor = Color.Transparent,
-                        contentColor = onSurfaceVariantColor
-                    ) {
-                        Text(stringResource(Res.string.cancel).uppercaseUi())
-                    }
-                },
-                containerColor = surfaceContainerHighColor,
-                titleContentColor = onSurfaceColor,
-                textContentColor = onSurfaceVariantColor
-            )
+        sessionToDelete?.let { session ->
+            RedesignConfirm(
+                stringResource(Res.string.delete_session), stringResource(Res.string.delete_session_message), stringResource(Res.string.delete), look.solid,
+                onDismiss = { sessionToDelete = null }, danger = true
+            ) {
+                state.deleteSession(session.id)
+                sessionToDelete = null
+            }
         }
 
-        if (sessionToEdit != null) {
-            AlertDialog(
-                onDismissRequest = { 
-                    sessionToEdit = null
-                },
-                title = { Text(stringResource(Res.string.edit_session)) },
-                text = { Text(stringResource(Res.string.edit_session_message)) },
-                confirmButton = {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                        modifier = Modifier.padding(bottom = Spacing.small)
-                    ) {
-                        GymButton(
-                            onClick = { sessionToEdit = null },
-                            containerColor = surfaceContainerHighColor,
-                            contentColor = onSurfaceVariantColor
-                        ) {
-                            Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                        }
-                        GymButton(
-                            onClick = {
-                                sessionToEdit?.let { details ->
-                                    openSessionId = null
-                                    onEditSession(details.session.id)
-                                }
-                                sessionToEdit = null
-                            },
-                            containerColor = primaryColor.copy(alpha = 0.15f),
-                            contentColor = primaryColor
-                        ) {
-                            Text(stringResource(Res.string.edit).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                        }
-                    }
-                },
-                dismissButton = {},
-                containerColor = surfaceContainerHighColor,
-                titleContentColor = onSurfaceColor,
-                textContentColor = onSurfaceVariantColor
-            )
+        sessionToEdit?.let { details ->
+            RedesignConfirm(
+                stringResource(Res.string.edit_session), stringResource(Res.string.edit_session_message), stringResource(Res.string.edit), look.solid,
+                onDismiss = { sessionToEdit = null }
+            ) {
+                openSessionId = null
+                onEditSession(details.session.id)
+                sessionToEdit = null
+            }
         }
 
         sessionToJournal?.let { target ->
@@ -1026,313 +899,6 @@ internal fun repeatRoute(details: SessionWithDetails, sessions: List<SessionWith
     } else {
         WorkoutExecution(quickStart = true, workoutName = (details.title as? WorkoutTitle.Named)?.name, repeatSessionId = details.session.id)
     }
-
-@Composable
-fun EditSetDialog(
-    set: SetLogEntity,
-    weightUnit: String = "kg",
-    isNewSet: Boolean = false,
-    setPerformanceEnabled: Boolean = false,
-    onDismiss: () -> Unit,
-    onConfirm: (SetLogEntity) -> Unit,
-    onDelete: (SetLogEntity) -> Unit
-) {
-    // Deleting a set asks first, as it does in the open workout
-    var confirmDelete by remember { mutableStateOf(false) }
-    if (confirmDelete) {
-        ConfirmDeleteDialog(
-            title = stringResource(Res.string.cardio_remove_set),
-            message = stringResource(Res.string.remove_set_confirm),
-            onConfirm = {
-                confirmDelete = false
-                onDelete(set)
-            },
-            onDismiss = { confirmDelete = false }
-        )
-    }
-    var weight by remember {
-        mutableStateOf(
-            if (isNewSet) ""
-            else WeightUnitConverter.convertDisplay(set.pesoSollevato, weightUnit).toString()
-        )
-    }
-    var reps by remember { mutableStateOf(set.repsEffettive.toString()) }
-    var seconds by remember { mutableStateOf(set.durataSecondi?.toString() ?: "45") }
-    var note by remember { mutableStateOf(set.note ?: "") }
-    var kind by remember { mutableStateOf(set.kind) }
-    var rpe by remember { mutableStateOf(set.rpe) }
-    // How the set really went
-    var partsText by remember { mutableStateOf(set.parts.joinToString("+")) }
-    // The pause (seconds) after each part but the last, kept as typed so a half-typed parts field loses nothing
-    var pauseTexts by remember { mutableStateOf(set.pauses.map { it.toString() }) }
-    var assisted by remember { mutableStateOf(set.assistedReps.takeIf { it > 0 }?.toString().orEmpty()) }
-    var partial by remember { mutableStateOf(set.partialReps.takeIf { it > 0 }?.toString().orEmpty()) }
-    var performed by remember { mutableStateOf(set.performed) }
-    var showTechniqueDialog by remember { mutableStateOf(false) }
-    val plannedTechniques = remember(set) { com.emanuel5014.trainable.domain.prescription.TechniqueCodec.decode(set.techniques) }
-    val parsedParts = partsText.takeIf { it.isNotBlank() }?.let { SetPerformance.parseParts(it) }
-    val partsInvalid = partsText.isNotBlank() && parsedParts == null
-    // With the setting off a set carries only its note, but one saved with these details can still fix them
-    val showExtras = remember(set) {
-        setPerformanceEnabled || set.isInParts || set.assistedReps > 0 || set.partialReps > 0 || set.performedTechniques != null
-    }
-    if (showTechniqueDialog) {
-        com.emanuel5014.trainable.ui.screens.workout.PerformedTechniqueDialog(
-            planned = plannedTechniques,
-            performed = performed,
-            onDismiss = { showTechniqueDialog = false },
-            onSave = { techniques, _ ->
-                performed = techniques
-                showTechniqueDialog = false
-            },
-            showApplyToFollowing = false
-        )
-    }
-
-    // A Time & Reps set has no weight to fill in
-    val isValid = !partsInvalid && (kind == SetLogKind.TIME_AND_REPS || weight.isNotBlank()) && when (kind) {
-        SetLogKind.STRENGTH -> reps.isNotBlank()
-        SetLogKind.TIME_AND_WEIGHT -> seconds.isNotBlank()
-        SetLogKind.TIME_AND_REPS -> seconds.isNotBlank() && reps.isNotBlank()
-    }
-
-    AlertDialog(
-        modifier = Modifier.imePadding(),
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.edit_exercise_title)) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                ExerciseTypeSelector(
-                    selectedType = when (kind) {
-                        SetLogKind.STRENGTH -> "strength"
-                        SetLogKind.TIME_AND_WEIGHT -> TIME_AND_WEIGHT
-                        SetLogKind.TIME_AND_REPS -> TIME_AND_REPS
-                    },
-                    onTypeSelected = { type ->
-                        kind = SetLogKind.ofExerciseType(type)
-                        if (kind.isTimed && seconds.isBlank()) seconds = "45"
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (kind != SetLogKind.TIME_AND_REPS) GymInputField(
-                    value = weight,
-                    onValueChange = { newValue ->
-                        weight = newValue.replace(",", ".")
-                    },
-                    label = stringResource(Res.string.weight_label_unit, weightUnit),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    trailingIcon = if (!isNewSet && weight.isNotEmpty()) {
-                        {
-                            IconButton(onClick = { weight = "" }) {
-                                Icon(
-                                    Icons.Rounded.Delete,
-                                    contentDescription = "Clear",
-                                    tint = OnSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    } else null
-                )
-                if (kind.isTimed) {
-                    GymInputField(
-                        value = seconds,
-                        onValueChange = { seconds = it.filter { char -> char.isDigit() } },
-                        label = stringResource(Res.string.set_duration_label),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                    )
-                }
-                if (kind == SetLogKind.TIME_AND_REPS) {
-                    GymInputField(
-                        value = reps,
-                        onValueChange = { reps = it.filter { char -> char.isDigit() } },
-                        label = stringResource(Res.string.reps),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                    )
-                } else if (!kind.isTimed) {
-                    GymInputField(
-                        value = reps,
-                        onValueChange = { reps = it },
-                        label = stringResource(Res.string.reps),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        // A set in parts has their sum as its reps
-                        enabled = (parsedParts?.size ?: 0) < 2
-                    )
-                    if (showExtras) {
-                        GymInputField(
-                            value = partsText,
-                            onValueChange = { text ->
-                                partsText = text.filter { it.isDigit() || it == '+' || it == ' ' }
-                                SetPerformance.parseParts(partsText)?.takeIf { it.size > 1 }?.let { reps = it.sum().toString() }
-                            },
-                            label = stringResource(Res.string.mini_set_parts_label),
-                            supportingText = if (partsInvalid) stringResource(Res.string.parts_error) else null,
-                            isError = partsInvalid
-                        )
-                        if (parsedParts != null && parsedParts.size > 1) {
-                            PartPausesFields(
-                                parts = parsedParts,
-                                texts = pauseTexts,
-                                onTextChange = { index, value ->
-                                    val gaps = parsedParts.size - 1
-                                    pauseTexts = List(gaps) { i -> if (i == index) value else pauseTexts.getOrElse(i) { "" } }
-                                }
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                            GymInputField(
-                                value = assisted,
-                                onValueChange = { assisted = it.filter { c -> c.isDigit() }.take(2) },
-                                label = stringResource(Res.string.assisted_reps_label),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f)
-                            )
-                            GymInputField(
-                                value = partial,
-                                onValueChange = { partial = it.filter { c -> c.isDigit() }.take(2) },
-                                label = stringResource(Res.string.partial_reps_label),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        if (plannedTechniques.isNotEmpty()) {
-                            val techniqueText = LocalPrescriptionText.current
-                            androidx.compose.material3.TextButton(onClick = { showTechniqueDialog = true }) {
-                                Text(
-                                    text = performed?.let { list ->
-                                        if (list.isEmpty()) stringResource(Res.string.performed_technique_none)
-                                        else stringResource(
-                                            Res.string.performed_technique_badge,
-                                            list.joinToString(" · ") { techniqueText.technique(it) }
-                                        )
-                                    } ?: stringResource(Res.string.performed_technique_title),
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
-                    }
-                }
-                com.emanuel5014.trainable.ui.components.editableRpeScale(hasValue = set.rpe != null)?.let { scale ->
-                    com.emanuel5014.trainable.ui.components.RpeSelector(value = rpe, onValueChange = { rpe = it }, scale = scale)
-                }
-                GymInputField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = stringResource(Res.string.routine_notes),
-                    singleLine = false
-                )
-            }
-        },
-        confirmButton = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.small)
-            ) {
-                if (!isNewSet) {
-                    GymButton(
-                        onClick = { confirmDelete = true },
-                        containerColor = Error.copy(alpha = 0.15f),
-                        contentColor = Error,
-                        height = 48,
-                        contentPadding = PaddingValues(horizontal = 12.dp)
-                    ) {
-                        Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(20.dp))
-                    }
-                }
-                GymButton(
-                    onClick = onDismiss,
-                    containerColor = SurfaceContainerHigh,
-                    contentColor = OnSurfaceVariant,
-                    height = 48,
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        stringResource(Res.string.cancel).uppercaseUi(),
-                        fontWeight = FontWeight.ExtraBold,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                GymButton(
-                    onClick = {
-                        if (!isValid) return@GymButton
-                        val displayWeight = weight.toFloatOrNull() ?: 0f
-                        val storageWeight = WeightUnitConverter.convertStorage(displayWeight, weightUnit)
-                        val updatedSet = set.copy(
-                            pesoSollevato = storageWeight,
-                            repsEffettive = if (kind == SetLogKind.TIME_AND_WEIGHT) 0 else (reps.toIntOrNull() ?: 0),
-                            durataSecondi = if (kind.isTimed) (seconds.toIntOrNull() ?: 45) else null,
-                            note = note.ifBlank { null },
-                            rpe = rpe
-                        ).asKind(kind).let { edited ->
-                            if (kind.isTimed) edited.copy(repParts = null, intraRests = null, assistedReps = 0, partialReps = 0)
-                            else {
-                                val parts = parsedParts?.takeIf { it.size > 1 }
-                                edited.copy(
-                                    repParts = parts?.let { SetPerformance.encodeParts(it) },
-                                    repsEffettive = parts?.sum() ?: edited.repsEffettive,
-                                    intraRests = parts?.let { SetPerformance.encodePauses(SetPerformance.pausesFromInput(pauseTexts, it.size - 1)) },
-                                    assistedReps = assisted.toIntOrNull() ?: 0,
-                                    partialReps = partial.toIntOrNull() ?: 0,
-                                    performedTechniques = encodePerformed(performed)
-                                )
-                            }
-                        }
-                        onConfirm(updatedSet)
-                    },
-                    enabled = isValid,
-                    height = 48,
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        stringResource(Res.string.save).uppercaseUi(),
-                        fontWeight = FontWeight.Black,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        },
-        dismissButton = {},
-        containerColor = SurfaceContainerHigh,
-        titleContentColor = OnSurface,
-        textContentColor = OnSurfaceVariant
-    )
-}
-
-/** One field per pause between the parts of a set done in mini-sets, in seconds (empty = not recorded). */
-@Composable
-private fun PartPausesFields(parts: List<Int>, texts: List<String>, onTextChange: (Int, String) -> Unit) {
-    // One or two pauses get the width of the dialog; more of them go three to a row
-    val gaps = parts.size - 1
-    val columns = if (gaps <= 2) gaps else 3
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        (0 until gaps).chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                row.forEach { index ->
-                    GymInputField(
-                        value = texts.getOrElse(index) { "" },
-                        onValueChange = { onTextChange(index, it.filter { c -> c.isDigit() }.take(4)) },
-                        label = stringResource(Res.string.pause_field_label, index + 1),
-                        supportingText = stringResource(Res.string.pause_field_hint, parts[index], parts[index + 1]),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                // A short last row keeps the fields as wide as the full ones
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
 
 /** The add button of the history menu in Liquid Glass: tinted glass that turns its plus into a cross when open. */
 @Composable

@@ -1,6 +1,5 @@
 package com.emanuel5014.trainable.ui.redesign
 
-import androidx.graphics.shapes.RoundedPolygon
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,17 +10,16 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.unit.em
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
@@ -46,20 +44,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.graphics.shapes.RoundedPolygon
 import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.data.model.ScreenBackground
 import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
@@ -75,10 +78,11 @@ import com.emanuel5014.trainable.ui.profile.rememberProfilePhoto
 import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
 import com.emanuel5014.trainable.ui.theme.headerGlass
 import com.emanuel5014.trainable.ui.util.uppercaseUi
+import kotlin.time.Clock
+import kotlinx.coroutines.flow.merge
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 
 /** What a section of the app is drawn with: its colours, the drawing behind it and the copy of it its cards frost. */
 @Immutable
@@ -143,7 +147,7 @@ private fun Modifier.staysWhileFading(bar: TopBarProgress?): Modifier = if (bar 
 private val TitleGap = 24.dp
 
 /** The next section's title: there, but not yet. */
-private val RedesignColors.peek: Color
+internal val RedesignColors.peek: Color
     get() = when {
         material -> lerp(page, onVariant, 0.4f)
         dark -> Color(0xFF3A3A3E)
@@ -193,6 +197,8 @@ fun PageTopBar(
     colors: RedesignColors,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    /** The way back leaves something that was started on the page (picking two checks). */
+    cancels: Boolean = false,
     actions: @Composable () -> Unit = {}
 ) {
     Row(
@@ -200,7 +206,10 @@ fun PageTopBar(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (onBack != null) TopCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.back), colors, onClick = onBack)
+        if (onBack != null) TopCircleButton(
+            if (cancels) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack, stringResource(if (cancels) Res.string.close else Res.string.back),
+            colors, onClick = onBack
+        )
         Text(
             text = title, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, color = colors.on,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -313,16 +322,30 @@ fun PageEyebrow(text: String, colors: RedesignColors, modifier: Modifier = Modif
 
 /** The head of a page that is not one of the sections: a name of any length, smaller before it needs a third line. */
 @Composable
-fun PageHeader(eyebrow: String, title: String, colors: RedesignColors, bar: TopBarProgress?, modifier: Modifier = Modifier) {
+fun PageHeader(
+    eyebrow: String,
+    title: String,
+    colors: RedesignColors,
+    bar: TopBarProgress?,
+    modifier: Modifier = Modifier,
+    /** What the page is for, under its name. */
+    subtitle: String? = null,
+    /** The page is about something that is no longer there. */
+    dimmed: Boolean = false
+) {
     Column(modifier) {
         PageEyebrow(eyebrow, colors, Modifier.staysWhileFading(bar).pivotItem(still = true))
         BasicText(
             text = title,
-            style = LocalTextStyle.current.merge(fontWeight = FontWeight.Medium, letterSpacing = (-0.9).sp, lineHeight = 1.14.em, color = colors.on),
+            style = LocalTextStyle.current.merge(fontWeight = FontWeight.Medium, letterSpacing = (-0.9).sp, lineHeight = 1.14.em, color = if (dimmed) colors.on.copy(alpha = 0.55f) else colors.on),
             autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 36.sp, stepSize = 2.sp),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 2.dp).heightIn(max = 84.dp).semantics { heading() }.graphicsLayer { alpha = bar?.bigTitle ?: 1f }.pivotItem(still = true)
+        )
+        if (!subtitle.isNullOrBlank()) Text(
+            subtitle, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.on.copy(alpha = 0.7f),
+            modifier = Modifier.padding(top = 8.dp)
         )
     }
 }
@@ -390,7 +413,7 @@ fun GradientLogo(colors: RedesignColors, modifier: Modifier = Modifier, onTriple
 
 /** The surface of a top control: the header glass when the user has it on, otherwise the card colour. */
 @Composable
-private fun Modifier.topControlSurface(colors: RedesignColors): Modifier =
+internal fun Modifier.topControlSurface(colors: RedesignColors): Modifier =
     if (LocalGlassSettings.current.isOn(GlassPart.HeaderButtons)) headerGlass().clip(CircleShape)
     else clip(CircleShape).background(colors.cardHigh)
 

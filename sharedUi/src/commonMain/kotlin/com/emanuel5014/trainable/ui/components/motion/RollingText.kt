@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import kotlin.math.roundToInt
 
 /**
  * A text whose characters roll when they change, like the digits of a counter: a digit that grows rolls up, one that
@@ -30,7 +31,9 @@ fun RollingText(
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
-    fontWeight: FontWeight? = null
+    fontWeight: FontWeight? = null,
+    /** How far a character goes, in heights of its own: big digits with something right under them take less. */
+    travel: Float = 1f
 ) {
     // One node for the whole text: a screen reader would otherwise read it a character at a time
     Row(modifier = modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }) {
@@ -40,9 +43,9 @@ fun RollingText(
                     targetState = char,
                     transitionSpec = {
                         val up = targetState > initialState
-                        (slideInVertically(WorkoutMotion.spatial()) { if (up) it else -it } +
+                        (slideInVertically(WorkoutMotion.spatial()) { ((if (up) it else -it) * travel).roundToInt() } +
                             fadeIn(WorkoutMotion.effects())) togetherWith
-                            (slideOutVertically(WorkoutMotion.spatial()) { if (up) -it else it } +
+                            (slideOutVertically(WorkoutMotion.spatial()) { ((if (up) -it else it) * travel).roundToInt() } +
                                 fadeOut(WorkoutMotion.effects())) using SizeTransform(clip = false)
                     },
                     label = "rollingChar"

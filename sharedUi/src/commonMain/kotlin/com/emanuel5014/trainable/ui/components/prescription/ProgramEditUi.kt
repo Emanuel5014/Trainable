@@ -1,5 +1,55 @@
 package com.emanuel5014.trainable.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.data.local.entity.SessionPrescriptionEditEntity
+import com.emanuel5014.trainable.domain.prescription.BlockChange
+import com.emanuel5014.trainable.domain.prescription.LoadCalculator
+import com.emanuel5014.trainable.domain.prescription.LoadShift
+import com.emanuel5014.trainable.domain.prescription.PrescriptionBlock
+import com.emanuel5014.trainable.domain.prescription.PrescriptionFormatter
+import com.emanuel5014.trainable.domain.prescription.ProgramDiff
+import com.emanuel5014.trainable.domain.prescription.ProgramEditKind
+import com.emanuel5014.trainable.domain.prescription.ProgramEditScope
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.apply
 import com.emanuel5014.trainable.sharedui.resources.cancel
@@ -39,92 +89,43 @@ import com.emanuel5014.trainable.sharedui.resources.program_edit_scope_workout
 import com.emanuel5014.trainable.sharedui.resources.program_edit_scope_workout_desc
 import com.emanuel5014.trainable.sharedui.resources.scope_short_plan
 import com.emanuel5014.trainable.sharedui.resources.scope_short_workout
+import com.emanuel5014.trainable.ui.redesign.DecimalStrip
+import com.emanuel5014.trainable.ui.redesign.FieldLabel
+import com.emanuel5014.trainable.ui.redesign.RedesignChip
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignDialog
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
+import com.emanuel5014.trainable.ui.redesign.SheetRows
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.SmallBadge
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.util.fillPlaceholders
 import com.emanuel5014.trainable.ui.util.formatShortTime
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Surface as M3Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import kotlin.math.abs
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
+import kotlinx.datetime.number
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.emanuel5014.trainable.data.local.entity.SessionPrescriptionEditEntity
-import com.emanuel5014.trainable.domain.prescription.BlockChange
-import com.emanuel5014.trainable.domain.prescription.LoadCalculator
-import com.emanuel5014.trainable.domain.prescription.ProgramDiff
-import com.emanuel5014.trainable.domain.prescription.LoadShift
-import com.emanuel5014.trainable.domain.prescription.PrescriptionBlock
-import com.emanuel5014.trainable.domain.prescription.PrescriptionFormatter
-import com.emanuel5014.trainable.domain.prescription.ProgramEditKind
-import com.emanuel5014.trainable.domain.prescription.ProgramEditScope
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Shapes
-import com.emanuel5014.trainable.ui.theme.Spacing
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.Tertiary
-import com.emanuel5014.trainable.ui.util.uppercaseUi
 
 /** The pill an exercise wears once its prescription was changed during the workout. */
 @Composable
 fun ProgramEditPill(edit: SessionPrescriptionEditEntity, modifier: Modifier = Modifier) {
     val updatedPlan = edit.editScope == ProgramEditScope.PLAN
-    PrescriptionPill(
-        text = stringResource(if (updatedPlan) Res.string.program_edit_pill_plan else Res.string.program_edit_pill_workout),
-        modifier = modifier,
-        containerColor = Tertiary.copy(alpha = 0.15f),
-        contentColor = Tertiary
+    SmallBadge(
+        stringResource(if (updatedPlan) Res.string.program_edit_pill_plan else Res.string.program_edit_pill_workout),
+        rememberRedesignColors(), modifier, strong = true
     )
 }
 
 /** The line under the weight and reps of a set with a %1RM: how much it asks for, and the way into the load editor. */
 @Composable
-fun LoadPercentChip(percentText: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    HubChip(onClick = onClick, containerColor = Primary.copy(alpha = 0.12f), modifier = modifier) {
-        Icon(Icons.Rounded.Tune, contentDescription = null, tint = Primary, modifier = Modifier.size(18.dp))
-        Text(
-            text = stringResource(Res.string.change_percent_button, percentText),
-            style = MaterialTheme.typography.labelLarge,
-            color = Primary,
-            fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
+fun LoadPercentChip(percentText: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    HubChip(stringResource(Res.string.change_percent_button, percentText), Icons.Rounded.Tune, rememberRedesignColors(), modifier, onClick = onClick)
 
 /**
  * Asked once the prescription of an exercise was changed in a workout: replace the week of the routine, or keep the
@@ -137,66 +138,39 @@ fun ProgramEditScopeDialog(
     onChoose: (ProgramEditScope) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.program_edit_scope_title), fontWeight = FontWeight.ExtraBold) },
-        text = {
-            // Scrolls when a small screen or large text leaves less room than the two options need
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.small)
-            ) {
-                Text(
-                    text = stringResource(Res.string.program_edit_scope_message, exerciseName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = OnSurfaceVariant
-                )
+    val colors = rememberRedesignColors()
+    RedesignDialog(
+        title = stringResource(Res.string.program_edit_scope_title), colors = colors, onDismiss = onDismiss,
+        text = stringResource(Res.string.program_edit_scope_message, exerciseName),
+        body = {
+            SheetRows(colors) {
                 ScopeOption(
-                    title = stringResource(Res.string.program_edit_scope_plan),
-                    description = if (week != null) stringResource(Res.string.program_edit_scope_plan_week, week)
-                    else stringResource(Res.string.program_edit_scope_plan_all),
-                    highlighted = true,
-                    onClick = { onChoose(ProgramEditScope.PLAN) }
-                )
+                    Icons.Rounded.EditNote, stringResource(Res.string.program_edit_scope_plan),
+                    if (week != null) stringResource(Res.string.program_edit_scope_plan_week, week) else stringResource(Res.string.program_edit_scope_plan_all),
+                    main = true, colors
+                ) { onChoose(ProgramEditScope.PLAN) }
+                SheetRowSeparator(colors, inset = 64.dp)
                 ScopeOption(
-                    title = stringResource(Res.string.program_edit_scope_workout),
-                    description = stringResource(Res.string.program_edit_scope_workout_desc),
-                    highlighted = false,
-                    onClick = { onChoose(ProgramEditScope.WORKOUT) }
-                )
+                    Icons.Rounded.FitnessCenter, stringResource(Res.string.program_edit_scope_workout), stringResource(Res.string.program_edit_scope_workout_desc),
+                    main = false, colors
+                ) { onChoose(ProgramEditScope.WORKOUT) }
             }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.ExtraBold, color = OnSurfaceVariant)
-            }
-        },
-        containerColor = SurfaceContainerHigh,
-        titleContentColor = OnSurface,
-        textContentColor = OnSurfaceVariant,
-        shape = Shapes.extraLarge
-    )
+        }
+    ) { SheetButton(stringResource(Res.string.cancel), colors, Modifier.fillMaxWidth(), height = 48.dp, onClick = onDismiss) }
 }
 
 @Composable
-private fun ScopeOption(title: String, description: String, highlighted: Boolean, onClick: () -> Unit) {
-    M3Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = if (highlighted) Primary.copy(alpha = 0.12f) else Surface,
-        border = BorderStroke(1.dp, if (highlighted) Primary.copy(alpha = 0.4f) else OnSurfaceVariant.copy(alpha = 0.2f)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = if (highlighted) Primary else OnSurface
-            )
-            Text(text = description, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
-        }
+private fun ScopeOption(icon: ImageVector, title: String, description: String, main: Boolean, colors: RedesignColors, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().redesignPress(role = Role.Button, onClick = onClick).padding(12.dp),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    Box(Modifier.size(40.dp).background(if (main) colors.action else colors.track, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = if (main) colors.onAction else colors.on, modifier = Modifier.size(20.dp))
+    }
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = colors.on)
+        Text(description, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = colors.onVariant)
     }
 }
 
@@ -204,7 +178,6 @@ private fun ScopeOption(title: String, description: String, highlighted: Boolean
  * Quick editor of the percentage of the load of the blocks still to do, opened from the workout. The new percentage is
  * the one of the block the active set belongs to; the same number of points can move every block still to do.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoadPercentSheet(
     exerciseName: String,
@@ -217,14 +190,11 @@ fun LoadPercentSheet(
     roundingIncrement: Float,
     programWeek: Int?,
     canUpdatePlan: Boolean,
-    hapticEnabled: Boolean,
     onApply: (blockIndices: Set<Int>, delta: Float, scope: ProgramEditScope) -> Unit,
     onDismiss: () -> Unit
 ) {
     val focusBlock = activeBlockIndex?.takeIf { it in blocksToDo } ?: blocksToDo.firstOrNull() ?: return
     val original = blocks.getOrNull(focusBlock)?.intensityValue ?: return
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-
     var target by remember { mutableStateOf(original) }
     var shiftAll by remember { mutableStateOf(false) }
     var toPlan by remember { mutableStateOf(false) }
@@ -233,218 +203,122 @@ fun LoadPercentSheet(
     val affected = if (shiftAll) blocksToDo.toSet() else setOf(focusBlock)
     val labels = rememberPrescriptionLabels(weightUnit)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Surface,
-        contentColor = OnSurface,
-        tonalElevation = 0.dp
+    val colors = rememberRedesignColors()
+    val max = oneRepMaxKg?.takeIf { it > 0f }
+    fun signed(points: Float) = (if (points < 0) "−" else "+") + PrescriptionFormatter.number(kotlin.math.abs(points))
+
+    RedesignSheet(
+        colors = colors,
+        onDismiss = onDismiss,
+        header = { SheetTitle(stringResource(Res.string.load_sheet_title), exerciseName, colors) },
+        footer = { close ->
+            SheetButton(stringResource(Res.string.cancel), colors, Modifier.weight(1f), height = 56.dp, onClick = close)
+            SheetButton(stringResource(Res.string.apply), colors, Modifier.weight(1f), main = true, enabled = delta != 0f) {
+                onApply(affected, delta, if (toPlan && canUpdatePlan) ProgramEditScope.PLAN else ProgramEditScope.WORKOUT)
+            }
+        },
+        spacing = 8.dp
     ) {
-        SheetFormLayout {
-            SheetFormBody(horizontalPadding = ResponsiveSize.cardPadding, spacing = Spacing.large) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xtraSmall)) {
-                    Text(
-                        text = stringResource(Res.string.load_sheet_title).uppercaseUi(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Primary,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = exerciseName,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = ResponsiveSize.responsiveFontSize(MaterialTheme.typography.headlineMedium.fontSize)
-                        ),
-                        color = OnSurface,
-                        fontWeight = FontWeight.Black
-                    )
-                    Text(
-                        text = stringResource(Res.string.load_sheet_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = OnSurfaceVariant
-                    )
-                }
-
-                // The percentage and, right under it, the bar it makes
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                    NumberStepper(
-                        value = target,
-                        step = LoadShift.STEP_PERCENT,
-                        range = LoadShift.MIN_PERCENT..LoadShift.MAX_PERCENT,
-                        label = stringResource(Res.string.load_new_percent),
-                        suffix = "%",
-                        onValueChange = { target = it },
-                        onTick = {
-                            if (hapticEnabled) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                        }
-                    )
-                    Text(
-                        text = if (oneRepMaxKg != null && oneRepMaxKg > 0f) {
-                            stringResource(
-                                Res.string.load_weight_result,
-                                labels.weight(LoadCalculator.weightForPercent(oneRepMaxKg, LoadShift.clamp(target), weightUnit, roundingIncrement)),
-                                stringResource(Res.string.one_rep_max_value, labels.weight(oneRepMaxKg))
-                            )
-                        } else stringResource(Res.string.load_one_rep_max_missing),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (oneRepMaxKg != null && oneRepMaxKg > 0f) Primary else Error,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf(-5f, -2.5f, 2.5f, 5f).forEach { step ->
-                            FilterChip(
-                                selected = kotlin.math.abs(delta - step) < 0.001f,
-                                onClick = { target = LoadShift.clamp(original + step) },
-                                label = {
-                                    Text(
-                                        text = (if (step > 0) "+" else "−") + PrescriptionFormatter.number(kotlin.math.abs(step)),
-                                        fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 1
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Primary.copy(alpha = 0.15f),
-                                    selectedLabelColor = Primary
-                                ),
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-
-                if (blocksToDo.size > 1) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                        SectionTitle(stringResource(Res.string.load_apply_to))
-                        ChoiceRow(
-                            selected = !shiftAll,
-                            title = stringResource(Res.string.load_apply_block),
-                            description = stringResource(Res.string.load_apply_block_desc, focusBlock + 1, setsToDoByBlock[focusBlock] ?: 0),
-                            onClick = { shiftAll = false }
-                        )
-                        ChoiceRow(
-                            selected = shiftAll,
-                            title = stringResource(Res.string.load_apply_all),
-                            description = stringResource(
-                                Res.string.load_apply_all_desc,
-                                (if (delta >= 0) "+" else "−") + PrescriptionFormatter.number(kotlin.math.abs(delta))
-                            ),
-                            onClick = { shiftAll = true }
-                        )
-                    }
-                }
-
-                // What will change, block by block
-                if (delta != 0f) {
-                    M3Surface(shape = RoundedCornerShape(20.dp), color = SurfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            affected.sorted().forEach { index ->
-                                val from = blocks.getOrNull(index)?.intensityValue ?: return@forEach
-                                val to = LoadShift.clamp(from + delta)
-                                val weights = oneRepMaxKg?.takeIf { it > 0f }?.let { max ->
-                                    " (" + labels.weight(LoadCalculator.weightForPercent(max, from, weightUnit, roundingIncrement)) +
-                                        " → " + labels.weight(LoadCalculator.weightForPercent(max, to, weightUnit, roundingIncrement)) + ")"
-                                }.orEmpty()
-                                Text(
-                                    text = stringResource(
-                                        Res.string.load_preview_line, index + 1,
-                                        PrescriptionFormatter.number(from) + "%", PrescriptionFormatter.number(to) + "%"
-                                    ) + weights,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = OnSurface
-                                )
-                            }
-                            Text(
-                                text = stringResource(Res.string.load_done_stay),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = OnSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                if (canUpdatePlan) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                        SectionTitle(stringResource(Res.string.load_save_where))
-                        ConnectedToggleRow(
-                            options = listOf(stringResource(Res.string.scope_short_workout), stringResource(Res.string.scope_short_plan)),
-                            selectedIndex = if (toPlan) 1 else 0,
-                            onSelect = { toPlan = it == 1 },
-                            stackWhenTextIsLarge = true
-                        )
-                        Text(
-                            text = if (toPlan) {
-                                if (programWeek != null) stringResource(Res.string.program_edit_scope_plan_week, programWeek)
-                                else stringResource(Res.string.program_edit_scope_plan_all)
-                            } else stringResource(Res.string.program_edit_scope_workout_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OnSurfaceVariant
-                        )
-                    }
+        Text(
+            stringResource(Res.string.load_sheet_subtitle), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
+        // The percentage and, right under it, the bar it makes
+        SheetRows(colors) {
+            DecimalStrip(
+                stringResource(Res.string.load_new_percent), target, LoadShift.MIN_PERCENT..LoadShift.MAX_PERCENT, LoadShift.STEP_PERCENT, colors, unit = "%"
+            ) { target = it }
+            Row(Modifier.padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(-5f, -2.5f, 2.5f, 5f).forEach { step ->
+                    RedesignChip(signed(step), kotlin.math.abs(delta - step) < 0.001f, colors, Modifier.weight(1f)) { target = LoadShift.clamp(original + step) }
                 }
             }
-            SheetFormFooter(horizontalPadding = ResponsiveSize.cardPadding) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                    GymButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
-                        containerColor = SurfaceContainerHigh,
-                        contentColor = OnSurfaceVariant
-                    ) {
-                        Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
+            Text(
+                text = if (max != null) stringResource(
+                    Res.string.load_weight_result,
+                    labels.weight(LoadCalculator.weightForPercent(max, LoadShift.clamp(target), weightUnit, roundingIncrement)),
+                    stringResource(Res.string.one_rep_max_value, labels.weight(max))
+                ) else stringResource(Res.string.load_one_rep_max_missing),
+                fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = if (max != null) colors.on else MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp)
+            )
+        }
+
+        if (blocksToDo.size > 1) {
+            FieldLabel(stringResource(Res.string.load_apply_to), colors)
+            SheetRows(colors) {
+                ChoiceRow(
+                    !shiftAll, stringResource(Res.string.load_apply_block),
+                    stringResource(Res.string.load_apply_block_desc, focusBlock + 1, setsToDoByBlock[focusBlock] ?: 0), colors
+                ) { shiftAll = false }
+                SheetRowSeparator(colors, inset = 52.dp)
+                ChoiceRow(shiftAll, stringResource(Res.string.load_apply_all), stringResource(Res.string.load_apply_all_desc, signed(delta)), colors) { shiftAll = true }
+            }
+        }
+
+        // What will change, block by block
+        AnimatedVisibility(
+            delta != 0f, enter = fadeIn(tween(RedesignMotion.OPEN)) + expandVertically(tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth)),
+            exit = fadeOut(tween(RedesignMotion.CLOSE)) + shrinkVertically(tween(RedesignMotion.CLOSE, easing = RedesignMotion.Smooth))
+        ) {
+            SheetRows(colors) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    affected.sorted().forEach { index ->
+                        val from = blocks.getOrNull(index)?.intensityValue ?: return@forEach
+                        val to = LoadShift.clamp(from + delta)
+                        val weights = max?.let {
+                            " (" + labels.weight(LoadCalculator.weightForPercent(it, from, weightUnit, roundingIncrement)) +
+                                " → " + labels.weight(LoadCalculator.weightForPercent(it, to, weightUnit, roundingIncrement)) + ")"
+                        }.orEmpty()
+                        Text(
+                            stringResource(
+                                Res.string.load_preview_line, index + 1, PrescriptionFormatter.number(from) + "%", PrescriptionFormatter.number(to) + "%"
+                            ) + weights,
+                            fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on
+                        )
                     }
-                    GymButton(
-                        onClick = {
-                            onApply(affected, delta, if (toPlan && canUpdatePlan) ProgramEditScope.PLAN else ProgramEditScope.WORKOUT)
-                        },
-                        enabled = delta != 0f,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(stringResource(Res.string.apply).uppercaseUi(), fontWeight = FontWeight.Black)
-                    }
+                    Text(
+                        stringResource(Res.string.load_done_stay), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = colors.onVariant
+                    )
                 }
+            }
+        }
+
+        if (canUpdatePlan) {
+            FieldLabel(stringResource(Res.string.load_save_where), colors)
+            SheetRows(colors) {
+                RedesignSwitch(
+                    options = listOf(false to stringResource(Res.string.scope_short_workout), true to stringResource(Res.string.scope_short_plan)),
+                    selected = toPlan, onSelect = { toPlan = it }, colors = colors, modifier = Modifier.padding(6.dp)
+                )
+                Text(
+                    text = when {
+                        !toPlan -> stringResource(Res.string.program_edit_scope_workout_desc)
+                        programWeek != null -> stringResource(Res.string.program_edit_scope_plan_week, programWeek)
+                        else -> stringResource(Res.string.program_edit_scope_plan_all)
+                    },
+                    fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 12.dp)
+                )
             }
         }
     }
 }
 
+/** One of two choices; the disc on the left fills with the chosen one. */
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text.uppercaseUi(),
-        style = MaterialTheme.typography.labelSmall,
-        color = OnSurfaceVariant,
-        fontWeight = FontWeight.Black
-    )
-}
-
-@Composable
-private fun ChoiceRow(selected: Boolean, title: String, description: String, onClick: () -> Unit) {
-    M3Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = if (selected) Primary.copy(alpha = 0.12f) else SurfaceContainerHigh,
-        border = if (selected) BorderStroke(1.dp, Primary.copy(alpha = 0.4f)) else null,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RadioButton(
-                selected = selected,
-                onClick = null,
-                colors = RadioButtonDefaults.colors(selectedColor = Primary)
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = if (selected) Primary else OnSurface)
-                Text(description, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
-            }
-        }
+private fun ChoiceRow(selected: Boolean, title: String, description: String, colors: RedesignColors, onClick: () -> Unit) = Row(
+    modifier = Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    val fill by animateFloatAsState(if (selected) 1f else 0f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth), label = "choice")
+    Box(Modifier.size(24.dp).border(2.dp, if (selected) colors.pick else colors.onVariant, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(12.dp).graphicsLayer { scaleX = fill; scaleY = fill }.background(colors.pick, CircleShape))
+    }
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)
+        Text(description, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = colors.onVariant)
     }
 }
 
@@ -473,77 +347,43 @@ fun ProgramEditHistoryDialog(
             BlockChange.Kind.REMOVED -> fillPlaceholders(removedLine, change.blockNumber, text(change.before!!))
         }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Column {
-                Text(stringResource(Res.string.program_edit_history_title), fontWeight = FontWeight.ExtraBold)
-                Text(exerciseName, style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant)
-            }
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-            ) {
-                edits.forEach { edit ->
-                    M3Surface(shape = RoundedCornerShape(20.dp), color = Surface, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                PrescriptionPill(
-                                    text = stringResource(
-                                        if (edit.editKind == ProgramEditKind.LOAD) Res.string.program_edit_kind_load else Res.string.program_edit_kind_program
-                                    ),
-                                    containerColor = Primary.copy(alpha = 0.12f),
-                                    contentColor = Primary
-                                )
-                                PrescriptionPill(
-                                    text = if (edit.editScope == ProgramEditScope.PLAN) {
-                                        edit.programWeek?.let { stringResource(Res.string.program_edit_plan_week, it) }
-                                            ?: stringResource(Res.string.program_edit_plan_updated)
-                                    } else stringResource(Res.string.program_edit_scope_workout),
-                                    containerColor = Tertiary.copy(alpha = 0.15f),
-                                    contentColor = Tertiary
-                                )
-                            }
-                            Text(
-                                text = formatShortTime(edit.createdAt),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = OnSurfaceVariant
-                            )
-                            val lines = changeLines(edit.before, edit.after)
-                            if (lines.isEmpty()) {
-                                EditLine(stringResource(Res.string.program_edit_after), summary(edit.after))
-                            } else {
-                                lines.forEach { line ->
-                                    Text(line, style = MaterialTheme.typography.bodyMedium, color = OnSurface, fontWeight = FontWeight.Bold)
-                                }
-                                // The whole program is worth showing once its shape changed, not for a moved percentage
-                                if (edit.before.size != edit.after.size) {
-                                    EditLine(stringResource(Res.string.program_edit_full_program), summary(edit.after))
-                                }
-                            }
-                        }
+    val colors = rememberRedesignColors()
+    RedesignDialog(
+        title = stringResource(Res.string.program_edit_history_title), colors = colors, onDismiss = onDismiss, text = exerciseName,
+        body = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            edits.forEach { edit ->
+                Column(
+                    Modifier.fillMaxWidth().background(colors.rowBackground, RoundedCornerShape(24.dp)).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SmallBadge(
+                            stringResource(if (edit.editKind == ProgramEditKind.LOAD) Res.string.program_edit_kind_load else Res.string.program_edit_kind_program),
+                            colors, strong = true
+                        )
+                        SmallBadge(
+                            if (edit.editScope == ProgramEditScope.PLAN) {
+                                edit.programWeek?.let { stringResource(Res.string.program_edit_plan_week, it) } ?: stringResource(Res.string.program_edit_plan_updated)
+                            } else stringResource(Res.string.program_edit_scope_workout),
+                            colors, quiet = true
+                        )
+                    }
+                    Text(formatShortTime(edit.createdAt), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant)
+                    val lines = changeLines(edit.before, edit.after)
+                    if (lines.isEmpty()) EditLine(stringResource(Res.string.program_edit_after), summary(edit.after), colors)
+                    else {
+                        lines.forEach { Text(it, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on) }
+                        // The whole program is worth showing once its shape changed, not for a moved percentage
+                        if (edit.before.size != edit.after.size) EditLine(stringResource(Res.string.program_edit_full_program), summary(edit.after), colors)
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.close).uppercaseUi(), fontWeight = FontWeight.ExtraBold, color = Primary)
-            }
-        },
-        containerColor = SurfaceContainerHigh,
-        titleContentColor = OnSurface,
-        textContentColor = OnSurfaceVariant,
-        shape = Shapes.extraLarge
-    )
+        } }
+    ) { SheetButton(stringResource(Res.string.close), colors, Modifier.fillMaxWidth(), main = true, onClick = onDismiss) }
 }
 
 @Composable
-private fun EditLine(label: String, text: String) {
-    Column {
-        Text(label.uppercaseUi(), style = MaterialTheme.typography.labelSmall, color = OnSurfaceVariant, fontWeight = FontWeight.Black)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = OnSurface, fontWeight = FontWeight.Bold)
-    }
+private fun EditLine(label: String, text: String, colors: RedesignColors) = Column(Modifier.padding(top = 2.dp)) {
+    Text(label, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant)
+    Text(text, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)
 }

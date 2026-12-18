@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -53,17 +54,25 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.domain.exercise.DurationDigits
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.confirm
 import com.emanuel5014.trainable.sharedui.resources.date_wheel_day
 import com.emanuel5014.trainable.sharedui.resources.date_wheel_month
 import com.emanuel5014.trainable.sharedui.resources.date_wheel_year
+import com.emanuel5014.trainable.sharedui.resources.hours
+import com.emanuel5014.trainable.sharedui.resources.minutes
 import com.emanuel5014.trainable.sharedui.resources.remove
 import com.emanuel5014.trainable.ui.components.LocalHapticsSetting
 import com.emanuel5014.trainable.ui.util.fullDate
@@ -72,8 +81,11 @@ import com.emanuel5014.trainable.ui.util.uppercaseUi
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -91,7 +103,7 @@ private val WheelItem = 48.dp
 private const val WheelRows = 5
 
 /** A wheel at its end keeps the rest of the drag: the sheet that holds it must not move or close. */
-private object WheelEdge : NestedScrollConnection {
+internal object WheelEdge : NestedScrollConnection {
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset = available
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = available
 }
@@ -267,8 +279,74 @@ fun TypeValueDialog(
     }
 }
 
+/** Types a length of time, the digits coming in from the right like on a timer, over the [initial] one. */
 @Composable
-private fun Lens(colors: RedesignColors, modifier: Modifier) {
+internal fun ClockDialog(title: String, initial: Int, colors: RedesignColors, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+    var digits by remember { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    RedesignDialog(
+        title = title, colors = colors, onDismiss = onDismiss,
+        body = {
+            RedesignField(
+                digits, { typed -> typed.filter { it in '0'..'9' }.trimStart('0').let { if (it.length <= DurationDigits.MAX_DIGITS) digits = it } },
+                title, colors, Modifier.focusRequester(focus), placeholder = DurationDigits.format(initial),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions { if (digits.isNotEmpty()) onConfirm(DurationDigits.seconds(digits)) },
+                visualTransformation = ClockTransformation
+            )
+        }
+    ) {
+        DialogButtons(
+            stringResource(Res.string.confirm), colors, onDismiss = onDismiss, onConfirm = { onConfirm(DurationDigits.seconds(digits)) },
+            enabled = digits.isNotEmpty()
+        )
+    }
+}
+
+/** Shows the typed digits grouped like a clock ("3215" as 32:15); the cursor is always after the last one. */
+private object ClockTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val shown = DurationDigits.grouped(text.text)
+        return TransformedText(AnnotatedString(shown), object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int = shown.length
+            override fun transformedToOriginal(offset: Int): Int = text.length
+        })
+    }
+}
+
+/** A time of day picked on two wheels, the hours and the minutes; [text] says of which day. */
+@Composable
+fun TimeWheelDialog(
+    title: String,
+    text: String?,
+    hour: Int,
+    minute: Int,
+    colors: RedesignColors,
+    onDismiss: () -> Unit,
+    onConfirm: (hour: Int, minute: Int) -> Unit
+) {
+    var hours by remember { mutableIntStateOf(hour) }
+    var minutes by remember { mutableIntStateOf(minute) }
+    RedesignDialog(
+        title = title, colors = colors, onDismiss = onDismiss, text = text,
+        body = {
+            Box(contentAlignment = Alignment.Center) {
+                Lens(colors, Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(56.dp))
+                Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    WheelColumn(remember { twoDigits(24) }, hours, { hours = it }, stringResource(Res.string.hours), colors, Modifier.weight(1f))
+                    Text(":", fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold, color = colors.on)
+                    WheelColumn(remember { twoDigits(60) }, minutes, { minutes = it }, stringResource(Res.string.minutes), colors, Modifier.weight(1f))
+                }
+            }
+        }
+    ) { DialogButtons(stringResource(Res.string.confirm), colors, onDismiss = onDismiss, onConfirm = { onConfirm(hours, minutes) }) }
+}
+
+private fun twoDigits(count: Int) = List(count) { it.toString().padStart(2, '0') }
+
+@Composable
+internal fun Lens(colors: RedesignColors, modifier: Modifier) {
     val shape = RoundedCornerShape(28.dp)
     Box(modifier.background(colors.accent.copy(alpha = 0.16f), shape).border(1.dp, colors.accent, shape))
 }

@@ -8,7 +8,6 @@ import com.emanuel5014.trainable.ui.redesign.deform
 import com.emanuel5014.trainable.ui.redesign.pressShrink
 import com.emanuel5014.trainable.ui.redesign.redesignClick
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
-import com.emanuel5014.trainable.ui.components.menu.MenuRowPosition
 import com.emanuel5014.trainable.ui.components.menu.ExpressiveMenuItem
 import com.emanuel5014.trainable.ui.components.menu.ExpressiveMenuGap
 import com.emanuel5014.trainable.ui.components.menu.ExpressiveMenu
@@ -134,7 +133,6 @@ private fun PeriodChip(period: AnalyticsTimeRange, onPeriodChange: (AnalyticsTim
             ranges.forEachIndexed { i, range ->
                 ExpressiveMenuItem(
                     text = stringResource(range.labelResId),
-                    position = MenuRowPosition(i, ranges.size),
                     selected = range == period,
                     onClick = {
                         open = false
@@ -166,7 +164,6 @@ private fun OverflowMenu(actions: List<WidgetMenuAction>, colors: RedesignColors
                 ExpressiveMenuItem(
                     text = action.label,
                     leadingIcon = action.icon,
-                    position = MenuRowPosition(i, plain.size),
                     onClick = {
                         open = false
                         action.onClick()
@@ -178,7 +175,6 @@ private fun OverflowMenu(actions: List<WidgetMenuAction>, colors: RedesignColors
                 ExpressiveMenuItem(
                     text = action.label,
                     leadingIcon = action.icon,
-                    position = MenuRowPosition(i, destructive.size),
                     destructive = true,
                     onClick = {
                         open = false

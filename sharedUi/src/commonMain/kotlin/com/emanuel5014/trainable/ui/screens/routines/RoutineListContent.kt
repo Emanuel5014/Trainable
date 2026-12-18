@@ -318,7 +318,8 @@ fun RoutineListContent(
                 icon = {
                     Icon(
                         if (selecting) Icons.Rounded.Share else Icons.Rounded.Add,
-                        contentDescription = if (selecting || fabExpanded) null else stringResource(Res.string.create_routine)
+                        // The button never reads its own text out: the icon speaks for it
+                        contentDescription = if (selecting) shareLabel else stringResource(Res.string.create_routine)
                     )
                 },
                 text = {

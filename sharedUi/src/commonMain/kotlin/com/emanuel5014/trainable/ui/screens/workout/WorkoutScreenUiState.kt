@@ -39,6 +39,12 @@ class WorkoutScreenUiState internal constructor(initialSessionName: String) {
     var showAddExerciseSheet by mutableStateOf(false)
     /** "Organise exercises": move, remove and link the exercises of the workout. */
     var showOrganizeSheet by mutableStateOf(false)
+    /** What else can be done with the exercise on screen and with the workout. */
+    var showActionsSheet by mutableStateOf(false)
+    /** Every exercise of the workout, to go to one. */
+    var showExerciseList by mutableStateOf(false)
+    /** The set of the cardio exercise on screen is being logged: its time and distance are asked. */
+    var showCardioDoneSheet by mutableStateOf(false)
     var showCancelDialog by mutableStateOf(false)
     var showFinishDialog by mutableStateOf(false)
     var showRenameDialog by mutableStateOf(false)

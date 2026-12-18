@@ -1,6 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
-import com.emanuel5014.trainable.ui.screens.history.displayText
+import com.emanuel5014.trainable.ui.redesign.sheetRim
+import com.emanuel5014.trainable.ui.redesign.sheet
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
@@ -33,8 +34,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -43,8 +44,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
@@ -56,13 +57,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.unit.LayoutDirection
-import kotlinx.coroutines.CoroutineScope
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -73,18 +70,28 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.superset
 import com.emanuel5014.trainable.sharedui.resources.workout_overview_summary
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.OutlineVariant
+import com.emanuel5014.trainable.ui.redesign.PageEyebrow
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.screens.history.displayText
 import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.data.ExerciseTranslations
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 
 /** How long the finger rests on the exercise buttons before the list of the workout opens. */
@@ -402,6 +409,7 @@ fun ExerciseOverview(state: WorkoutState, overview: ExerciseOverviewState, langu
     var center by remember { mutableStateOf(Offset.Zero) }
     val listCoordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
     val density = LocalDensity.current
+    val colors = rememberRedesignColors()
     val haptic = LocalHapticFeedback.current
     // A tick each time the finger reaches another line
     LaunchedEffect(overview.hovered) {
@@ -453,25 +461,20 @@ fun ExerciseOverview(state: WorkoutState, overview: ExerciseOverviewState, langu
                     scaleX = scale
                     scaleY = scale
                     alpha = (p * 1.6f).coerceIn(0f, 1f)
-                    shape = RoundedCornerShape(28.dp)
+                    shape = RoundedCornerShape(36.dp)
                     clip = true
                 }
-                .background(SurfaceContainerHigh)
-                .padding(20.dp)
+                .background(colors.sheet)
+                .border(1.dp, colors.sheetRim, RoundedCornerShape(36.dp))
+                .padding(16.dp)
         ) {
             Text(
-                text = state.title.displayText(),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Black,
-                color = OnSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                state.title.displayText(), fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp, color = colors.on,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 4.dp)
             )
             Text(
-                text = stringResource(Res.string.workout_overview_summary, state.completedExercises, state.totalExercises, setsDone, setsTotal),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = OnSurfaceVariant
+                stringResource(Res.string.workout_overview_summary, state.completedExercises, state.totalExercises, setsDone, setsTotal),
+                fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant, modifier = Modifier.padding(horizontal = 6.dp)
             )
             Spacer(modifier = Modifier.height(14.dp))
             LazyColumn(
@@ -489,7 +492,7 @@ fun ExerciseOverview(state: WorkoutState, overview: ExerciseOverviewState, langu
                             translationY = with(density) { 20.dp.toPx() } * (1f - local)
                         }
                     ) {
-                        OverviewGroupView(group, state.currentExerciseIndex, overview, languageCode)
+                        OverviewGroupView(group, state.currentExerciseIndex, overview, languageCode, colors)
                     }
                 }
             }
@@ -498,25 +501,19 @@ fun ExerciseOverview(state: WorkoutState, overview: ExerciseOverviewState, langu
 }
 
 @Composable
-private fun OverviewGroupView(group: OverviewGroup, currentIndex: Int, overview: ExerciseOverviewState, languageCode: String) {
+private fun OverviewGroupView(group: OverviewGroup, currentIndex: Int, overview: ExerciseOverviewState, languageCode: String, colors: RedesignColors) {
     if (group.supersetId == null) {
-        group.items.forEach { OverviewLine(it.index, it.value, it.index == currentIndex, overview, languageCode) }
+        group.items.forEach { OverviewLine(it.index, it.value, it.index == currentIndex, overview, languageCode, colors) }
         return
     }
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.5.dp, OutlineVariant, RoundedCornerShape(18.dp))
-            .padding(4.dp)
+        Modifier.fillMaxWidth().background(colors.rowBackground, RoundedCornerShape(26.dp)).padding(4.dp)
     ) {
-        Text(
-            text = stringResource(Res.string.superset).uppercaseUi(),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = Primary,
-            modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 2.dp)
-        )
-        group.items.forEach { OverviewLine(it.index, it.value, it.index == currentIndex, overview, languageCode) }
+        Row(Modifier.padding(start = 12.dp, top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Rounded.Link, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(14.dp))
+            PageEyebrow(stringResource(Res.string.superset), colors)
+        }
+        group.items.forEach { OverviewLine(it.index, it.value, it.index == currentIndex, overview, languageCode, colors) }
     }
 }
 
@@ -526,19 +523,16 @@ private fun OverviewLine(
     exercise: WorkoutExerciseState,
     isCurrent: Boolean,
     overview: ExerciseOverviewState,
-    languageCode: String
+    languageCode: String,
+    colors: RedesignColors
 ) {
-    val done = exercise.setsDone()
-    val total = exercise.setsTotal()
-    val isDone = total > 0 && done >= total
     val isHovered = overview.hovered == index
     // The line under the finger lifts a little and fills more, so it is clear where lifting it goes
     val lift by animateFloatAsState(if (isHovered) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 700f), label = "overview_line")
     DisposableEffect(index) { onDispose { overview.lines.remove(index) } }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(46.dp)
+    OverviewRow(
+        index, exercise, isCurrent, languageCode, colors,
+        Modifier
             .onGloballyPositioned { overview.lines[index] = it }
             .graphicsLayer {
                 val scale = 1f + 0.035f * lift
@@ -546,53 +540,37 @@ private fun OverviewLine(
                 scaleY = scale
             }
             .background(
-                when {
-                    isHovered -> Primary.copy(alpha = 0.30f)
-                    isCurrent -> Primary.copy(alpha = 0.14f)
-                    else -> Color.Transparent
-                },
-                RoundedCornerShape(14.dp)
+                if (isHovered) colors.accent.copy(alpha = 0.24f) else if (isCurrent) colors.track else Color.Transparent, RoundedCornerShape(24.dp)
             )
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        StatusMark(isDone = isDone, isCurrent = isCurrent)
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = ExerciseTranslations.translate(exercise.exercise.nome, languageCode),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (isCurrent) FontWeight.Black else FontWeight.Bold,
-            color = if (isDone && !isCurrent) OnSurfaceVariant else OnSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = "$done/$total",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.ExtraBold,
-            color = if (isCurrent || isDone) Primary else OnSurfaceVariant
-        )
-    }
+    )
 }
 
-/** Done: a filled circle with a tick. Being done now: a ring with a dot. Still to do: a faint ring. */
+/** An exercise in the list of the workout: its number (a check once done), its name and how many of its sets are done. */
 @Composable
-internal fun StatusMark(isDone: Boolean, isCurrent: Boolean) {
-    when {
-        isDone -> Box(
-            modifier = Modifier.size(24.dp).background(Primary, CircleShape),
+internal fun OverviewRow(index: Int, exercise: WorkoutExerciseState, isCurrent: Boolean, languageCode: String, colors: RedesignColors, modifier: Modifier = Modifier) {
+    val done = exercise.setsDone()
+    val total = exercise.setsTotal()
+    val isDone = total > 0 && done >= total
+    Row(
+        modifier.fillMaxWidth().height(50.dp).padding(start = 9.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            Modifier.size(32.dp).background(if (isDone) colors.done else if (isCurrent) colors.pick else colors.track, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Rounded.Check, contentDescription = null, tint = OnPrimary, modifier = Modifier.size(16.dp))
+            if (isDone) Icon(Icons.Rounded.Check, contentDescription = null, tint = colors.onDone, modifier = Modifier.size(18.dp))
+            else Text(
+                "${index + 1}", fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = if (isCurrent) colors.onPick else colors.onVariant
+            )
         }
-        isCurrent -> Box(
-            modifier = Modifier.size(24.dp).border(2.dp, Primary, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(modifier = Modifier.size(10.dp).background(Primary, CircleShape))
-        }
-        else -> Box(modifier = Modifier.size(24.dp).border(2.dp, OnSurfaceVariant.copy(alpha = 0.45f), CircleShape))
+        Text(
+            ExerciseTranslations.translate(exercise.exercise.nome, languageCode), fontSize = 16.sp, lineHeight = 21.sp,
+            fontWeight = if (isCurrent) FontWeight.ExtraBold else FontWeight(650), color = if (isDone && !isCurrent) colors.onVariant else colors.on,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+        )
+        Text(
+            "$done/$total", fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = if (isCurrent) colors.on else colors.onVariant
+        )
     }
 }

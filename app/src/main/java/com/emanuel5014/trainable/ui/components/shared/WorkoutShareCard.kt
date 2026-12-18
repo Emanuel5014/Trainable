@@ -24,7 +24,8 @@ fun WorkoutShareCard(
     showPrescription: Boolean = false,
     modifier: Modifier = Modifier,
     exercisesById: Map<Int, ExerciseEntity> = emptyMap(),
-    heart: com.emanuel5014.trainable.ui.components.heart.ShareHeart? = null
+    heart: com.emanuel5014.trainable.ui.components.heart.ShareHeart? = null,
+    colors: com.emanuel5014.trainable.ui.redesign.RedesignColors = com.emanuel5014.trainable.ui.redesign.rememberRedesignColors()
 ) {
     val context = LocalContext.current
     WorkoutShareCardContent(
@@ -33,7 +34,8 @@ fun WorkoutShareCard(
         appName = stringResource(R.string.app_name),
         setDetailsText = { set, prescription -> setLogDetailsText(context, set, withPrescription = prescription) },
         exercisesById = exercisesById,
-        heart = heart
+        heart = heart,
+        colors = colors
     )
 }
 

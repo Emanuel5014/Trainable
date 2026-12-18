@@ -1,53 +1,27 @@
 package com.emanuel5014.trainable.ui.screens.compare
 
-import com.emanuel5014.trainable.ui.screens.history.title
-import com.emanuel5014.trainable.ui.screens.history.displayText
-import com.emanuel5014.trainable.ui.util.bodyPadding
-import com.emanuel5014.trainable.ui.util.scrollEndInset
-import com.emanuel5014.trainable.ui.util.plusBottom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
-import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
-import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.Timelapse
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material.icons.rounded.SyncAlt
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -60,15 +34,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.data.ExerciseTranslations
+import com.emanuel5014.trainable.data.local.relation.SessionWithDetails
+import com.emanuel5014.trainable.domain.compare.CardioComparison
+import com.emanuel5014.trainable.domain.compare.ComparedMetric
+import com.emanuel5014.trainable.domain.compare.ComparedSet
+import com.emanuel5014.trainable.domain.compare.ExerciseComparison
+import com.emanuel5014.trainable.domain.compare.MetricKind
+import com.emanuel5014.trainable.domain.compare.Outcome
+import com.emanuel5014.trainable.domain.compare.SessionComparison
+import com.emanuel5014.trainable.domain.compare.Trend
+import com.emanuel5014.trainable.domain.exercise.CardioNames
+import com.emanuel5014.trainable.domain.exercise.ExerciseKind
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.ui.screens.settings.formatGroupedWhole
-import com.emanuel5014.trainable.sharedui.resources.back
 import com.emanuel5014.trainable.sharedui.resources.compare_avg_rpe
 import com.emanuel5014.trainable.sharedui.resources.compare_best_1rm
 import com.emanuel5014.trainable.sharedui.resources.compare_cardio
@@ -88,49 +75,36 @@ import com.emanuel5014.trainable.sharedui.resources.compare_total_reps
 import com.emanuel5014.trainable.sharedui.resources.compare_verdict
 import com.emanuel5014.trainable.sharedui.resources.compare_volume
 import com.emanuel5014.trainable.sharedui.resources.compare_vs
+import com.emanuel5014.trainable.sharedui.resources.compare_warmup_set
 import com.emanuel5014.trainable.sharedui.resources.compare_working_sets
 import com.emanuel5014.trainable.sharedui.resources.error
+import com.emanuel5014.trainable.sharedui.resources.nav_history
 import com.emanuel5014.trainable.sharedui.resources.week_short
-import com.emanuel5014.trainable.data.ExerciseTranslations
-import com.emanuel5014.trainable.data.local.relation.SessionWithDetails
-import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
-import com.emanuel5014.trainable.domain.compare.CardioComparison
-import com.emanuel5014.trainable.domain.exercise.CardioNames
-import com.emanuel5014.trainable.domain.compare.ComparedMetric
-import com.emanuel5014.trainable.domain.compare.ComparedSet
-import com.emanuel5014.trainable.domain.compare.ExerciseComparison
-import com.emanuel5014.trainable.domain.exercise.ExerciseKind
-import com.emanuel5014.trainable.domain.compare.MetricKind
-import com.emanuel5014.trainable.domain.compare.Outcome
-import com.emanuel5014.trainable.domain.compare.SessionComparison
-import com.emanuel5014.trainable.domain.compare.SetRow
-import com.emanuel5014.trainable.domain.compare.Trend
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
 import com.emanuel5014.trainable.ui.components.LocalAdvancedProgramming
-import com.emanuel5014.trainable.ui.components.PrescriptionPill
+import com.emanuel5014.trainable.ui.components.LocalDistanceUnit
 import com.emanuel5014.trainable.ui.components.SetLogBadges
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.OnTertiary
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Spacing
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import com.emanuel5014.trainable.ui.theme.Tertiary
+import com.emanuel5014.trainable.ui.redesign.FieldProblem
+import com.emanuel5014.trainable.ui.redesign.RedesignCard
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
+import com.emanuel5014.trainable.ui.redesign.SmallBadge
+import com.emanuel5014.trainable.ui.redesign.TopCircleButton
+import com.emanuel5014.trainable.ui.screens.history.displayText
+import com.emanuel5014.trainable.ui.screens.history.title
+import com.emanuel5014.trainable.ui.screens.settings.SettingsLabel
+import com.emanuel5014.trainable.ui.screens.settings.SettingsListPage
+import com.emanuel5014.trainable.ui.screens.settings.formatGroupedWhole
+import com.emanuel5014.trainable.ui.screens.settings.settingsColors
 import com.emanuel5014.trainable.ui.util.DateFormatter
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 import com.emanuel5014.trainable.util.DistanceUnitConverter
 import com.emanuel5014.trainable.util.WeightUnitConverter
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.filter
+import org.jetbrains.compose.resources.stringResource
 
-private val ColorA: Color @Composable get() = Primary
-private val ColorB: Color @Composable get() = Tertiary
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CompareSessionsContent(
     sessionId1: Int,
@@ -138,502 +112,241 @@ fun CompareSessionsContent(
     onNavigateBack: () -> Unit,
     viewModel: CompareSessionsModel
 ) {
-    LaunchedEffect(sessionId1, sessionId2) {
-        viewModel.loadSessions(sessionId1, sessionId2)
-    }
-
+    LaunchedEffect(sessionId1, sessionId2) { viewModel.loadSessions(sessionId1, sessionId2) }
     val uiState by viewModel.uiState.collectAsState()
     var swapped by rememberSaveable { mutableStateOf(false) }
-
-    Scaffold(
-        containerColor = Surface,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(Res.string.compare_sessions_title),
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(Res.string.back),
-                            tint = OnSurface
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { swapped = !swapped }) {
-                        Icon(
-                            imageVector = Icons.Rounded.SwapHoriz,
-                            contentDescription = stringResource(Res.string.compare_swap_sessions),
-                            tint = OnSurface
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Surface)
-            )
-        }
-    ) { paddingValues ->
-        val session1 = uiState.session1
-        val session2 = uiState.session2
-        when {
-            uiState.isLoading -> Box(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                contentAlignment = Alignment.Center
-            ) { GymLoadingIndicator() }
-
-            uiState.error != null -> Box(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = uiState.error ?: stringResource(Res.string.error),
-                    color = Error,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-
-            session1 != null && session2 != null -> {
-                val (a, b) = if (swapped) session2 to session1 else session1 to session2
-                val comparison = remember(a, b) { SessionComparison.of(a, b) }
-                CompareContent(
-                    a = a,
-                    b = b,
-                    comparison = comparison,
-                    weightUnit = uiState.weightUnit,
-                    languageCode = uiState.languageCode,
-                    exercises = uiState.exercises,
-                    modifier = Modifier.padding(paddingValues.bodyPadding()),
-                    endInset = paddingValues.scrollEndInset()
-                )
-            }
-        }
+    val first = uiState.session1
+    val second = uiState.session2
+    val comparison = remember(first, second, swapped) {
+        if (first == null || second == null) null
+        else if (swapped) Compared(second, first) else Compared(first, second)
     }
-}
-
-@Composable
-private fun CompareContent(
-    a: SessionWithDetails,
-    b: SessionWithDetails,
-    comparison: SessionComparison,
-    weightUnit: String,
-    languageCode: String,
-    exercises: Map<Int, ExerciseEntity>,
-    modifier: Modifier = Modifier,
-    /** Room after the last row for the bottom area the body runs under (iOS). */
-    endInset: androidx.compose.ui.unit.Dp = 0.dp
-) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = ResponsiveSize.horizontalPadding,
-            end = ResponsiveSize.horizontalPadding,
-            top = Spacing.small,
-            bottom = Spacing.extraLarge
-        ).plusBottom(endInset),
-        verticalArrangement = Arrangement.spacedBy(Spacing.medium)
+    SettingsListPage(
+        title = stringResource(Res.string.compare_sessions_title), onBack = onNavigateBack, eyebrow = stringResource(Res.string.nav_history),
+        actions = {
+            TopCircleButton(Icons.Rounded.SyncAlt, stringResource(Res.string.compare_swap_sessions), settingsColors()) { swapped = !swapped }
+        }
     ) {
-        item { SessionsHeader(a, b, comparison) }
-
-        if (comparison.summary.isNotEmpty()) {
-            item { SectionTitle(stringResource(Res.string.compare_summary)) }
-            item { SummaryCard(comparison.summary, weightUnit) }
-        }
-
-        if (comparison.cardio.isNotEmpty()) {
-            item { SectionTitle(stringResource(Res.string.compare_cardio)) }
-            items(comparison.cardio) { CardioCard(it, CardioNames.of(it.exerciseId, it.label, exercises, languageCode)) }
-        }
-
-        if (comparison.exercises.isNotEmpty()) {
-            item { SectionTitle(stringResource(Res.string.compare_exercises_detail)) }
-            items(comparison.exercises, key = { it.exerciseId }) {
-                ExerciseCard(it, weightUnit = weightUnit, languageCode = languageCode)
-            }
+        when {
+            uiState.isLoading -> item { Box(Modifier.fillParentMaxHeight(0.5f).fillMaxWidth(), contentAlignment = Alignment.Center) { GymLoadingIndicator() } }
+            uiState.error != null -> item { FieldProblem(uiState.error ?: stringResource(Res.string.error)) }
+            comparison != null -> comparisonItems(comparison, uiState)
         }
     }
 }
+
+private class Compared(val a: SessionWithDetails, val b: SessionWithDetails) {
+    val result = SessionComparison.of(a, b)
+}
+
+private fun LazyListScope.comparisonItems(compared: Compared, uiState: CompareSessionsUiState) {
+    val result = compared.result
+    item(key = "sessions") { SessionsCard(compared, settingsColors()) }
+    if (result.summary.isNotEmpty()) {
+        item(key = "summary_label") { SettingsLabel(stringResource(Res.string.compare_summary)) }
+        item(key = "summary") { SummaryCard(result.summary, uiState.weightUnit, settingsColors()) }
+    }
+    if (result.cardio.isNotEmpty()) {
+        item(key = "cardio_label") { SettingsLabel(stringResource(Res.string.compare_cardio)) }
+        items(result.cardio) { CardioCard(it, CardioNames.of(it.exerciseId, it.label, uiState.exercises, uiState.languageCode), settingsColors()) }
+    }
+    if (result.exercises.isNotEmpty()) {
+        item(key = "exercises_label") { SettingsLabel(stringResource(Res.string.compare_exercises_detail)) }
+        items(result.exercises, key = { it.exerciseId }) { ExerciseCard(it, uiState.weightUnit, uiState.languageCode, settingsColors()) }
+    }
+}
+
+/** The second workout: always the same grey, next to the theme's colour of the first. */
+private val RedesignColors.other: Color get() = onVariant
 
 // ---- header ------------------------------------------------------------------------------------
 
 @Composable
-private fun SessionsHeader(a: SessionWithDetails, b: SessionWithDetails, comparison: SessionComparison) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small), modifier = Modifier.fillMaxWidth()) {
-            SessionPill("A", ColorA, OnPrimary, a, Modifier.weight(1f))
-            SessionPill("B", ColorB, OnTertiary, b, Modifier.weight(1f))
-        }
-
-        val aAhead = comparison.summary.count { it.outcome == Outcome.BETTER }
-        val bAhead = comparison.summary.count { it.outcome == Outcome.WORSE }
-        if (aAhead + bAhead > 0) {
-            Text(
-                text = stringResource(Res.string.compare_verdict, aAhead, bAhead),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = OnSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
+private fun SessionsCard(compared: Compared, colors: RedesignColors) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    RedesignCard(colors.cardMid, Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+        SessionRow("A", colors.pick, colors.onPick, compared.a, colors)
+        SheetRowSeparator(colors, inset = 16.dp)
+        SessionRow("B", colors.other, if (colors.dark) Color.Black else Color.White, compared.b, colors)
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SessionPill(
-    letter: String,
-    color: Color,
-    onColor: Color,
-    session: SessionWithDetails,
-    modifier: Modifier = Modifier
-) {
-    val advanced = LocalAdvancedProgramming.current
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(color.copy(alpha = 0.12f))
-            .padding(Spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Box(
-            modifier = Modifier.size(28.dp).clip(CircleShape).background(color),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(letter, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = onColor)
-        }
-        Text(
-            text = DateFormatter.format(session.session.timestamp),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.ExtraBold,
-            color = OnSurface
-        )
-        Text(
-            // The workout's own name, else its routine's, else what it holds (#75)
-            text = session.title.displayText(),
-            style = MaterialTheme.typography.bodySmall,
-            color = OnSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        val week = session.session.programWeek.takeIf { advanced }
-        val duration = session.session.durationMs?.takeIf { it > 0 }
-        if (week != null || duration != null) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                week?.let { PrescriptionPill(stringResource(Res.string.week_short, it), containerColor = color.copy(alpha = 0.18f), contentColor = color) }
-                duration?.let { PrescriptionPill(formatDuration((it / 1000).toInt()), containerColor = SurfaceContainerHigh, contentColor = OnSurfaceVariant) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.ExtraBold,
-        color = OnSurface,
-        modifier = Modifier.padding(top = Spacing.small)
+    val aAhead = compared.result.summary.count { it.outcome == Outcome.BETTER }
+    val bAhead = compared.result.summary.count { it.outcome == Outcome.WORSE }
+    if (aAhead + bAhead > 0) Text(
+        stringResource(Res.string.compare_verdict, aAhead, bAhead), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold,
+        color = colors.on.copy(alpha = 0.7f), modifier = Modifier.padding(horizontal = 4.dp)
     )
+}
+
+@Composable
+private fun SessionRow(letter: String, body: Color, ink: Color, session: SessionWithDetails, colors: RedesignColors) {
+    val week = session.session.programWeek.takeIf { LocalAdvancedProgramming.current }
+    val length = session.session.durationMs?.takeIf { it > 0 }
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(32.dp).background(body, CircleShape), contentAlignment = Alignment.Center) {
+            Text(letter, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, color = ink)
+        }
+        Column(Modifier.weight(1f)) {
+            // The workout's own name, else its routine's, else what it holds (#75)
+            Text(
+                session.title.displayText(), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on,
+                maxLines = 2, overflow = TextOverflow.Ellipsis
+            )
+            Text(DateFormatter.format(session.session.timestamp), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant)
+        }
+        if (week != null) SmallBadge(stringResource(Res.string.week_short, week), colors, strong = true)
+        if (length != null) SmallBadge(formatDuration((length / 1000).toInt()), colors)
+    }
 }
 
 // ---- summary -----------------------------------------------------------------------------------
 
 @Composable
-private fun SummaryCard(metrics: List<ComparedMetric>, weightUnit: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = SurfaceContainerHigh),
-        shape = RoundedCornerShape(24.dp)
-    ) {
-        Column(modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small)) {
-            metrics.forEachIndexed { index, metric ->
-                if (index > 0) HorizontalDivider(color = SurfaceContainerHighest, modifier = Modifier.padding(vertical = 2.dp))
-                MetricBars(metric, weightUnit)
-            }
+private fun SummaryCard(metrics: List<ComparedMetric>, weightUnit: String, colors: RedesignColors) =
+    RedesignCard(colors.cardMid, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp)) {
+        metrics.forEachIndexed { index, metric ->
+            if (index > 0) SheetRowSeparator(colors, inset = 0.dp)
+            MetricBars(metric, weightUnit, colors)
         }
     }
-}
 
 /** One metric: its name and change, then a bar per session with the value at the end. */
 @Composable
-private fun MetricBars(metric: ComparedMetric, weightUnit: String) {
+private fun MetricBars(metric: ComparedMetric, weightUnit: String, colors: RedesignColors) {
     val top = max(metric.a ?: 0f, metric.b ?: 0f).coerceAtLeast(0.0001f)
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.small), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    val distance = LocalDistanceUnit.current
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(Modifier.padding(bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = metricLabel(metric.kind),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = OnSurfaceVariant,
-                modifier = Modifier.weight(1f)
+                metricLabel(metric.kind), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = colors.on, modifier = Modifier.weight(1f)
             )
-            DeltaChip(metric)
+            DeltaChip(metric, colors)
         }
-        BarLine(fraction = (metric.a ?: 0f) / top, color = ColorA, value = formatMetric(metric.kind, metric.a, weightUnit, com.emanuel5014.trainable.ui.components.LocalDistanceUnit.current))
-        BarLine(fraction = (metric.b ?: 0f) / top, color = ColorB, value = formatMetric(metric.kind, metric.b, weightUnit, com.emanuel5014.trainable.ui.components.LocalDistanceUnit.current))
+        BarLine("A", (metric.a ?: 0f) / top, colors.accent, formatMetric(metric.kind, metric.a, weightUnit, distance), colors)
+        BarLine("B", (metric.b ?: 0f) / top, colors.other, formatMetric(metric.kind, metric.b, weightUnit, distance), colors)
     }
 }
 
 @Composable
-private fun BarLine(fraction: Float, color: Color, value: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(8.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(SurfaceContainerHighest)
-        ) {
-            if (fraction > 0f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction.coerceIn(0.02f, 1f))
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(color)
-                )
-            }
+private fun BarLine(letter: String, fraction: Float, bar: Color, value: String, colors: RedesignColors) =
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(letter, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, color = colors.onVariant, modifier = Modifier.width(12.dp))
+        Box(Modifier.weight(1f).height(8.dp).background(colors.track, CircleShape)) {
+            if (fraction > 0f) Box(Modifier.fillMaxWidth(fraction.coerceIn(0.03f, 1f)).fillMaxHeight().background(bar, CircleShape))
         }
         Text(
-            text = value,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = color,
-            textAlign = TextAlign.End,
-            maxLines = 1,
+            value, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on, textAlign = TextAlign.End, maxLines = 1,
             modifier = Modifier.widthIn(min = 84.dp)
         )
     }
-}
 
 // ---- cardio ------------------------------------------------------------------------------------
 
 @Composable
-private fun CardioCard(cardio: CardioComparison, name: String) {
-    val icon = when {
-        name.containsAny("bike", "bici", "cicl", "spin") -> Icons.AutoMirrored.Rounded.DirectionsBike
-        name.containsAny("run", "corsa", "treadmill", "tapis", "jog") -> Icons.AutoMirrored.Rounded.DirectionsRun
-        else -> Icons.AutoMirrored.Rounded.DirectionsWalk
+private fun CardioCard(cardio: CardioComparison, name: String, colors: RedesignColors) =
+    RedesignCard(colors.cardMid, Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+        Text(name, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, color = colors.on, modifier = Modifier.padding(horizontal = 4.dp))
+        val rows = listOf(
+            ComparedMetric(MetricKind.CARDIO_DISTANCE, cardio.a?.distanceKm, cardio.b?.distanceKm),
+            ComparedMetric(MetricKind.CARDIO_DURATION, cardio.a?.durationSeconds?.toFloat(), cardio.b?.durationSeconds?.toFloat()),
+            ComparedMetric(MetricKind.CARDIO_PACE, cardio.a?.paceSecondsPerKm, cardio.b?.paceSecondsPerKm)
+        ).filter { it.a != null || it.b != null }
+        val distance = LocalDistanceUnit.current
+        ComparisonTable("", rows.size, colors, { metricLabel(rows[it].kind) }, labelWidth = 92.dp) { row, isA ->
+            CellText(formatMetric(rows[row].kind, if (isA) rows[row].a else rows[row].b, "kg", distance), colors)
+            if (isA) DeltaChip(rows[row], colors)
+        }
     }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = SurfaceContainerHigh),
-        shape = RoundedCornerShape(24.dp)
-    ) {
-        Column(modifier = Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(icon, contentDescription = null, tint = Primary, modifier = Modifier.size(22.dp))
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = OnSurface,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+
+/** A panel with a column per workout under the names of its rows. */
+@Composable
+private fun ComparisonTable(
+    corner: String,
+    rows: Int,
+    colors: RedesignColors,
+    label: @Composable (Int) -> String,
+    labelWidth: Dp,
+    cell: @Composable (row: Int, isA: Boolean) -> Unit
+) = Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.rowBackground).padding(horizontal = 14.dp, vertical = 4.dp)) {
+    @Composable
+    fun heading(text: String, modifier: Modifier) =
+        Text(text, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.ExtraBold, color = colors.onVariant, modifier = modifier)
+    Row(Modifier.padding(vertical = 8.dp)) {
+        heading(corner, Modifier.width(labelWidth))
+        heading("A", Modifier.weight(1f))
+        heading("B", Modifier.weight(1f))
+    }
+    repeat(rows) { row ->
+        SheetRowSeparator(colors, inset = 0.dp)
+        Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 10.dp), verticalAlignment = Alignment.Top) {
+            Text(
+                label(row), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.onVariant,
+                modifier = Modifier.width(labelWidth).padding(end = 8.dp)
+            )
+            listOf(true, false).forEach { isA ->
+                Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { cell(row, isA) }
             }
-            ColumnHeader()
-            val rows = listOf(
-                Triple(MetricKind.CARDIO_DISTANCE, cardio.a?.distanceKm, cardio.b?.distanceKm),
-                Triple(MetricKind.CARDIO_DURATION, cardio.a?.durationSeconds?.toFloat(), cardio.b?.durationSeconds?.toFloat()),
-                Triple(MetricKind.CARDIO_PACE, cardio.a?.paceSecondsPerKm, cardio.b?.paceSecondsPerKm)
-            ).filter { (_, a, b) -> a != null || b != null }
-            rows.forEach { (kind, a, b) -> CompactMetricRow(ComparedMetric(kind, a, b), weightUnit = "kg") }
         }
     }
 }
 
 @Composable
-private fun ColumnHeader() {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Spacer(modifier = Modifier.weight(1.1f))
-        Text("A", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black, color = ColorA, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-        Text("B", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black, color = ColorB, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-        Spacer(modifier = Modifier.weight(0.9f))
-    }
-}
-
-@Composable
-private fun CompactMetricRow(metric: ComparedMetric, weightUnit: String) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = metricLabel(metric.kind),
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold,
-            color = OnSurfaceVariant,
-            modifier = Modifier.weight(1.1f)
-        )
-        Text(
-            text = formatMetric(metric.kind, metric.a, weightUnit, com.emanuel5014.trainable.ui.components.LocalDistanceUnit.current),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = ColorA,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = formatMetric(metric.kind, metric.b, weightUnit, com.emanuel5014.trainable.ui.components.LocalDistanceUnit.current),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = ColorB,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f)
-        )
-        Box(modifier = Modifier.weight(0.9f), contentAlignment = Alignment.CenterEnd) { DeltaChip(metric) }
-    }
-}
+private fun CellText(text: String, colors: RedesignColors, quiet: Boolean = false) = Text(
+    text, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = if (quiet) FontWeight.Medium else FontWeight.Bold, color = if (quiet) colors.onVariant else colors.on
+)
 
 // ---- exercises ---------------------------------------------------------------------------------
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ExerciseCard(comparison: ExerciseComparison, weightUnit: String, languageCode: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = SurfaceContainerHigh),
-        shape = RoundedCornerShape(24.dp)
+private fun ExerciseCard(comparison: ExerciseComparison, weightUnit: String, languageCode: String, colors: RedesignColors) =
+    RedesignCard(colors.cardMid, Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+        val headline = comparison.headline
+        Row(
+            Modifier.padding(horizontal = 4.dp).semantics(mergeDescendants = true) {},
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    ExerciseTranslations.translateCategory(comparison.category, languageCode), fontSize = 13.sp, lineHeight = 17.sp,
+                    fontWeight = FontWeight.SemiBold, color = colors.onVariant
+                )
+                Text(
+                    ExerciseTranslations.translate(comparison.exerciseName, languageCode), fontSize = 18.sp, lineHeight = 23.sp,
+                    fontWeight = FontWeight.Bold, color = colors.on
+                )
+            }
+            if (headline != null) DeltaChip(headline, colors)
+        }
+        if (headline != null) Headline(headline, weightUnit, colors)
+        ComparisonTable("#", comparison.rows.size, colors, { row -> comparison.rows[row].let { if (it.isWarmup) stringResource(Res.string.compare_warmup_set).take(1).uppercaseUi() else "${it.index}" } }, labelWidth = 34.dp) { index, isA ->
+            val row = comparison.rows[index]
+            val set = if (isA) row.a else row.b
+            val skipped = (if (isA) comparison.a else comparison.b) == null
+            when {
+                set != null -> {
+                    CellText(setValueText(set, comparison.kind, weightUnit), colors, quiet = set.isWarmup)
+                    SetLogBadges(set.log)
+                }
+                // A workout without the exercise says so once; one with fewer sets leaves its places empty
+                skipped -> if (index == 0) CellText(stringResource(Res.string.compare_not_performed), colors, quiet = true)
+                else -> CellText("—", colors, quiet = true)
+            }
+        }
+    }
+
+/** "Max weight   72.5 kg vs 70 kg". */
+@Composable
+private fun Headline(metric: ComparedMetric, weightUnit: String, colors: RedesignColors) {
+    val distance = LocalDistanceUnit.current
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(start = 4.dp, end = 4.dp, top = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (comparison.kind == ExerciseKind.TIMED || comparison.kind == ExerciseKind.TIME_AND_REPS) {
-                    Icon(
-                        if (comparison.kind == ExerciseKind.TIME_AND_REPS) Icons.Rounded.Timelapse else Icons.Rounded.Timer,
-                        contentDescription = null, tint = Primary, modifier = Modifier.size(20.dp)
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = ExerciseTranslations.translate(comparison.exerciseName, languageCode),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = OnSurface
-                    )
-                    Text(
-                        text = ExerciseTranslations.translateCategory(comparison.category, languageCode),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = OnSurfaceVariant
-                    )
-                }
-                comparison.headline?.let { DeltaChip(it) }
-            }
-
-            comparison.headline?.let { headline ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = metricLabel(headline.kind),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = OnSurfaceVariant
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(formatMetric(headline.kind, headline.a, weightUnit, com.emanuel5014.trainable.ui.components.LocalDistanceUnit.current), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ColorA)
-                        Text(stringResource(Res.string.compare_vs), style = MaterialTheme.typography.labelSmall, color = OnSurfaceVariant, fontWeight = FontWeight.Bold)
-                        Text(formatMetric(headline.kind, headline.b, weightUnit, com.emanuel5014.trainable.ui.components.LocalDistanceUnit.current), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ColorB)
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(2.dp))
-            SetsTableHeader()
-            comparison.rows.forEach { row ->
-                SetRowView(row, comparison, weightUnit)
-            }
-        }
-    }
-}
-
-@Composable
-private fun SetsTableHeader() {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Spacer(modifier = Modifier.width(26.dp))
-        Text("A", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black, color = ColorA, modifier = Modifier.weight(1f).padding(start = 4.dp))
-        Text("B", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black, color = ColorB, modifier = Modifier.weight(1f).padding(start = 4.dp))
-    }
-}
-
-@Composable
-private fun SetRowView(row: SetRow, comparison: ExerciseComparison, weightUnit: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
-        Box(modifier = Modifier.width(26.dp).padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
-            Text(
-                text = if (row.isWarmup) "W" else row.index.toString(),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = OnSurfaceVariant
-            )
-        }
-        val isFirstRow = row.index == 1 && !row.isWarmup
-        SetCell(
-            set = row.a,
-            absent = if (comparison.a == null) isFirstRow else null,
-            kind = comparison.kind,
-            tint = ColorA,
-            weightUnit = weightUnit,
-            modifier = Modifier.weight(1f)
-        )
-        SetCell(
-            set = row.b,
-            absent = if (comparison.b == null) isFirstRow else null,
-            kind = comparison.kind,
-            tint = ColorB,
-            weightUnit = weightUnit,
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-/**
- * @param absent null when the session did this exercise (an empty slot then just means it did fewer sets);
- * otherwise the session skipped the whole exercise, and only its first row says so.
- */
-@Composable
-private fun SetCell(
-    set: ComparedSet?,
-    absent: Boolean?,
-    kind: ExerciseKind,
-    tint: Color,
-    weightUnit: String,
-    modifier: Modifier = Modifier
-) {
-    if (set == null && absent == false) {
-        Spacer(modifier = modifier)
-        return
-    }
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(tint.copy(alpha = if (set?.isWarmup == true) 0.05f else 0.1f))
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        if (set != null) {
-            Text(
-                text = setValueText(set, kind, weightUnit),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = if (set.isWarmup) OnSurfaceVariant else OnSurface
-            )
-            SetLogBadges(set.log)
-        } else if (absent == true) {
-            Text(
-                text = stringResource(Res.string.compare_not_performed),
-                style = MaterialTheme.typography.bodySmall,
-                color = OnSurfaceVariant,
-                fontStyle = FontStyle.Italic
-            )
-        } else {
-            Text("—", style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant.copy(alpha = 0.5f))
-        }
+        Text(metricLabel(metric.kind), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant, modifier = Modifier.weight(1f))
+        CellText(formatMetric(metric.kind, metric.a, weightUnit, distance), colors)
+        Text(stringResource(Res.string.compare_vs), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = colors.onVariant)
+        CellText(formatMetric(metric.kind, metric.b, weightUnit, distance), colors)
     }
 }
 
@@ -651,38 +364,21 @@ private fun setValueText(set: ComparedSet, kind: ExerciseKind, weightUnit: Strin
 
 // ---- shared pieces -----------------------------------------------------------------------------
 
-/** Arrow and percentage of a difference, coloured by whether it is good for that metric. */
+/** Arrow and percentage of a difference, stronger when the first workout did better. */
 @Composable
-private fun DeltaChip(metric: ComparedMetric) {
+private fun DeltaChip(metric: ComparedMetric, colors: RedesignColors) {
     if (!metric.isComparable) return
-    val color = when (metric.outcome) {
-        Outcome.BETTER -> Primary
-        Outcome.WORSE -> Error
-        Outcome.NEUTRAL -> OnSurfaceVariant
+    val text = when {
+        metric.trend == Trend.SAME -> "0%"
+        metric.percent != null -> formatSignedPercent(metric.percent!!)
+        else -> ""
     }
     val icon = when (metric.trend) {
         Trend.UP -> Icons.Rounded.ArrowUpward
         Trend.DOWN -> Icons.Rounded.ArrowDownward
-        Trend.SAME -> Icons.Rounded.Remove
+        Trend.SAME -> null
     }
-    val text = when {
-        metric.trend == Trend.SAME -> "0.0%"
-        metric.percent != null -> formatSignedPercent(metric.percent!!)
-        else -> ""
-    }
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(color.copy(alpha = 0.12f))
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(12.dp))
-        if (text.isNotEmpty()) {
-            Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, color = color, maxLines = 1)
-        }
-    }
+    SmallBadge(text, colors, strong = metric.outcome == Outcome.BETTER, icon = icon)
 }
 
 @Composable
@@ -734,7 +430,5 @@ private fun formatDuration(totalSeconds: Int): String {
         else -> "${s}s"
     }
 }
-
-private fun String.containsAny(vararg parts: String): Boolean = parts.any { contains(it, ignoreCase = true) }
 
 private fun Int.pad2(): String = toString().padStart(2, '0')

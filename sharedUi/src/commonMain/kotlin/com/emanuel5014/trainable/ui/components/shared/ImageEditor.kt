@@ -1,20 +1,42 @@
 package com.emanuel5014.trainable.ui.components.shared
 
-import androidx.compose.foundation.Canvas
+import com.emanuel5014.trainable.ui.redesign.RedesignText
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Close
+import com.emanuel5014.trainable.ui.redesign.rememberStageColors
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.RotateLeft
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Rotate90DegreesCcw
-import androidx.compose.material3.*
-import com.emanuel5014.trainable.ui.components.Slider
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,7 +51,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -43,14 +72,22 @@ import com.emanuel5014.trainable.sharedui.resources.image_editor_rotate_cd
 import com.emanuel5014.trainable.sharedui.resources.image_editor_title
 import com.emanuel5014.trainable.sharedui.resources.reset
 import com.emanuel5014.trainable.sharedui.resources.save
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignSlider
+import com.emanuel5014.trainable.ui.redesign.StageBody
+import com.emanuel5014.trainable.ui.redesign.StageButton
+import com.emanuel5014.trainable.ui.redesign.redesignButton
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -88,19 +125,16 @@ fun ImageEditorDialog(
         onDismissRequest = onDismiss,
         properties = imageEditorDialogProperties()
     ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Color.Black
-        ) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
             if (bitmap == null || isProcessing) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    CircularProgressIndicator(color = Color.White)
                 }
             } else key(imageBytes) {
-                ImageEditorContent(
+                RedesignText { ImageEditorContent(
                     bitmap = bitmap!!,
                     initialAspect = initialAspect,
                     fillCrop = fillCrop,
@@ -129,7 +163,7 @@ fun ImageEditorDialog(
                             }
                         }
                     }
-                )
+                ) }
             }
         }
     }
@@ -143,6 +177,8 @@ fun ImageEditorContent(
     onCancel: () -> Unit,
     onSave: (scale: Float, offset: Offset, rotation: Float, aspect: CropAspectRatio, cropRect: Rect, containerSize: Size) -> Unit
 ) {
+    // On black in every theme: the dark look's colours
+    val colors = rememberStageColors()
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var rotationAngle by remember { mutableFloatStateOf(0f) }
@@ -178,52 +214,26 @@ fun ImageEditorContent(
     LaunchedEffect(containerSize, selectedAspect, rotationAngle) { keepCropFilled() }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Top Bar
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .background(Color.Black)
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = onCancel,
-                modifier = Modifier.background(Color.White.copy(alpha = 0.2f), CircleShape)
-            ) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.cancel), tint = Color.White)
-            }
-
+            StageButton(Icons.Rounded.Close, stringResource(Res.string.cancel), onClick = onCancel)
+            // As wide as the two buttons on the other side, so the title is in the middle
+            Spacer(Modifier.size(Redesign.TopControl))
             Text(
-                text = stringResource(Res.string.image_editor_title),
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
+                stringResource(Res.string.image_editor_title), color = Color.White, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() }
             )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconButton(
-                    onClick = {
-                        scale = 1f
-                        offset = Offset.Zero
-                        rotationAngle = 0f
-                        selectedAspect = initialAspect
-                    },
-                    modifier = Modifier.background(Color.White.copy(alpha = 0.2f), CircleShape)
-                ) {
-                    Icon(Icons.Default.Refresh, contentDescription = stringResource(Res.string.reset), tint = Color.White)
-                }
-
-                IconButton(
-                    onClick = {
-                        val cropRect = getCropRectForAspect(selectedAspect, containerSize)
-                        onSave(scale, offset, rotationAngle, selectedAspect, cropRect, containerSize)
-                    },
-                    modifier = Modifier.background(MaterialTheme.colorScheme.primary, CircleShape)
-                ) {
-                    Icon(Icons.Default.Done, contentDescription = stringResource(Res.string.save), tint = MaterialTheme.colorScheme.onPrimary)
-                }
+            StageButton(Icons.Rounded.Refresh, stringResource(Res.string.reset)) {
+                scale = 1f
+                offset = Offset.Zero
+                rotationAngle = 0f
+                selectedAspect = initialAspect
+            }
+            StageButton(Icons.Rounded.Check, stringResource(Res.string.save), body = colors.action, ink = colors.onAction) {
+                onSave(scale, offset, rotationAngle, selectedAspect, getCropRectForAspect(selectedAspect, containerSize), containerSize)
             }
         }
 
@@ -282,78 +292,42 @@ fun ImageEditorContent(
             }
         }
 
-        // Bottom Controls
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .background(Color.Black.copy(alpha = 0.8f))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Rotation Control Row (Slider and exact rotate)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                IconButton(
-                    onClick = {
-                        rotationAngle = (rotationAngle - 90f)
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Rotate90DegreesCcw,
-                        contentDescription = stringResource(Res.string.image_editor_rotate_cd),
-                        tint = Color.White
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                StageButton(Icons.AutoMirrored.Rounded.RotateLeft, stringResource(Res.string.image_editor_rotate_cd)) { rotationAngle -= 90f }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "${rotationAngle.roundToInt()}\u00B0", color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.End)
+                    )
+                    val rotate = stringResource(Res.string.image_editor_rotate_cd)
+                    RedesignSlider(
+                        value = rotationAngle.coerceIn(-180f, 180f),
+                        onValueChange = {
+                            isTransforming = true
+                            rotationAngle = it
+                        },
+                        colors = colors, range = -180f..180f, modifier = Modifier.semantics { contentDescription = rotate },
+                        onFinished = { isTransforming = false }
                     )
                 }
-
-                Slider(
-                    value = rotationAngle.coerceIn(-180f, 180f),
-                    onValueChange = {
-                        isTransforming = true
-                        rotationAngle = it
-                    },
-                    onValueChangeFinished = {
-                        isTransforming = false
-                    },
-                    valueRange = -180f..180f,
-                    modifier = Modifier.weight(1f),
-                    colors = SliderDefaults.colors(
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.3f),
-                        thumbColor = MaterialTheme.colorScheme.primary
-                    )
-                )
-
-                Text(
-                    text = "${rotationAngle.toInt()}°",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    modifier = Modifier.width(44.dp)
-                )
             }
-
-            // Aspect Ratio Selector
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                CropAspectRatio.values().forEach { aspect ->
-                    val isSelected = selectedAspect == aspect
-                    Button(
-                        onClick = { selectedAspect = aspect },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isSelected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.1f),
-                            contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else Color.White
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CropAspectRatio.entries.forEach { aspect ->
+                    val on = selectedAspect == aspect
+                    Box(
+                        Modifier.weight(1f).heightIn(min = Redesign.TopControl)
+                            .redesignButton(CircleShape, if (on) colors.action else StageBody) { selectedAspect = aspect }
+                            .semantics { selected = on },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(text = stringResource(aspect.labelRes), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            stringResource(aspect.labelRes), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold,
+                            color = if (on) colors.onAction else Color.White, maxLines = 1
+                        )
                     }
                 }
             }

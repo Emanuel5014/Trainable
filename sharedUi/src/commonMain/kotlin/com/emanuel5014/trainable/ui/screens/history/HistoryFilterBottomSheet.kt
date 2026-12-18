@@ -1,9 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.history
 
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.foundation.BorderStroke
-import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -35,12 +32,11 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,11 +55,13 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.local.entity.RoutineGroupEntity
@@ -111,10 +109,12 @@ import com.emanuel5014.trainable.ui.components.journal.TagChip
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.SheetLabel
 import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
 import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.screens.routines.GroupSwatch
@@ -124,10 +124,12 @@ import com.emanuel5014.trainable.ui.theme.Error
 import com.emanuel5014.trainable.ui.theme.OnSurface
 import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
 import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import com.emanuel5014.trainable.ui.util.DateFormatter
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
@@ -758,26 +760,8 @@ private fun JournalSection(
                 }
                 // Several tags: a workout needs at least one of them, or all
                 if (journalFilters.tagIds.size > 1) {
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        listOf(false to Res.string.journal_match_any, true to Res.string.journal_match_all)
-                            .forEachIndexed { index, (matchAll, label) ->
-                                SegmentedButton(
-                                    selected = journalFilters.matchAllTags == matchAll,
-                                    onClick = { onJournalFiltersChanged(journalFilters.copy(matchAllTags = matchAll)) },
-                                    shape = SegmentedButtonDefaults.itemShape(index, 2),
-                                    icon = {},
-                                    colors = SegmentedButtonDefaults.colors(
-                                        activeContainerColor = Primary.copy(alpha = 0.15f),
-                                        activeContentColor = Primary,
-                                        activeBorderColor = Primary.copy(alpha = 0.3f),
-                                        inactiveContainerColor = Color.Transparent,
-                                        inactiveContentColor = OnSurfaceVariant,
-                                        inactiveBorderColor = SurfaceContainerHighest
-                                    ),
-                                    label = { Text(stringResource(label)) }
-                                )
-                            }
-                    }
+                    val choices = listOf(false to stringResource(Res.string.journal_match_any), true to stringResource(Res.string.journal_match_all))
+                    RedesignSwitch(choices, journalFilters.matchAllTags, { onJournalFiltersChanged(journalFilters.copy(matchAllTags = it)) }, rememberRedesignColors())
                 }
             }
             // Rating buckets and "with a note" in one row: both narrow by what was written about the workout
@@ -820,9 +804,8 @@ internal fun ChipGroup(label: String?, content: @Composable () -> Unit) {
         if (label != null) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = OnSurfaceVariant,
+                fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold,
+                color = rememberRedesignColors().onVariant,
                 modifier = Modifier.padding(start = 4.dp)
             )
         }

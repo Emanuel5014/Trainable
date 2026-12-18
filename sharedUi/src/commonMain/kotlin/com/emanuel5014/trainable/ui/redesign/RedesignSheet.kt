@@ -1,28 +1,6 @@
 package com.emanuel5014.trainable.ui.redesign
 
-import androidx.compose.ui.unit.IntSize
-import kotlinx.coroutines.flow.first
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.SheetState
-import androidx.compose.material3.MotionScheme
-import androidx.graphics.shapes.RoundedPolygon
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.ScrollState
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -30,50 +8,74 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.graphics.shapes.RoundedPolygon
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.close
+import com.emanuel5014.trainable.ui.util.uppercaseUi
 import com.kyant.shapes.UnevenRoundedRectangle
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -313,6 +315,17 @@ private fun Modifier.fadeEdges(scroll: ScrollState, footer: Dp?): Modifier = gra
         }
     }
 
+/** A list of its own under floating buttons of 56 dp: it fades out behind them. [bottom] is the room the system keeps under them. */
+fun Modifier.fadesUnderButtons(bottom: Dp): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+    drawContent()
+    val gone = size.height - (bottom + 16.dp + FooterHeight * 0.4f).toPx()
+    val from = gone - FooterFade.toPx()
+    drawRect(
+        Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = from, endY = gone),
+        topLeft = Offset(0f, from), size = Size(size.width, size.height - from), blendMode = BlendMode.DstIn
+    )
+}
+
 /** How much of an action that is off is left. Never its sheet-coloured ground: it may float over the content. */
 private const val OffAlpha = 0.4f
 
@@ -360,6 +373,7 @@ fun SheetRoundButton(
     enabled: Boolean = true,
     busy: Boolean = false,
     danger: Boolean = false,
+    size: Dp = FooterHeight,
     /** Google's shape it has in Material; a circle without one. */
     polygon: RoundedPolygon? = null,
     onClick: () -> Unit
@@ -368,7 +382,7 @@ fun SheetRoundButton(
     val ink = if (danger) red else colors.on
     Box(
         modifier = modifier
-            .size(FooterHeight)
+            .size(size)
             .redesignButton(
                 CircleShape, (if (danger) red.copy(alpha = 0.18f) else colors.track).compositeOver(colors.sheet), enabled = enabled && !busy,
                 polygon = polygon, onClick = onClick

@@ -299,7 +299,9 @@ fun Modifier.panelGlass(source: Backdrop?, shape: Shape, tint: Color): Modifier 
     if (source == null) return this
     val amount = LocalGlassSettings.current.intensity
     val blurScale = LocalGlassSettings.current.blurScale
-    val body = tint.copy(alpha = if (GlassCanBlur) lerp(0.96f, 0.7f, amount) else 0.97f)
+    // With little or no blur the sets behind would be read through the numbers: the body turns almost solid instead
+    val blurred = if (GlassCanBlur) blurScale.coerceIn(0f, 1f) else 0f
+    val body = tint.copy(alpha = lerp(0.96f, lerp(0.96f, 0.7f, amount), blurred))
     val background = MaterialTheme.colorScheme.surface
     return drawBackdrop(
         backdrop = source,

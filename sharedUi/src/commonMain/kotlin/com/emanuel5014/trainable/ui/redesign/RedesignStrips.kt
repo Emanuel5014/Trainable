@@ -22,14 +22,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.domain.exercise.DurationDigits
 import com.emanuel5014.trainable.domain.prescription.PrescriptionFormatter
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.firstOrNull
 
 /** The name of a strip, its [unit] quieter after it, and at the right what the number comes to ("= 105 kg"). */
 @Composable
@@ -84,13 +88,15 @@ fun DecimalStrip(
     unit: String? = null,
     typeUpTo: Float = range.endInclusive,
     trailing: String? = null,
+    /** A value this close to a step is that step. */
+    near: Float = 0.02f,
     format: (Float) -> String = PrescriptionFormatter::number,
     onPick: (Float) -> Unit
 ) = Column {
     var typing by remember { mutableStateOf(false) }
     val steps = remember(range, step) { List(((range.endInclusive - range.start) / step).roundToInt() + 1) { range.start + it * step } }
     // A weight kept in kilograms and shown in pounds comes back a hair away from its step: it is that step
-    val shown = steps.firstOrNull { abs(it - value) < 0.02f } ?: value
+    val shown = steps.firstOrNull { abs(it - value) < near } ?: value
     StripTitle(label, colors, unit, trailing)
     ValueStrip(
         valuesWith(steps, shown), shown, onPick, label, colors, Modifier.padding(bottom = 6.dp), wide = true, onType = { typing = true }, format = format
@@ -104,6 +110,24 @@ fun DecimalStrip(
     }
 }
 
+private const val ClockStep = 15
+private const val ClockEnd = 5 * 3600
+
+/** A length of time with its name, slid to a quarter of a minute at a time; a tap on it types it like on a timer. */
+@Composable
+fun ClockStrip(label: String, seconds: Int, colors: RedesignColors, onPick: (Int) -> Unit) = Column {
+    var typing by remember { mutableStateOf(false) }
+    StripTitle(label, colors)
+    NumberStrip(
+        seconds, 0..ClockEnd, onPick, label, colors, Modifier.padding(bottom = 6.dp), step = ClockStep, wide = true,
+        onType = { typing = true }, format = DurationDigits::format
+    )
+    if (typing) ClockDialog(label, seconds, colors, onDismiss = { typing = false }) {
+        onPick(it)
+        typing = false
+    }
+}
+
 /** One of a group of words to turn on or off, or to choose among. [icon] follows the word (a cross that removes it). */
 @Composable
 fun RedesignChip(
@@ -113,11 +137,13 @@ fun RedesignChip(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    /** It lies on the page, where it is a surface like the cards. */
+    onPage: Boolean = false,
     onClick: () -> Unit
 ) {
     val shape = if (colors.material) RoundedCornerShape(8.dp) else CircleShape
     val body = when {
-        !selected -> if (colors.material) Color.Transparent else colors.track
+        !selected -> if (onPage) colors.cardMid else if (colors.material) Color.Transparent else colors.track
         colors.material -> colors.done
         else -> colors.action
     }
@@ -129,7 +155,7 @@ fun RedesignChip(
     Row(
         modifier = modifier
             .redesignButton(
-                shape, body, border = if (colors.material && !selected) BorderStroke(1.dp, colors.separator) else null,
+                shape, body, border = if (colors.material && !selected && !onPage) BorderStroke(1.dp, colors.separator) else null,
                 role = Role.Checkbox, enabled = enabled, onClick = onClick
             )
             .semantics { this.selected = selected }

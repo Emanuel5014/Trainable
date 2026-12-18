@@ -28,8 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
@@ -37,7 +39,6 @@ import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
 import com.emanuel5014.trainable.data.local.entity.TIME_AND_REPS
 import com.emanuel5014.trainable.data.local.relation.PlanExerciseWithDetails
 import com.emanuel5014.trainable.domain.prescription.PrescriptionBlock
-import com.emanuel5014.trainable.domain.prescription.RepRange
 import com.emanuel5014.trainable.domain.prescription.RepsDraft
 import com.emanuel5014.trainable.domain.prescription.StartingWeight
 import com.emanuel5014.trainable.domain.prescription.TimeAndReps
@@ -46,24 +47,14 @@ import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.add
 import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.emanuel5014.trainable.sharedui.resources.delete
-import com.emanuel5014.trainable.sharedui.resources.duration
 import com.emanuel5014.trainable.sharedui.resources.edit_exercise
 import com.emanuel5014.trainable.sharedui.resources.exercise_add
 import com.emanuel5014.trainable.sharedui.resources.exercise_details
-import com.emanuel5014.trainable.sharedui.resources.exercise_duration_sets
-import com.emanuel5014.trainable.sharedui.resources.exercise_rest
-import com.emanuel5014.trainable.sharedui.resources.exercise_rest_between
-import com.emanuel5014.trainable.sharedui.resources.exercise_sets_reps_time
-import com.emanuel5014.trainable.sharedui.resources.exercise_sets_time
-import com.emanuel5014.trainable.sharedui.resources.exercise_target_time
 import com.emanuel5014.trainable.sharedui.resources.exercise_type
 import com.emanuel5014.trainable.sharedui.resources.link_with_next
 import com.emanuel5014.trainable.sharedui.resources.one_rep_max_weight
-import com.emanuel5014.trainable.sharedui.resources.reps
-import com.emanuel5014.trainable.sharedui.resources.reps_goal_label
 import com.emanuel5014.trainable.sharedui.resources.save
 import com.emanuel5014.trainable.sharedui.resources.select_exercise
-import com.emanuel5014.trainable.sharedui.resources.sets
 import com.emanuel5014.trainable.sharedui.resources.skip_this_week
 import com.emanuel5014.trainable.sharedui.resources.skip_weeks_hint
 import com.emanuel5014.trainable.sharedui.resources.starting_weight
@@ -72,11 +63,10 @@ import com.emanuel5014.trainable.sharedui.resources.unlink_superset
 import com.emanuel5014.trainable.sharedui.resources.update_exercise
 import com.emanuel5014.trainable.sharedui.resources.week_short
 import com.emanuel5014.trainable.ui.components.AdvancedPrescriptionEditor
-import com.emanuel5014.trainable.ui.components.WeekEditing
-import com.emanuel5014.trainable.ui.redesign.FieldLabel
 import com.emanuel5014.trainable.ui.components.ExerciseTile
+import com.emanuel5014.trainable.ui.components.WeekEditing
 import com.emanuel5014.trainable.ui.redesign.DecimalStrip
-import com.emanuel5014.trainable.ui.redesign.IntStrip
+import com.emanuel5014.trainable.ui.redesign.FieldLabel
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
 import com.emanuel5014.trainable.ui.redesign.SheetButton
@@ -86,6 +76,7 @@ import com.emanuel5014.trainable.ui.redesign.SheetRows
 import com.emanuel5014.trainable.ui.redesign.SheetTitle
 import com.emanuel5014.trainable.ui.redesign.SheetToggleRow
 import com.emanuel5014.trainable.util.WeightUnitConverter
+import kotlinx.coroutines.flow.filter
 import org.jetbrains.compose.resources.stringResource
 
 private const val STRENGTH = "strength"
@@ -262,14 +253,7 @@ internal fun RoutineExerciseSheet(
             TypeTiles(type, advancedOn, colors, form::pickType)
         }
         when (type) {
-            CARDIO -> {
-                FieldLabel(stringResource(Res.string.exercise_duration_sets), colors)
-                SheetRows(colors) {
-                    Strip(Res.string.duration, form.minutes, 1..MaxCardioMinutes, colors, unit = "min", typeUpTo = 999) { form.minutes = it }
-                    SheetRowSeparator(colors, inset = 16.dp)
-                    Strip(Res.string.sets, form.cardioSets, 1..MaxSets, colors) { form.cardioSets = it }
-                }
-            }
+            CARDIO -> CardioFields(form.minutes, form.cardioSets, colors, onMinutes = { form.minutes = it }, onSets = { form.cardioSets = it })
             ADVANCED -> AdvancedPrescriptionEditor(
                 blocksByWeek = form.blocks,
                 onBlocksByWeekChange = { form.blocks = it },
@@ -292,36 +276,18 @@ internal fun RoutineExerciseSheet(
                 )
             )
             TIME_AND_WEIGHT -> {
-                FieldLabel(stringResource(Res.string.exercise_sets_time), colors)
-                SheetRows(colors) {
-                    Strip(Res.string.sets, form.sets, 1..MaxSets, colors, typeUpTo = 99) { form.sets = it }
-                    SheetRowSeparator(colors, inset = 16.dp)
-                    Strip(Res.string.exercise_target_time, form.seconds, 5..MaxSeconds, colors, unit = "s", step = 5, typeUpTo = 3600) { form.seconds = it }
-                }
+                TimeFields(form.sets, form.seconds, colors, onSets = { form.sets = it }, onSeconds = { form.seconds = it })
                 if (startingWeights) StartingWeightRows(form, weightUnit, colors)
             }
-            TIME_AND_REPS -> {
-                FieldLabel(stringResource(Res.string.exercise_sets_reps_time), colors)
-                SheetRows(colors) {
-                    Strip(Res.string.sets, form.sets, 1..MaxSets, colors, typeUpTo = 99) { form.sets = it }
-                    SheetRowSeparator(colors, inset = 16.dp)
-                    Strip(Res.string.reps_goal_label, form.repsGoal, 1..RepRange.MAX_REPS, colors, typeUpTo = 999) { form.repsGoal = it }
-                    SheetRowSeparator(colors, inset = 16.dp)
-                    Strip(Res.string.exercise_target_time, form.seconds, 5..MaxSeconds, colors, unit = "s", step = 5, typeUpTo = 3600) { form.seconds = it }
-                }
-            }
+            TIME_AND_REPS -> TimeAndRepsFields(
+                form.sets, form.repsGoal, form.seconds, colors, onSets = { form.sets = it }, onReps = { form.repsGoal = it }, onSeconds = { form.seconds = it }
+            )
             else -> {
                 RepsFields(form.reps, form.sets, colors, onReps = { form.reps = it }, onSets = { form.sets = it })
                 if (startingWeights) StartingWeightRows(form, weightUnit, colors)
             }
         }
-        FieldLabel(stringResource(Res.string.exercise_rest), colors)
-        SheetRows(colors) {
-            IntStrip(
-                stringResource(Res.string.exercise_rest_between), form.rest, 0..MaxSeconds, colors, step = 15, wide = true, typeUpTo = 3600, typedUnit = "s",
-                format = ::clock
-            ) { form.rest = it }
-        }
+        RestFields(form.rest, colors) { form.rest = it }
         if (advancedOn && planWeeks > 1 && type != ADVANCED) SkippedWeeks(form, planWeeks, colors)
         if (linkedToNext != null) SheetButton(
             stringResource(if (linkedToNext) Res.string.unlink_superset else Res.string.link_with_next), colors,

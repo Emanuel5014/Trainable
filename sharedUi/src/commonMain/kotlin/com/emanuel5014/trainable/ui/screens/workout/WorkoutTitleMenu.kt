@@ -1,6 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -10,14 +11,14 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.sharedui.resources.Res
@@ -30,16 +31,14 @@ import com.emanuel5014.trainable.ui.components.menu.ExpressiveMenu
 import com.emanuel5014.trainable.ui.components.menu.ExpressiveMenuGap
 import com.emanuel5014.trainable.ui.components.menu.ExpressiveMenuItem
 import com.emanuel5014.trainable.ui.components.menu.ExpressiveMenuSwitchItem
-import com.emanuel5014.trainable.ui.components.menu.MenuRowPosition
-import com.emanuel5014.trainable.ui.components.motion.WorkoutMotion
-import com.emanuel5014.trainable.ui.theme.OnSurface
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The menu under the workout's name ([ExpressiveMenu]): what to do with the workout (rename, open its routine) as
- * joined rows, then the deload switch, which turns into a filled pill when on.
+ * The menu under the workout's name ([ExpressiveMenu]): what to do with the workout (rename, open its routine), then
+ * the deload switch, a little apart.
  */
 @Composable
 internal fun WorkoutTitleMenu(
@@ -55,7 +54,7 @@ internal fun WorkoutTitleMenu(
     onOpenRoutine: () -> Unit,
     onSetDeload: (Boolean) -> Unit
 ) {
-    ExpressiveMenu(expanded = expanded, onDismissRequest = onDismiss, width = 296.dp) {
+    ExpressiveMenu(expanded = expanded, onDismissRequest = onDismiss, width = 304.dp) {
         val actions = buildList {
             if (canRename) add(TitleAction.RENAME)
             if (canOrganize) add(TitleAction.ORGANIZE)
@@ -75,7 +74,6 @@ internal fun WorkoutTitleMenu(
                     TitleAction.ORGANIZE -> Icons.Rounded.SwapVert
                     TitleAction.OPEN_ROUTINE -> Icons.AutoMirrored.Rounded.ListAlt
                 },
-                position = MenuRowPosition(i, actions.size),
                 onClick = {
                     onDismiss()
                     when (action) {
@@ -97,8 +95,7 @@ internal fun WorkoutTitleMenu(
             supportingText = stringResource(Res.string.deload_workout_desc),
             leadingIcon = Icons.AutoMirrored.Rounded.TrendingDown,
             checked = isDeload,
-            onCheckedChange = onSetDeload,
-            position = MenuRowPosition.Single
+            onCheckedChange = onSetDeload
         )
     }
 }
@@ -107,20 +104,9 @@ private enum class TitleAction { RENAME, ORGANIZE, OPEN_ROUTINE }
 
 /** The small round arrow after the workout's name: the name opens a menu; it turns over while the menu is open. */
 @Composable
-internal fun TitleMenuChevron(open: Boolean, modifier: Modifier = Modifier) {
-    val turn by animateFloatAsState(if (open) 180f else 0f, WorkoutMotion.spatial(), label = "title_menu_chevron")
-    Box(
-        modifier = modifier
-            .size(24.dp)
-            .clip(CircleShape)
-            .background(SurfaceContainerHighest),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            Icons.Rounded.KeyboardArrowDown,
-            contentDescription = null,
-            tint = OnSurface,
-            modifier = Modifier.size(18.dp).rotate(turn)
-        )
+internal fun TitleMenuChevron(open: Boolean, colors: RedesignColors, modifier: Modifier = Modifier) {
+    val turn by animateFloatAsState(if (open) 180f else 0f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Open), label = "title_menu_chevron")
+    Box(modifier.size(24.dp).background(colors.track, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = colors.on, modifier = Modifier.size(18.dp).rotate(turn))
     }
 }

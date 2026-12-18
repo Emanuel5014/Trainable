@@ -1,71 +1,74 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
-import com.emanuel5014.trainable.ui.guide.guideAnchor
-import com.emanuel5014.trainable.ui.guide.GuideTip
-import com.emanuel5014.trainable.ui.util.uppercaseUi
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.components.exerciseRowEquipment
-import com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi
+import com.emanuel5014.trainable.domain.exercise.DurationDigits
+import com.emanuel5014.trainable.ui.redesign.peek
 import androidx.compose.animation.animateContentSize
-import com.emanuel5014.trainable.ui.components.motion.WorkoutMotion
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DesignServices
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import com.emanuel5014.trainable.data.ExerciseTranslations
+import com.emanuel5014.trainable.domain.prescription.IntensityType
+import com.emanuel5014.trainable.domain.prescription.PrescriptionExpander
+import com.emanuel5014.trainable.domain.prescription.PrescriptionLabels
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.edit_program
 import com.emanuel5014.trainable.sharedui.resources.emom_use_timer
 import com.emanuel5014.trainable.sharedui.resources.exercise_detail_open
 import com.emanuel5014.trainable.sharedui.resources.exercise_tools_group
+import com.emanuel5014.trainable.sharedui.resources.next_exercise_btn
 import com.emanuel5014.trainable.sharedui.resources.one_rep_max_missing
 import com.emanuel5014.trainable.sharedui.resources.one_rep_max_value
 import com.emanuel5014.trainable.sharedui.resources.superset
@@ -73,28 +76,29 @@ import com.emanuel5014.trainable.sharedui.resources.swap_exercise
 import com.emanuel5014.trainable.sharedui.resources.time_reps_value
 import com.emanuel5014.trainable.sharedui.resources.toggle_superset_with_next
 import com.emanuel5014.trainable.sharedui.resources.week_short
-import com.emanuel5014.trainable.data.ExerciseTranslations
-import com.emanuel5014.trainable.domain.prescription.IntensityType
-import com.emanuel5014.trainable.domain.prescription.PrescriptionExpander
-import com.emanuel5014.trainable.domain.prescription.PrescriptionLabels
-import com.emanuel5014.trainable.ui.components.PrescriptionPill
-import com.emanuel5014.trainable.ui.components.ProgramEditPill
+import com.emanuel5014.trainable.sharedui.resources.workout_rest_note
 import com.emanuel5014.trainable.ui.components.ExerciseSetupAddChip
 import com.emanuel5014.trainable.ui.components.ExerciseSetupCard
 import com.emanuel5014.trainable.ui.components.ExerciseSetupLine
+import com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi
+import com.emanuel5014.trainable.ui.components.ProgramEditPill
 import com.emanuel5014.trainable.ui.components.ProgressionSuggestionCard
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSecondaryContainer
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SecondaryContainer
-import com.emanuel5014.trainable.ui.glass.headerGlassOn
-import com.emanuel5014.trainable.ui.glass.headerGroupGlass
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.Tertiary
+import com.emanuel5014.trainable.ui.components.exerciseRowEquipment
+import com.emanuel5014.trainable.ui.components.motion.WorkoutMotion
+import com.emanuel5014.trainable.ui.guide.GuideTip
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.SmallBadge
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.redesign.topControlSurface
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import org.jetbrains.compose.resources.stringResource
 
 private val COMPACT_HEIGHT = 56.dp
 /** What the one-line machine setup adds under the collapsed header (issue #67). */
@@ -103,11 +107,9 @@ private const val EXPANDED_ID = "expanded"
 private const val COMPACT_ID = "compact"
 
 /**
- * What sits above the sets of a strength or timed exercise. Expanded: the pills of what the exercise prescribes (and
- * the superset and EMOM badges), the tools of the exercise, its name with the media thumbnail and the progression
- * card. Once the sets are scrolled it collapses ([collapse]) to one row: name, week and tools.
+ * What sits above the sets of a strength or timed exercise. Expanded: its name with the media thumbnail, what
+ * it prescribes and the tools, the equipment and machine setup, and the progression card. Once the sets are scrolled it collapses ([collapse]) to one row: name, week and tools.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExerciseHeader(
     targetExState: WorkoutExerciseState,
@@ -169,7 +171,36 @@ fun ExerciseHeader(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+private val NameStyle = TextStyle(fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1.6).sp)
+
+/**
+ * The name of the exercise, as large as it fits: on one line the [next] one peeks in after it, and a tap goes there;
+ * a longer name takes two smaller lines.
+ */
+@Composable
+internal fun ExerciseName(name: String, next: String?, colors: RedesignColors, modifier: Modifier = Modifier, onNext: () -> Unit = {}) {
+    val measurer = rememberTextMeasurer()
+    val style = LocalTextStyle.current.merge(NameStyle)
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxWidth - with(LocalDensity.current) { Redesign.Margin.roundToPx() }
+        val large = remember(name, style, room) { measurer.measure(name, style, softWrap = false, maxLines = 1).size.width <= room }
+        if (large) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(name, style = style, color = colors.on, maxLines = 1, softWrap = false, modifier = Modifier.semantics { heading() })
+            if (next != null) Text(
+                next, style = style, color = colors.peek, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+                modifier = Modifier.weight(1f).redesignPress(role = Role.Button, onClickLabel = stringResource(Res.string.next_exercise_btn), onClick = onNext)
+            )
+        } else BasicText(
+            text = name,
+            style = style.merge(color = colors.on, lineHeight = 1.14.em, letterSpacing = (-0.9).sp),
+            autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 36.sp, stepSize = 2.sp),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(end = Redesign.Margin).heightIn(max = 84.dp).semantics { heading() }
+        )
+    }
+}
+
 @Composable
 private fun ExpandedHeader(
     targetExState: WorkoutExerciseState,
@@ -185,132 +216,88 @@ private fun ExpandedHeader(
     onOpenDetail: (Int) -> Unit,
     setupNote: String?
 ) {
+    val colors = rememberRedesignColors()
     val toolsOnOwnRow = HeaderLayout.toolsOnOwnRow(
         widthDp = workoutWindowWidthDp().toFloat(),
         fontScale = LocalDensity.current.fontScale
     )
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-        ) {
+    val name = ExerciseTranslations.translate(targetExState.exercise.nome, languageCode)
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(start = Redesign.Margin, top = 2.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        if (state.exerciseMediaEnabled) {
+            Row(Modifier.fillMaxWidth().padding(end = Redesign.Margin), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ExerciseName(name, next = null, colors, Modifier.weight(1f))
+                LocalExercisePlatformUi.current.MediaSlot(
+                    fileName = exerciseMedia[targetExState.exercise.id],
+                    onOpen = { ui.mediaViewer = targetExState.exercise.id to name },
+                    onAdd = { pickMedia(targetExState.exercise.id) },
+                    size = workoutMediaThumbSize(),
+                    playing = !largeMediaVisible
+                )
+            }
+        } else {
+            val next = state.exercises.getOrNull(targetIndex + 1)?.exercise?.nome?.let { ExerciseTranslations.translate(it, languageCode) }
+            ExerciseName(name, next, colors, Modifier.fillMaxWidth()) { viewModel.nextExercise() }
+        }
+        Column(Modifier.fillMaxWidth().padding(end = Redesign.Margin), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (toolsOnOwnRow) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    ExerciseTools(targetExState, targetIndex, state, ui, viewModel, onOpenDetail)
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                HeaderPills(targetExState, targetIndex, state, ui, prescriptionLabels, Modifier.fillMaxWidth())
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    HeaderPills(targetExState, targetIndex, state, ui, prescriptionLabels, Modifier.weight(1f))
-                    ExerciseTools(targetExState, targetIndex, state, ui, viewModel, onOpenDetail)
-                }
+                Plan(targetExState, languageCode, colors, Modifier.fillMaxWidth())
+                ExerciseTools(targetExState, targetIndex, state, ui, viewModel, onOpenDetail)
+            } else Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Plan(targetExState, languageCode, colors, Modifier.weight(1f))
+                ExerciseTools(targetExState, targetIndex, state, ui, viewModel, onOpenDetail)
             }
-            val exerciseDisplayName = ExerciseTranslations.translate(targetExState.exercise.nome, languageCode)
-            Spacer(modifier = Modifier.height(8.dp))
-            // The type of equipment (barbell, cable...) is a quiet line over the name: it never changes, unlike the
-            // specific cable or machine picked below. An exercise without a type has no line.
-            exerciseRowEquipment(targetExState.exercise)?.let { equipmentType ->
-                val category = ExerciseTranslations.translateCategory(targetExState.exercise.categoria, languageCode)
-                Text(
-                    text = "$category · $equipmentType".uppercaseUi(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = OnSurfaceVariant,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-            }
-            if (state.exerciseMediaEnabled) {
-                // The thumbnail takes width from the name, so the name steps down one size
-                // to wrap onto the same number of lines it did at full width.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = exerciseDisplayName,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = OnSurface,
-                        fontWeight = FontWeight.Black,
-                        modifier = Modifier.weight(1f)
-                    )
-                    LocalExercisePlatformUi.current.MediaSlot(
-                        fileName = exerciseMedia[targetExState.exercise.id],
-                        onOpen = { ui.mediaViewer = targetExState.exercise.id to exerciseDisplayName },
-                        onAdd = { pickMedia(targetExState.exercise.id) },
-                        size = workoutMediaThumbSize(),
-                        playing = !largeMediaVisible
-                    )
-                }
-            } else {
-                Text(
-                    text = exerciseDisplayName,
-                    style = MaterialTheme.typography.displaySmall,
-                    color = OnSurface,
-                    fontWeight = FontWeight.Black
-                )
-            }
+            HeaderBadges(targetExState, targetIndex, state, ui, prescriptionLabels, colors)
+
             // Which cable or machine (its weights are kept apart), then how it is set up (issue #67)
             val allEquipment by viewModel.equipment.collectAsState()
             val equipmentName = allEquipment.firstOrNull { it.id == targetExState.equipmentId }?.name
             val openSetup = {
                 ui.setupSheetEquipment = targetExState.equipmentId
-                ui.setupSheetFor = targetExState.exercise.id to exerciseDisplayName
+                ui.setupSheetFor = targetExState.exercise.id to name
             }
             val showEquipment = !targetExState.isCardio
             if (showEquipment || state.exerciseSetupVisible) {
-                Spacer(modifier = Modifier.height(12.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (showEquipment) EquipmentChip(name = equipmentName, onClick = { ui.equipmentSheetFor = targetIndex })
-                    if (state.exerciseSetupVisible && setupNote == null) ExerciseSetupAddChip(onClick = openSetup)
-                }
-                if (state.exerciseSetupVisible && setupNote != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ExerciseSetupCard(note = setupNote, onClick = openSetup)
-                }
-                val start = targetExState.equipmentStart
-                if (equipmentName != null && start != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    EquipmentStartCard(
-                        equipmentName = equipmentName,
-                        fromName = allEquipment.firstOrNull { it.id == start.fromEquipmentId }?.name,
-                        start = start,
-                        weightUnit = state.weightUnit,
-                        onStart = { viewModel.startFromOtherEquipment(targetIndex) },
-                        onDismiss = { viewModel.dismissEquipmentStart(targetIndex) }
-                    )
-                } else if (equipmentName != null && targetExState.previousPerformance != null) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    EquipmentWeightsLine(name = equipmentName)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (showEquipment) EquipmentChip(name = equipmentName, onClick = { ui.equipmentSheetFor = targetIndex })
+                        if (state.exerciseSetupVisible && setupNote == null) ExerciseSetupAddChip(onClick = openSetup)
+                    }
+                    if (state.exerciseSetupVisible && setupNote != null) ExerciseSetupCard(note = setupNote, onClick = openSetup)
+                    val start = targetExState.equipmentStart
+                    if (equipmentName != null && start != null) {
+                        EquipmentStartCard(
+                            equipmentName = equipmentName,
+                            fromName = allEquipment.firstOrNull { it.id == start.fromEquipmentId }?.name,
+                            start = start,
+                            weightUnit = state.weightUnit,
+                            onStart = { viewModel.startFromOtherEquipment(targetIndex) },
+                            onDismiss = { viewModel.dismissEquipmentStart(targetIndex) }
+                        )
+                    } else if (equipmentName != null && targetExState.previousPerformance != null) EquipmentWeightsLine(name = equipmentName)
                 }
             }
-        }
-
-        // Only with the switch in Workout settings; a deload workout does not progress: its weights are the deload share of the last normal ones
-        targetExState.progressionToShow?.takeIf { state.progressionSuggestionEnabled && !state.isDeload }?.let { suggestion ->
-            ProgressionSuggestionCard(
-                suggestion = suggestion,
-                weightUnit = state.weightUnit,
-                onApply = { viewModel.applyProgression(targetIndex) },
-                onDismiss = { viewModel.dismissProgression(targetIndex) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, bottom = 12.dp)
-            )
+            // Only with the switch in Workout settings; a deload workout does not progress: its weights are the deload share of the last normal ones
+            targetExState.progressionToShow?.takeIf { state.progressionSuggestionEnabled && !state.isDeload }?.let { suggestion ->
+                ProgressionSuggestionCard(
+                    suggestion = suggestion,
+                    weightUnit = state.weightUnit,
+                    onApply = { viewModel.applyProgression(targetIndex) },
+                    onDismiss = { viewModel.dismissProgression(targetIndex) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }
 
 /** One row of the name, the week and the tools: the header once the sets have been scrolled. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CompactHeader(
     targetExState: WorkoutExerciseState,
@@ -322,176 +309,113 @@ private fun CompactHeader(
     onOpenDetail: (Int) -> Unit,
     setupNote: String?
 ) {
-    val exerciseDisplayName = ExerciseTranslations.translate(targetExState.exercise.nome, languageCode)
-    Column(modifier = Modifier.fillMaxWidth()) {
+    val colors = rememberRedesignColors()
+    val name = ExerciseTranslations.translate(targetExState.exercise.nome, languageCode)
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Redesign.Margin)) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(COMPACT_HEIGHT)
-                .padding(horizontal = 20.dp),
+            modifier = Modifier.fillMaxWidth().height(COMPACT_HEIGHT),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = exerciseDisplayName,
-                style = MaterialTheme.typography.titleMedium,
-                color = OnSurface,
-                fontWeight = FontWeight.Black,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                name, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.ExtraBold, color = colors.on, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
             )
-            if (targetExState.isAdvanced) {
-                state.programWeek?.let { week ->
-                    PrescriptionPill(
-                        text = stringResource(Res.string.week_short, week),
-                        containerColor = Primary,
-                        contentColor = OnPrimary,
-                        emphasized = true
-                    )
-                }
-            }
+            if (targetExState.isAdvanced) state.programWeek?.let { SmallBadge(stringResource(Res.string.week_short, it), colors, strong = true) }
             ExerciseTools(targetExState, targetIndex, state, ui, viewModel, onOpenDetail)
         }
         // The setup stays readable once the header is collapsed, on one line
-        if (setupNote != null) {
-            ExerciseSetupLine(
-                note = setupNote,
-                onClick = {
-                    ui.setupSheetEquipment = targetExState.equipmentId
-                    ui.setupSheetFor = targetExState.exercise.id to exerciseDisplayName
-                },
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp)
-            )
+        if (setupNote != null) ExerciseSetupLine(
+            note = setupNote,
+            onClick = {
+                ui.setupSheetEquipment = targetExState.equipmentId
+                ui.setupSheetFor = targetExState.exercise.id to name
+            },
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
+    }
+}
+
+/** How much the exercise asks for, large, then its rest, muscle and type of equipment. */
+@Composable
+private fun Plan(targetExState: WorkoutExerciseState, languageCode: String, colors: RedesignColors, modifier: Modifier) {
+    // An advanced exercise reads what the current week prescribes: the plan's own sets and reps targets are only kept
+    // in step with the first week
+    val weekTargets = if (targetExState.isAdvanced) PrescriptionExpander.legacyTargets(targetExState.blocks) else null
+    val seconds = targetExState.timeTargetSeconds ?: targetExState.sets.firstOrNull()?.timeSeconds ?: 45
+    val reps = when {
+        targetExState.isTimeAndReps -> stringResource(Res.string.time_reps_value, seconds, targetExState.repsGoal ?: 0)
+        targetExState.isTimeAndWeight -> "${seconds}s"
+        else -> weekTargets?.second ?: targetExState.repsDisplay.takeIf { it.isNotBlank() }
+            ?: targetExState.sets.map { it.reps }.let { all -> if (all.distinct().size <= 1) "${all.firstOrNull() ?: 0}" else all.joinToString("-") }
+    }
+    // One loaded from the 1RM says so in its badges: its sets differ from each other
+    val usesPercent = targetExState.isAdvanced && targetExState.blocks.any { it.intensityType == IntensityType.PERCENT }
+    // The rest of an advanced exercise belongs to each of its sets
+    val rest = (targetExState.customRestSeconds ?: targetExState.planDetails?.recuperoTarget)?.takeIf { it > 0 && !targetExState.isAdvanced }
+    val category = ExerciseTranslations.translateCategory(targetExState.exercise.categoria, languageCode)
+    val kind = listOfNotNull(category, exerciseRowEquipment(targetExState.exercise)).joinToString(" · ")
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!usesPercent) BasicText(
+            text = "${weekTargets?.first ?: targetExState.sets.size} × $reps",
+            style = LocalTextStyle.current.merge(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp, color = colors.on),
+            autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 30.sp, stepSize = 2.sp),
+            maxLines = 1,
+            // A long plan ("3 × 12-10-8") leaves room for the lines beside it
+            modifier = Modifier.weight(1f, fill = false).heightIn(max = 40.dp)
+        )
+        Column(Modifier.widthIn(max = 108.dp)) {
+            if (rest != null) PlanLine(stringResource(Res.string.workout_rest_note, DurationDigits.format(rest)), colors)
+            PlanLine(kind, colors)
         }
     }
 }
 
-/**
- * What the exercise prescribes, as pills: the week and the 1RM it is loaded from (an advanced exercise), or sets by
- * reps, then the story of a changed program, and the superset and EMOM badges.
- */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HeaderPills(
+private fun PlanLine(text: String, colors: RedesignColors) = Text(
+    text, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
+)
+
+/** The week and the 1RM an advanced exercise is loaded from, the story of a changed program, superset and EMOM. */
+@Composable
+private fun HeaderBadges(
     targetExState: WorkoutExerciseState,
     targetIndex: Int,
     state: WorkoutState,
     ui: WorkoutScreenUiState,
     prescriptionLabels: PrescriptionLabels,
-    modifier: Modifier
+    colors: RedesignColors
 ) {
-    // An advanced exercise reads what the current week prescribes: the plan's own
-    // sets and reps targets are only kept in step with the first week
-    val weekTargets = if (targetExState.isAdvanced) {
-        PrescriptionExpander.legacyTargets(targetExState.blocks)
-    } else null
-    val setsCount = weekTargets?.first ?: targetExState.sets.size
-    val repsCount = if (targetExState.isTimeAndReps) {
-        val sec = targetExState.timeTargetSeconds ?: targetExState.sets.firstOrNull()?.timeSeconds ?: 45
-        stringResource(Res.string.time_reps_value, sec, targetExState.repsGoal ?: 0)
-    } else if (targetExState.isTimeAndWeight) {
-        val sec = targetExState.timeTargetSeconds ?: targetExState.sets.firstOrNull()?.timeSeconds ?: 45
-        "${sec}s"
-    } else {
-        weekTargets?.second ?: targetExState.repsDisplay.takeIf { it.isNotBlank() } ?: run {
-            if (targetExState.sets.isEmpty()) "0"
-            else {
-                val allReps = targetExState.sets.map { it.reps }
-                if (allReps.distinct().size == 1) allReps.first().toString()
-                else allReps.joinToString("-")
-            }
-        }
-    }
+    val week = state.programWeek?.takeIf { targetExState.isAdvanced }
+    val usesPercent = targetExState.isAdvanced && targetExState.blocks.any { it.intensityType == IntensityType.PERCENT }
+    val edit = targetExState.lastProgramEdit?.takeIf { targetExState.isAdvanced }
+    val manualEmom = targetExState.emomStartIndex != null && targetExState.exercise.id in ui.emomManualExercises
+    if (week == null && !usesPercent && edit == null && !manualEmom && targetExState.supersetId == null) return
     FlowRow(
-        modifier = modifier.animateContentSize(WorkoutMotion.spatial()),
+        modifier = Modifier.animateContentSize(WorkoutMotion.spatial()),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
-        if (targetExState.isAdvanced) {
-            state.programWeek?.let { week ->
-                PrescriptionPill(
-                    text = stringResource(Res.string.week_short, week),
-                    containerColor = Primary,
-                    contentColor = OnPrimary,
-                    emphasized = true
-                )
-            }
-            val usesPercent = targetExState.blocks.any { it.intensityType == IntensityType.PERCENT }
-            if (usesPercent) {
-                PrescriptionPill(
-                    text = targetExState.oneRepMaxKg?.let { stringResource(Res.string.one_rep_max_value, prescriptionLabels.weight(it)) }
-                        ?: stringResource(Res.string.one_rep_max_missing),
-                    containerColor = if (targetExState.oneRepMaxKg != null) Primary.copy(alpha = 0.12f) else Error.copy(alpha = 0.12f),
-                    contentColor = if (targetExState.oneRepMaxKg != null) Primary else Error
-                )
-            } else {
-                Text(
-                    text = "$setsCount × $repsCount",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Primary,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
-            // The program of this exercise was changed during the workout: tap for the story
-            targetExState.lastProgramEdit?.let { edit ->
-                ProgramEditPill(edit, Modifier.clickable { ui.programHistoryFor = targetIndex })
-            }
-        } else {
-            Text(
-                text = "$setsCount × $repsCount",
-                style = MaterialTheme.typography.titleMedium,
-                color = Primary,
-                fontWeight = FontWeight.ExtraBold
-            )
+        if (week != null) SmallBadge(stringResource(Res.string.week_short, week), colors, strong = true)
+        if (usesPercent) {
+            val max = targetExState.oneRepMaxKg
+            if (max != null) SmallBadge(stringResource(Res.string.one_rep_max_value, prescriptionLabels.weight(max)), colors)
+            else SmallBadge(stringResource(Res.string.one_rep_max_missing), colors, outlined = true)
         }
-        if (targetExState.emomStartIndex != null && targetExState.exercise.id in ui.emomManualExercises) {
-            BadgePill(
-                text = stringResource(Res.string.emom_use_timer),
-                color = Tertiary,
-                onClick = { ui.emomManualExercises = ui.emomManualExercises - targetExState.exercise.id }
-            )
-        }
-        if (targetExState.supersetId != null) {
-            BadgePill(text = stringResource(Res.string.superset).uppercaseUi(), color = Primary, onClick = null)
-        }
-    }
-}
-
-/** The superset and EMOM badges: a timer icon and a word in a pill of the colour of the badge. */
-@Composable
-private fun BadgePill(text: String, color: androidx.compose.ui.graphics.Color, onClick: (() -> Unit)?) {
-    val content: @Composable () -> Unit = {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Timer,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(14.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                color = color,
-                fontWeight = FontWeight.Black
-            )
-        }
-    }
-    if (onClick != null) {
-        Surface(onClick = onClick, color = color.copy(alpha = 0.15f), shape = RoundedCornerShape(8.dp), content = content)
-    } else {
-        Surface(color = color.copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp), content = content)
+        // The program of this exercise was changed during the workout: tap for the story
+        if (edit != null) ProgramEditPill(edit, Modifier.redesignPress(role = Role.Button) { ui.programHistoryFor = targetIndex })
+        if (manualEmom) SmallBadge(
+            stringResource(Res.string.emom_use_timer), colors, strong = true, icon = Icons.Rounded.Timer,
+            modifier = Modifier.redesignPress(role = Role.Button) { ui.emomManualExercises -= targetExState.exercise.id }
+        )
+        if (targetExState.supersetId != null) SmallBadge(stringResource(Res.string.superset), colors, icon = Icons.Rounded.Link)
     }
 }
 
 /**
- * The tools of the exercise in one tonal group, in the order they always had: link to the next exercise as a
- * superset, edit the program, details, swap. 44 dp wide each and 48 dp tall.
+ * The tools of the exercise in one capsule, in the order they always had: link to the next exercise as a superset,
+ * edit the program, details, swap.
  */
 @Composable
 fun ExerciseTools(
@@ -502,63 +426,62 @@ fun ExerciseTools(
     viewModel: WorkoutModel,
     onOpenDetail: (Int) -> Unit
 ) {
+    val colors = rememberRedesignColors()
     val groupLabel = stringResource(Res.string.exercise_tools_group)
-    val glass = headerGlassOn()
-    // The neutral icon colour: on the tonal group it is the container's own, on glass it is the plain one
-    val neutral = if (glass) OnSurface else OnSecondaryContainer
     Row(
         modifier = Modifier
             .guideAnchor(GuideTip.WorkoutTools, enabled = targetIndex == state.currentExerciseIndex)
-            .then(
-                if (glass) Modifier.headerGroupGlass()
-                else Modifier.clip(RoundedCornerShape(16.dp)).background(SecondaryContainer)
-            )
-            .semantics { contentDescription = groupLabel },
-        horizontalArrangement = Arrangement.spacedBy(0.dp)
+            .height(48.dp)
+            .topControlSurface(colors)
+            .semantics { contentDescription = groupLabel }
+            .padding(horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (targetIndex < state.exercises.lastIndex) {
+        if (!targetExState.isCardio && targetIndex < state.exercises.lastIndex) {
             val nextEx = state.exercises[targetIndex + 1]
             val isLinked = targetExState.supersetId != null && targetExState.supersetId == nextEx.supersetId
             ToolButton(
                 icon = if (isLinked) Icons.Rounded.LinkOff else Icons.Rounded.Link,
                 description = stringResource(Res.string.toggle_superset_with_next),
-                tint = if (isLinked) Primary else neutral,
+                marked = isLinked,
+                colors = colors,
                 onClick = { viewModel.toggleSupersetWithNext(targetIndex) }
             )
         }
-        if (targetExState.isAdvanced && !targetExState.isCardio && !targetExState.isTimed) {
-            ToolButton(
-                icon = Icons.Rounded.DesignServices,
-                description = stringResource(Res.string.edit_program),
-                tint = if (targetExState.lastProgramEdit != null) Primary else neutral,
-                onClick = { ui.programEditFor = targetIndex }
-            )
-        }
-        if (!targetExState.isCardio) {
-            ToolButton(
-                icon = Icons.Rounded.Info,
-                description = stringResource(Res.string.exercise_detail_open),
-                tint = neutral,
-                onClick = { onOpenDetail(targetExState.exercise.id) }
-            )
-        }
+        if (targetExState.canEditProgram) ToolButton(
+            icon = Icons.Rounded.DesignServices,
+            description = stringResource(Res.string.edit_program),
+            marked = targetExState.lastProgramEdit != null,
+            colors = colors,
+            onClick = { ui.programEditFor = targetIndex }
+        )
+        ToolButton(
+            icon = Icons.Outlined.Info,
+            description = stringResource(Res.string.exercise_detail_open),
+            colors = colors,
+            onClick = { onOpenDetail(targetExState.exercise.id) }
+        )
         ToolButton(
             icon = Icons.Rounded.SwapHoriz,
             description = stringResource(Res.string.swap_exercise),
-            tint = neutral,
+            colors = colors,
             onClick = { ui.showSwapExerciseSheet = true }
         )
     }
 }
 
+internal val WorkoutExerciseState.canEditProgram: Boolean get() = isAdvanced && !isCardio && !isTimed
+
+/** [marked]: what the tool does is already on. */
 @Composable
-private fun ToolButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, tint: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+private fun ToolButton(icon: ImageVector, description: String, colors: RedesignColors, marked: Boolean = false, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(width = 44.dp, height = 48.dp)
-            .clickable(role = Role.Button, onClick = onClick),
+            .size(44.dp)
+            .redesignPress(role = Role.Button, onClick = onClick)
+            .then(if (marked) Modifier.padding(4.dp).background(colors.pick, CircleShape) else Modifier),
         contentAlignment = Alignment.Center
     ) {
-        Icon(imageVector = icon, contentDescription = description, tint = tint, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = description, tint = if (marked) colors.onPick else colors.on, modifier = Modifier.size(22.dp))
     }
 }

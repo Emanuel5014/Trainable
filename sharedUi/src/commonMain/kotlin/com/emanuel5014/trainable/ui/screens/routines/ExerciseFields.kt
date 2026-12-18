@@ -1,6 +1,5 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
-import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,9 +41,17 @@ import com.emanuel5014.trainable.domain.prescription.RepsDraft
 import com.emanuel5014.trainable.domain.prescription.RepsError
 import com.emanuel5014.trainable.domain.prescription.RepsMode
 import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.duration
+import com.emanuel5014.trainable.sharedui.resources.exercise_duration_sets
+import com.emanuel5014.trainable.sharedui.resources.exercise_rest
+import com.emanuel5014.trainable.sharedui.resources.exercise_rest_between
 import com.emanuel5014.trainable.sharedui.resources.exercise_sets_reps
+import com.emanuel5014.trainable.sharedui.resources.exercise_sets_reps_time
+import com.emanuel5014.trainable.sharedui.resources.exercise_sets_time
+import com.emanuel5014.trainable.sharedui.resources.exercise_target_time
 import com.emanuel5014.trainable.sharedui.resources.reps
 import com.emanuel5014.trainable.sharedui.resources.reps_fixed_hint
+import com.emanuel5014.trainable.sharedui.resources.reps_goal_label
 import com.emanuel5014.trainable.sharedui.resources.reps_hint
 import com.emanuel5014.trainable.sharedui.resources.reps_list_error
 import com.emanuel5014.trainable.sharedui.resources.reps_maximum
@@ -67,6 +74,8 @@ import com.emanuel5014.trainable.ui.redesign.RedesignField
 import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
 import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
 import com.emanuel5014.trainable.ui.redesign.SheetRows
+import com.emanuel5014.trainable.ui.redesign.redesignButton
+import kotlinx.coroutines.flow.firstOrNull
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -244,3 +253,52 @@ internal fun Strip(
     typeUpTo: Int = range.last,
     onPick: (Int) -> Unit
 ) = IntStrip(stringResource(label), value, range, colors, unit = unit, step = step, typeUpTo = typeUpTo, onPick = onPick)
+
+/** The sets of an exercise held for a time. */
+@Composable
+internal fun TimeFields(sets: Int, seconds: Int, colors: RedesignColors, onSets: (Int) -> Unit, onSeconds: (Int) -> Unit) {
+    FieldLabel(stringResource(Res.string.exercise_sets_time), colors)
+    SheetRows(colors) {
+        Strip(Res.string.sets, sets, 1..MaxSets, colors, typeUpTo = 99, onPick = onSets)
+        SheetRowSeparator(colors, inset = 16.dp)
+        Strip(Res.string.exercise_target_time, seconds, 5..MaxSeconds, colors, unit = "s", step = 5, typeUpTo = 3600, onPick = onSeconds)
+    }
+}
+
+/** The sets of an exercise done as many times as it goes in a time. */
+@Composable
+internal fun TimeAndRepsFields(
+    sets: Int, repsGoal: Int, seconds: Int, colors: RedesignColors, onSets: (Int) -> Unit, onReps: (Int) -> Unit, onSeconds: (Int) -> Unit
+) {
+    FieldLabel(stringResource(Res.string.exercise_sets_reps_time), colors)
+    SheetRows(colors) {
+        Strip(Res.string.sets, sets, 1..MaxSets, colors, typeUpTo = 99, onPick = onSets)
+        SheetRowSeparator(colors, inset = 16.dp)
+        Strip(Res.string.reps_goal_label, repsGoal, 1..RepRange.MAX_REPS, colors, typeUpTo = 999, onPick = onReps)
+        SheetRowSeparator(colors, inset = 16.dp)
+        Strip(Res.string.exercise_target_time, seconds, 5..MaxSeconds, colors, unit = "s", step = 5, typeUpTo = 3600, onPick = onSeconds)
+    }
+}
+
+/** How long a cardio lasts, and how many times. */
+@Composable
+internal fun CardioFields(minutes: Int, sets: Int, colors: RedesignColors, onMinutes: (Int) -> Unit, onSets: (Int) -> Unit) {
+    FieldLabel(stringResource(Res.string.exercise_duration_sets), colors)
+    SheetRows(colors) {
+        Strip(Res.string.duration, minutes, 1..MaxCardioMinutes, colors, unit = "min", typeUpTo = 999, onPick = onMinutes)
+        SheetRowSeparator(colors, inset = 16.dp)
+        Strip(Res.string.sets, sets, 1..MaxSets, colors, onPick = onSets)
+    }
+}
+
+/** The rest after a set. */
+@Composable
+internal fun RestFields(rest: Int, colors: RedesignColors, onRest: (Int) -> Unit) {
+    FieldLabel(stringResource(Res.string.exercise_rest), colors)
+    SheetRows(colors) {
+        IntStrip(
+            stringResource(Res.string.exercise_rest_between), rest, 0..MaxSeconds, colors, step = 15, wide = true, typeUpTo = 3600, typedUnit = "s",
+            format = ::clock, onPick = onRest
+        )
+    }
+}

@@ -1,83 +1,83 @@
 package com.emanuel5014.trainable.ui.guide
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.toShape
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.domain.guide.FirstStep
 import com.emanuel5014.trainable.domain.guide.FirstSteps
-import com.emanuel5014.trainable.sharedui.resources.*
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.components.GymButtonText
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.close
+import com.emanuel5014.trainable.sharedui.resources.guide_first_steps_all
+import com.emanuel5014.trainable.sharedui.resources.guide_first_steps_all_done
+import com.emanuel5014.trainable.sharedui.resources.guide_first_steps_all_done_hint
+import com.emanuel5014.trainable.sharedui.resources.guide_first_steps_close
+import com.emanuel5014.trainable.sharedui.resources.guide_first_steps_count
+import com.emanuel5014.trainable.sharedui.resources.guide_first_steps_done
+import com.emanuel5014.trainable.sharedui.resources.guide_first_steps_go
+import com.emanuel5014.trainable.sharedui.resources.guide_first_steps_hidden
+import com.emanuel5014.trainable.sharedui.resources.guide_first_steps_hide
+import com.emanuel5014.trainable.sharedui.resources.guide_first_steps_title
+import com.emanuel5014.trainable.sharedui.resources.guide_step_backup
+import com.emanuel5014.trainable.sharedui.resources.guide_step_backup_hint
+import com.emanuel5014.trainable.sharedui.resources.guide_step_history
+import com.emanuel5014.trainable.sharedui.resources.guide_step_history_hint
+import com.emanuel5014.trainable.sharedui.resources.guide_step_routine
+import com.emanuel5014.trainable.sharedui.resources.guide_step_routine_hint
+import com.emanuel5014.trainable.sharedui.resources.guide_step_set
+import com.emanuel5014.trainable.sharedui.resources.guide_step_set_hint
+import com.emanuel5014.trainable.sharedui.resources.guide_step_setup
+import com.emanuel5014.trainable.sharedui.resources.guide_step_setup_hint
+import com.emanuel5014.trainable.sharedui.resources.guide_step_workout
+import com.emanuel5014.trainable.sharedui.resources.guide_step_workout_hint
 import com.emanuel5014.trainable.ui.components.LocalShowMessage
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.OnTertiary
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Shapes
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainer
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerLow
-import com.emanuel5014.trainable.ui.theme.Tertiary
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.ui.redesign.PageEyebrow
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignCard
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
+import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
+import com.emanuel5014.trainable.ui.redesign.SheetRows
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.SmallBadge
+import com.emanuel5014.trainable.ui.redesign.TimerRing
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -106,9 +106,8 @@ private val FirstStep.hint: StringResource
  * Shown only to who asked for the guide, until the steps are done and the card is closed, or until it is hidden.
  * [onStep] opens the place of a step; the Dashboard knows the workout to resume, the rest is plain navigation.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun FirstStepsCard(onStep: (FirstStep) -> Unit, modifier: Modifier = Modifier) {
+fun FirstStepsCard(colors: RedesignColors, onStep: (FirstStep) -> Unit, modifier: Modifier = Modifier) {
     val guide = LocalGuide.current ?: return
     val enabled by guide.firstStepsEnabled.collectAsState()
     val done by guide.stepsDone.collectAsState()
@@ -121,60 +120,37 @@ fun FirstStepsCard(onStep: (FirstStep) -> Unit, modifier: Modifier = Modifier) {
         showMessage(hiddenMessage)
     }
 
-    AnimatedVisibility(
-        visible = enabled && steps != null,
-        modifier = modifier,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically()
-    ) {
+    AnimatedVisibility(visible = enabled && steps != null, modifier = modifier, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
         val current = steps ?: return@AnimatedVisibility
         val next = FirstSteps.next(current)
-        val total = FirstStep.entries.size
-        val container = Primary.copy(alpha = 0.16f).compositeOver(SurfaceContainerLow)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(Shapes.extraLarge)
-                .background(container)
-                .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                StepsRing(done = current.size, total = total, modifier = Modifier.padding(top = 8.dp))
-                Column(modifier = Modifier.weight(1f).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        stringResource(Res.string.guide_first_steps_title).uppercaseUi(),
-                        style = MaterialTheme.typography.labelMedium, color = Primary,
-                        fontWeight = FontWeight.Black, letterSpacing = 1.sp
-                    )
-                    Text(
-                        stringResource(next?.title ?: Res.string.guide_first_steps_all_done),
-                        style = MaterialTheme.typography.titleLarge, color = OnSurface, fontWeight = FontWeight.Black
+        RedesignCard(body = colors.cardMid, modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    StepsRing(done = current.size, total = FirstStep.entries.size, colors = colors)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        PageEyebrow(stringResource(Res.string.guide_first_steps_title), colors)
+                        Text(
+                            stringResource(next?.title ?: Res.string.guide_first_steps_all_done), fontSize = 20.sp, lineHeight = 25.sp,
+                            fontWeight = FontWeight.SemiBold, color = colors.on
+                        )
+                    }
+                    SheetRoundButton(
+                        Icons.Rounded.Close, stringResource(Res.string.guide_first_steps_hide), colors, Modifier.align(Alignment.Top),
+                        size = Redesign.TopControl, onClick = hide
                     )
                 }
-                IconButton(onClick = hide, modifier = Modifier.align(Alignment.Top)) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.guide_first_steps_hide), tint = OnSurfaceVariant)
-                }
-            }
-            Text(
-                stringResource(next?.hint ?: Res.string.guide_first_steps_all_done_hint),
-                style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant,
-                modifier = Modifier.padding(end = 8.dp)
-            )
-            Row(modifier = Modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (next != null) {
-                    GymButton(onClick = { onStep(next) }, height = 48, modifier = Modifier.weight(1f)) {
-                        GymButtonText(stringResource(Res.string.guide_first_steps_go).uppercaseUi(), FontWeight.Black)
-                    }
-                    GymButton(
-                        onClick = { showAll = true }, height = 48, modifier = Modifier.weight(1f),
-                        containerColor = Primary.copy(alpha = 0.22f).compositeOver(container), contentColor = OnSurface
-                    ) {
-                        GymButtonText(stringResource(Res.string.guide_first_steps_all).uppercaseUi(), FontWeight.Black)
-                    }
-                } else {
-                    GymButton(onClick = { guide.setFirstStepsEnabled(false) }, height = 48, modifier = Modifier.weight(1f)) {
-                        GymButtonText(stringResource(Res.string.guide_first_steps_close).uppercaseUi(), FontWeight.Black)
+                Text(
+                    stringResource(next?.hint ?: Res.string.guide_first_steps_all_done_hint), fontSize = 14.sp, lineHeight = 19.sp,
+                    fontWeight = FontWeight.Medium, color = colors.onVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (next != null) {
+                        SheetButton(stringResource(Res.string.guide_first_steps_all), colors, Modifier.weight(1f), height = 48.dp) { showAll = true }
+                        SheetButton(stringResource(Res.string.guide_first_steps_go), colors, Modifier.weight(1f), main = true, height = 48.dp) { onStep(next) }
+                    } else {
+                        SheetButton(stringResource(Res.string.guide_first_steps_close), colors, Modifier.weight(1f), main = true, height = 48.dp) {
+                            guide.setFirstStepsEnabled(false)
+                        }
                     }
                 }
             }
@@ -197,157 +173,77 @@ fun FirstStepsCard(onStep: (FirstStep) -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** "2/6" inside a ring that fills as the steps are done; the done colour of the app, not the accent. */
+/** "2/6" inside a ring that fills as the steps are done. */
 @Composable
-private fun StepsRing(done: Int, total: Int, modifier: Modifier = Modifier) {
-    val share by animateFloatAsState(done / total.toFloat())
-    val track = Primary.copy(alpha = 0.28f)
-    val fill = Tertiary
+private fun StepsRing(done: Int, total: Int, colors: RedesignColors) {
     val label = stringResource(Res.string.guide_first_steps_count, done, total)
-    Box(modifier = modifier.size(64.dp).clearAndSetSemantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(64.dp)) {
-            val stroke = 7.dp.toPx()
-            val inset = stroke / 2
-            val arc = Size(size.width - stroke, size.height - stroke)
-            drawArc(track, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
-            drawArc(fill, -90f, 360f * share, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
-        }
-        Text("$done/$total", style = MaterialTheme.typography.titleMedium, color = OnSurface, fontWeight = FontWeight.Black)
+    TimerRing(done / total.toFloat(), 60.dp, 6.dp, colors, Modifier.clearAndSetSemantics { contentDescription = label }, color = colors.done, moving = false) {
+        Text("$done/$total", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.on)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FirstStepsSheet(done: Set<FirstStep>, onStep: (FirstStep) -> Unit, onHide: () -> Unit, onDismiss: () -> Unit) {
+    val colors = rememberRedesignColors()
     val next = FirstSteps.next(done)
     val steps = FirstStep.entries
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Surface,
-        tonalElevation = 0.dp
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = ResponsiveSize.cardPadding)
-                .padding(bottom = 12.dp)
-                .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(
-                    modifier = Modifier.size(52.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(Primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Explore, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(26.dp))
+    RedesignSheet(
+        colors, onDismiss,
+        header = { close ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.weight(1f)) {
+                    SheetTitle(stringResource(Res.string.guide_first_steps_count, done.size, steps.size), stringResource(Res.string.guide_first_steps_title), colors)
                 }
-                Column {
-                    Text(
-                        stringResource(Res.string.guide_first_steps_title).uppercaseUi(),
-                        style = MaterialTheme.typography.headlineMedium, color = OnSurface, fontWeight = FontWeight.Black
-                    )
-                    Text(
-                        stringResource(Res.string.guide_first_steps_count, done.size, steps.size),
-                        style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant
-                    )
-                }
-            }
-
-            // One segment a step: done, the one to do now, the ones after
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.clearAndSetSemantics { }) {
-                steps.forEach { step ->
-                    val color = when {
-                        step in done -> Tertiary
-                        step == next -> Primary
-                        else -> SurfaceContainerHighest
-                    }
-                    Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(color))
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                steps.forEachIndexed { index, step ->
-                    StepRow(
-                        number = index + 1,
-                        step = step,
-                        isDone = step in done,
-                        isNext = step == next,
-                        shape = when {
-                            step == next -> RoundedCornerShape(50)
-                            index == 0 -> RoundedCornerShape(20.dp, 20.dp, 4.dp, 4.dp)
-                            index == steps.lastIndex -> RoundedCornerShape(4.dp, 4.dp, 20.dp, 20.dp)
-                            else -> RoundedCornerShape(4.dp)
-                        },
-                        onClick = { onStep(step) }
-                    )
-                }
-            }
-
-            TextButton(onClick = onHide, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
-                Text(
-                    stringResource(Res.string.guide_first_steps_hide).uppercaseUi(),
-                    color = OnSurface, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.6.sp
-                )
+                SheetRoundButton(Icons.Rounded.Close, stringResource(Res.string.close), colors, size = Redesign.TopControl, onClick = close)
             }
         }
+    ) {
+        // One segment a step: done, the one to do now, the ones after
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            steps.forEach { step ->
+                val color = when {
+                    step in done -> colors.done
+                    step == next -> colors.accent.copy(alpha = 0.5f)
+                    else -> colors.track
+                }
+                Box(Modifier.weight(1f).height(6.dp).background(color, CircleShape))
+            }
+        }
+        SheetRows(colors) {
+            steps.forEachIndexed { index, step ->
+                if (index > 0) SheetRowSeparator(colors, inset = 64.dp)
+                StepRow(index + 1, step, isDone = step in done, isNext = step == next, colors) { onStep(step) }
+            }
+        }
+        SheetButton(stringResource(Res.string.guide_first_steps_hide), colors, Modifier.fillMaxWidth(), height = 48.dp, onClick = onHide)
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StepRow(number: Int, step: FirstStep, isDone: Boolean, isNext: Boolean, shape: RoundedCornerShape, onClick: () -> Unit) {
-    val container = if (isNext) Primary.copy(alpha = 0.16f).compositeOver(SurfaceContainer) else SurfaceContainer
+private fun StepRow(number: Int, step: FirstStep, isDone: Boolean, isNext: Boolean, colors: RedesignColors, onClick: () -> Unit) {
     Row(
-        modifier = Modifier
+        Modifier
             .fillMaxWidth()
-            .heightIn(min = if (isNext) 76.dp else 60.dp)
-            .clip(shape)
-            .background(container)
-            .then(if (isNext) Modifier.border(2.dp, Primary.copy(alpha = 0.7f), shape) else Modifier)
-            .clickable(enabled = !isDone, role = Role.Button, onClick = onClick)
-            .padding(horizontal = if (isNext) 18.dp else 14.dp, vertical = 8.dp),
+            .heightIn(min = 60.dp)
+            .background(if (isNext) colors.track else Color.Transparent)
+            .then(if (isDone) Modifier else Modifier.redesignPress(role = Role.Button, onClick = onClick))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        val badgeShape = when {
-            isDone -> CircleShape
-            isNext -> MaterialShapes.Cookie9Sided.toShape()
-            else -> RoundedCornerShape(11.dp)
+        val body = if (isDone) colors.done else if (isNext) colors.action else colors.track
+        val ink = if (isDone) colors.onDone else if (isNext) colors.onAction else colors.onVariant
+        Box(Modifier.size(36.dp).background(body, CircleShape), contentAlignment = Alignment.Center) {
+            if (isDone) Icon(Icons.Rounded.Check, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+            else Text(number.toString(), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = ink)
         }
-        val badgeColor = when {
-            isDone -> Tertiary
-            isNext -> Primary
-            else -> SurfaceContainerHighest
-        }
-        Box(Modifier.size(36.dp).clip(badgeShape).background(badgeColor), contentAlignment = Alignment.Center) {
-            if (isDone) {
-                Icon(Icons.Rounded.Check, contentDescription = null, tint = OnTertiary, modifier = Modifier.size(20.dp))
-            } else {
-                Text(
-                    number.toString(), fontWeight = FontWeight.Black,
-                    color = if (isNext) MaterialTheme.colorScheme.onPrimary else OnSurfaceVariant
-                )
-            }
-        }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(Modifier.weight(1f)) {
             Text(
-                stringResource(step.title), style = MaterialTheme.typography.titleMedium,
-                color = if (isDone) OnSurfaceVariant else OnSurface,
-                fontWeight = if (isNext) FontWeight.ExtraBold else FontWeight.Bold
+                stringResource(step.title), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold,
+                color = if (isDone) colors.onVariant else colors.on
             )
-            if (!isDone) {
-                Text(stringResource(step.hint), style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
-            }
+            if (!isDone) Text(stringResource(step.hint), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = colors.onVariant)
         }
-        if (isDone) {
-            Text(
-                stringResource(Res.string.guide_first_steps_done).uppercaseUi(),
-                style = MaterialTheme.typography.labelMedium, color = Tertiary, fontWeight = FontWeight.ExtraBold
-            )
-        } else {
-            Spacer(Modifier.size(0.dp))
-        }
+        if (isDone) SmallBadge(stringResource(Res.string.guide_first_steps_done), colors)
     }
 }

@@ -61,6 +61,8 @@ import com.emanuel5014.trainable.ui.redesign.RedesignSheet
 import com.emanuel5014.trainable.ui.redesign.SheetTitle
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -273,8 +275,6 @@ fun ExercisePickerBottomSheet(
             initial = ExerciseForm(name = newExerciseName, category = lockedCategory ?: selectedCategory.orEmpty()),
             existingExercises = platformUi.namesInUse(),
             languageCode = languageCode,
-            showDescription = false,
-            showEquipment = true,
             nameRefusal = { typed -> refusedName?.takeIf { it.first == typed }?.second },
             onConfirm = { form ->
                 fun create() {

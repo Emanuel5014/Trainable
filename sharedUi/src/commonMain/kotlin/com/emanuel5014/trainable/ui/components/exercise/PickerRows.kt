@@ -1,6 +1,8 @@
 package com.emanuel5014.trainable.ui.components
 
-import com.emanuel5014.trainable.ui.redesign.redesignButton
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Tune
@@ -29,20 +32,25 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -64,12 +72,17 @@ import com.emanuel5014.trainable.sharedui.resources.exercise_detail_open
 import com.emanuel5014.trainable.sharedui.resources.exercise_favorite_marker
 import com.emanuel5014.trainable.sharedui.resources.exercise_filters_active_count
 import com.emanuel5014.trainable.sharedui.resources.exercise_filters_title
+import com.emanuel5014.trainable.sharedui.resources.past_time_title
 import com.emanuel5014.trainable.sharedui.resources.search_exercises
-import com.emanuel5014.trainable.ui.redesign.RedesignColors
-import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
 import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
+import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.util.uppercaseUi
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.isActive
 import org.jetbrains.compose.resources.stringResource
 
 /** A line drawing on a 24 by 24 grid. */
@@ -131,7 +144,7 @@ private val GroupRadius = 28.dp
 
 /**
  * An exercise to pick: its tile (its picture where the list has them), the name, and under it the star of a favorite,
- * the category, what it is done with and a [note]. [onInfoClick] opens its page.
+ * the category, what it is done with and a [note]. [onInfoClick] opens its page, [onPastTimesClick] the times it was done.
  */
 @Composable
 fun PickerExerciseRow(
@@ -142,59 +155,87 @@ fun PickerExerciseRow(
     onThumbnailClick: () -> Unit,
     onInfoClick: (() -> Unit)?,
     note: String? = null,
+    /** A word that tells this one from the others: the one being replaced, the one just chosen. */
+    mark: String? = null,
+    onPastTimesClick: (() -> Unit)? = null,
+    /** Its place among the ones picked together (1, 2, ...); null when it is not picked. */
+    selectionNumber: Int? = null,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
-) = Row(
-    modifier = Modifier
-        .fillMaxWidth()
-        .redesignPress(role = Role.Button, onClick = onClick)
-        .heightIn(min = 60.dp)
-        .padding(start = 12.dp, end = if (onInfoClick != null) 6.dp else 12.dp, top = 8.dp, bottom = 8.dp),
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-    verticalAlignment = Alignment.CenterVertically
 ) {
-    val media = exercise.mediaPath
-    when {
-        showThumbnail && media != null -> LocalExercisePlatformUi.current.ListThumbnail(media, onThumbnailClick, PickerPicture)
-        // As wide as a picture, so the names line up
-        showThumbnail -> Box(Modifier.size(PickerPicture), contentAlignment = Alignment.Center) { ExerciseTile(exercise, languageCode, colors, 40.dp) }
-        else -> ExerciseTile(exercise, languageCode, colors)
-    }
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            ExerciseTranslations.translate(exercise.nome, languageCode), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (exercise.isFavorite) Icon(
-                Icons.Rounded.Star, contentDescription = stringResource(Res.string.exercise_favorite_marker), tint = colors.accent, modifier = Modifier.size(15.dp)
-            )
-            val equipment = exerciseRowEquipment(exercise)
-            val category = ExerciseTranslations.translateCategory(exercise.categoria, languageCode)
-            Text(
-                text = buildAnnotatedString {
-                    append(category)
-                    if (equipment != null) {
-                        append(" · ")
-                        withStyle(SpanStyle(color = colors.on, fontWeight = FontWeight.Bold)) { append(equipment) }
-                    }
-                    if (note != null) append(" · $note")
-                },
-                fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-            if (exercise.id >= ExerciseEntity.FIRST_CUSTOM_ID) Text(
-                stringResource(Res.string.custom), fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = colors.onVariant, maxLines = 1,
-                modifier = Modifier.background(colors.track, CircleShape).padding(horizontal = 8.dp, vertical = 3.dp)
-            )
-        }
-    }
-    if (onInfoClick != null) Box(
-        Modifier.size(Redesign.TopControl).clip(CircleShape).redesignPress(role = Role.Button, onClick = onInfoClick), contentAlignment = Alignment.Center
+    val picked = selectionNumber != null
+    val body by animateColorAsState(if (picked || mark != null) colors.track else Color.Transparent, tween(RedesignMotion.OPEN), label = "picked")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .drawBehind { drawRect(body) }
+            .redesignPress(role = Role.Button, onLongClick = onLongClick, onClick = onClick)
+            .then(if (picked) Modifier.semantics { selected = true } else Modifier)
+            .heightIn(min = 60.dp)
+            .padding(start = 12.dp, end = if (onInfoClick != null) 6.dp else 12.dp, top = 8.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(32.dp).background(colors.track, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(
-                Icons.Outlined.Info, contentDescription = stringResource(Res.string.exercise_detail_open), tint = colors.onVariant, modifier = Modifier.size(18.dp)
-            )
+        val media = exercise.mediaPath
+        Crossfade(selectionNumber, animationSpec = tween(RedesignMotion.OPEN), label = "pick_number") { number ->
+            when {
+                number != null -> Box(Modifier.size(if (showThumbnail) PickerPicture else 32.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(if (showThumbnail) 40.dp else 32.dp).background(colors.pick, CircleShape), contentAlignment = Alignment.Center) {
+                        Text("$number", fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.onPick)
+                    }
+                }
+                showThumbnail && media != null -> LocalExercisePlatformUi.current.ListThumbnail(media, onThumbnailClick, PickerPicture)
+                // As wide as a picture, so the names line up
+                showThumbnail -> Box(Modifier.size(PickerPicture), contentAlignment = Alignment.Center) { ExerciseTile(exercise, languageCode, colors, 40.dp) }
+                else -> ExerciseTile(exercise, languageCode, colors)
+            }
         }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                ExerciseTranslations.translate(exercise.nome, languageCode), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (exercise.isFavorite) Icon(
+                    Icons.Rounded.Star, contentDescription = stringResource(Res.string.exercise_favorite_marker), tint = colors.accent, modifier = Modifier.size(15.dp)
+                )
+                val equipment = exerciseRowEquipment(exercise)
+                val category = ExerciseTranslations.translateCategory(exercise.categoria, languageCode)
+                Text(
+                    text = buildAnnotatedString {
+                        append(category)
+                        if (equipment != null) {
+                            append(" · ")
+                            withStyle(SpanStyle(color = colors.on, fontWeight = FontWeight.Bold)) { append(equipment) }
+                        }
+                        if (note != null) append(" · $note")
+                    },
+                    fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = colors.onVariant, maxLines = if (note != null) 2 else 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+                )
+                if (mark != null) RowMark(mark, colors, strong = true)
+                // When it was done last needs the room of the mark
+                if (note == null && exercise.id >= ExerciseEntity.FIRST_CUSTOM_ID) RowMark(stringResource(Res.string.custom), colors)
+            }
+        }
+        if (onInfoClick != null || onPastTimesClick != null) Row {
+            if (onInfoClick != null) RowRoundButton(Icons.Outlined.Info, stringResource(Res.string.exercise_detail_open), colors, onInfoClick)
+            if (onPastTimesClick != null) RowRoundButton(Icons.Rounded.Schedule, stringResource(Res.string.past_time_title), colors, onPastTimesClick)
+        }
+    }
+}
+
+@Composable
+private fun RowMark(text: String, colors: RedesignColors, strong: Boolean = false) = Text(
+    text, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = if (strong) colors.onPick else colors.onVariant, maxLines = 1,
+    modifier = Modifier.background(if (strong) colors.pick else colors.track, CircleShape).padding(horizontal = 8.dp, vertical = 3.dp)
+)
+
+@Composable
+private fun RowRoundButton(icon: ImageVector, description: String, colors: RedesignColors, onClick: () -> Unit) = Box(
+    Modifier.size(Redesign.TopControl).clip(CircleShape).redesignPress(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center
+) {
+    Box(Modifier.size(34.dp).background(colors.track, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = description, tint = colors.on, modifier = Modifier.size(18.dp))
     }
 }
 

@@ -1,54 +1,41 @@
 package com.emanuel5014.trainable.ui.components.heart
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MonitorHeart
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.close
+import com.emanuel5014.trainable.sharedui.resources.heart_privacy_eyebrow
 import com.emanuel5014.trainable.sharedui.resources.heart_privacy_text
 import com.emanuel5014.trainable.sharedui.resources.heart_privacy_title
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.Surface
+import com.emanuel5014.trainable.ui.redesign.RedesignCard
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.screens.settings.SettingsPage
+import com.emanuel5014.trainable.ui.screens.settings.settingsColors
 import org.jetbrains.compose.resources.stringResource
 
 /** What Trainable does with health data: the page Health Connect opens from its permission screen. */
 @Composable
 fun HealthPrivacyContent(onClose: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Surface)
-            .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    SettingsPage(
+        title = stringResource(Res.string.heart_privacy_title), onBack = onClose, eyebrow = stringResource(Res.string.heart_privacy_eyebrow),
+        floating = { SheetButton(stringResource(Res.string.close), settingsColors(), icon = Icons.Rounded.Close, main = true, onClick = onClose) }
     ) {
-        Icon(Icons.Rounded.MonitorHeart, contentDescription = null, tint = Primary, modifier = Modifier.size(40.dp))
-        Text(
-            stringResource(Res.string.heart_privacy_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Black,
-            color = OnSurface
-        )
-        Text(stringResource(Res.string.heart_privacy_text), style = MaterialTheme.typography.bodyLarge, color = OnSurfaceVariant)
-        TextButton(onClick = onClose) { Text(stringResource(Res.string.close), fontWeight = FontWeight.Bold) }
+        val colors = settingsColors()
+        RedesignCard(colors.cardMid, Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
+            HeartBadge(colors)
+            Text(
+                stringResource(Res.string.heart_privacy_text), fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, color = colors.on,
+                modifier = Modifier.padding(top = 14.dp)
+            )
+        }
     }
 }

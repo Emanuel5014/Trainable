@@ -31,18 +31,9 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,13 +42,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,10 +112,6 @@ import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
 import com.emanuel5014.trainable.ui.redesign.SheetRows
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.util.WeightUnitConverter
 import org.jetbrains.compose.resources.stringResource
 
@@ -529,115 +514,3 @@ private fun Chips(content: @Composable () -> Unit) = FlowRow(
 private fun Hint(text: String, colors: RedesignColors) = Text(
     text, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = colors.onVariant, modifier = Modifier.padding(horizontal = 16.dp)
 )
-
-/** Connected expressive toggle group (single choice). */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ConnectedToggleRow(
-    options: List<String>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    /** With very large text the options go one under the other instead of being cut short on one line. */
-    stackWhenTextIsLarge: Boolean = false
-) {
-    if (stackWhenTextIsLarge && LocalDensity.current.fontScale >= LARGE_TEXT_SCALE) {
-        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            options.forEachIndexed { index, label ->
-                ToggleButton(
-                    checked = index == selectedIndex,
-                    onCheckedChange = { if (index != selectedIndex) onSelect(index) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ToggleButtonDefaults.toggleButtonColors(
-                        containerColor = SurfaceContainerHigh,
-                        contentColor = OnSurfaceVariant,
-                        checkedContainerColor = Primary,
-                        checkedContentColor = OnPrimary
-                    )
-                ) {
-                    Text(text = label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold)
-                }
-            }
-        }
-        return
-    }
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-    ) {
-        options.forEachIndexed { index, label ->
-            ToggleButton(
-                checked = index == selectedIndex,
-                onCheckedChange = { if (index != selectedIndex) onSelect(index) },
-                modifier = Modifier.weight(1f),
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                colors = ToggleButtonDefaults.toggleButtonColors(
-                    containerColor = SurfaceContainerHigh,
-                    contentColor = OnSurfaceVariant,
-                    checkedContainerColor = Primary,
-                    checkedContentColor = OnPrimary
-                ),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-/** − [ value ] + with a typed field in the middle for exact values. */
-@Composable
-fun NumberStepper(
-    value: Float,
-    step: Float,
-    range: ClosedFloatingPointRange<Float>,
-    label: String,
-    onValueChange: (Float) -> Unit,
-    modifier: Modifier = Modifier,
-    suffix: String = "",
-    onTick: () -> Unit = {}
-) {
-    var text by remember { mutableStateOf(PrescriptionFormatter.number(value)) }
-    LaunchedEffect(value) {
-        if (text.replace(',', '.').toFloatOrNull() != value) text = PrescriptionFormatter.number(value)
-    }
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        FilledTonalIconButton(
-            onClick = {
-                onTick()
-                onValueChange(LoadCalculator.roundTo(value - step, step).coerceIn(range.start, range.endInclusive))
-            },
-            colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = SurfaceContainerHigh, contentColor = Primary)
-        ) { Icon(Icons.Rounded.Remove, contentDescription = null) }
-        GymInputField(
-            value = text,
-            onValueChange = { raw ->
-                text = raw.filter { it.isDigit() || it == '.' || it == ',' }
-                text.replace(',', '.').toFloatOrNull()?.let { onValueChange(it.coerceIn(range.start, range.endInclusive)) }
-            },
-            label = if (suffix.isNotEmpty() && !label.contains(suffix)) "$label ($suffix)" else label,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
-            textAlign = TextAlign.Center
-        )
-        FilledTonalIconButton(
-            onClick = {
-                onTick()
-                onValueChange(LoadCalculator.roundTo(value + step, step).coerceIn(range.start, range.endInclusive))
-            },
-            colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = SurfaceContainerHigh, contentColor = Primary)
-        ) { Icon(Icons.Rounded.Add, contentDescription = null) }
-    }
-}
-
-private const val LARGE_TEXT_SCALE = 1.4f

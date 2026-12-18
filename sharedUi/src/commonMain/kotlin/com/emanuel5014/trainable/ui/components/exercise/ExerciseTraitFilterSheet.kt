@@ -7,16 +7,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,17 +44,18 @@ import com.emanuel5014.trainable.sharedui.resources.exercise_traits_muscles_coun
 import com.emanuel5014.trainable.sharedui.resources.filter_show_n_exercises
 import com.emanuel5014.trainable.sharedui.resources.filter_whole_zone
 import com.emanuel5014.trainable.ui.redesign.FieldLabel
+import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignChip
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.SheetRows
 import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import com.emanuel5014.trainable.ui.util.uppercaseUi
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.isActive
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -71,47 +71,36 @@ fun ExerciseSearchWithTraitFilter(
     onTraitFilterChange: (TraitFilter) -> Unit,
     resultCount: Int,
     languageCode: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPage: Boolean = false
 ) {
     var sheetOpen by remember { mutableStateOf(false) }
-    // The filter sits inside the search capsule, on a disc of its own so it reads as a button
-    ExerciseSearchField(
-        query = query,
-        onQueryChange = onQueryChange,
-        modifier = modifier,
-        trailing = {
-            ExerciseTraitFilterButton(
-                filter = traitFilter,
-                onClick = { sheetOpen = true },
-                modifier = Modifier.size(40.dp).clip(CircleShape).background(SurfaceContainerHighest)
-            )
-        }
-    )
-    if (sheetOpen) {
-        ExerciseTraitFilterSheet(
-            filter = traitFilter,
-            resultCount = resultCount,
-            languageCode = languageCode,
-            onFilterChange = onTraitFilterChange,
-            onDismiss = { sheetOpen = false }
-        )
-    }
+    ExerciseSearchField(query, onQueryChange, modifier, onPage) { ExerciseTraitFilterButton(traitFilter, onClick = { sheetOpen = true }) }
+    if (sheetOpen) ExerciseTraitFilterSheet(traitFilter, resultCount, languageCode, onTraitFilterChange, onDismiss = { sheetOpen = false })
 }
 
-/** The filter button: a badge counts the choices that are on, and shows nothing while none is. */
+/** The filter button: filled while the filter is on, with how many choices are on in its corner. */
 @Composable
 fun ExerciseTraitFilterButton(filter: TraitFilter, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = rememberRedesignColors()
     val title = stringResource(Res.string.exercise_filters_title)
     val description =
         if (filter.isActive) "$title, ${stringResource(Res.string.exercise_filters_active_count, filter.activeCount)}" else title
-    IconButton(onClick = onClick, modifier = modifier) {
-        BadgedBox(badge = { if (filter.isActive) Badge { Text(filter.activeCount.toString()) } }) {
+    Box(modifier) {
+        Box(
+            Modifier.size(Redesign.TopControl).redesignButton(CircleShape, if (filter.isActive) colors.action else colors.track, onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
             Icon(
-                imageVector = Icons.Rounded.FilterList,
-                contentDescription = description,
-                tint = if (filter.isActive) Primary else OnSurfaceVariant
+                Icons.Rounded.FilterList, contentDescription = description, tint = if (filter.isActive) colors.onAction else colors.on,
+                modifier = Modifier.size(20.dp)
             )
         }
+        if (filter.isActive) Box(
+            Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp).heightIn(min = 18.dp).widthIn(min = 18.dp)
+                .background(colors.on, CircleShape).padding(horizontal = 4.dp),
+            contentAlignment = Alignment.Center
+        ) { Text("${filter.activeCount}", fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.ExtraBold, color = colors.page) }
     }
 }
 

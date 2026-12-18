@@ -1,16 +1,8 @@
 package com.emanuel5014.trainable.ui.components
 
-import com.emanuel5014.trainable.ui.guide.guideAnchor
-import com.emanuel5014.trainable.ui.guide.GuideTip
-import com.emanuel5014.trainable.ui.util.bodyRunsToBottomEdge
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import com.emanuel5014.trainable.ui.util.rememberDisplayCornerRadius
-import com.emanuel5014.trainable.ui.util.concentricCornerRadius
-import com.kyant.shapes.UnevenRoundedRectangle
-import com.emanuel5014.trainable.ui.glass.LocalPanelGlass
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.util.lerp
+import com.emanuel5014.trainable.ui.redesign.sheetRim
+import com.emanuel5014.trainable.ui.redesign.sheet
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -19,34 +11,40 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.util.fastAny
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -60,42 +58,59 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.Velocity
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.fastAny
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.hub_panel_collapse
 import com.emanuel5014.trainable.sharedui.resources.hub_panel_expand
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerLow
+import com.emanuel5014.trainable.ui.glass.LocalPanelGlass
+import com.emanuel5014.trainable.ui.guide.GuideTip
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.redesignButton
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.util.bodyRunsToBottomEdge
+import com.emanuel5014.trainable.ui.util.concentricCornerRadius
+import com.emanuel5014.trainable.ui.util.rememberDisplayCornerRadius
+import com.kyant.shapes.UnevenRoundedRectangle
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 private val GRABBER_HEIGHT = 32.dp
-private val PANEL_SHAPE = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+private val PANEL_SHAPE = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)
 
 /**
  * As glass the hub floats like an iOS 26 sheet: inset from the screen sides and from the bottom, rounded on
@@ -105,7 +120,7 @@ private val PANEL_SHAPE = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
  */
 private val GLASS_PANEL_INSET = 8.dp
 /** The top corners of the glass panel; the bottom ones follow the screen (concentricCornerRadius). */
-private val GLASS_PANEL_TOP_RADIUS = 32.dp
+private val GLASS_PANEL_TOP_RADIUS = 36.dp
 
 /**
  * Where the bottom hub of the workout screen is: [expansion] is 1 when it is open and 0 when it is a thin strip,
@@ -286,6 +301,7 @@ fun HubPanel(
                 )
             }
         }
+        val colors = rememberRedesignColors()
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -298,11 +314,10 @@ fun HubPanel(
                     if (glass == null) Modifier
                     else Modifier.padding(horizontal = GLASS_PANEL_INSET).padding(bottom = GLASS_PANEL_INSET)
                 )
-                .then(if (glass == null) Modifier else glass.frost(Modifier, shape, SurfaceContainerLow)),
-            color = if (glass == null) SurfaceContainerLow else Color.Transparent,
+                .then(if (glass == null) Modifier else glass.frost(Modifier, shape, colors.sheet)),
+            color = if (glass == null) colors.sheet else Color.Transparent,
             shape = shape,
-            tonalElevation = if (glass == null) 8.dp else 0.dp,
-            shadowElevation = if (glass == null) 16.dp else 0.dp
+            border = if (glass == null) BorderStroke(0.5.dp, colors.sheetRim) else null
         ) {
             Column(modifier = Modifier.fillMaxWidth().then(if (glass == null) Modifier.navigationBarsPadding() else Modifier)) {
                 HubGrabber(sheet = sheet, hapticEnabled = hapticEnabled, onDismiss = dismiss)
@@ -446,7 +461,7 @@ private fun HubGrabber(sheet: HubSheetState, hapticEnabled: Boolean, onDismiss: 
                 .width(36.dp)
                 .height(4.dp)
                 .clip(CircleShape)
-                .background(OnSurfaceVariant.copy(alpha = 0.4f))
+                .background(rememberRedesignColors().onVariant.copy(alpha = 0.4f))
         )
     }
 }
@@ -485,11 +500,68 @@ private fun Modifier.hubSlotLayout(expansion: () -> Float, from: Float, to: Floa
         }
     }
 
-/** This style at [factor] of its size, for text that shrinks with the hub. */
-fun TextStyle.hubScaled(factor: Float): TextStyle = copy(
-    fontSize = if (fontSize.isSpecified) fontSize * factor else fontSize,
-    lineHeight = if (lineHeight.isSpecified) lineHeight * factor else lineHeight
-)
+/**
+ * What the hub shows ([main]) and what it asks to press ([action]): the action is as wide as the hub under the rest
+ * while it is open, and moves beside it, [compact] wide, as the hub shrinks to its strip. It first narrows, then goes
+ * up, so the two never cross.
+ */
+@Composable
+fun HubMorph(
+    expansion: () -> Float,
+    compact: Dp,
+    modifier: Modifier = Modifier,
+    gap: Dp = 10.dp,
+    main: @Composable () -> Unit,
+    action: @Composable () -> Unit
+) = Layout(content = { Box { main() }; Box(propagateMinConstraints = true) { action() } }, modifier = modifier.fillMaxWidth()) { (top, bottom), constraints ->
+    val e = expansion()
+    val down = HubMotion.window(e, 0f, HubTurn)
+    val wide = HubMotion.window(e, HubTurn, 1f)
+    val width = constraints.maxWidth
+    val narrow = compact.roundToPx()
+    val shown = top.measure(Constraints.fixedWidth(lerp(width - narrow - 8.dp.roundToPx(), width, wide)))
+    val pressed = bottom.measure(Constraints.fixedWidth(lerp(narrow, width, wide)))
+    val row = maxOf(shown.height, pressed.height)
+    val under = shown.height + gap.roundToPx()
+    layout(width, lerp(row, under + pressed.height, down)) {
+        shown.place(0, lerp((row - shown.height) / 2, 0, down))
+        pressed.place(width - pressed.width, lerp((row - pressed.height) / 2, under, down))
+    }
+}
+
+/** Where a [HubMorph] on its way to the strip stops narrowing its action and starts lifting it. */
+private const val HubTurn = 0.5f
+
+/** The main button of the hub: round with only its [icon] on the strip, as wide as the hub with its [label] when open. */
+@Composable
+fun HubMainButton(
+    label: String,
+    icon: ImageVector,
+    colors: RedesignColors,
+    expansion: () -> Float,
+    modifier: Modifier = Modifier,
+    strip: Dp = 56.dp,
+    onClick: () -> Unit
+) {
+    val e = expansion()
+    val told = HubMotion.window(e, 0.6f, 0.9f)
+    Row(
+        modifier
+            .heightIn(min = lerp(strip, 48.dp, HubMotion.window(e, 0f, HubTurn)))
+            .redesignButton(CircleShape, colors.action, onClick = onClick),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = if (told <= 0f) label else null, tint = colors.onAction, modifier = Modifier.size(lerp(26.dp, 20.dp, told)))
+        if (told > 0f) Text(
+            label, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight(650), color = colors.onAction, maxLines = 1, softWrap = false,
+            modifier = Modifier.layout { measurable, constraints ->
+                val text = measurable.measure(constraints.copy(minWidth = 0))
+                // It opens out of the icon, which so glides instead of jumping aside
+                layout(((text.width + 8.dp.roundToPx()) * told).roundToInt(), text.height) { text.placeWithLayer(8.dp.roundToPx(), 0) { alpha = told } }
+            }
+        )
+    }
+}
 
 private fun Modifier.hubSpace(expansion: () -> Float, closed: Dp, open: Dp): Modifier =
     layout { _, constraints ->
