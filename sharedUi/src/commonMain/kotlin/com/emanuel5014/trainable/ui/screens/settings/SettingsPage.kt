@@ -23,15 +23,25 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.emanuel5014.trainable.data.model.ScreenBackground
 import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
 import com.emanuel5014.trainable.sharedui.resources.Res
@@ -67,6 +77,7 @@ private fun PageFrame(
     sections: Boolean,
     topBar: @Composable (Modifier) -> Unit,
     footer: (@Composable () -> Unit)?,
+    veilFade: Dp = 28.dp,
     content: @Composable () -> Unit
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -83,7 +94,7 @@ private fun PageFrame(
             LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)
         ) {
             content()
-            TopBarVeil(top = top, alpha = { bar.veil }, colors = look.colors)
+            TopBarVeil(top = top, alpha = { bar.veil }, colors = look.colors, fade = veilFade)
             topBar(Modifier.padding(top = top))
             footer?.invoke()
         }
@@ -136,15 +147,17 @@ fun SettingsPage(
     /** The button that floats at the end of the page. */
     floating: (@Composable () -> Unit)? = null,
     subtitle: String? = null,
+    scroll: ScrollState = rememberScrollState(),
+    /** How softly the content goes under the bar; short where something stays still right below it ([staysUnderBar]). */
+    veilFade: Dp = 28.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val look = rememberSectionLook(LocalScreenBackground.current)
-    val scroll = rememberScrollState()
     val density = LocalDensity.current
     val bar = remember(density, scroll) { TopBarProgress { with(density) { scroll.value.toDp().value } } }
     Scaffold(containerColor = look.colors.page, snackbarHost = snackbarHost) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
-        PageFrame(look, bar, top, sections = false, footer = floating?.let { { Floating(paddingValues.calculateBottomPadding(), it) } }, topBar = { modifier ->
+        PageFrame(look, bar, top, sections = false, veilFade = veilFade, footer = floating?.let { { Floating(paddingValues.calculateBottomPadding(), it) } }, topBar = { modifier ->
             RedesignText { PageTopBar(title, { bar.smallTitle }, look.colors, modifier, onBack = onBack, actions = actions) }
         }) {
             Column(
@@ -161,6 +174,32 @@ fun SettingsPage(
             }
         }
     }
+}
+
+/**
+ * Something of a [SettingsPage] that stops under the bar while the rest goes on scrolling behind it, over the page's own
+ * colour. [enabled] false where the window is too short to give it that room.
+ */
+@Composable
+fun Modifier.staysUnderBar(scroll: ScrollState, enabled: Boolean): Modifier {
+    val page = (LocalSettingsLook.current?.colors ?: rememberRedesignColors()).page
+    val at = remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    // The page starts 12 under the bar's row; stopped, it stays 8 under it, where the bar's veil ends
+    fun GraphicsLayerScope.over() = if (enabled) (scroll.value - at.floatValue - 4.dp.toPx()).coerceAtLeast(0f) else 0f
+    return onPlaced { at.floatValue = it.positionInParent().y }
+        .zIndex(1f)
+        .graphicsLayer { translationY = over() }
+        .drawBehind {
+            val stopped = if (enabled) ((scroll.value - at.floatValue) / 12.dp.toPx()).coerceIn(0f, 1f) else 0f
+            if (stopped == 0f) return@drawBehind
+            val side = Redesign.Margin.toPx()
+            val fade = 16.dp.toPx()
+            val tall = size.height + fade
+            drawRect(
+                Brush.verticalGradient(0f to page, size.height / tall to page, 1f to page.copy(alpha = 0f), startY = 0f, endY = tall),
+                Offset(-side, 0f), Size(size.width + side * 2, tall), alpha = stopped
+            )
+        }
 }
 
 @Composable

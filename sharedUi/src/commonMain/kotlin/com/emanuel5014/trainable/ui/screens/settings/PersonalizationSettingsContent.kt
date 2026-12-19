@@ -1,46 +1,41 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
-import com.emanuel5014.trainable.ui.components.localizedNavItems
-import com.emanuel5014.trainable.ui.screens.dashboard.dashboardDate
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.Tab
 import androidx.compose.material.icons.rounded.ToggleOn
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.ViewAgenda
-import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,23 +43,24 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,8 +68,7 @@ import com.emanuel5014.trainable.data.model.AppStyle
 import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.data.model.GlassSettings
 import com.emanuel5014.trainable.data.model.NavBarStyle
-import com.emanuel5014.trainable.data.model.ScreenBackground
-import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
+import com.emanuel5014.trainable.data.model.OriginalLook
 import com.emanuel5014.trainable.data.model.ThemeSettings
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.app_style_material
@@ -81,11 +76,18 @@ import com.emanuel5014.trainable.sharedui.resources.app_style_material_desc
 import com.emanuel5014.trainable.sharedui.resources.app_style_ritmo
 import com.emanuel5014.trainable.sharedui.resources.app_style_ritmo_desc
 import com.emanuel5014.trainable.sharedui.resources.appearance_intro
-import com.emanuel5014.trainable.sharedui.resources.appearance_preview
+import com.emanuel5014.trainable.sharedui.resources.appearance_original
+import com.emanuel5014.trainable.sharedui.resources.appearance_original_on
 import com.emanuel5014.trainable.sharedui.resources.appearance_reset
 import com.emanuel5014.trainable.sharedui.resources.appearance_reset_text
+import com.emanuel5014.trainable.sharedui.resources.appearance_tab_bar
+import com.emanuel5014.trainable.sharedui.resources.appearance_tab_glass
 import com.emanuel5014.trainable.sharedui.resources.glass_blur
 import com.emanuel5014.trainable.sharedui.resources.glass_blur_desc
+import com.emanuel5014.trainable.sharedui.resources.glass_group_bar
+import com.emanuel5014.trainable.sharedui.resources.glass_group_controls
+import com.emanuel5014.trainable.sharedui.resources.glass_group_count
+import com.emanuel5014.trainable.sharedui.resources.glass_group_screens
 import com.emanuel5014.trainable.sharedui.resources.glass_intensity
 import com.emanuel5014.trainable.sharedui.resources.glass_intensity_desc
 import com.emanuel5014.trainable.sharedui.resources.glass_jiggle
@@ -107,8 +109,6 @@ import com.emanuel5014.trainable.sharedui.resources.glass_part_sliders
 import com.emanuel5014.trainable.sharedui.resources.glass_part_sliders_desc
 import com.emanuel5014.trainable.sharedui.resources.glass_part_switches
 import com.emanuel5014.trainable.sharedui.resources.glass_part_switches_desc
-import com.emanuel5014.trainable.sharedui.resources.glass_part_tabs
-import com.emanuel5014.trainable.sharedui.resources.glass_part_tabs_desc
 import com.emanuel5014.trainable.sharedui.resources.glass_part_workout_nav
 import com.emanuel5014.trainable.sharedui.resources.glass_part_workout_nav_desc
 import com.emanuel5014.trainable.sharedui.resources.glass_part_workout_panel
@@ -116,14 +116,21 @@ import com.emanuel5014.trainable.sharedui.resources.glass_part_workout_panel_des
 import com.emanuel5014.trainable.sharedui.resources.glass_parts
 import com.emanuel5014.trainable.sharedui.resources.glass_stretch
 import com.emanuel5014.trainable.sharedui.resources.glass_stretch_desc
+import com.emanuel5014.trainable.sharedui.resources.ic_app_logo
 import com.emanuel5014.trainable.sharedui.resources.liquid_glass
 import com.emanuel5014.trainable.sharedui.resources.liquid_glass_desc
 import com.emanuel5014.trainable.sharedui.resources.liquid_glass_unavailable
-import com.emanuel5014.trainable.sharedui.resources.membership_title
-import com.emanuel5014.trainable.sharedui.resources.nav_dashboard
+import com.emanuel5014.trainable.sharedui.resources.live_pill_workout
+import com.emanuel5014.trainable.sharedui.resources.nav_bar_style
+import com.emanuel5014.trainable.sharedui.resources.nav_bar_style_classic
+import com.emanuel5014.trainable.sharedui.resources.nav_bar_style_classic_desc
+import com.emanuel5014.trainable.sharedui.resources.nav_bar_style_expressive
+import com.emanuel5014.trainable.sharedui.resources.nav_bar_style_expressive_desc
+import com.emanuel5014.trainable.sharedui.resources.nav_bar_style_floating
+import com.emanuel5014.trainable.sharedui.resources.nav_bar_style_floating_desc
 import com.emanuel5014.trainable.sharedui.resources.personalization_title
 import com.emanuel5014.trainable.sharedui.resources.reset
-import com.emanuel5014.trainable.sharedui.resources.home_suggested
+import com.emanuel5014.trainable.sharedui.resources.screen_background
 import com.emanuel5014.trainable.sharedui.resources.theme_contrast_desc
 import com.emanuel5014.trainable.sharedui.resources.theme_contrast_high
 import com.emanuel5014.trainable.sharedui.resources.theme_contrast_medium
@@ -138,24 +145,25 @@ import com.emanuel5014.trainable.sharedui.resources.theme_section_mode
 import com.emanuel5014.trainable.sharedui.resources.theme_section_scheme
 import com.emanuel5014.trainable.sharedui.resources.theme_section_style
 import com.emanuel5014.trainable.sharedui.resources.theme_source_system
-import com.emanuel5014.trainable.sharedui.resources.weekly_goal
-import com.emanuel5014.trainable.ui.redesign.RedesignCard
+import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
 import com.emanuel5014.trainable.ui.redesign.RedesignToggle
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import kotlin.math.roundToInt
-import kotlin.time.Clock
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
+/** The parts of the page, one at a time under the preview. */
+private enum class LookSection { Style, Background, Bar, Glass }
+
 /**
- * Settings › Appearance: the style (Ritmo or Material 3) with a small Dashboard that shows it, then what the style in
- * use offers (its colours, Material's scheme and contrast, Ritmo's background), the mode and Liquid Glass. Every change
- * is written at once and the whole app, this page included, repaints with it.
+ * Settings › Appearance: a word on the look the app was designed with and the way back to it, then a piece of the real
+ * app ([AppearancePreview]) that stays in sight while its style, background, bar and glass are changed one section at a
+ * time. Every change is written at once and the whole app, this page included, repaints with it.
  */
 @Composable
 fun PersonalizationSettingsContent(
@@ -178,136 +186,101 @@ fun PersonalizationSettingsContent(
     val background by state.screenBackground.collectAsState()
     val systemAvailable = dynamicColorSupported && showDynamicColor
 
-    SettingsPage(stringResource(Res.string.personalization_title), onNavigateBack) {
-        val note = LocalSettingsLook.current?.note ?: settingsColors().onVariant
-        Text(
-            stringResource(Res.string.appearance_intro), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = note,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
+    val scroll = rememberScrollState()
+    var chosen by rememberSaveable { mutableStateOf(LookSection.Style) }
+    var group by rememberSaveable { mutableStateOf<GlassGroup?>(GlassGroup.Screens) }
+    // What is under the finger shows in the preview only, until it is kept
+    var liveBackground by remember(background) { mutableStateOf(background) }
+    var liveGlass by remember(glassSettings) { mutableStateOf(glassSettings) }
+    val spot = remember { PreviewSpot() }
+    // The preview and its tabs take over a third of a phone: on a shorter window they scroll away with the rest
+    val density = LocalDensity.current
+    val window = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val tall = window >= 680.dp
+    var pinned by remember { mutableStateOf(0.dp) }
+    // A short section still fills the window under the preview, so going from one to the other never moves the page
+    val bars = WindowInsets.systemBars.asPaddingValues()
+    val room = window - bars.calculateTopPadding() - bars.calculateBottomPadding() - Redesign.TopBarHeight - 8.dp - pinned - GroupGap - 32.dp
+
+    SettingsPage(stringResource(Res.string.personalization_title), onNavigateBack, scroll = scroll, veilFade = if (tall) 4.dp else 28.dp) {
         themeSettings?.let { stored ->
             // A theme from before this section is shown (and first written) in its terms
             val theme = remember(stored, systemAvailable, wallpaperColors) { stored.migrated(systemAvailable, wallpaperColors) }
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                AppearancePreview()
-                Text(
-                    stringResource(Res.string.appearance_preview), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = note,
-                    textAlign = TextAlign.Center
+            // Only Ritmo draws something behind the screens: Material keeps its tonal surface
+            val sections = LookSection.entries.filter { it != LookSection.Background || theme.appStyle == AppStyle.Ritmo }
+            val section = chosen.takeIf { it in sections } ?: LookSection.Style
+
+            OriginalLookCard(OriginalLook.isInUse(theme, themeMode, background, navBarStyle, glassSettings), state::restoreOriginalLook)
+            Column(Modifier.staysUnderBar(scroll, tall).onSizeChanged { pinned = with(density) { it.height.toDp() } }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                AppearancePreview(
+                    scene = if (section != LookSection.Glass || !glassSettings.enabled) PreviewScene.Home else group?.scene ?: PreviewScene.Home,
+                    background = liveBackground, bar = navBarStyle, glass = liveGlass, spot = spot
                 )
+                RedesignSwitch(sections.map { it to stringResource(it.label) }, section, { chosen = it }, settingsColors(), onPage = true)
             }
-            StylePanel(theme, state::setThemeSettings)
-            if (theme.appStyle == AppStyle.Ritmo) {
-                RitmoColorPanel(theme, state::setThemeSettings)
-                // Only Ritmo draws something behind the screens: Material keeps its tonal surface
-                ScreenBackgroundPanel(
-                    background, state::setScreenBackgroundStyle, state::setScreenBackgroundIntensity, onPhotoSaved = state::setScreenBackgroundPhoto
-                )
-            } else {
-                SettingsPanel {
-                    PickerHeader(stringResource(Res.string.theme_section_color), theme.colorName())
-                    MaterialColorPicker(theme, systemAvailable, wallpaperColors, state::setThemeSettings)
-                }
-                SettingsPanel {
-                    PickerHeader(stringResource(Res.string.theme_section_scheme), theme.schemeName(systemAvailable))
-                    SchemeGrid(theme, systemAvailable, wallpaperColors, state::setThemeSettings)
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(settingsColors().separator))
-                    PickerHeader(stringResource(Res.string.theme_section_contrast))
-                    RedesignSwitch(
-                        listOf(
-                            0 to stringResource(Res.string.theme_contrast_standard), 1 to stringResource(Res.string.theme_contrast_medium),
-                            2 to stringResource(Res.string.theme_contrast_high)
-                        ),
-                        theme.contrast, { state.setThemeSettings(theme.copy(contrast = it)) }, settingsColors()
+            Column(Modifier.heightIn(min = if (tall) room.coerceAtLeast(0.dp) else 0.dp), verticalArrangement = Arrangement.spacedBy(GroupGap)) {
+                when (section) {
+                    LookSection.Style -> {
+                        StylePanel(theme, state::setThemeSettings)
+                        if (theme.appStyle == AppStyle.Ritmo) RitmoColorPanel(theme, state::setThemeSettings)
+                        else MaterialPanels(theme, systemAvailable, wallpaperColors, state::setThemeSettings)
+                        ModePanel(theme, themeMode, state::setThemeMode, state::setThemeSettings)
+                    }
+                    LookSection.Background -> ScreenBackgroundPanel(
+                        background, state::setScreenBackgroundStyle, state::setScreenBackgroundIntensity, state::setScreenBackgroundBlur,
+                        onPhotoSaved = state::setScreenBackgroundPhoto, onLive = { liveBackground = it }
                     )
-                    PickerHint(Res.string.theme_contrast_desc)
+                    LookSection.Bar -> NavBarChoice(navBarStyle) {
+                        state.setNavBarStyle(it)
+                        spot.show(GlassPart.NavBar)
+                    }
+                    LookSection.Glass -> LiquidGlassGroup(
+                        glassSettings, glassSupported, glassParts, overlaysDescription, navBarStyle == NavBarStyle.Floating, state,
+                        open = group, onOpen = { group = it }, onLive = { liveGlass = it }, onPart = spot::show
+                    )
                 }
             }
-            ModePanel(theme, themeMode, state::setThemeMode, state::setThemeSettings)
-            LiquidGlassGroup(glassSettings, glassSupported, glassParts, overlaysDescription, navBarStyle == NavBarStyle.Floating, state)
-            RestoreDefaults(theme, themeMode, background, systemAvailable, state)
         }
     }
 }
 
-// --- The preview ---
+private val LookSection.label: StringResource
+    get() = when (this) {
+        LookSection.Style -> Res.string.theme_section_style
+        LookSection.Background -> Res.string.screen_background
+        LookSection.Bar -> Res.string.appearance_tab_bar
+        LookSection.Glass -> Res.string.appearance_tab_glass
+    }
 
-/** The Dashboard in small, drawn with the colours in use. It says nothing: what it shows is made up. */
+/** The app was made around its defaults, and everything can be changed all the same; from here they come back. */
 @Composable
-private fun AppearancePreview() {
+private fun OriginalLookCard(inUse: Boolean, onRestore: () -> Unit) {
     val colors = settingsColors()
-    val onPage = LocalSettingsLook.current?.solid ?: colors
-    val today = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    dashboardDate(today).replaceFirstChar { it.uppercase() }, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = if (colors.material) colors.accent else onPage.on
-                )
-                Text(stringResource(Res.string.nav_dashboard), fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.SemiBold, color = onPage.on, maxLines = 1)
-            }
-            Row(
-                Modifier.border(1.dp, colors.accent, CircleShape).padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(Modifier.size(28.dp).background(colors.pick, CircleShape))
-                SampleText(stringResource(Res.string.membership_title), 12, onPage.on)
-            }
+    var asking by remember { mutableStateOf(false) }
+    SettingsPanel {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(Res.drawable.ic_app_logo), contentDescription = null, colorFilter = ColorFilter.tint(colors.on), modifier = Modifier.size(28.dp))
+            Text(
+                stringResource(Res.string.appearance_original), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = colors.on,
+                modifier = Modifier.weight(1f)
+            )
         }
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SampleCard {
-                Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Canvas(Modifier.size(48.dp)) {
-                        val stroke = Stroke(6.dp.toPx(), cap = StrokeCap.Round)
-                        val inset = stroke.width / 2
-                        val ring = Size(size.width - stroke.width, size.height - stroke.width)
-                        drawArc(colors.track, 0f, 360f, false, Offset(inset, inset), ring, style = stroke)
-                        drawArc(colors.gradient, -90f, 120f, false, Offset(inset, inset), ring, style = stroke)
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text("1/3", fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, color = colors.on)
-                        Text(
-                            stringResource(Res.string.weekly_goal), fontSize = 10.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold,
-                            color = colors.onVariant, maxLines = 2, overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-            SampleCard {
-                Box(Modifier.size(34.dp).background(colors.tile, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = colors.onTile, modifier = Modifier.size(18.dp))
-                }
-                SampleText(stringResource(Res.string.home_suggested), 10, colors.onVariant, Modifier.padding(top = 8.dp))
-                SampleText("Upper day", 14, colors.on)
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.background(colors.cardHigh, CircleShape).border(1.dp, colors.separator, CircleShape).padding(3.dp)) {
-                localizedNavItems().forEachIndexed { index, item ->
-                    Box(
-                        Modifier.width(38.dp).height(28.dp).background(if (index == 0) colors.action else Color.Transparent, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) { Icon(item.icon, contentDescription = null, tint = if (index == 0) colors.onAction else colors.on, modifier = Modifier.size(16.dp)) }
-                }
-            }
-            Box(Modifier.size(36.dp).background(colors.action, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Bolt, contentDescription = null, tint = colors.onAction, modifier = Modifier.size(18.dp))
-            }
-        }
+        Text(stringResource(Res.string.appearance_intro), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.onVariant)
+        if (inUse) Row(Modifier.heightIn(min = Redesign.TopControl), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            PickedMark()
+            Text(stringResource(Res.string.appearance_original_on), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)
+        } else SheetButton(stringResource(Res.string.appearance_reset), colors, icon = Icons.Rounded.RestartAlt) { asking = true }
+    }
+    if (asking) RedesignConfirm(
+        stringResource(Res.string.appearance_reset), stringResource(Res.string.appearance_reset_text), stringResource(Res.string.reset),
+        rememberRedesignColors(), onDismiss = { asking = false }, danger = true
+    ) {
+        asking = false
+        onRestore()
     }
 }
 
-@Composable
-private fun RowScope.SampleCard(content: @Composable ColumnScope.() -> Unit) = RedesignCard(
-    body = settingsColors().cardHigh, modifier = Modifier.weight(1f).fillMaxHeight(), radius = 20.dp, contentPadding = PaddingValues(12.dp), content = content
-)
-
-@Composable
-private fun SampleText(text: String, size: Int, color: Color, modifier: Modifier = Modifier) = Text(
-    text, fontSize = size.sp, lineHeight = (size + 4).sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis,
-    modifier = modifier
-)
-
-// --- Style, mode, defaults ---
+// --- Style and mode ---
 
 @Composable
 private fun StylePanel(theme: ThemeSettings, onThemeChange: (ThemeSettings) -> Unit) = SettingsPanel {
@@ -347,53 +320,101 @@ private fun ModePanel(theme: ThemeSettings, themeMode: Int, onModeChange: (Int) 
     }
 }
 
-/** Back to the colours, background and mode of a new app; what was kept on purpose (saved themes, photos) stays. */
+/** Where Material's colours come from, the scheme that turns them into a theme, and its contrast. */
 @Composable
-private fun RestoreDefaults(theme: ThemeSettings, themeMode: Int, background: ScreenBackground, systemAvailable: Boolean, state: SettingsState) {
-    val fresh = remember(theme, systemAvailable) {
-        ThemeSettings(
-            appStyle = theme.appStyle, saved = theme.saved, photoSeed = theme.photoSeed, photoColors = theme.photoColors, customSeed = theme.customSeed,
-            ritmoCustom = theme.ritmoCustom
-        ).migrated(systemAvailable, emptyList())
+private fun MaterialPanels(theme: ThemeSettings, systemAvailable: Boolean, wallpaperColors: List<Int>, onThemeChange: (ThemeSettings) -> Unit) {
+    SettingsPanel {
+        PickerHeader(stringResource(Res.string.theme_section_color), theme.colorName())
+        MaterialColorPicker(theme, systemAvailable, wallpaperColors, onThemeChange)
     }
-    val changed = theme != fresh || themeMode != 0 ||
-        background.style != ScreenBackgroundStyle.Default || background.intensity != ScreenBackground.DEFAULT_INTENSITY
-    var asking by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        SheetButton(stringResource(Res.string.appearance_reset), settingsColors(), icon = Icons.Rounded.RestartAlt, danger = true, enabled = changed) { asking = true }
-    }
-    if (asking) RedesignConfirm(
-        stringResource(Res.string.appearance_reset), stringResource(Res.string.appearance_reset_text), stringResource(Res.string.reset),
-        rememberRedesignColors(), onDismiss = { asking = false }, danger = true
-    ) {
-        asking = false
-        state.setThemeSettings(fresh)
-        state.setThemeMode(0)
-        state.setScreenBackgroundStyle(ScreenBackgroundStyle.Default)
-        state.setScreenBackgroundIntensity(ScreenBackground.DEFAULT_INTENSITY)
+    SettingsPanel {
+        PickerHeader(stringResource(Res.string.theme_section_scheme), theme.schemeName(systemAvailable))
+        SchemeGrid(theme, systemAvailable, wallpaperColors, onThemeChange)
+        Box(Modifier.fillMaxWidth().height(1.dp).background(settingsColors().separator))
+        PickerHeader(stringResource(Res.string.theme_section_contrast))
+        RedesignSwitch(
+            listOf(
+                0 to stringResource(Res.string.theme_contrast_standard), 1 to stringResource(Res.string.theme_contrast_medium),
+                2 to stringResource(Res.string.theme_contrast_high)
+            ),
+            theme.contrast, { onThemeChange(theme.copy(contrast = it)) }, settingsColors()
+        )
+        PickerHint(Res.string.theme_contrast_desc)
     }
 }
 
+// --- The bar ---
+
+@Composable
+private fun NavBarChoice(selected: NavBarStyle, onPick: (NavBarStyle) -> Unit) = SettingsGroup(stringResource(Res.string.nav_bar_style)) {
+    SettingsCard(Modifier.selectableGroup(), inset = 16.dp) {
+        // The one the app was designed with first
+        listOf(NavBarStyle.Floating, NavBarStyle.Expressive, NavBarStyle.Classic).forEach { style ->
+            SettingsChoiceRow(stringResource(style.title), style == selected, description = stringResource(style.description)) { onPick(style) }
+        }
+    }
+}
+
+private val NavBarStyle.title: StringResource
+    get() = when (this) {
+        NavBarStyle.Classic -> Res.string.nav_bar_style_classic
+        NavBarStyle.Floating -> Res.string.nav_bar_style_floating
+        NavBarStyle.Expressive -> Res.string.nav_bar_style_expressive
+    }
+
+private val NavBarStyle.description: StringResource
+    get() = when (this) {
+        NavBarStyle.Classic -> Res.string.nav_bar_style_classic_desc
+        NavBarStyle.Floating -> Res.string.nav_bar_style_floating_desc
+        NavBarStyle.Expressive -> Res.string.nav_bar_style_expressive_desc
+    }
+
 // --- Liquid Glass ---
 
-/** A part of the app that can be glass, as the list of them shows it. */
-private class GlassPartRow(val part: GlassPart, val icon: ImageVector, val title: StringResource, val description: StringResource)
+/** A part of the app that can be glass. */
+private class GlassPartRow(val part: GlassPart, val title: StringResource, val description: StringResource)
 
-private val GlassPartRows = listOf(
-    GlassPartRow(GlassPart.Cards, Icons.Rounded.ViewAgenda, Res.string.glass_part_cards, Res.string.glass_part_cards_desc),
-    GlassPartRow(GlassPart.NavBar, Icons.Rounded.Dashboard, Res.string.glass_part_nav_bar, Res.string.glass_part_nav_bar_desc),
-    GlassPartRow(GlassPart.HeaderButtons, Icons.Rounded.Settings, Res.string.glass_part_header_buttons, Res.string.glass_part_header_buttons_desc),
-    GlassPartRow(GlassPart.ActionButtons, Icons.Rounded.Add, Res.string.glass_part_action_buttons, Res.string.glass_part_action_buttons_desc),
-    GlassPartRow(GlassPart.WorkoutPanel, Icons.Rounded.FitnessCenter, Res.string.glass_part_workout_panel, Res.string.glass_part_workout_panel_desc),
-    GlassPartRow(GlassPart.WorkoutNav, Icons.Rounded.SwapHoriz, Res.string.glass_part_workout_nav, Res.string.glass_part_workout_nav_desc),
-    GlassPartRow(GlassPart.Overlays, Icons.Rounded.Layers, Res.string.glass_part_overlays, Res.string.glass_part_overlays_desc),
-    GlassPartRow(GlassPart.Switches, Icons.Rounded.ToggleOn, Res.string.glass_part_switches, Res.string.glass_part_switches_desc),
-    GlassPartRow(GlassPart.Tabs, Icons.Rounded.Tab, Res.string.glass_part_tabs, Res.string.glass_part_tabs_desc),
-    GlassPartRow(GlassPart.SearchBars, Icons.Rounded.Search, Res.string.glass_part_search_bars, Res.string.glass_part_search_bars_desc),
-    GlassPartRow(GlassPart.Sliders, Icons.Rounded.Tune, Res.string.glass_part_sliders, Res.string.glass_part_sliders_desc)
-)
+/**
+ * The parts by where they are met, each group with the piece of the app that shows them. [GlassPart.Tabs] has no row:
+ * no screen draws those tabs any more.
+ */
+private enum class GlassGroup(val icon: ImageVector, val title: StringResource, val scene: PreviewScene, val rows: List<GlassPartRow>) {
+    Screens(
+        Icons.Rounded.ViewAgenda, Res.string.glass_group_screens, PreviewScene.Screen,
+        listOf(
+            GlassPartRow(GlassPart.Cards, Res.string.glass_part_cards, Res.string.glass_part_cards_desc),
+            GlassPartRow(GlassPart.HeaderButtons, Res.string.glass_part_header_buttons, Res.string.glass_part_header_buttons_desc),
+            GlassPartRow(GlassPart.SearchBars, Res.string.glass_part_search_bars, Res.string.glass_part_search_bars_desc)
+        )
+    ),
+    Bar(
+        Icons.Rounded.Dashboard, Res.string.glass_group_bar, PreviewScene.Home,
+        listOf(
+            GlassPartRow(GlassPart.NavBar, Res.string.glass_part_nav_bar, Res.string.glass_part_nav_bar_desc),
+            GlassPartRow(GlassPart.ActionButtons, Res.string.glass_part_action_buttons, Res.string.glass_part_action_buttons_desc)
+        )
+    ),
+    Workout(
+        Icons.Rounded.FitnessCenter, Res.string.live_pill_workout, PreviewScene.Workout,
+        listOf(
+            GlassPartRow(GlassPart.WorkoutPanel, Res.string.glass_part_workout_panel, Res.string.glass_part_workout_panel_desc),
+            GlassPartRow(GlassPart.WorkoutNav, Res.string.glass_part_workout_nav, Res.string.glass_part_workout_nav_desc)
+        )
+    ),
+    Controls(
+        Icons.Rounded.ToggleOn, Res.string.glass_group_controls, PreviewScene.Controls,
+        listOf(
+            GlassPartRow(GlassPart.Switches, Res.string.glass_part_switches, Res.string.glass_part_switches_desc),
+            GlassPartRow(GlassPart.Sliders, Res.string.glass_part_sliders, Res.string.glass_part_sliders_desc)
+        )
+    ),
+    Windows(
+        Icons.Rounded.Layers, Res.string.glass_part_overlays, PreviewScene.Window,
+        listOf(GlassPartRow(GlassPart.Overlays, Res.string.glass_part_overlays, Res.string.glass_part_overlays_desc))
+    )
+}
 
-/** Liquid Glass on/off, how much of it, and on which parts of the app. */
+/** Liquid Glass on or off, how it looks, and on which parts of the app, one group open at a time: the preview shows that one. */
 @Composable
 private fun LiquidGlassGroup(
     settings: GlassSettings,
@@ -401,8 +422,14 @@ private fun LiquidGlassGroup(
     parts: Set<GlassPart>,
     overlaysDescription: StringResource,
     floatingNavBar: Boolean,
-    state: SettingsState
-) = SettingsGroup(stringResource(Res.string.liquid_glass)) {
+    state: SettingsState,
+    open: GlassGroup?,
+    onOpen: (GlassGroup?) -> Unit,
+    /** The glass as it would be with what is under the finger. */
+    onLive: (GlassSettings) -> Unit,
+    /** A part was switched. */
+    onPart: (GlassPart) -> Unit
+) = Column(verticalArrangement = Arrangement.spacedBy(GroupGap)) {
     val on = settings.enabled && supported
     SettingsCard {
         SettingsToggleRow(
@@ -412,39 +439,78 @@ private fun LiquidGlassGroup(
         SettingsReveal(on) {
             SettingsSliderRow(
                 stringResource(Res.string.glass_intensity), settings.intensity, state::setGlassIntensity, ::percent, icon = Icons.Rounded.Opacity,
-                description = stringResource(Res.string.glass_intensity_desc)
+                description = stringResource(Res.string.glass_intensity_desc), onSlide = { onLive(settings.copy(intensity = it)) }
             )
             SettingsSliderRow(
                 stringResource(Res.string.glass_blur), settings.blur, state::setGlassBlur, ::percent, icon = Icons.Rounded.BlurOn,
-                description = stringResource(Res.string.glass_blur_desc)
+                description = stringResource(Res.string.glass_blur_desc), onSlide = { onLive(settings.copy(blur = it)) }
             )
             SettingsToggleRow(
                 stringResource(Res.string.glass_stretch), settings.stretch, state::setGlassStretch, icon = Icons.Rounded.OpenInFull,
                 description = stringResource(Res.string.glass_stretch_desc)
             )
-            SettingsToggleRow(
-                stringResource(Res.string.glass_jiggle), settings.jiggle, state::setGlassJiggle, icon = Icons.Rounded.Waves,
-                description = stringResource(Res.string.glass_jiggle_desc), enabled = floatingNavBar && GlassPart.NavBar in settings.parts
-            )
         }
     }
-    if (on) {
-        SettingsLabel(stringResource(Res.string.glass_parts), Modifier.padding(top = 4.dp))
-        SettingsCard {
-            GlassPartRows.forEach { row ->
-                if (row.part in parts || row.part != GlassPart.Overlays) SettingsToggleRow(
-                    stringResource(row.title), row.part in settings.parts, { state.setGlassPart(row.part, it) }, icon = row.icon,
-                    description = stringResource(
-                        when {
-                            row.part == GlassPart.NavBar && !floatingNavBar -> Res.string.glass_part_nav_bar_needs_floating
-                            row.part == GlassPart.Overlays -> overlaysDescription
-                            else -> row.description
-                        }
+    AnimatedVisibility(
+        on, enter = fadeIn(tween(RedesignMotion.OPEN)) + expandVertically(tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth)),
+        exit = fadeOut(tween(RedesignMotion.CLOSE)) + shrinkVertically(tween(RedesignMotion.CLOSE, easing = RedesignMotion.Smooth))
+    ) {
+        SettingsGroup(stringResource(Res.string.glass_parts)) {
+            SettingsCard {
+                GlassGroup.entries.forEach { group ->
+                    val rows = group.rows.filter { it.part in parts }
+                    @Composable
+                    fun Part(row: GlassPartRow, icon: ImageVector? = null) = SettingsToggleRow(
+                        stringResource(row.title), row.part in settings.parts,
+                        {
+                            onOpen(group)
+                            state.setGlassPart(row.part, it)
+                            onPart(row.part)
+                        },
+                        icon = icon, nested = icon == null,
+                        description = stringResource(
+                            when {
+                                row.part == GlassPart.NavBar && !floatingNavBar -> Res.string.glass_part_nav_bar_needs_floating
+                                row.part == GlassPart.Overlays -> overlaysDescription
+                                else -> row.description
+                            }
+                        )
                     )
-                )
+                    // A group of one is its own switch
+                    if (rows.size == 1) Part(rows.single(), group.icon)
+                    else if (rows.isNotEmpty()) SettingsNest(open == group, parent = {
+                        GlassGroupRow(group, rows, rows.count { it.part in settings.parts }, open == group) { onOpen(if (open == group) null else group) }
+                    }) {
+                        rows.forEach { Part(it) }
+                        if (group == GlassGroup.Bar) SettingsToggleRow(
+                            stringResource(Res.string.glass_jiggle), settings.jiggle, state::setGlassJiggle, nested = true,
+                            description = stringResource(Res.string.glass_jiggle_desc), enabled = floatingNavBar && GlassPart.NavBar in settings.parts
+                        )
+                    }
+                }
             }
         }
     }
+}
+
+/** The head of a group: what is in it and how many of its parts are glass. */
+@Composable
+private fun GlassGroupRow(group: GlassGroup, rows: List<GlassPartRow>, on: Int, open: Boolean, onClick: () -> Unit) {
+    val colors = settingsColors()
+    val turn by animateFloatAsState(if (open) 180f else 0f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth), label = "chevron")
+    SettingsRow(
+        stringResource(group.title), Modifier.semantics { if (open) collapse { onClick(); true } else expand { onClick(); true } }, icon = group.icon,
+        description = rows.map { stringResource(it.title) }.joinToString(" · "), onClick = onClick,
+        trailing = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(Res.string.glass_group_count, on, rows.size), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold,
+                    color = if (on > 0) colors.accent else colors.onVariant, maxLines = 1
+                )
+                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(22.dp).rotate(turn))
+            }
+        }
+    )
 }
 
 private fun percent(value: Float) = "${(value * 100).roundToInt()}%"

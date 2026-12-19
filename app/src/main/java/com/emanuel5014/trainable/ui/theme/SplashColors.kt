@@ -17,7 +17,7 @@ data class SplashColors(val background: Color, val logo: Color)
  */
 suspend fun loadSplashColors(context: Context): SplashColors {
     val prefs = context.dataStore.data.first()
-    val isDark = when (prefs[UserPreferencesRepository.THEME_MODE] ?: 0) {
+    val isDark = when (prefs[UserPreferencesRepository.THEME_MODE] ?: com.emanuel5014.trainable.data.model.OriginalLook.MODE) {
         1 -> false
         2 -> true
         else -> (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==

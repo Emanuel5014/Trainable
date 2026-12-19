@@ -5,6 +5,7 @@ import com.emanuel5014.trainable.data.repository.UserRepository
 import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.data.model.GlassSettings
 import com.emanuel5014.trainable.data.model.NavBarStyle
+import com.emanuel5014.trainable.data.model.OriginalLook
 import com.emanuel5014.trainable.data.model.AvatarStyle
 import com.emanuel5014.trainable.data.model.CardDecoration
 import com.emanuel5014.trainable.data.model.ProfileLook
@@ -212,7 +213,7 @@ class SettingsState(
     val themeMode = userPrefsRepository.themeMode.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = 0
+        initialValue = OriginalLook.MODE
     )
 
     val swipeActionsEnabled = userPrefsRepository.swipeActionsEnabled.stateIn(
@@ -492,6 +493,15 @@ class SettingsState(
 
     fun setScreenBackgroundIntensity(intensity: Float) {
         scope.launch { userPrefsRepository.setScreenBackgroundIntensity(intensity) }
+    }
+
+    fun setScreenBackgroundBlur(blur: Float) {
+        scope.launch { userPrefsRepository.setScreenBackgroundBlur(blur) }
+    }
+
+    /** Every choice of Settings › Appearance as the app was designed; photos, saved themes and own colours are kept. */
+    fun restoreOriginalLook() {
+        scope.launch { userPrefsRepository.restoreOriginalLook() }
     }
 
     /** A new background photo was saved: it becomes the background. */

@@ -17,6 +17,7 @@ import com.emanuel5014.trainable.data.model.HomeWidget
 import com.emanuel5014.trainable.data.model.ScreenBackground
 import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
 import com.emanuel5014.trainable.data.model.NavBarStyle
+import com.emanuel5014.trainable.data.model.OriginalLook
 import com.emanuel5014.trainable.data.model.AppStyle
 import com.emanuel5014.trainable.data.model.RitmoCustom
 import com.emanuel5014.trainable.data.model.RitmoPalette
@@ -111,7 +112,15 @@ class UserPreferencesRepository(
         val RITMO_CUSTOM = stringPreferencesKey("ritmo_custom")
 
         /** Every theme preference read at once; the splash screens read the raw preferences with it. */
-        fun themeSettings(preferences: Preferences): ThemeSettings = ThemeSettings(
+        fun themeSettings(preferences: Preferences): ThemeSettings {
+            val theme = storedTheme(preferences)
+            // Never chosen a colour: Material starts from the greys of the design too. The wallpaper switch on says
+            // nothing, it was the default, and backups write it
+            val untouched = theme.source == null && theme.dynamicColor && theme.dynamicColorSeed == null && theme.palette == 0 && theme.style == 0
+            return if (untouched) theme.copy(source = OriginalLook.theme.source, palette = OriginalLook.theme.palette) else theme
+        }
+
+        private fun storedTheme(preferences: Preferences) = ThemeSettings(
             source = ThemeSource.fromId(preferences[THEME_SOURCE]),
             dynamicColor = preferences[DYNAMIC_COLOR] ?: true,
             dynamicColorSeed = preferences[DYNAMIC_COLOR_SEED],
@@ -244,6 +253,7 @@ class UserPreferencesRepository(
     /** The background of the redesigned screens (ScreenBackgroundStyle id) and the strength of its colours (0..1). */
     val SCREEN_BACKGROUND_STYLE = intPreferencesKey("screen_background_style")
     val SCREEN_BACKGROUND_INTENSITY = floatPreferencesKey("screen_background_intensity")
+        val SCREEN_BACKGROUND_BLUR = floatPreferencesKey("screen_background_blur")
     /** When the background photo was last replaced (0 = none): the photo is a file of the app, not in the preferences. */
     val SCREEN_BACKGROUND_PHOTO = androidx.datastore.preferences.core.longPreferencesKey("screen_background_photo")
     /** The look of the profile and the membership card: AvatarStyle and CardDecoration ids. */
@@ -555,7 +565,7 @@ class UserPreferencesRepository(
 
     val themeMode: Flow<Int> = dataStore.data
         .map { preferences ->
-            preferences[THEME_MODE] ?: 0
+            preferences[THEME_MODE] ?: OriginalLook.MODE
         }
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
@@ -847,7 +857,8 @@ class UserPreferencesRepository(
             ScreenBackground(
                 style = ScreenBackgroundStyle.fromId(preferences[SCREEN_BACKGROUND_STYLE]),
                 intensity = (preferences[SCREEN_BACKGROUND_INTENSITY] ?: ScreenBackground.DEFAULT_INTENSITY).coerceIn(0f, 1f),
-                photo = preferences[SCREEN_BACKGROUND_PHOTO] ?: 0L
+                photo = preferences[SCREEN_BACKGROUND_PHOTO] ?: 0L,
+                blur = (preferences[SCREEN_BACKGROUND_BLUR] ?: ScreenBackground.DEFAULT_BLUR).coerceIn(0f, 1f)
             )
         }
         .distinctUntilChanged()
@@ -906,6 +917,22 @@ class UserPreferencesRepository(
 
     suspend fun setScreenBackgroundIntensity(intensity: Float) {
         dataStore.edit { preferences -> preferences[SCREEN_BACKGROUND_INTENSITY] = intensity.coerceIn(0f, 1f) }
+    }
+
+    suspend fun setScreenBackgroundBlur(blur: Float) {
+        dataStore.edit { preferences -> preferences[SCREEN_BACKGROUND_BLUR] = blur.coerceIn(0f, 1f) }
+    }
+
+    /** Back to [OriginalLook]; what was kept on purpose (photos, saved themes, the user's own colours) stays. */
+    suspend fun restoreOriginalLook() {
+        dataStore.edit { p ->
+            listOf(
+                APP_STYLE, RITMO_PALETTE, THEME_MODE, THEME_SOURCE, DYNAMIC_COLOR, DYNAMIC_COLOR_SEED, THEME_PALETTE, THEME_STYLE, THEME_SECONDARY_HUE,
+                THEME_TERTIARY_HUE, THEME_NEUTRAL_TINT, THEME_CONTRAST, THEME_PURE_BLACK, SCREEN_BACKGROUND_STYLE, SCREEN_BACKGROUND_INTENSITY,
+                SCREEN_BACKGROUND_BLUR, NAV_BAR_STYLE, FLOATING_NAV_BAR, LIQUID_GLASS_ENABLED, GLASS_INTENSITY, GLASS_BLUR, GLASS_STRETCH, GLASS_JIGGLE
+            ).forEach { p.remove(it) }
+            GlassPart.entries.forEach { p.remove(glassPartKey(it)) }
+        }
     }
 
     val homeWidgets: Flow<List<HomeWidget>> = dataStore.data

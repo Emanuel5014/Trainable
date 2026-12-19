@@ -528,7 +528,7 @@
     <string name="notifications_settings_desc">Timer, warmup and membership alerts</string>
     <string name="notifications_title">Notifications</string>
     <string name="one_rep_maxes_empty_desc" formatted="false">Your maxes turn %1RM prescriptions into real loads.</string>
-    <string name="personalization_desc">Theme, colors and appearance</string>
+    <string name="personalization_desc">Style, colors, background, bar and glass</string>
     <string name="personalization_title">Appearance</string>
     <string name="plate_calculator">Plate calculator</string>
     <string name="plate_calculator_desc">Shows which plates go on each side of the bar. Turn it on for an exercise from the weight editor during a workout.</string>
@@ -629,7 +629,7 @@
     <string name="dynamic_color">Dynamic Color</string>
     <string name="dynamic_color_desc">Use Material You colors from wallpaper</string>
     <string name="dynamic_color_not_supported">Not supported (Android 12+ required)</string>
-    <string name="glass_blur">Background blur</string>
+    <string name="glass_blur">Glass blur</string>
     <string name="glass_blur_desc">How blurred what is behind the glass looks, from clear to frosted</string>
     <string name="glass_intensity">Glass intensity</string>
     <string name="glass_intensity_desc">From a nearly solid surface to clear glass</string>
@@ -639,7 +639,7 @@
     <string name="glass_part_header_buttons_desc">Settings, filters and back buttons</string>
     <string name="glass_part_nav_bar">Navigation bar</string>
     <string name="glass_part_nav_bar_desc">The floating bar bends what scrolls beneath it</string>
-    <string name="glass_part_nav_bar_needs_floating">Works with the Floating navigation bar (Settings)</string>
+    <string name="glass_part_nav_bar_needs_floating">Works with the Floating navigation bar</string>
     <string name="glass_part_overlays">Sheets and dialogs</string>
     <string name="glass_part_overlays_desc">The screen behind them is blurred (Android 12+)</string>
     <string name="glass_part_overlays_desc_ios">The screen behind them is blurred</string>
@@ -2125,9 +2125,9 @@
     <!-- /Newcomer guide -->
     <!-- Redesign: dashboard -->
     <string name="glass_part_cards">Cards</string>
-    <string name="glass_part_cards_desc">The Dashboard cards become frosted glass over the background</string>
+    <string name="glass_part_cards_desc">Cards become frosted glass over the background</string>
     <string name="screen_background">Background</string>
-    <string name="screen_background_desc">Behind the Dashboard: the logo in your theme's colours or a photo of yours</string>
+    <string name="screen_background_desc">Behind every screen: the logo in your theme's colours or a photo of yours</string>
     <string name="background_logo">Logo</string>
     <string name="background_none">None</string>
     <string name="screen_background_intensity">Intensity</string>
@@ -2320,10 +2320,18 @@
     <string name="password_hide">Hide password</string>
     <string name="refresh">Refresh</string>
     <string name="ai_provider_protocol">Protocol</string>
-    <string name="appearance_intro">Optional. Trainable is ready as it is: change its colors and background only if you feel like it.</string>
-    <string name="appearance_preview">Live preview · changes apply to the whole app</string>
+    <string name="appearance_intro">Trainable was conceived and designed around its default settings: with them it gives its best, in looks and in consistency. But the app is yours: change anything you like.</string>
+    <string name="appearance_original">The original look</string>
+    <string name="appearance_original_on">You are using it</string>
+    <string name="appearance_tab_bar">Bar</string>
+    <string name="appearance_tab_glass">Glass</string>
+    <string name="screen_background_blur">Blur</string>
+    <string name="glass_group_screens">Screens</string>
+    <string name="glass_group_bar">Bar and buttons</string>
+    <string name="glass_group_controls">Controls</string>
+    <string name="glass_group_count">%1$d of %2$d</string>
     <string name="appearance_reset">Restore defaults</string>
-    <string name="appearance_reset_text">Colors, background and mode go back to how they were at the start. The style, the saved themes and Liquid Glass stay as they are.</string>
+    <string name="appearance_reset_text">Style, colors, mode, background, navigation bar and Liquid Glass go back to how they were at the start. Photos, saved themes and your own colors are kept.</string>
     <string name="color_monochrome_ritmo_desc">Pure black and white</string>
     <string name="color_monochrome_material_desc">Neutral Material 3 tones, without color</string>
     <string name="color_custom_ritmo_desc">Gradient and accent of your choice</string>

@@ -245,7 +245,8 @@ fun Modifier.cardGlass(source: Backdrop, shape: () -> Shape, body: Color): Modif
         shape = shape,
         effects = {
             vibrancy()
-            blur(lerp(16f, 26f, amount).dp.toPx() * glass.blurScale)
+            // At the default strength the blur is the design's, 24
+            blur(lerp(18f, 28f, amount).dp.toPx() * glass.blurScale)
             // A big card bends a wider band of its rim than a button does
             lens(lerp(14f, 28f, amount).dp.toPx(), lerp(20f, 44f, amount).dp.toPx())
         },
@@ -308,7 +309,8 @@ fun Modifier.panelGlass(source: Backdrop?, shape: Shape, tint: Color): Modifier 
         shape = { shape },
         effects = {
             vibrancy()
-            blur(lerp(12f, 24f, amount).dp.toPx() * blurScale)
+            // At the default strength the blur is the design's, 24
+            blur(lerp(18f, 28f, amount).dp.toPx() * blurScale)
             // The rim bends the sets sliding under it, like the bar's lens; the middle stays flat and readable
             lens(lerp(10f, 24f, amount).dp.toPx(), lerp(16f, 40f, amount).dp.toPx())
         },

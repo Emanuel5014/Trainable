@@ -531,7 +531,7 @@
     <string name="notifications_settings_desc">Alertas de temporizador, aquecimento e assinatura</string>
     <string name="notifications_title">Notificações</string>
     <string name="one_rep_maxes_empty_desc" formatted="false">Seus máximos transformam prescrições %1RM em cargas reais.</string>
-    <string name="personalization_desc">Tema, cores e aparência</string>
+    <string name="personalization_desc">Estilo, cores, fundo, barra e vidro</string>
     <string name="personalization_title">Aparência</string>
     <string name="plate_calculator">Calculadora de anilhas</string>
     <string name="plate_calculator_desc">Mostra quais anilhas colocar em cada lado da barra. Ative por exercício no editor de peso durante um treino.</string>
@@ -632,7 +632,7 @@
     <string name="dynamic_color">Cor Dinâmica</string>
     <string name="dynamic_color_desc">Usar cores Material You do papel de parede</string>
     <string name="dynamic_color_not_supported">Não compatível (requer Android 12+)</string>
-    <string name="glass_blur">Desfoque do fundo</string>
+    <string name="glass_blur">Desfoque do vidro</string>
     <string name="glass_blur_desc">Quanto fica desfocado o que está atrás do vidro, de claro a fosco</string>
     <string name="glass_intensity">Intensidade do vidro</string>
     <string name="glass_intensity_desc">De uma superfície quase opaca a vidro transparente</string>
@@ -642,7 +642,7 @@
     <string name="glass_part_header_buttons_desc">Configurações, filtros e botões de voltar</string>
     <string name="glass_part_nav_bar">Barra de navegação</string>
     <string name="glass_part_nav_bar_desc">A barra flutuante curva o que rola por baixo</string>
-    <string name="glass_part_nav_bar_needs_floating">Funciona com a barra de navegação Flutuante (Configurações)</string>
+    <string name="glass_part_nav_bar_needs_floating">Funciona com a barra de navegação Flutuante</string>
     <string name="glass_part_overlays">Folhas e diálogos</string>
     <string name="glass_part_overlays_desc">A tela atrás deles fica desfocada (Android 12+)</string>
     <string name="glass_part_overlays_desc_ios">A tela atrás deles fica desfocada</string>
@@ -2147,9 +2147,9 @@
     <!-- /Newcomer guide -->
     <!-- Redesign: dashboard -->
     <string name="glass_part_cards">Cartões</string>
-    <string name="glass_part_cards_desc">Os cartões do painel viram vidro fosco sobre o fundo</string>
+    <string name="glass_part_cards_desc">Os cartões viram vidro fosco sobre o fundo</string>
     <string name="screen_background">Fundo</string>
-    <string name="screen_background_desc">Atrás do Dashboard: o logo nas cores do seu tema ou uma foto sua</string>
+    <string name="screen_background_desc">Atrás de cada tela: o logo nas cores do seu tema ou uma foto sua</string>
     <string name="background_logo">Logo</string>
     <string name="background_none">Nenhum</string>
     <string name="screen_background_intensity">Intensidade</string>
@@ -2348,10 +2348,18 @@
     <string name="password_hide">Ocultar senha</string>
     <string name="refresh">Atualizar</string>
     <string name="ai_provider_protocol">Protocolo</string>
-    <string name="appearance_intro">Opcional. O Trainable já está pronto assim: mude cores e fundo só se quiser.</string>
-    <string name="appearance_preview">Prévia ao vivo · as mudanças valem para todo o app</string>
+    <string name="appearance_intro">O Trainable foi pensado e desenhado em torno das configurações padrão: é com elas que ele dá o melhor, em beleza e coerência. Mas o app é seu: mude tudo o que quiser.</string>
+    <string name="appearance_original">O visual original</string>
+    <string name="appearance_original_on">Você está usando</string>
+    <string name="appearance_tab_bar">Barra</string>
+    <string name="appearance_tab_glass">Vidro</string>
+    <string name="screen_background_blur">Desfoque</string>
+    <string name="glass_group_screens">Telas</string>
+    <string name="glass_group_bar">Barra e botões</string>
+    <string name="glass_group_controls">Controles</string>
+    <string name="glass_group_count">%1$d de %2$d</string>
     <string name="appearance_reset">Restaurar padrões</string>
-    <string name="appearance_reset_text">Cores, fundo e modo voltam ao início. O estilo, os temas salvos e o Liquid Glass ficam como estão.</string>
+    <string name="appearance_reset_text">Estilo, cores, modo, fundo, barra de navegação e Liquid Glass voltam ao início. As fotos, os temas salvos e as suas cores ficam.</string>
     <string name="color_monochrome_ritmo_desc">Preto e branco puros</string>
     <string name="color_monochrome_material_desc">Tons neutros do Material 3, sem cor</string>
     <string name="color_custom_ritmo_desc">Gradiente e destaque à escolha</string>

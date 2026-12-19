@@ -33,7 +33,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun LookStep(model: OnboardingModel, hero: @Composable () -> Unit) {
     val theme by model.themeSettings.collectAsState(initial = null)
-    val themeMode by model.themeMode.collectAsState(initial = 0)
+    val themeMode by model.themeMode.collectAsState(initial = com.emanuel5014.trainable.data.model.OriginalLook.MODE)
     val navBarStyle by model.navBarStyle.collectAsState(initial = NavBarStyle.Floating)
     val glass by model.liquidGlassEnabled.collectAsState(initial = false)
 

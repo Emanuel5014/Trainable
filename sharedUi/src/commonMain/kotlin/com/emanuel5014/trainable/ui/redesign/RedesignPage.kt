@@ -251,9 +251,9 @@ fun SelectionTopBar(
  * small title never sits on a card's text, then a short fade. [top] is the status bar.
  */
 @Composable
-fun TopBarVeil(top: Dp, alpha: () -> Float, colors: RedesignColors) {
+fun TopBarVeil(top: Dp, alpha: () -> Float, colors: RedesignColors, fade: Dp = 28.dp) {
     val barBottom = top + Redesign.TopBarHeight + 8.dp
-    val veil = barBottom + 28.dp
+    val veil = barBottom + fade
     Box(
         modifier = Modifier
             .fillMaxWidth()

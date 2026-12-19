@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Collections
-import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Flag
@@ -41,7 +40,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.model.AvatarStyle
-import com.emanuel5014.trainable.data.model.NavBarStyle
 import com.emanuel5014.trainable.domain.WeeklyGoal
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.ai_section_title
@@ -54,13 +52,6 @@ import com.emanuel5014.trainable.sharedui.resources.kilometers
 import com.emanuel5014.trainable.sharedui.resources.member_since
 import com.emanuel5014.trainable.sharedui.resources.mi
 import com.emanuel5014.trainable.sharedui.resources.miles
-import com.emanuel5014.trainable.sharedui.resources.nav_bar_style
-import com.emanuel5014.trainable.sharedui.resources.nav_bar_style_classic
-import com.emanuel5014.trainable.sharedui.resources.nav_bar_style_classic_desc
-import com.emanuel5014.trainable.sharedui.resources.nav_bar_style_expressive
-import com.emanuel5014.trainable.sharedui.resources.nav_bar_style_expressive_desc
-import com.emanuel5014.trainable.sharedui.resources.nav_bar_style_floating
-import com.emanuel5014.trainable.sharedui.resources.nav_bar_style_floating_desc
 import com.emanuel5014.trainable.sharedui.resources.nav_dashboard
 import com.emanuel5014.trainable.sharedui.resources.nav_settings
 import com.emanuel5014.trainable.sharedui.resources.notifications_settings_desc
@@ -98,7 +89,6 @@ import com.emanuel5014.trainable.ui.redesign.TypeValueDialog
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.util.DateFormatter
 import com.emanuel5014.trainable.ui.util.shortDayName
-import kotlinx.coroutines.flow.map
 import kotlinx.datetime.DayOfWeek
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -198,9 +188,7 @@ private fun PreferencesGroup(
     val hapticEnabled by state.hapticEnabled.collectAsState()
     val weightUnit by state.weightUnit.collectAsState()
     val distanceUnit by state.distanceUnit.collectAsState()
-    val navBarStyle by state.navBarStyle.collectAsState()
     val swipeActionsEnabled by state.swipeActionsEnabled.collectAsState()
-    var pickNavBar by remember { mutableStateOf(false) }
     var typeGoal by remember { mutableStateOf(false) }
     val goalTitle = stringResource(Res.string.weekly_goal)
     SettingsGroup(stringResource(Res.string.preferences)) {
@@ -236,10 +224,6 @@ private fun PreferencesGroup(
                 icon = Icons.Rounded.Vibration, description = stringResource(Res.string.tactile_feedback_desc)
             )
             languageRow()
-            SettingsRow(
-                stringResource(Res.string.nav_bar_style), icon = Icons.Rounded.Dashboard, description = stringResource(navBarStyle.title),
-                onClick = { pickNavBar = true }
-            )
             SettingsToggleRow(
                 stringResource(Res.string.swipe_actions), swipeActionsEnabled, state::setSwipeActionsEnabled,
                 icon = Icons.Rounded.Swipe, description = stringResource(Res.string.swipe_actions_desc)
@@ -265,16 +249,6 @@ private fun PreferencesGroup(
             )
         }
     }
-    if (pickNavBar) ChoiceDialog(
-        title = stringResource(Res.string.nav_bar_style),
-        choices = listOf(NavBarStyle.Expressive, NavBarStyle.Floating, NavBarStyle.Classic).map {
-            DialogChoice(it, stringResource(it.title), stringResource(it.description))
-        },
-        selected = navBarStyle, onDismiss = { pickNavBar = false }
-    ) { style ->
-        state.setNavBarStyle(style)
-        pickNavBar = false
-    }
     if (typeGoal) TypeValueDialog(
         goalTitle, weeklyGoal.toString(), rememberRedesignColors(),
         accept = { text -> text.toIntOrNull()?.let { it in 1..WeeklyGoal.MAX } == true }, onDismiss = { typeGoal = false }
@@ -283,17 +257,3 @@ private fun PreferencesGroup(
         typeGoal = false
     }
 }
-
-private val NavBarStyle.title: StringResource
-    get() = when (this) {
-        NavBarStyle.Classic -> Res.string.nav_bar_style_classic
-        NavBarStyle.Floating -> Res.string.nav_bar_style_floating
-        NavBarStyle.Expressive -> Res.string.nav_bar_style_expressive
-    }
-
-private val NavBarStyle.description: StringResource
-    get() = when (this) {
-        NavBarStyle.Classic -> Res.string.nav_bar_style_classic_desc
-        NavBarStyle.Floating -> Res.string.nav_bar_style_floating_desc
-        NavBarStyle.Expressive -> Res.string.nav_bar_style_expressive_desc
-    }

@@ -58,8 +58,8 @@ fun <T> RedesignSwitch(
     onPage: Boolean = false
 ) {
     val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
-    // Five words in a line need all the room there is
-    val tight = options.size > 4
+    // Five words in a line, or four with a long one, need all the room there is
+    val tight = options.size > 4 || options.size == 4 && options.any { it.second.length > 9 }
     if (colors.material) {
         Row(
             modifier = modifier

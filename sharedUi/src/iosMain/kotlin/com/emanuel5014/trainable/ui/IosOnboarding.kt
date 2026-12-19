@@ -93,16 +93,6 @@ internal fun IosOnboarding() {
     // An iPhone needs 8 GB for it (IosLocalAiDevice), not Android's 6
     val ai = OnboardingAi(providers = providers, local = local, localRequiredRamGb = 8)
 
-    // Liquid Glass starts on for a new iPhone setup (the user can turn it off on Look); once per launch, so a
-    // language change (which rebuilds the tree) doesn't turn it back on
-    LaunchedEffect(Unit) {
-        if (!iosGlassDefaultApplied) {
-            iosGlassDefaultApplied = true
-            IosAppGraph.preferences.setLiquidGlassEnabled(true)
-        }
-    }
-
-
     OnboardingContent(
         model = model,
         onFinished = {}, // The persisted flag is the sole owner of the first-launch gate.
@@ -197,5 +187,3 @@ internal fun IosOnboarding() {
     }
 }
 
-/** Liquid Glass was switched on for this setup already (a process-wide flag: it survives the language rebuild). */
-private var iosGlassDefaultApplied = false

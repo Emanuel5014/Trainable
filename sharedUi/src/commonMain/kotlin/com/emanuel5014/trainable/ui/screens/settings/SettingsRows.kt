@@ -342,7 +342,9 @@ fun SettingsSliderRow(
     range: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     enabled: Boolean = true,
-    nested: Boolean = false
+    nested: Boolean = false,
+    /** The value under the finger, for what shows it at once. */
+    onSlide: (Float) -> Unit = {}
 ) {
     val colors = settingsColors()
     var dragged by remember { mutableStateOf<Float?>(null) }
@@ -351,7 +353,7 @@ fun SettingsSliderRow(
         title, modifier, icon = icon, description = description, enabled = enabled, nested = nested, trailing = { RowValue(label(shown)) }
     ) {
         RedesignSlider(
-            value = shown, onValueChange = { dragged = it }, colors = colors, range = range, steps = steps, enabled = enabled,
+            value = shown, onValueChange = { dragged = it; onSlide(it) }, colors = colors, range = range, steps = steps, enabled = enabled,
             modifier = Modifier.semantics { contentDescription = title; stateDescription = label(shown) },
             onFinished = {
                 dragged?.let(onValueChange)

@@ -528,7 +528,7 @@
     <string name="notifications_settings_desc">Sayaç, ısınma ve üyelik uyarıları</string>
     <string name="notifications_title">Bildirimler</string>
     <string name="one_rep_maxes_empty_desc" formatted="false">Maksimumların, %1RM programlamalarını gerçek yüklere çevirir.</string>
-    <string name="personalization_desc">Tema, renkler ve görünüm</string>
+    <string name="personalization_desc">Stil, renkler, arka plan, çubuk ve cam</string>
     <string name="personalization_title">Görünüm</string>
     <string name="plate_calculator">Plaka hesaplayıcı</string>
     <string name="plate_calculator_desc">Barın her iki tarafına hangi plakaların takılacağını gösterir. Antrenman sırasında ağırlık düzenleyiciden egzersiz bazında aç.</string>
@@ -629,7 +629,7 @@
     <string name="dynamic_color">Dinamik Renk</string>
     <string name="dynamic_color_desc">Duvar kağıdından Material You renklerini kullan</string>
     <string name="dynamic_color_not_supported">Desteklenmiyor (Android 12+ gerekli)</string>
-    <string name="glass_blur">Arka plan bulanıklığı</string>
+    <string name="glass_blur">Cam bulanıklığı</string>
     <string name="glass_blur_desc">Camın arkasındakinin ne kadar bulanık görüneceği, berraktan buzluya</string>
     <string name="glass_intensity">Cam yoğunluğu</string>
     <string name="glass_intensity_desc">Neredeyse opak bir yüzeyden şeffaf cama</string>
@@ -639,7 +639,7 @@
     <string name="glass_part_header_buttons_desc">Ayarlar, filtreler ve geri düğmeleri</string>
     <string name="glass_part_nav_bar">Gezinme çubuğu</string>
     <string name="glass_part_nav_bar_desc">Yüzen çubuk, altında kayan içeriği büker</string>
-    <string name="glass_part_nav_bar_needs_floating">Yüzen gezinme çubuğuyla çalışır (Ayarlar)</string>
+    <string name="glass_part_nav_bar_needs_floating">Yüzen gezinme çubuğuyla çalışır</string>
     <string name="glass_part_overlays">Paneller ve iletişim kutuları</string>
     <string name="glass_part_overlays_desc">Arkalarındaki ekran bulanıklaşır (Android 12+)</string>
     <string name="glass_part_overlays_desc_ios">Arkalarındaki ekran bulanıklaşır</string>
@@ -2123,9 +2123,9 @@
     <!-- /Newcomer guide -->
     <!-- Redesign: dashboard -->
     <string name="glass_part_cards">Kartlar</string>
-    <string name="glass_part_cards_desc">Ana sayfa kartları arka planın üzerinde buzlu cama dönüşür</string>
+    <string name="glass_part_cards_desc">Kartlar arka planın üzerinde buzlu cama dönüşür</string>
     <string name="screen_background">Arka plan</string>
-    <string name="screen_background_desc">Panonun arkasında: temanın renklerinde logo ya da kendi fotoğrafın</string>
+    <string name="screen_background_desc">Her ekranın arkasında: temanın renklerinde logo ya da kendi fotoğrafın</string>
     <string name="background_logo">Logo</string>
     <string name="background_none">Yok</string>
     <string name="screen_background_intensity">Yoğunluk</string>
@@ -2318,10 +2318,18 @@
     <string name="password_hide">Parolayı gizle</string>
     <string name="refresh">Yenile</string>
     <string name="ai_provider_protocol">Protokol</string>
-    <string name="appearance_intro">İsteğe bağlı. Trainable bu hâliyle hazır: renkleri ve arka planı yalnızca istersen değiştir.</string>
-    <string name="appearance_preview">Canlı önizleme · değişiklikler tüm uygulamada geçerli</string>
+    <string name="appearance_intro">Trainable varsayılan ayarlar etrafında düşünüldü ve tasarlandı: görünüm ve tutarlılıkta en iyisini onlarla verir. Ama uygulama senin: istediğin her şeyi değiştirebilirsin.</string>
+    <string name="appearance_original">Özgün görünüm</string>
+    <string name="appearance_original_on">Bunu kullanıyorsun</string>
+    <string name="appearance_tab_bar">Çubuk</string>
+    <string name="appearance_tab_glass">Cam</string>
+    <string name="screen_background_blur">Bulanıklık</string>
+    <string name="glass_group_screens">Ekranlar</string>
+    <string name="glass_group_bar">Çubuk ve düğmeler</string>
+    <string name="glass_group_controls">Kontroller</string>
+    <string name="glass_group_count">%1$d / %2$d</string>
     <string name="appearance_reset">Varsayılanlara dön</string>
-    <string name="appearance_reset_text">Renkler, arka plan ve mod başlangıçtaki hâline döner. Stil, kayıtlı temalar ve Liquid Glass olduğu gibi kalır.</string>
+    <string name="appearance_reset_text">Stil, renkler, mod, arka plan, gezinme çubuğu ve Liquid Glass başlangıçtaki hâline döner. Fotoğraflar, kayıtlı temalar ve kendi renklerin kalır.</string>
     <string name="color_monochrome_ritmo_desc">Saf siyah ve beyaz</string>
     <string name="color_monochrome_material_desc">Nötr Material 3 tonları, renksiz</string>
     <string name="color_custom_ritmo_desc">Geçiş ve vurgu rengi senden</string>

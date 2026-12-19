@@ -94,7 +94,7 @@ fun OnboardingContent(
     var askingGuide by remember { mutableStateOf(false) }
 
     val themeSettings by model.themeSettings.collectAsState(initial = null)
-    val themeMode by model.themeMode.collectAsState(initial = 0)
+    val themeMode by model.themeMode.collectAsState(initial = com.emanuel5014.trainable.data.model.OriginalLook.MODE)
 
     val currentStep = steps.getOrElse(pagerState.currentPage) { OnboardingStep.Welcome }
     val goTo: (OnboardingStep) -> Unit = { step ->

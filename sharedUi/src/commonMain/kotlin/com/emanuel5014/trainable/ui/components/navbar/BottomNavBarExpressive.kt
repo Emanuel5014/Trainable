@@ -116,7 +116,9 @@ private val BottomLift = ExpressiveNavBottomLift
 fun BottomNavBarExpressive(
     navController: NavHostController,
     pagerState: PagerState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The button beside the tabs. */
+    actionOf: (tab: Int) -> NavBarAction? = NavBarActionManager::actionFor
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -129,7 +131,7 @@ fun BottomNavBarExpressive(
     val items = localizedNavItems()
     val motion = remember { MotionScheme.expressive() }
 
-    val action = NavBarActionManager.actionFor(selectedIndex)
+    val action = actionOf(selectedIndex)
     // The last action stays around so the button can animate out still showing its icon
     var retainedAction by remember { mutableStateOf(action) }
     LaunchedEffect(action) { if (action != null) retainedAction = action }

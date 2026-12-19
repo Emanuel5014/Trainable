@@ -45,6 +45,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
@@ -63,7 +64,9 @@ fun BottomNavBarFlo(
     pagerState: androidx.compose.foundation.pager.PagerState,
     hazeState: HazeState,
     isDark: Boolean = true,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** What the system keeps for itself under the bar; none where the bar is only shown, as in the Appearance settings. */
+    systemInset: Dp = floatingNavSystemInset()
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -93,7 +96,7 @@ fun BottomNavBarFlo(
     Surface(
         modifier = modifier
             .padding(horizontal = FloatingNavBar.Margin)
-            .padding(bottom = FloatingNavBar.Margin + floatingNavSystemInset()),
+            .padding(bottom = FloatingNavBar.Margin + systemInset),
         shape = barShape,
         color = Color.Transparent,
         tonalElevation = 0.dp,

@@ -3,6 +3,7 @@ package com.emanuel5014.trainable.util.backup
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import com.emanuel5014.trainable.data.model.GlassPart
+import com.emanuel5014.trainable.data.model.OriginalLook
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import com.emanuel5014.trainable.domain.exercise.ExerciseTypeMemory
 import com.emanuel5014.trainable.domain.rpe.RpePreference
@@ -60,7 +61,7 @@ object BackupSettingsCodec {
             val key = UserPreferencesRepository.glassPartKey(part)
             prefs[key]?.let { json.put(key.name, it) }
         }
-        json.put("theme_mode", prefs[UserPreferencesRepository.THEME_MODE] ?: 0)
+        json.put("theme_mode", prefs[UserPreferencesRepository.THEME_MODE] ?: OriginalLook.MODE)
         json.put("timer_notifications_enabled", prefs[UserPreferencesRepository.TIMER_NOTIFICATIONS_ENABLED] ?: true)
         json.put("warmup_timer_enabled", prefs[UserPreferencesRepository.WARMUP_TIMER_ENABLED] ?: true)
         json.put("gym_membership_expiry_notifications_enabled", prefs[UserPreferencesRepository.GYM_MEMBERSHIP_EXPIRY_NOTIFICATIONS_ENABLED] ?: true)
@@ -107,6 +108,7 @@ object BackupSettingsCodec {
         prefs[UserPreferencesRepository.DASHBOARD_WORKOUT_MODE]?.let { json.put("dashboard_workout_mode", it) }
         prefs[UserPreferencesRepository.SCREEN_BACKGROUND_STYLE]?.let { json.put("screen_background_style", it) }
         prefs[UserPreferencesRepository.SCREEN_BACKGROUND_INTENSITY]?.let { json.put("screen_background_intensity", it.toDouble()) }
+        prefs[UserPreferencesRepository.SCREEN_BACKGROUND_BLUR]?.let { json.put("screen_background_blur", it.toDouble()) }
         prefs[UserPreferencesRepository.HOME_WIDGETS]?.let { json.put("home_widgets", it) }
         prefs[UserPreferencesRepository.PROFILE_AVATAR_STYLE]?.let { json.put("profile_avatar_style", it) }
         prefs[UserPreferencesRepository.MEMBERSHIP_CARD_DECORATION]?.let { json.put("membership_card_decoration", it) }
@@ -285,6 +287,8 @@ object BackupSettingsCodec {
         if (jsonObject.has("screen_background_intensity"))
             prefs[UserPreferencesRepository.SCREEN_BACKGROUND_INTENSITY] =
                 jsonObject.getDouble("screen_background_intensity").toFloat().coerceIn(0f, 1f)
+        if (jsonObject.has("screen_background_blur"))
+            prefs[UserPreferencesRepository.SCREEN_BACKGROUND_BLUR] = jsonObject.getDouble("screen_background_blur").toFloat().coerceIn(0f, 1f)
         if (jsonObject.has("home_widgets"))
             prefs[UserPreferencesRepository.HOME_WIDGETS] = jsonObject.getString("home_widgets")
         // The photos are files of the device, not in the backup: without them the avatar, the card and the background
