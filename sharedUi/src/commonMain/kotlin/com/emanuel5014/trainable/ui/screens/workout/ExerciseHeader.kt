@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.redesign.themedControl
+import com.emanuel5014.trainable.ui.redesign.themedSurface
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -95,7 +97,6 @@ import com.emanuel5014.trainable.ui.redesign.SmallBadge
 import com.emanuel5014.trainable.ui.redesign.peek
 import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
-import com.emanuel5014.trainable.ui.redesign.topControlSurface
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.firstOrNull
@@ -304,7 +305,8 @@ private fun ExpandedHeader(
                     weightUnit = state.weightUnit,
                     onApply = { viewModel.applyProgression(targetIndex) },
                     onDismiss = { viewModel.dismissProgression(targetIndex) },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    body = workoutColors().cardMid
                 )
             }
         }
@@ -460,7 +462,7 @@ fun ExerciseTools(
         modifier = Modifier
             .guideAnchor(GuideTip.WorkoutTools, enabled = targetIndex == state.currentExerciseIndex)
             .height(48.dp)
-            .topControlSurface(colors)
+            .themedSurface(colors)
             .semantics { contentDescription = groupLabel }
             .padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -510,6 +512,6 @@ private fun ToolButton(icon: ImageVector, description: String, colors: RedesignC
             .then(if (marked) Modifier.padding(4.dp).background(colors.pick, CircleShape) else Modifier),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = description, tint = if (marked) colors.onPick else colors.on, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = description, tint = if (marked) colors.onPick else colors.themedControl().ink, modifier = Modifier.size(22.dp))
     }
 }

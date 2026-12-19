@@ -593,8 +593,6 @@
     <string name="workout_settings_desc">Temporizador, paragens automáticas e opções de exercícios</string>
     <string name="workout_timer">Temporizador de treino</string>
     <string name="workout_timer_desc">Rastrear duração total do treino</string>
-    <string name="show_workout_elapsed">Mostrar duração do treino</string>
-    <string name="show_workout_elapsed_desc">O tempo decorrido do treino (horas, minutos, segundos) abaixo do nome. O painel sempre o mostra.</string>
     <string name="add_one_rep_max">Adicionar 1RM</string>
     <string name="back">Voltar</string>
     <string name="brightness">Brilho</string>
@@ -2350,15 +2348,12 @@
     <string name="workout_move_on_to">Ir para %1$s</string>
     <string name="rest_next_set">Próxima: série %1$d</string>
     <string name="rest_then">depois %1$s</string>
-    <string name="workout_more_actions">Ações do treino</string>
-    <string name="workout_link_next">Supersérie com o próximo</string>
     <string name="set_note_placeholder">Adicione uma nota a esta série…</string>
     <string name="set_note_edit_cd">Nota da série</string>
     <string name="set_timer_expand">Mostrar o temporizador</string>
     <string name="set_timer_collapse">Ocultar o temporizador</string>
     <string name="set_mark_done">Marcar a série %1$d como feita</string>
     <string name="set_mark_to_do">Série %1$d feita. Toque para desfazer</string>
-    <string name="workout_exercise_list">Visão geral dos exercícios</string>
     <string name="quick_menu_normal">Treino normal</string>
     <string name="quick_menu_normal_detail">Repete um ou começa do zero</string>
     <string name="quick_menu_cardio_detail">Passadeira e outras atividades</string>

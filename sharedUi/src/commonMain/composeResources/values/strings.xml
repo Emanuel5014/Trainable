@@ -590,8 +590,6 @@
     <string name="workout_settings_desc">Timer, auto-stop and exercise options</string>
     <string name="workout_timer">Workout Timer</string>
     <string name="workout_timer_desc">Track total workout duration</string>
-    <string name="show_workout_elapsed">Show workout duration</string>
-    <string name="show_workout_elapsed_desc">The running time of the workout (hours, minutes, seconds) under its name. The dashboard always shows it.</string>
     <string name="add_one_rep_max">Add 1RM</string>
     <string name="back">Back</string>
     <string name="brightness">Brightness</string>
@@ -2323,15 +2321,12 @@
     <string name="workout_move_on_to">Go to %1$s</string>
     <string name="rest_next_set">Next: set %1$d</string>
     <string name="rest_then">then %1$s</string>
-    <string name="workout_more_actions">Workout actions</string>
-    <string name="workout_link_next">Superset with the next one</string>
     <string name="set_note_placeholder">Add a note for this set…</string>
     <string name="set_note_edit_cd">Set note</string>
     <string name="set_timer_expand">Show the timer</string>
     <string name="set_timer_collapse">Hide the timer</string>
     <string name="set_mark_done">Mark set %1$d as done</string>
     <string name="set_mark_to_do">Set %1$d is done. Tap to undo</string>
-    <string name="workout_exercise_list">Exercise overview</string>
     <string name="quick_menu_normal">Normal workout</string>
     <string name="quick_menu_normal_detail">Repeat one or start from scratch</string>
     <string name="quick_menu_cardio_detail">Treadmill and other activities</string>

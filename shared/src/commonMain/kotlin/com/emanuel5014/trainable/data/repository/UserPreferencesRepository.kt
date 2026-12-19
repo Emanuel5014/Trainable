@@ -198,8 +198,6 @@ class UserPreferencesRepository(
     val DELOAD_WEIGHT_PERCENT = intPreferencesKey("deload_weight_percent")
     /** Deload workouts count as days trained (weekly goal, widgets, training days). On by default. */
     val DELOAD_COUNTS_FOR_GOAL = booleanPreferencesKey("deload_counts_for_goal")
-    /** The workout screen shows how long the workout has run (h:mm:ss) under its name. Off by default; the dashboard always does. */
-    val SHOW_WORKOUT_ELAPSED = booleanPreferencesKey("show_workout_elapsed")
     /** The guide for newcomers: tips the first time a screen opens. Off unless the user asked for it after the setup. */
     val GUIDE_TIPS_ENABLED = booleanPreferencesKey("guide_tips_enabled")
     /** The "first steps" card on the Dashboard. */
@@ -1002,15 +1000,6 @@ class UserPreferencesRepository(
     suspend fun setDeloadCountsForGoal(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[DELOAD_COUNTS_FOR_GOAL] = enabled
-        }
-    }
-
-    val showWorkoutElapsed: Flow<Boolean> = dataStore.data
-        .map { preferences -> preferences[SHOW_WORKOUT_ELAPSED] ?: false }
-
-    suspend fun setShowWorkoutElapsed(enabled: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[SHOW_WORKOUT_ELAPSED] = enabled
         }
     }
 

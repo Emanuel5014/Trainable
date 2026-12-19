@@ -1,5 +1,11 @@
 package com.emanuel5014.trainable.ui.components
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -91,7 +97,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 private val RowInset = 6.dp
 private val CapsuleRadius = 26.dp
-private val RowRadius = CapsuleRadius + RowInset
+internal val SetCardRadius = CapsuleRadius + RowInset
 private val CircleSize = 36.dp
 /** From the edge of the card to the numbers, and to the text beside them. */
 private val CircleStart = 14.dp
@@ -142,7 +148,9 @@ fun SetLogRow(
     /** The set above is done: the line that comes from it is too. */
     previousDone: Boolean = false,
     /** The set under this one stands out in its capsule, which needs no line over it. */
-    nextLit: Boolean = false
+    nextLit: Boolean = false,
+    /** Whoever lists the sets draws the body of their card, whole, behind them: frosting each row would show where they meet. */
+    onCard: Boolean = false
 ) {
     val colors = rememberRedesignColors()
     val first = position.index == 0
@@ -154,8 +162,15 @@ fun SetLogRow(
     val onward by animateColorAsState(if (isCompleted) colors.done else colors.track, tween(RedesignMotion.PAGE, easing = RedesignMotion.Fade), label = "lineBelow")
     val ink by animateColorAsState(if (isCompleted || isActive || isEditing) colors.on else colors.onVariant, tween(RedesignMotion.PAGE, easing = RedesignMotion.Fade), label = "setInk")
     var noteOpen by remember { mutableStateOf(false) }
-    val top = if (first) RowRadius else 0.dp
-    val bottom = if (last) RowRadius else 0.dp
+    val top = if (first) SetCardRadius else 0.dp
+    val bottom = if (last) SetCardRadius else 0.dp
+    // The number and the check stand in the middle of the set, however tall it is, and follow it as it grows
+    var tall by remember { mutableIntStateOf(0) }
+    val middle = remember { Animatable(0f) }
+    LaunchedEffect(tall) {
+        if (middle.value == 0f) middle.snapTo(tall / 2f) else middle.animateTo(tall / 2f, WorkoutMotion.spatial())
+    }
+    val centred = Modifier.offset { IntOffset(0, if (middle.value == 0f) 0 else (middle.value - tall / 2f).roundToInt()) }
     val press = rememberRedesignPress()
     RedesignText {
         Box(
@@ -163,7 +178,7 @@ fun SetLogRow(
                 .fillMaxWidth()
                 .testTag("set_row")
                 .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
-                .background(colors.cardMid)
+                .then(if (onCard) Modifier else Modifier.background(colors.cardMid))
                 .redesignClick(press, onLongClick = onLongClick) {
                     when {
                         isActive && onEditValues != null -> onEditValues()
@@ -175,7 +190,7 @@ fun SetLogRow(
                 .drawBehind {
                     // The line between the numbers, and the one between two sets that are both at rest
                     val x = (CircleStart + CircleSize / 2).toPx()
-                    val circleTop = (RowHeight - CircleSize).toPx() / 2
+                    val circleTop = (if (middle.value == 0f) RowHeight.toPx() / 2 else middle.value) - CircleSize.toPx() / 2
                     if (!first) drawLine(from, Offset(x, 0f), Offset(x, circleTop), 2.dp.toPx())
                     // What opens across the whole row (its timer, the field of the note) is see-through: the line stops over it
                     val covered = noteOpen || (isExpanded && expandedContent != null)
@@ -197,8 +212,8 @@ fun SetLogRow(
             )
             Column(Modifier.fillMaxWidth().animateContentSize(WorkoutMotion.spatial())) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = RowHeight).padding(start = CircleStart, end = 10.dp),
-                    verticalAlignment = Alignment.Top
+                    modifier = Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.heightIn(min = RowHeight).padding(start = CircleStart, end = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     SetNumberBadge(
                         number = setNumber,
@@ -207,58 +222,63 @@ fun SetLogRow(
                             if (isActive || isEditing) colors.action else if (isCompleted) colors.done else colors.track.compositeOver(colors.cardMid), tween(RedesignMotion.PAGE, easing = RedesignMotion.Fade), label = "setNumber"
                         ).value,
                         contentColor = if (isActive || isEditing) colors.onAction else if (isCompleted) colors.onDone else colors.onVariant,
-                        modifier = Modifier.padding(top = (RowHeight - CircleSize) / 2)
+                        modifier = centred
                     )
-                    Column(
-                        modifier = Modifier.weight(1f).heightIn(min = RowHeight).padding(start = TextStart - CircleStart - CircleSize, top = 5.dp, bottom = 5.dp),
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                            itemVerticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val value = valueText ?: setValueText(
-                                kind = when {
-                                    isTimeAndReps -> SetLogKind.TIME_AND_REPS
-                                    timeSeconds != null -> SetLogKind.TIME_AND_WEIGHT
-                                    else -> SetLogKind.STRENGTH
-                                },
-                                weightKg = weight,
-                                reps = reps,
-                                seconds = timeSeconds,
-                                weightUnit = weightUnit,
-                                repsText = repsLabel?.takeIf { !isCompleted }
+                    Column(Modifier.weight(1f).padding(start = TextStart - CircleStart - CircleSize)) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = RowHeight), verticalAlignment = Alignment.CenterVertically) {
+                            FlowRow(
+                                modifier = Modifier.weight(1f).padding(vertical = 5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                itemVerticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val value = valueText ?: setValueText(
+                                    kind = when {
+                                        isTimeAndReps -> SetLogKind.TIME_AND_REPS
+                                        timeSeconds != null -> SetLogKind.TIME_AND_WEIGHT
+                                        else -> SetLogKind.STRENGTH
+                                    },
+                                    weightKg = weight,
+                                    reps = reps,
+                                    seconds = timeSeconds,
+                                    weightUnit = weightUnit,
+                                    repsText = repsLabel?.takeIf { !isCompleted }
+                                )
+                                SetValue(value, valueUnit, rolls = valueText == null && timeSeconds == null && !isTimeAndReps, ink, colors)
+                                if (isWarmup) SmallBadge(stringResource(Res.string.warmup_label), colors)
+                            }
+                            if (onToggleExpanded != null) RowIcon(
+                                if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                                stringResource(if (isExpanded) Res.string.set_timer_collapse else Res.string.set_timer_expand), colors.onVariant, onToggleExpanded
                             )
-                            SetValue(value, valueUnit, rolls = valueText == null && timeSeconds == null && !isTimeAndReps, ink, colors)
-                            if (isWarmup) SmallBadge(stringResource(Res.string.warmup_label), colors)
+                            val hasNote = !note.isNullOrBlank()
+                            RowIcon(
+                                if (hasNote) Icons.AutoMirrored.Rounded.Notes else Icons.Rounded.EditNote, stringResource(Res.string.set_note_edit_cd),
+                                if (hasNote) colors.on else colors.onVariant.copy(alpha = if (previousNote.isNullOrBlank() || isCompleted) 0.7f else 0.4f)
+                            ) { noteOpen = !noteOpen }
                         }
+                        // What the set asks on top of its weight and reps
+                        if (intensityBadge != null || badges.isNotEmpty()) FlowRow(
+                            modifier = Modifier.padding(end = 6.dp, bottom = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            intensityBadge?.let { SmallBadge(it, colors, strong = true) }
+                            badges.forEach { SmallBadge(it, colors) }
+                        }
+                        if (!noteOpen) SetNote(note, previousNote.takeIf { !isCompleted }, { noteOpen = true }, onNoteChange, colors)
                     }
-                    if (onToggleExpanded != null) RowIcon(
-                        if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                        stringResource(if (isExpanded) Res.string.set_timer_collapse else Res.string.set_timer_expand), colors.onVariant, onToggleExpanded
-                    )
-                    val hasNote = !note.isNullOrBlank()
-                    RowIcon(
-                        if (hasNote) Icons.AutoMirrored.Rounded.Notes else Icons.Rounded.EditNote, stringResource(Res.string.set_note_edit_cd),
-                        if (hasNote) colors.on else colors.onVariant.copy(alpha = if (previousNote.isNullOrBlank() || isCompleted) 0.7f else 0.4f)
-                    ) { noteOpen = !noteOpen }
-                    SetCheck(setNumber, isCompleted, colors, onToggleComplete)
-                }
-
-                // What the set asks on top of its weight and reps, under the whole row
-                if (intensityBadge != null || badges.isNotEmpty()) FlowRow(
-                    modifier = Modifier.padding(start = TextStart, end = 16.dp, bottom = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    intensityBadge?.let { SmallBadge(it, colors, strong = true) }
-                    badges.forEach { SmallBadge(it, colors) }
+                    SetCheck(setNumber, isCompleted, colors, centred, onToggleComplete)
                 }
 
                 if (isExpanded && expandedContent != null) Box(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) { expandedContent() }
 
-                SetNote(note, previousNote.takeIf { !isCompleted }, noteOpen, { noteOpen = true }, onNoteChange, colors)
+                if (noteOpen) Box(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
+                    RedesignField(
+                        note.orEmpty(), onNoteChange, stringResource(Res.string.set_note_edit_cd), colors, placeholder = stringResource(Res.string.set_note_placeholder),
+                        singleLine = false, labelInside = true
+                    )
+                }
             }
         }
     }
@@ -297,30 +317,21 @@ private fun RowIcon(icon: ImageVector, description: String, tint: Color, onClick
 
 /** The note of the set; while it has none, the one of last time is a faint hint that a tap copies. */
 @Composable
-private fun SetNote(note: String?, previousNote: String?, open: Boolean, onOpen: () -> Unit, onChange: (String) -> Unit, colors: RedesignColors) {
-    val hint = previousNote?.takeIf { note.isNullOrBlank() && it.isNotBlank() }
-    if (!open && note.isNullOrBlank() && hint == null) return
-    Box(Modifier.fillMaxWidth().padding(start = if (open) 14.dp else TextStart, end = 14.dp, bottom = 12.dp)) {
-        when {
-            open -> RedesignField(note.orEmpty(), onChange, stringResource(Res.string.set_note_edit_cd), colors, placeholder = stringResource(Res.string.set_note_placeholder), singleLine = false, labelInside = true)
-            !note.isNullOrBlank() -> Text(
-                note, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.on,
-                modifier = Modifier.fillMaxWidth().redesignPress(role = Role.Button, onClick = onOpen)
-            )
-            hint != null -> Text(
-                hint, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.onVariant.copy(alpha = 0.6f),
-                modifier = Modifier.fillMaxWidth().redesignPress(role = Role.Button) {
-                    onChange(hint)
-                    onOpen()
-                }
-            )
+private fun SetNote(note: String?, previousNote: String?, onOpen: () -> Unit, onChange: (String) -> Unit, colors: RedesignColors) {
+    val written = note?.takeIf { it.isNotBlank() }
+    val text = written ?: previousNote?.takeIf { it.isNotBlank() } ?: return
+    Text(
+        text, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = if (written != null) colors.on else colors.onVariant.copy(alpha = 0.6f),
+        modifier = Modifier.fillMaxWidth().padding(end = 6.dp, bottom = 12.dp).redesignPress(role = Role.Button) {
+            if (written == null) onChange(text)
+            onOpen()
         }
-    }
+    )
 }
 
 /** The circle at the right that checks and unchecks the set: a ring to do, filled with a check popping in once done. */
 @Composable
-private fun SetCheck(number: Int, isCompleted: Boolean, colors: RedesignColors, onClick: () -> Unit) {
+private fun SetCheck(number: Int, isCompleted: Boolean, colors: RedesignColors, modifier: Modifier, onClick: () -> Unit) {
     val (line, tint) = colors.openRing()
     val fade = tween<Color>(RedesignMotion.PAGE, easing = RedesignMotion.Fade)
     val fill by animateColorAsState(if (isCompleted) colors.action else tint, fade, label = "setCheckFill")
@@ -331,8 +342,8 @@ private fun SetCheck(number: Int, isCompleted: Boolean, colors: RedesignColors, 
     val pop by animateFloatAsState(target, if (still) snap() else tween(RedesignMotion.PAGE, easing = RedesignMotion.bouncy(colors.material)), label = "setCheckPop")
     val description = stringResource(if (isCompleted) Res.string.set_mark_to_do else Res.string.set_mark_done, number)
     Box(
-        modifier = Modifier
-            .padding(start = 2.dp, top = (RowHeight - 44.dp) / 2)
+        modifier = modifier
+            .padding(start = 2.dp)
             .size(44.dp)
             .testTag("set_check")
             .semantics {

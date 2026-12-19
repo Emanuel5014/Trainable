@@ -593,8 +593,6 @@
     <string name="workout_settings_desc">Minuteur, arrêts auto et options d'exercices</string>
     <string name="workout_timer">Minuteur d'entraînement</string>
     <string name="workout_timer_desc">Suivre la durée totale de l'entraînement</string>
-    <string name="show_workout_elapsed">Afficher la durée de l'entraînement</string>
-    <string name="show_workout_elapsed_desc">Le temps écoulé de l'entraînement (heures, minutes, secondes) sous son nom. Le tableau de bord l'affiche toujours.</string>
     <string name="add_one_rep_max">Ajouter un 1RM</string>
     <string name="back">Retour</string>
     <string name="brightness">Luminosité</string>
@@ -2354,15 +2352,12 @@
     <string name="workout_move_on_to">Passer à %1$s</string>
     <string name="rest_next_set">Suivante : série %1$d</string>
     <string name="rest_then">puis %1$s</string>
-    <string name="workout_more_actions">Actions de la séance</string>
-    <string name="workout_link_next">Superset avec le suivant</string>
     <string name="set_note_placeholder">Ajoute une note à cette série…</string>
     <string name="set_note_edit_cd">Note de la série</string>
     <string name="set_timer_expand">Afficher le minuteur</string>
     <string name="set_timer_collapse">Masquer le minuteur</string>
     <string name="set_mark_done">Marquer la série %1$d comme faite</string>
     <string name="set_mark_to_do">Série %1$d faite. Touche pour annuler</string>
-    <string name="workout_exercise_list">Vue d'ensemble des exercices</string>
     <string name="quick_menu_normal">Séance normale</string>
     <string name="quick_menu_normal_detail">Refais-en une ou pars de zéro</string>
     <string name="quick_menu_cardio_detail">Tapis de course et autres activités</string>

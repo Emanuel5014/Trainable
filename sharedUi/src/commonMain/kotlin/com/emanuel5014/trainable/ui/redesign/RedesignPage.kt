@@ -1,5 +1,10 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -447,6 +452,45 @@ internal fun Modifier.topControl(
         .redesignClick(rememberRedesignPress(), role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
     else redesignButton(CircleShape, body, border = border, polygon = polygon, onClickLabel = onClickLabel, onClick = onClick)
 
+/**
+ * The surface of a control in the colour of the theme ([themedControl]): over a background drawing the tint lies on the
+ * frost of the cards, and with the header glass on it colours the glass.
+ */
+@Composable
+internal fun Modifier.themedSurface(colors: RedesignColors, shape: Shape = CircleShape, line: Color = colors.themedControl().line): Modifier {
+    val control = colors.themedControl()
+    val settings = LocalGlassSettings.current
+    val surface = when {
+        settings.isOn(GlassPart.HeaderButtons) -> headerGlass().clip(shape).background(control.body)
+        // The cards' frost, not their glass: that one has a switch of its own
+        LocalCardGlass.current != null && !settings.isOn(GlassPart.Cards) -> redesignSurface(shape, control.body.compositeOver(colors.cardVeil)).clip(shape)
+        else -> clip(shape).background(control.body)
+    }
+    return surface.border(1.dp, line, shape)
+}
+
+/** A round control in the colour of the theme, over the page of a workout. In Material it takes Google's shape. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun ThemedCircleButton(
+    icon: ImageVector,
+    description: String,
+    colors: RedesignColors,
+    modifier: Modifier = Modifier,
+    tint: Color = colors.themedControl().ink,
+    onClick: () -> Unit
+) {
+    val press = rememberRedesignPress()
+    val glass = LocalGlassSettings.current.isOn(GlassPart.HeaderButtons)
+    Box(
+        modifier = modifier.size(Redesign.TopControl).then(
+            if (colors.material && !glass) Modifier.redesignButton(CircleShape, colors.themedControl().body, polygon = MaterialShapes.Cookie4Sided, onClick = onClick)
+            else Modifier.pressShrink(press).themedSurface(colors).redesignClick(press, role = Role.Button, onClick = onClick)
+        ),
+        contentAlignment = Alignment.Center
+    ) { Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(22.dp)) }
+}
+
 /** A round control of the top bar; [badge], when above zero, sits on its corner. */
 @Composable
 fun TopCircleButton(
@@ -478,12 +522,13 @@ fun TopCircleButton(
 /** One of the actions of [TopActions]. */
 class TopAction(val icon: ImageVector, val description: String?, val tint: Color? = null, val onClick: () -> Unit)
 
-/** The actions at the right of a top bar in one capsule, a line between two of them. */
+/** The actions at the right of a top bar in one capsule, a line between two of them. [themed]: in the colour of the theme, as in a workout. */
 @Composable
-fun TopActions(actions: List<TopAction>, colors: RedesignColors, modifier: Modifier = Modifier) {
-    Row(modifier.height(Redesign.TopControl).topControlSurface(colors), verticalAlignment = Alignment.CenterVertically) {
+fun TopActions(actions: List<TopAction>, colors: RedesignColors, modifier: Modifier = Modifier, themed: Boolean = false) {
+    val ink = if (themed) colors.themedControl().ink else colors.on
+    Row(modifier.height(Redesign.TopControl).then(if (themed) Modifier.themedSurface(colors) else Modifier.topControlSurface(colors)), verticalAlignment = Alignment.CenterVertically) {
         actions.forEachIndexed { index, action ->
-            if (index > 0) Box(Modifier.size(width = 1.dp, height = 20.dp).background(colors.separator))
+            if (index > 0) Box(Modifier.size(width = 1.dp, height = 20.dp).background(if (themed) ink.copy(alpha = 0.35f) else colors.separator))
             Box(
                 // The round ends of the capsule take a little of the first and last one
                 modifier = Modifier
@@ -492,7 +537,7 @@ fun TopActions(actions: List<TopAction>, colors: RedesignColors, modifier: Modif
                     .redesignPress(role = Role.Button, onClick = action.onClick),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(action.icon, contentDescription = action.description, tint = action.tint ?: colors.on, modifier = Modifier.size(22.dp))
+                Icon(action.icon, contentDescription = action.description, tint = action.tint ?: ink, modifier = Modifier.size(22.dp))
             }
         }
     }

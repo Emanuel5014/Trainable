@@ -1,10 +1,17 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.redesign.TopActions
+import com.emanuel5014.trainable.ui.redesign.TopAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
 import com.emanuel5014.trainable.ui.components.menu.rememberMenuKey
 import com.emanuel5014.trainable.ui.components.menu.menuKey
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import com.emanuel5014.trainable.ui.redesign.topControlSurface
+import com.emanuel5014.trainable.ui.redesign.themedControl
+import com.emanuel5014.trainable.ui.redesign.themedSurface
 import com.emanuel5014.trainable.ui.redesign.rememberBreath
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.background
@@ -19,12 +26,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -39,7 +45,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -48,7 +53,8 @@ import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.close_workout
 import com.emanuel5014.trainable.sharedui.resources.deload_weights_at
 import com.emanuel5014.trainable.sharedui.resources.live_pill_workout
-import com.emanuel5014.trainable.sharedui.resources.workout_more_actions
+import com.emanuel5014.trainable.sharedui.resources.warmup_timer
+import com.emanuel5014.trainable.sharedui.resources.cancel_workout
 import com.emanuel5014.trainable.ui.components.deload.DeloadBadge
 import com.emanuel5014.trainable.ui.components.rememberWorkoutElapsed
 import com.emanuel5014.trainable.ui.guide.GuideTip
@@ -57,21 +63,19 @@ import com.emanuel5014.trainable.ui.redesign.PageEyebrow
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignText
-import com.emanuel5014.trainable.ui.redesign.TopCircleButton
+import com.emanuel5014.trainable.ui.redesign.ThemedCircleButton
 import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.screens.history.displayText
 import com.emanuel5014.trainable.ui.theme.RitmoInk
-import com.emanuel5014.trainable.ui.util.uppercaseUi
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Over the exercises: the way out, the clock of the workout and what else can be done, then how far along it is, and
+ * Over the exercises: the way out, the clock of the workout, the warm-up timer and the bin, then how far along it is, and
  * the name of the workout, which opens its menu.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WorkoutTopBar(
     state: WorkoutState,
@@ -85,17 +89,10 @@ fun WorkoutTopBar(
     val fractions = remember(state.exercises) { ExerciseProgress.fractions(state.exercises) }
     RedesignText {
         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 7.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(horizontal = Redesign.Margin),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TopCircleButton(Icons.Rounded.Close, stringResource(Res.string.close_workout), colors, polygon = MaterialShapes.Cookie4Sided, onClick = onClose)
-                Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                    WorkoutClock(if (state.showWorkoutElapsed) state.sessionStartTime else null, colors)
-                }
-                TopCircleButton(Icons.Rounded.MoreHoriz, stringResource(Res.string.workout_more_actions), colors, polygon = MaterialShapes.Cookie4Sided) {
-                    ui.showActionsSheet = true
-                }
+            Box(Modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(horizontal = Redesign.Margin)) {
+                ThemedCircleButton(Icons.Rounded.Close, stringResource(Res.string.close_workout), colors, Modifier.align(Alignment.CenterStart), onClick = onClose)
+                state.sessionStartTime?.let { WorkoutClock(it, colors, Modifier.align(Alignment.Center)) }
+                WorkoutActions(state, ui, colors, Modifier.align(Alignment.CenterEnd))
             }
             val current = state.currentExercise
             ExerciseProgressStrip(
@@ -113,6 +110,27 @@ fun WorkoutTopBar(
             WorkoutName(state, ui, colors, onNavigateToRoutine, onSetDeload)
         }
     }
+}
+
+/** The warm-up timer and the bin in one capsule; the bin alone, round like the way out, without a timer to start. */
+@Composable
+private fun WorkoutActions(state: WorkoutState, ui: WorkoutScreenUiState, colors: RedesignColors, modifier: Modifier) {
+    val delete = stringResource(Res.string.cancel_workout)
+    val onDelete = { ui.showCancelDialog = true }
+    // The warm-up runs in the panel below, which comes with the first exercise
+    if (state.totalExercises == 0 || !state.warmupTimerEnabled) {
+        return ThemedCircleButton(Icons.Rounded.DeleteOutline, delete, colors, modifier, tint = colors.alive, onClick = onDelete)
+    }
+    TopActions(
+        listOf(
+            TopAction(Icons.Rounded.Timer, stringResource(Res.string.warmup_timer)) {
+                ui.warmupTimerDuration = state.lastWarmupSeconds
+                ui.showWarmupTimerDialog = true
+            },
+            TopAction(Icons.Rounded.DeleteOutline, delete, tint = colors.alive, onClick = onDelete)
+        ),
+        colors, modifier, themed = true
+    )
 }
 
 /** The line over the exercise: the workout's name, and that it is a deload. It opens what can be done with the workout. */
@@ -172,40 +190,36 @@ private fun NameLine(state: WorkoutState, open: Boolean, colors: RedesignColors,
     TitleMenuChevron(open = open, colors = colors)
 }
 
-/** "ALLENAMENTO 0:42" in a capsule, the red dot of something live before it; without a clock ([startedAt]) only the word. */
+/** The red of something live, and of what throws it away. */
+private val RedesignColors.alive: Color get() = if (dark) RitmoInk.RedDark else RitmoInk.RedLight
+
+/** How long the workout has been going, in a small capsule that breathes red inside the theme's line. */
 @Composable
-private fun WorkoutClock(startedAt: Long?, colors: RedesignColors) {
+private fun WorkoutClock(startedAt: Long, colors: RedesignColors, modifier: Modifier) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val resumed by lifecycle.currentStateFlow.collectAsState()
     val onScreen = resumed.isAtLeast(Lifecycle.State.STARTED)
     val breath = rememberBreath(onScreen)
-    Row(
-        modifier = Modifier.height(Redesign.TopControl).topControlSurface(colors).padding(horizontal = 18.dp).semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier
-                .size(8.dp)
-                .graphicsLayer { alpha = 1f - 0.6f * (breath?.value ?: 0f) }
-                .background(if (colors.dark) RitmoInk.RedDark else RitmoInk.RedLight, CircleShape)
-        )
-        val label = stringResource(Res.string.live_pill_workout)
-        Text(
-            if (colors.material) label else label.uppercaseUi(),
-            fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = if (colors.material) 0.1.sp else 0.8.sp,
-            color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
-        )
-        if (startedAt != null) {
-            // Alone in its composable, so that only the digits are drawn again every second
-            WorkoutClockDigits(startedAt, onScreen, colors)
-        }
+    val red = colors.alive
+    Box(modifier.height(32.dp).themedSurface(colors, line = if (colors.material) colors.accent else colors.themedControl().line), contentAlignment = Alignment.Center) {
+        // In a layer of its own: breathing draws nothing again
+        Box(Modifier.matchParentSize().graphicsLayer { alpha = 0.16f + 0.36f * (breath?.value ?: 0.5f) }.background(red))
+        // Alone in its composable, so that only the digits are drawn again every second
+        WorkoutClockDigits(startedAt, onScreen, colors)
     }
 }
 
 @Composable
-private fun WorkoutClockDigits(startedAt: Long, onScreen: Boolean, colors: RedesignColors) = Text(
-    rememberWorkoutElapsed(startedAt, isActive = onScreen),
-    style = LocalTextStyle.current.merge(fontFeatureSettings = "tnum"),
-    fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.ExtraBold, color = colors.on, maxLines = 1
-)
+private fun WorkoutClockDigits(startedAt: Long, onScreen: Boolean, colors: RedesignColors) {
+    val time = rememberWorkoutElapsed(startedAt, isActive = onScreen)
+    val label = stringResource(Res.string.live_pill_workout)
+    val density = LocalDensity.current
+    // Between two buttons it can grow only so much
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.2f))) {
+        Text(
+            time, style = LocalTextStyle.current.merge(fontFeatureSettings = "tnum"), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.ExtraBold,
+            color = colors.on, maxLines = 1,
+            modifier = Modifier.padding(horizontal = 14.dp).semantics { contentDescription = "$label $time" }
+        )
+    }
+}

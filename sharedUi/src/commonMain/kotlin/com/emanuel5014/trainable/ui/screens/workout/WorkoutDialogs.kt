@@ -193,13 +193,9 @@ fun WorkoutDialogs(
     languageCode: String,
     availableExercises: List<ExerciseEntity>,
     categories: List<String>,
-    onOpenDetail: (Int) -> Unit,
     safeNavigateBack: () -> Unit
 ) {
     val colors = rememberRedesignColors()
-    if (ui.showActionsSheet) WorkoutActionsSheet(state, ui, viewModel, languageCode, colors, onOpenDetail)
-    if (ui.showExerciseList) ExerciseListSheet(state, languageCode, colors, viewModel::goToExercise) { ui.showExerciseList = false }
-
     ui.equipmentSheetFor?.let { index ->
         // The exercise may be gone (removed meanwhile): the sheet closes instead
         val exState = state.exercises.getOrNull(index) ?: run {

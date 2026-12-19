@@ -166,7 +166,7 @@ fun EquipmentStartCard(
     val colors = rememberRedesignColors()
     val weight = formatWeight(start.weightKg, weightUnit)
     val last = "$weight × ${start.reps}"
-    RedesignCard(colors.cardMid, modifier.fillMaxWidth(), radius = 28.dp, contentPadding = PaddingValues(16.dp)) {
+    RedesignCard(workoutColors().cardMid, modifier.fillMaxWidth(), radius = 28.dp, contentPadding = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(

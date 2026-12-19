@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.emanuel5014.trainable.ui.components.SetCardRadius
+import com.emanuel5014.trainable.ui.redesign.redesignSurface
+import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -204,12 +208,15 @@ private fun CardioSets(
     onAdd: () -> Unit
 ) = Column(Modifier.fillMaxWidth().padding(horizontal = Redesign.Margin), verticalArrangement = Arrangement.spacedBy(10.dp)) {
     val target = exercise.cardioTargetText() ?: stringResource(Res.string.cardio_free_form)
-    Column {
+    val page = workoutColors()
+    val frosted = LocalCardGlass.current != null
+    Column(if (frosted) Modifier.redesignSurface(RoundedCornerShape(SetCardRadius), page.cardMid) else Modifier) {
         exercise.cardioSets.forEachIndexed { index, set ->
             val active = index == exercise.activeCardioSetIndex
             val done = listOfNotNull(DurationDigits.format(set.elapsedSeconds), set.distanceKm.takeIf { it > 0f }?.let { distanceValueText(it) }).joinToString(" · ")
             val value = if (set.isCompleted) done else target
             SetLogRow(
+                onCard = frosted,
                 setNumber = set.setNumber, weight = 0f, reps = 0, note = set.note, isWarmup = false, isCompleted = set.isCompleted,
                 onToggleComplete = { if (active) onDone() else onOpen(index) },
                 onNoteChange = { onNote(index, it) },
@@ -222,7 +229,7 @@ private fun CardioSets(
         }
     }
     if (!state.cardioTimerRunning) ListButton(
-        Icons.Rounded.Add, stringResource(Res.string.cardio_add_set), colors, Modifier.fillMaxWidth(), onClick = onAdd
+        Icons.Rounded.Add, stringResource(Res.string.cardio_add_set), page, Modifier.fillMaxWidth(), onClick = onAdd
     )
 }
 

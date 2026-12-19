@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.MoreTime
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Scale
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
@@ -88,8 +87,6 @@ import com.emanuel5014.trainable.sharedui.resources.rpe_setting
 import com.emanuel5014.trainable.sharedui.resources.rpe_setting_desc
 import com.emanuel5014.trainable.sharedui.resources.set_performance_setting
 import com.emanuel5014.trainable.sharedui.resources.set_performance_setting_desc
-import com.emanuel5014.trainable.sharedui.resources.show_workout_elapsed
-import com.emanuel5014.trainable.sharedui.resources.show_workout_elapsed_desc
 import com.emanuel5014.trainable.sharedui.resources.starting_reps
 import com.emanuel5014.trainable.sharedui.resources.starting_reps_desc
 import com.emanuel5014.trainable.sharedui.resources.starting_reps_last_workout
@@ -140,11 +137,10 @@ fun WorkoutSettingsContent(
     SettingsGroup(stringResource(Res.string.workout_section_after)) { AfterWorkoutCard(state, onNavigateToJournalTags) }
 }
 
-/** What the workout screen offers while you train: the clock, adding sets, set details, plates. */
+/** What the workout screen offers while you train: adding sets, set details, plates. */
 @Composable
 private fun DuringWorkoutCard(state: SettingsState) {
     val workoutTimerEnabled by state.workoutTimerEnabled.collectAsState()
-    val showWorkoutElapsed by state.showWorkoutElapsed.collectAsState()
     val inlineExerciseModificationsEnabled by state.inlineExerciseModificationsEnabled.collectAsState()
     val setPerformanceEnabled by state.setPerformanceEnabled.collectAsState()
     val plateCalculatorEnabled by state.plateCalculatorEnabled.collectAsState()
@@ -155,11 +151,6 @@ private fun DuringWorkoutCard(state: SettingsState) {
         SettingsToggleRow(
             stringResource(Res.string.workout_timer), workoutTimerEnabled, state::setWorkoutTimerEnabled,
             icon = Icons.Rounded.Timer, description = stringResource(Res.string.workout_timer_desc)
-        )
-        // The running clock of the workout under its name (the pill of the workout in progress always shows it)
-        SettingsToggleRow(
-            stringResource(Res.string.show_workout_elapsed), showWorkoutElapsed, state::setShowWorkoutElapsed,
-            icon = Icons.Rounded.Schedule, description = stringResource(Res.string.show_workout_elapsed_desc)
         )
         SettingsToggleRow(
             stringResource(Res.string.inline_exercise_modifications), inlineExerciseModificationsEnabled, state::setInlineExerciseModificationsEnabled,

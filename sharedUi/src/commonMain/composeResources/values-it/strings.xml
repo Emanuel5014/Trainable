@@ -593,8 +593,6 @@
     <string name="workout_settings_desc">Timer, stop automatici e opzioni esercizi</string>
     <string name="workout_timer">Timer Allenamento</string>
     <string name="workout_timer_desc">Traccia la durata totale dell'allenamento</string>
-    <string name="show_workout_elapsed">Mostra durata allenamento</string>
-    <string name="show_workout_elapsed_desc">Il tempo trascorso dell'allenamento (ore, minuti, secondi) sotto il suo nome. La dashboard lo mostra sempre.</string>
     <string name="add_one_rep_max">Aggiungi massimale</string>
     <string name="back">Indietro</string>
     <string name="brightness">Luminosità</string>
@@ -2350,15 +2348,12 @@
     <string name="workout_move_on_to">Passa a %1$s</string>
     <string name="rest_next_set">Prossima: serie %1$d</string>
     <string name="rest_then">poi %1$s</string>
-    <string name="workout_more_actions">Azioni allenamento</string>
-    <string name="workout_link_next">Superserie con il successivo</string>
     <string name="set_note_placeholder">Aggiungi una nota per questa serie…</string>
     <string name="set_note_edit_cd">Nota della serie</string>
     <string name="set_timer_expand">Mostra il timer</string>
     <string name="set_timer_collapse">Nascondi il timer</string>
     <string name="set_mark_done">Segna fatta la serie %1$d</string>
     <string name="set_mark_to_do">Serie %1$d fatta. Tocca per annullare</string>
-    <string name="workout_exercise_list">Panoramica esercizi</string>
     <string name="quick_menu_normal">Allenamento normale</string>
     <string name="quick_menu_normal_detail">Ripeti o parti da zero</string>
     <string name="quick_menu_cardio_detail">Tapis roulant e altre attività</string>

@@ -90,7 +90,7 @@ import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
 import com.emanuel5014.trainable.ui.redesign.SheetTitle
 import com.emanuel5014.trainable.ui.redesign.SmallBadge
 import com.emanuel5014.trainable.ui.redesign.TimerRing
-import com.emanuel5014.trainable.ui.redesign.TopCircleButton
+import com.emanuel5014.trainable.ui.redesign.ThemedCircleButton
 import com.emanuel5014.trainable.ui.redesign.redesignSurface
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.screens.dashboard.loadText
@@ -182,7 +182,7 @@ fun EmomExerciseContent(
                             stringResource(Res.string.emom_round_progress, (focusIndex - startIndex + 1).coerceIn(1, roundCount), roundCount), colors
                         )
                         Spacer(Modifier.weight(1f))
-                        if (run == null) TopCircleButton(Icons.Rounded.SwapHoriz, stringResource(Res.string.swap_exercise), colors, onClick = onSwap)
+                        if (run == null) ThemedCircleButton(Icons.Rounded.SwapHoriz, stringResource(Res.string.swap_exercise), colors, onClick = onSwap)
                     }
                     if (focusSet != null) Box(Modifier.turning(2)) { RoundCard(focusSet, thenSet, snapshot.phase, state.weightUnit, colors) { editIndex = focusIndex } }
                 }
@@ -253,7 +253,7 @@ private fun RoundCard(set: WorkoutSetState, thenSet: WorkoutSetState?, phase: Em
         Modifier
             .fillMaxWidth()
             .padding(horizontal = Redesign.Margin)
-            .redesignSurface(RoundedCornerShape(28.dp), colors.cardMid)
+            .redesignSurface(RoundedCornerShape(28.dp), workoutColors().cardMid)
             .padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

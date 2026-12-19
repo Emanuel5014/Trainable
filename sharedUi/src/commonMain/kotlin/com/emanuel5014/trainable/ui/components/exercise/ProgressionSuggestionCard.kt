@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.ui.redesign.redesignSurface
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,13 +47,15 @@ fun ProgressionSuggestionCard(
     weightUnit: String,
     onApply: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The body of the cards of the page. */
+    body: Color = rememberRedesignColors().cardMid
 ) {
     val colors = rememberRedesignColors()
     val weight = WeightUnitConverter.formatWithUnit(WeightUnitConverter.convertDisplay(suggestion.topWeightKg, weightUnit), weightUnit)
     Row(
         modifier = modifier
-            .background(colors.accent.copy(alpha = 0.14f).compositeOver(colors.cardMid), RoundedCornerShape(30.dp))
+            .redesignSurface(RoundedCornerShape(30.dp), colors.accent.copy(alpha = 0.14f).compositeOver(body))
             .padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)

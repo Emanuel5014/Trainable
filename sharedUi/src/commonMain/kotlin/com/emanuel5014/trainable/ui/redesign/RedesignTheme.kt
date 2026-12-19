@@ -193,6 +193,20 @@ fun RedesignColors.openRing(): Pair<Color, Color> = when {
     else -> accent to action.copy(alpha = 0.18f)
 }
 
+/** A control in the colour of the theme: the [line] around it, the [body] inside and its [ink]. */
+@Immutable
+class ThemedControl(val line: Color, val body: Color, val ink: Color)
+
+/**
+ * The controls of the workout over the page: a ring of the theme's colour with a breath of it inside, the plain ring in
+ * a theme of greys; in Material the tonal body of its buttons, with no line.
+ */
+fun RedesignColors.themedControl(): ThemedControl = when {
+    material -> ThemedControl(Color.Transparent, done, onDone)
+    chroma(action) < 0.04f -> ThemedControl(on, Color.Transparent, on)
+    else -> ThemedControl(accent, accent.copy(alpha = if (dark) 0.18f else 0.12f), accent)
+}
+
 /** The redesign's text starts from no letter spacing: Material's body style would give every line half a point. */
 @Composable
 fun RedesignText(content: @Composable () -> Unit) =

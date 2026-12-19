@@ -671,12 +671,6 @@ class WorkoutModel(
         }
 
         modelScope.launch {
-            userPreferencesRepository.showWorkoutElapsed.collect { enabled ->
-                _state.update { it.copy(showWorkoutElapsed = enabled) }
-            }
-        }
-
-        modelScope.launch {
             userPreferencesRepository.deloadWeightPercent.collect { percent ->
                 _state.update { it.copy(deloadPercent = percent) }
             }

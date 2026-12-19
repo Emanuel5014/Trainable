@@ -590,8 +590,6 @@
     <string name="workout_settings_desc">Sayaç, otomatik durdurma ve egzersiz seçenekleri</string>
     <string name="workout_timer">Antrenman Sayacı</string>
     <string name="workout_timer_desc">Toplam antrenman süresini takip et</string>
-    <string name="show_workout_elapsed">Antrenman süresini göster</string>
-    <string name="show_workout_elapsed_desc">Antrenmanın geçen süresi (saat, dakika, saniye) adının altında görünür. Ana Sayfa bunu her zaman gösterir.</string>
     <string name="add_one_rep_max">1RM Ekle</string>
     <string name="back">Geri</string>
     <string name="brightness">Parlaklık</string>
@@ -2321,15 +2319,12 @@
     <string name="workout_move_on_to">%1$s hareketine geç</string>
     <string name="rest_next_set">Sıradaki: set %1$d</string>
     <string name="rest_then">sonra %1$s</string>
-    <string name="workout_more_actions">Antrenman işlemleri</string>
-    <string name="workout_link_next">Sonrakiyle süperset</string>
     <string name="set_note_placeholder">Bu set için not ekle…</string>
     <string name="set_note_edit_cd">Set notu</string>
     <string name="set_timer_expand">Zamanlayıcıyı göster</string>
     <string name="set_timer_collapse">Zamanlayıcıyı gizle</string>
     <string name="set_mark_done">%1$d. seti tamamlandı işaretle</string>
     <string name="set_mark_to_do">%1$d. set tamam. Geri almak için dokun</string>
-    <string name="workout_exercise_list">Egzersizlere genel bakış</string>
     <string name="quick_menu_normal">Normal antrenman</string>
     <string name="quick_menu_normal_detail">Birini tekrarla ya da sıfırdan başla</string>
     <string name="quick_menu_cardio_detail">Koşu bandı ve diğer aktiviteler</string>

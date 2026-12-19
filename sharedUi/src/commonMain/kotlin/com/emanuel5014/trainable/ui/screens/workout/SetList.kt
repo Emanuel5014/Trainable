@@ -1,5 +1,19 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.components.SetCardRadius
+import com.emanuel5014.trainable.ui.redesign.redesignSurface
+import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.withoutVisualEffect
+import androidx.compose.foundation.overscroll
+import androidx.compose.foundation.rememberOverscrollEffect
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -157,158 +171,203 @@ fun ColumnScope.SetList(
             removing = null
         }
     }
-    LazyColumn(
-        state = exerciseListState,
-        modifier = Modifier.weight(1f).fillMaxWidth().turning(2),
-        contentPadding = PaddingValues(start = Redesign.Margin, end = Redesign.Margin, bottom = 24.dp)
-    ) {
-        itemsIndexed(targetExState.sets) { index, set ->
-            val isActive = index == targetActiveSetIndex && !set.isCompleted
-            val position = positions.getOrNull(index) ?: GroupPosition(0, 1)
-            // The first sets of an exercise come in one after the other, a little apart, when it appears
-            val animateIn = remember { !entered }
-            val enter = remember { Animatable(if (animateIn && index < STAGGERED_ROWS) 0f else 1f) }
-            LaunchedEffect(Unit) {
-                if (enter.value < 1f) {
-                    delay(index * STAGGER_MS)
-                    enter.animateTo(1f, WorkoutMotion.spatial())
-                }
-            }
-            Column(
-                modifier = Modifier.graphicsLayer {
-                    translationY = (1f - enter.value) * 24.dp.toPx()
-                    alpha = enter.value.coerceIn(0f, 1f)
-                }
-            ) {
-                val isExpanded = targetExState.isTimed && (expandedSetIndex == index) && !set.isCompleted
-                val plan = set.prescription
-                if (targetExState.isAdvanced && position.index == 0) BlockTitle(
-                    targetExState, set, prescriptionLabels, colors, Modifier.padding(top = if (index == 0) 0.dp else BlockGap, bottom = 8.dp),
-                    // The load of a block that still has sets to do can be moved from its title
-                    onEditLoad = plan?.blockIndex?.takeIf { it in editable }?.let { block -> { ui.loadSheetFor = targetIndex to block } }
-                )
-                SetLogRow(
-                    modifier = Modifier.guideAnchor(GuideTip.WorkoutSetRow, enabled = index == 0 && targetIndex == state.currentExerciseIndex),
-                    position = position,
-                    previousDone = position.index > 0 && targetExState.sets.getOrNull(index - 1)?.isCompleted == true,
-                    nextLit = targetExState.sets.getOrNull(index + 1)?.let { next ->
-                        (index + 1 == targetActiveSetIndex && !next.isCompleted) || (ui.editingSetIndex == index + 1 && targetIndex == state.currentExerciseIndex)
-                    } == true,
-                    repsLabel = if (set.isAmrap) stringResource(Res.string.max_label) else null,
-                    intensityBadge = plan?.let { PrescriptionFormatter.intensity(it.intensityType, it.intensityValue, prescriptionLabels) }
-                        ?.takeIf { plan.intensityType == IntensityType.PERCENT || plan.intensityType == IntensityType.RPE },
-                    badges = buildList {
-                        // The goal of a rep range stays visible until the set is done
-                        if (!set.isCompleted) set.repsRange?.let { add(it.text) }
-                        if (set.isAmrap && set.isCompleted) add(stringResource(Res.string.max_label))
-                        plan?.techniques?.forEach { add(prescriptionText.technique(it)) }
-                        set.rpe?.let { add(prescriptionText.rpeBadge(it, state.rpeScale)) }
-                        if (set.isExtra) add(stringResource(Res.string.extra_badge))
-                        // A deload set at its share of last time: what the last normal workout did, on the set to do now
-                        val normalKg = set.previousWeight
-                        if (state.isDeload && isActive && normalKg != null && normalKg > 0f && normalKg != set.weight) {
-                            val load = WeightUnitConverter.formatWithUnit(WeightUnitConverter.convertDisplay(normalKg, state.weightUnit), state.weightUnit)
-                            add(stringResource(Res.string.deload_last_normal, load + set.previousReps?.let { " × $it" }.orEmpty()))
-                        }
-                        // How the set really went: parts after short pauses, help, partials, technique as done
-                        addAll(prescriptionText.performanceBadges(set.repParts, set.pauses, set.assistedReps, set.partialReps, set.performedTechniques))
-                    },
-                    setNumber = set.setNumber,
-                    weight = set.weight,
-                    reps = set.reps,
-                    note = set.note,
-                    isWarmup = set.isWarmup,
-                    isCompleted = set.isCompleted,
-                    onToggleComplete = {
-                        if (set.isAmrap && !set.isCompleted && index == targetActiveSetIndex) {
-                            // AMRAP: reps must be entered before logging
-                            ui.isEditingValues = true
-                        } else if (targetExState.isTimed && !set.isCompleted) {
-                            viewModel.skipTimerAndLogSet(targetIndex, index, set.weight, set.timeSeconds ?: targetExState.timeTargetSeconds ?: 45)
-                        } else {
-                            viewModel.toggleSetComplete(targetIndex, index)
-                        }
-                    },
-                    onNoteChange = { viewModel.updateSetNote(targetIndex, index, it) },
-                    onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        removing = index
-                    },
-                    onEditValues = {
-                        ui.editingSetIndex = null
-                        ui.isEditingValues = !ui.isEditingValues
-                    },
-                    // A tap on the row edits that set in place, done or still to do; the circle
-                    // on the right is what checks and unchecks it
-                    onEdit = {
-                        ui.editingSetIndex = if (ui.editingSetIndex == index) null else index
-                        ui.isEditingValues = false
-                    },
-                    isEditing = ui.editingSetIndex == index && targetIndex == state.currentExerciseIndex,
-                    isActive = isActive,
-                    weightUnit = state.weightUnit,
-                    previousNote = set.previousNote,
-                    timeSeconds = set.timeSeconds,
-                    isExpanded = isExpanded,
-                    isTimeAndReps = set.isTimeAndReps,
-                    onToggleExpanded = if (targetExState.isTimed && !set.isCompleted) {
-                        { onExpandedSetIndexChange(if (expandedSetIndex == index) null else index) }
-                    } else null,
-                    expandedContent = if (isExpanded) {
-                        { SetTimerPanel(targetExState, targetIndex, index, set, index == targetActiveSetIndex, state, viewModel, colors) }
-                    } else null
-                )
-            }
-        }
-        if (targetExState.isAdvanced || state.allowsExerciseChanges) item(key = "set_actions") {
-            // Short labels side by side, and the way to organise the exercises: the same in a quick workout and in a
-            // routine with inline changes on
-            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (targetExState.isAdvanced) ListButton(Icons.Rounded.Add, stringResource(Res.string.add_extra_set), colors, Modifier.fillMaxWidth()) {
-                    viewModel.addExtraSet(targetIndex)
-                }
-                if (state.allowsExerciseChanges) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ListButton(Icons.Rounded.Add, stringResource(Res.string.quick_add_set), colors, Modifier.weight(1f)) { viewModel.addSetToExercise(targetIndex) }
-                    // A dumbbell, so it never reads as the "+" of a set next to it
-                    ListButton(Icons.Rounded.FitnessCenter, stringResource(Res.string.quick_add_exercise), colors, Modifier.weight(1f)) {
-                        ui.showAddExerciseSheet = true
-                    }
-                    ListButton(Icons.Rounded.SwapVert, null, colors, Modifier.size(44.dp), stringResource(Res.string.organize_exercises)) {
-                        ui.showOrganizeSheet = true
+    val page = workoutColors()
+    val frosted = LocalCardGlass.current != null
+    // How tall the title over the first set of each block is: the card of the block starts under it
+    val titles = remember(targetIndex) { mutableStateMapOf<Int, Int>() }
+    // The cards are behind the list, not in it: what it does past its ends takes them too
+    val overscroll = rememberOverscrollEffect()
+    Box(Modifier.weight(1f).fillMaxWidth().turning(2).clipToBounds().overscroll(overscroll)) {
+        LazyColumn(
+            state = exerciseListState,
+            modifier = Modifier.fillMaxSize(),
+            overscrollEffect = overscroll?.withoutVisualEffect(),
+            contentPadding = PaddingValues(start = Redesign.Margin, end = Redesign.Margin, bottom = 24.dp)
+        ) {
+            itemsIndexed(targetExState.sets) { index, set ->
+                val isActive = index == targetActiveSetIndex && !set.isCompleted
+                val position = positions.getOrNull(index) ?: GroupPosition(0, 1)
+                // The first sets of an exercise come in one after the other, a little apart, when it appears
+                val animateIn = remember { !entered }
+                val enter = remember { Animatable(if (animateIn && index < STAGGERED_ROWS) 0f else 1f) }
+                LaunchedEffect(Unit) {
+                    if (enter.value < 1f) {
+                        delay(index * STAGGER_MS)
+                        enter.animateTo(1f, WorkoutMotion.spatial())
                     }
                 }
-            }
-        }
-        if (largeMediaFile != null) {
-            item(key = MEDIA_CARD_KEY) {
-                val targetHeight = if (largeMediaVisible) with(localDensity) { freeMediaPx.toDp() } else 0.dp
-                val cardHeight by animateDpAsState(targetHeight, label = "exerciseMediaCardHeight")
-                if (cardHeight > 0.dp) {
-                    LocalExercisePlatformUi.current.MediaCard(
-                        fileName = largeMediaFile,
-                        onOpen = {
-                            ui.mediaViewer = targetExState.exercise.id to
-                                ExerciseTranslations.translate(targetExState.exercise.nome, languageCode)
+                Column(
+                    modifier = Modifier.graphicsLayer {
+                        translationY = (1f - enter.value) * 24.dp.toPx()
+                        alpha = enter.value.coerceIn(0f, 1f)
+                    }
+                ) {
+                    val isExpanded = targetExState.isTimed && (expandedSetIndex == index) && !set.isCompleted
+                    val plan = set.prescription
+                    if (targetExState.isAdvanced && position.index == 0) BlockTitle(
+                        targetExState, set, prescriptionLabels, colors, Modifier.onSizeChanged { titles[index] = it.height }.padding(top = if (index == 0) 0.dp else BlockGap, bottom = 8.dp),
+                        // The load of a block that still has sets to do can be moved from its title
+                        onEditLoad = plan?.blockIndex?.takeIf { it in editable }?.let { block -> { ui.loadSheetFor = targetIndex to block } }
+                    )
+                    SetLogRow(
+                        onCard = frosted,
+                        modifier = Modifier.guideAnchor(GuideTip.WorkoutSetRow, enabled = index == 0 && targetIndex == state.currentExerciseIndex),
+                        position = position,
+                        previousDone = position.index > 0 && targetExState.sets.getOrNull(index - 1)?.isCompleted == true,
+                        nextLit = targetExState.sets.getOrNull(index + 1)?.let { next ->
+                            (index + 1 == targetActiveSetIndex && !next.isCompleted) || (ui.editingSetIndex == index + 1 && targetIndex == state.currentExerciseIndex)
+                        } == true,
+                        repsLabel = if (set.isAmrap) stringResource(Res.string.max_label) else null,
+                        intensityBadge = plan?.let { PrescriptionFormatter.intensity(it.intensityType, it.intensityValue, prescriptionLabels) }
+                            ?.takeIf { plan.intensityType == IntensityType.PERCENT || plan.intensityType == IntensityType.RPE },
+                        badges = buildList {
+                            // The goal of a rep range stays visible until the set is done
+                            if (!set.isCompleted) set.repsRange?.let { add(it.text) }
+                            if (set.isAmrap && set.isCompleted) add(stringResource(Res.string.max_label))
+                            plan?.techniques?.forEach { add(prescriptionText.technique(it)) }
+                            set.rpe?.let { add(prescriptionText.rpeBadge(it, state.rpeScale)) }
+                            if (set.isExtra) add(stringResource(Res.string.extra_badge))
+                            // A deload set at its share of last time: what the last normal workout did, on the set to do now
+                            val normalKg = set.previousWeight
+                            if (state.isDeload && isActive && normalKg != null && normalKg > 0f && normalKg != set.weight) {
+                                val load = WeightUnitConverter.formatWithUnit(WeightUnitConverter.convertDisplay(normalKg, state.weightUnit), state.weightUnit)
+                                add(stringResource(Res.string.deload_last_normal, load + set.previousReps?.let { " × $it" }.orEmpty()))
+                            }
+                            // How the set really went: parts after short pauses, help, partials, technique as done
+                            addAll(prescriptionText.performanceBadges(set.repParts, set.pauses, set.assistedReps, set.partialReps, set.performedTechniques))
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(cardHeight)
+                        setNumber = set.setNumber,
+                        weight = set.weight,
+                        reps = set.reps,
+                        note = set.note,
+                        isWarmup = set.isWarmup,
+                        isCompleted = set.isCompleted,
+                        onToggleComplete = {
+                            if (set.isAmrap && !set.isCompleted && index == targetActiveSetIndex) {
+                                // AMRAP: reps must be entered before logging
+                                ui.isEditingValues = true
+                            } else if (targetExState.isTimed && !set.isCompleted) {
+                                viewModel.skipTimerAndLogSet(targetIndex, index, set.weight, set.timeSeconds ?: targetExState.timeTargetSeconds ?: 45)
+                            } else {
+                                viewModel.toggleSetComplete(targetIndex, index)
+                            }
+                        },
+                        onNoteChange = { viewModel.updateSetNote(targetIndex, index, it) },
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            removing = index
+                        },
+                        onEditValues = {
+                            ui.editingSetIndex = null
+                            ui.isEditingValues = !ui.isEditingValues
+                        },
+                        // A tap on the row edits that set in place, done or still to do; the circle
+                        // on the right is what checks and unchecks it
+                        onEdit = {
+                            ui.editingSetIndex = if (ui.editingSetIndex == index) null else index
+                            ui.isEditingValues = false
+                        },
+                        isEditing = ui.editingSetIndex == index && targetIndex == state.currentExerciseIndex,
+                        isActive = isActive,
+                        weightUnit = state.weightUnit,
+                        previousNote = set.previousNote,
+                        timeSeconds = set.timeSeconds,
+                        isExpanded = isExpanded,
+                        isTimeAndReps = set.isTimeAndReps,
+                        onToggleExpanded = if (targetExState.isTimed && !set.isCompleted) {
+                            { onExpandedSetIndexChange(if (expandedSetIndex == index) null else index) }
+                        } else null,
+                        expandedContent = if (isExpanded) {
+                            { SetTimerPanel(targetExState, targetIndex, index, set, index == targetActiveSetIndex, state, viewModel, colors) }
+                        } else null
                     )
                 }
             }
-        }
-        item(key = "hub_spacer") {
-            // The list ends above the hub, whatever step it is on: with the large media card
-            // exactly above it, otherwise with a little air
-            val hubSpacer = when {
-                largeMediaVisible -> with(localDensity) { hubHeightPx.toDp() }
-                hubHeightPx > 0 -> with(localDensity) { hubHeightPx.toDp() } + 16.dp
-                ResponsiveSize.isShortHeight -> 220.dp
-                else -> 280.dp
+            if (targetExState.isAdvanced || state.allowsExerciseChanges) item(key = "set_actions") {
+                // Short labels side by side, and the way to organise the exercises: the same in a quick workout and in a
+                // routine with inline changes on
+                Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (targetExState.isAdvanced) ListButton(Icons.Rounded.Add, stringResource(Res.string.add_extra_set), page, Modifier.fillMaxWidth()) {
+                        viewModel.addExtraSet(targetIndex)
+                    }
+                    if (state.allowsExerciseChanges) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ListButton(Icons.Rounded.Add, stringResource(Res.string.quick_add_set), page, Modifier.weight(1f)) { viewModel.addSetToExercise(targetIndex) }
+                        // A dumbbell, so it never reads as the "+" of a set next to it
+                        ListButton(Icons.Rounded.FitnessCenter, stringResource(Res.string.quick_add_exercise), page, Modifier.weight(1f)) {
+                            ui.showAddExerciseSheet = true
+                        }
+                        ListButton(Icons.Rounded.SwapVert, null, page, Modifier.size(44.dp), stringResource(Res.string.organize_exercises)) {
+                            ui.showOrganizeSheet = true
+                        }
+                    }
+                }
             }
-            Spacer(modifier = Modifier.height(hubSpacer)) // Space for the dynamic hub
+            if (largeMediaFile != null) {
+                item(key = MEDIA_CARD_KEY) {
+                    val targetHeight = if (largeMediaVisible) with(localDensity) { freeMediaPx.toDp() } else 0.dp
+                    val cardHeight by animateDpAsState(targetHeight, label = "exerciseMediaCardHeight")
+                    if (cardHeight > 0.dp) {
+                        LocalExercisePlatformUi.current.MediaCard(
+                            fileName = largeMediaFile,
+                            onOpen = {
+                                ui.mediaViewer = targetExState.exercise.id to
+                                    ExerciseTranslations.translate(targetExState.exercise.nome, languageCode)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(cardHeight)
+                        )
+                    }
+                }
+            }
+            item(key = "hub_spacer") {
+                // The list ends above the hub, whatever step it is on: with the large media card
+                // exactly above it, otherwise with a little air
+                val hubSpacer = when {
+                    largeMediaVisible -> with(localDensity) { hubHeightPx.toDp() }
+                    hubHeightPx > 0 -> with(localDensity) { hubHeightPx.toDp() } + 16.dp
+                    ResponsiveSize.isShortHeight -> 220.dp
+                    else -> 280.dp
+                }
+                Spacer(modifier = Modifier.height(hubSpacer)) // Space for the dynamic hub
+            }
+        }
+        if (frosted) positions.forEachIndexed { index, position ->
+            if (position.index == 0) BlockCard(exerciseListState, index, index + position.count - 1, { titles[index] ?: 0 }, page.cardMid, still)
         }
     }
+}
+
+/**
+ * The card of a block behind its sets, from the one at [first] to the one at [last], frosted whole: frosting each row
+ * would show where they meet. Placed after the list, so it is measured knowing where the list has put them.
+ */
+@Composable
+private fun BlockCard(list: LazyListState, first: Int, last: Int, title: () -> Int, body: Color, still: Boolean) {
+    val enter = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { if (enter.value < 1f) enter.animateTo(1f, WorkoutMotion.spatial()) }
+    Box(
+        Modifier
+            .zIndex(-1f)
+            .layout { measurable, constraints ->
+                val info = list.layoutInfo
+                val start = info.visibleItemsInfo.firstOrNull { it.index == first }
+                val end = info.visibleItemsInfo.firstOrNull { it.index == last }
+                // Past the edges of the list as far as its corners cannot be seen
+                val beyond = SetCardRadius.roundToPx() * 2
+                val top = start?.let { it.offset + title() } ?: -beyond
+                val bottom = end?.let { it.offset + it.size } ?: (info.viewportEndOffset + beyond)
+                val margin = Redesign.Margin.roundToPx()
+                if (bottom <= top || info.visibleItemsInfo.none { it.index in first..last }) return@layout layout(0, 0) {}
+                val card = measurable.measure(Constraints.fixed(constraints.maxWidth - 2 * margin, bottom - top))
+                layout(0, 0) { card.place(margin, top) }
+            }
+            .graphicsLayer {
+                translationY = (1f - enter.value) * 24.dp.toPx()
+                alpha = enter.value.coerceIn(0f, 1f)
+            }
+            .redesignSurface(RoundedCornerShape(SetCardRadius), body)
+    )
 }
 
 /** The title over the card of a block: what it prescribes, how far its total reps are, and its note. */
@@ -422,7 +481,7 @@ private fun SetTimerPanel(
 /** A quiet pill under the sets; without a [label] only its icon. */
 @Composable
 internal fun ListButton(icon: ImageVector, label: String?, colors: RedesignColors, modifier: Modifier, description: String? = null, onClick: () -> Unit) = Row(
-    modifier = modifier.heightIn(min = 44.dp).redesignButton(CircleShape, colors.cardHigh, onClick = onClick).padding(horizontal = 10.dp),
+    modifier = modifier.heightIn(min = 44.dp).redesignButton(CircleShape, colors.cardHigh, frosted = true, onClick = onClick).padding(horizontal = 10.dp),
     horizontalArrangement = Arrangement.Center,
     verticalAlignment = Alignment.CenterVertically
 ) {

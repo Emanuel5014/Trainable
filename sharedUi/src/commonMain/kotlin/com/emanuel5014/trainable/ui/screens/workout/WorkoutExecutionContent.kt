@@ -246,17 +246,21 @@ fun WorkoutExecutionContent(
                 val radius = underOverview.toPx() * exerciseOverview.presence
                 renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
             }) {
-            ScreenBackgroundLayer(look.background, look.colors, Modifier.fillMaxSize(), look.photo)
+            ScreenBackgroundLayer(
+                look.background, look.colors, Modifier.fillMaxSize().let { base -> look.cardGlass?.record(base) ?: base }, look.photo
+            )
             Scaffold(
                 topBar = {
-                    WorkoutTopBar(
-                        state = state,
-                        ui = ui,
-                        onClose = safeNavigateBack,
-                        onNavigateToRoutine = onNavigateToRoutine,
-                        onSetDeload = viewModel::setDeload,
-                        onSelectExercise = viewModel::goToExercise
-                    )
+                    OnWorkoutPage(look) {
+                        WorkoutTopBar(
+                            state = state,
+                            ui = ui,
+                            onClose = safeNavigateBack,
+                            onNavigateToRoutine = onNavigateToRoutine,
+                            onSetDeload = viewModel::setDeload,
+                            onSelectExercise = viewModel::goToExercise
+                        )
+                    }
                 },
                 containerColor = Color.Transparent
             ) { paddingValues ->
@@ -303,7 +307,7 @@ fun WorkoutExecutionContent(
                         LaunchedEffect(targetIndex) { pageTurn.run() }
                         // The bottom panel frosts this content
                         Box(Modifier.fillMaxSize().onSizeChanged { pageTurn.width = it.width }.then(panelGlass?.record(Modifier) ?: Modifier)) {
-                        CompositionLocalProvider(LocalPageTurn provides pageTurn) {
+                        OnWorkoutPage(look) { CompositionLocalProvider(LocalPageTurn provides pageTurn) {
                         key(targetIndex) {
                             val targetExState = state.exercises.getOrNull(targetIndex)
                             if (targetExState != null) {
@@ -485,7 +489,7 @@ fun WorkoutExecutionContent(
                                 }
                             }
                         }
-                        }
+                        } }
                         }
 
                         // DYNAMIC INTERACTION HUB
@@ -530,7 +534,6 @@ fun WorkoutExecutionContent(
                     languageCode = languageCode,
                     availableExercises = availableExercises,
                     categories = categories,
-                    onOpenDetail = { detailExerciseId = it },
                     safeNavigateBack = safeNavigateBack
                 )
             }
