@@ -60,7 +60,6 @@ import com.emanuel5014.trainable.ui.components.NavBarAction
 import com.emanuel5014.trainable.ui.components.NavBarActionEffect
 import com.emanuel5014.trainable.ui.components.NavBarPage
 import com.emanuel5014.trainable.ui.components.navBarBottomClearance
-import com.emanuel5014.trainable.ui.components.navBarCarriesActions
 import com.emanuel5014.trainable.ui.components.rememberPrescriptionLabels
 import com.emanuel5014.trainable.ui.guide.FirstStepsCard
 import com.emanuel5014.trainable.ui.guide.GuideDestination
@@ -148,7 +147,6 @@ fun DashboardContent(
     // The quick workout lives in the navbar's own button, unless the bar has none. While a workout is in progress its
     // pill takes that place
     val inProgress = uiState.liveSession != null
-    val showQuickButton = !navBarCarriesActions()
     val bottomClearance = navBarBottomClearance()
     val quickWorkoutLabel = stringResource(Res.string.home_quick_workout)
     NavBarActionEffect(
@@ -381,14 +379,6 @@ fun DashboardContent(
                                     onLongClick = { openPreview(action) },
                                     modifier = Modifier.pivotItem().fillMaxWidth()
                                 ) { routineLine(action, plan, Modifier) }
-                            }
-
-                            if (showQuickButton && !inProgress) {
-                                QuickWorkoutButton(
-                                    colors = colors,
-                                    onClick = { showQuickWorkoutDialog = true },
-                                    modifier = Modifier.pivotItem().guideAnchor(GuideTip.DashboardQuick)
-                                )
                             }
 
                             WidgetsSection(

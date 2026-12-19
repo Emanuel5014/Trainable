@@ -5,7 +5,6 @@ import com.emanuel5014.trainable.ui.redesign.pivotItem
 import com.emanuel5014.trainable.ui.redesign.pivotBackground
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,7 +28,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -48,12 +46,10 @@ import com.emanuel5014.trainable.ui.components.NavBarAction
 import com.emanuel5014.trainable.ui.components.NavBarActionEffect
 import com.emanuel5014.trainable.ui.components.NavBarPage
 import com.emanuel5014.trainable.ui.components.navBarBottomClearance
-import com.emanuel5014.trainable.ui.components.navBarCarriesActions
 import com.emanuel5014.trainable.ui.components.rememberLazyListReorderState
 import com.emanuel5014.trainable.ui.components.reorderGestures
 import com.emanuel5014.trainable.ui.components.reorderableItem
 import com.emanuel5014.trainable.ui.guide.GuideTip
-import com.emanuel5014.trainable.ui.guide.guideAnchor
 import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
@@ -63,7 +59,6 @@ import com.emanuel5014.trainable.ui.redesign.SectionTopBar
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.TopBarProgress
 import com.emanuel5014.trainable.ui.redesign.TopBarVeil
-import com.emanuel5014.trainable.ui.redesign.TopCircleButton
 import com.emanuel5014.trainable.ui.redesign.rememberSectionLook
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -241,14 +236,7 @@ fun AnalyticsContent(
                 }
 
                 TopBarVeil(top, { bar.veil }, colors)
-                SectionTopBar(title, { bar.smallTitle }, colors, Modifier.padding(top = top)) {
-                    // The navbar's own button does this, unless the bar has none
-                    if (!navBarCarriesActions()) Row(Modifier.align(Alignment.CenterEnd)) {
-                        TopCircleButton(
-                            Icons.Rounded.Add, newChart, colors, Modifier.guideAnchor(GuideTip.AnalyticsReorder), section = true
-                        ) { showGallery = true }
-                    }
-                }
+                SectionTopBar(title, { bar.smallTitle }, colors, Modifier.padding(top = top)) {}
             }
         }
     }

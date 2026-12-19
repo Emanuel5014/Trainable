@@ -1,7 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.history
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,21 +10,18 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Assignment
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Edit
@@ -34,56 +30,37 @@ import androidx.compose.material.icons.rounded.FilterListOff
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SyncAlt
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.FloatingActionButtonMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleFloatingActionButton
-import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import com.emanuel5014.trainable.data.local.entity.WorkoutSessionEntity
 import com.emanuel5014.trainable.data.local.entity.isArchived
 import com.emanuel5014.trainable.data.local.entity.isSystemPlan
@@ -131,17 +108,9 @@ import com.emanuel5014.trainable.ui.components.NavBarActionEffect
 import com.emanuel5014.trainable.ui.components.NavBarMenuItem
 import com.emanuel5014.trainable.ui.components.NavBarPage
 import com.emanuel5014.trainable.ui.components.journal.JournalSheet
-import com.emanuel5014.trainable.ui.components.livePillRoom
 import com.emanuel5014.trainable.ui.components.navBarBottomClearance
-import com.emanuel5014.trainable.ui.components.navBarCarriesActions
 import com.emanuel5014.trainable.ui.components.quickSwipeDanger
 import com.emanuel5014.trainable.ui.components.quickSwipePrimary
-import com.emanuel5014.trainable.ui.glass.GlassSource
-import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
-import com.emanuel5014.trainable.ui.glass.actionGlass
-import com.emanuel5014.trainable.ui.glass.actionGlassContainer
-import com.emanuel5014.trainable.ui.glass.actionGlassSource
-import com.emanuel5014.trainable.ui.glass.rememberActionGlassSource
 import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.guide.LocalGuide
 import com.emanuel5014.trainable.ui.guide.guideAnchor
@@ -171,16 +140,12 @@ import com.emanuel5014.trainable.ui.redesign.TopBarVeil
 import com.emanuel5014.trainable.ui.redesign.TopCircleButton
 import com.emanuel5014.trainable.ui.redesign.pivotBackground
 import com.emanuel5014.trainable.ui.redesign.pivotItem
-import com.emanuel5014.trainable.ui.redesign.pressShrink
 import com.emanuel5014.trainable.ui.redesign.previewFinger
-import com.emanuel5014.trainable.ui.redesign.redesignClick
-import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
 import com.emanuel5014.trainable.ui.redesign.rememberSectionLook
 import com.emanuel5014.trainable.ui.screens.history.export.HistoryCsvQuickExport
 import com.emanuel5014.trainable.ui.theme.Error
 import com.emanuel5014.trainable.ui.theme.Surface
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import com.emanuel5014.trainable.ui.util.PlatformBackHandler
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filter
@@ -296,20 +261,9 @@ fun HistoryContent(
         }
     }
 
-    var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
 
-    val fabVisible by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex == 0 || !listState.canScrollForward
-        }
-    }
-
-    PlatformBackHandler(fabMenuExpanded) { fabMenuExpanded = false }
-
-    // Only the classic navbar leaves the add menu here: the others carry it themselves
-    val showOwnFab = !navBarCarriesActions()
     val bottomClearance = navBarBottomClearance()
     val addLabel = stringResource(Res.string.add)
     val addCardioLabel = stringResource(Res.string.add_cardio)
@@ -379,87 +333,12 @@ fun HistoryContent(
         )
     }
 
-    val actionGlass = rememberActionGlassSource()
     Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(
-            containerColor = Color.Transparent,
-            floatingActionButton = {
-                if (showOwnFab && !uiState.isSelectionMode) {
-                    FloatingActionButtonMenu(
-                        modifier = Modifier.padding(bottom = 60.dp + livePillRoom()).offset(x = 12.dp).zIndex(10f)
-                            .guideAnchor(GuideTip.HistoryAdd, enabled = !fabMenuExpanded),
-                        expanded = fabMenuExpanded,
-                        button = {
-                            TooltipBox(
-                                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                                    if (fabMenuExpanded) TooltipAnchorPosition.Start else TooltipAnchorPosition.Above
-                                ),
-                                tooltip = { PlainTooltip { LocalPlatformGlass.current.NotAnOverlay(); Text(stringResource(if (fabMenuExpanded) Res.string.close else Res.string.add)) } },
-                                state = rememberTooltipState()
-                            ) {
-                                val onToggle = {
-                                    if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    fabMenuExpanded = !fabMenuExpanded
-                                }
-                                if (actionGlass != null) {
-                                    // Material's toggle button casts a shadow of its morphing shape through a clear
-                                    // fill, so the glass gets a plain button of its own
-                                    GlassMenuToggle(
-                                        expanded = fabMenuExpanded,
-                                        onClick = onToggle,
-                                        glass = actionGlass
-                                    )
-                                } else {
-                                    ToggleFloatingActionButton(
-                                        checked = fabMenuExpanded,
-                                        onCheckedChange = { onToggle() }
-                                    ) {
-                                        val imageVector by remember {
-                                            derivedStateOf {
-                                                if (checkedProgress > 0.5f) Icons.Rounded.Close else Icons.Rounded.Add
-                                            }
-                                        }
-                                        Icon(
-                                            painter = rememberVectorPainter(imageVector),
-                                            contentDescription = stringResource(if (fabMenuExpanded) Res.string.close else Res.string.add),
-                                            modifier = Modifier.animateIcon({ checkedProgress })
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    ) {
-                        FloatingActionButtonMenuItem(
-                            onClick = { 
-                                if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                fabMenuExpanded = false
-                                showCardioDialog = true
-                            },
-                            modifier = Modifier.actionGlass(actionGlass, MaterialTheme.colorScheme.primaryContainer),
-                            containerColor = actionGlassContainer(actionGlass, MaterialTheme.colorScheme.primaryContainer),
-                            icon = { Icon(Icons.AutoMirrored.Rounded.DirectionsRun, contentDescription = null) },
-                            text = { Text(text = stringResource(Res.string.add_cardio)) }
-                        )
-                        FloatingActionButtonMenuItem(
-                            onClick = { 
-                                if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                fabMenuExpanded = false
-                                showAddWorkoutSheet = true
-                            },
-                            modifier = Modifier.actionGlass(actionGlass, MaterialTheme.colorScheme.primaryContainer),
-                            containerColor = actionGlassContainer(actionGlass, MaterialTheme.colorScheme.primaryContainer),
-                            icon = { Icon(Icons.AutoMirrored.Rounded.Assignment, contentDescription = null) },
-                            text = { Text(text = stringResource(Res.string.add_workout)) }
-                        )
-                    }
-                }
-            }
-        ) { paddingValues ->
+        Scaffold(containerColor = Color.Transparent) { paddingValues ->
             val top = paddingValues.calculateTopPadding()
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .actionGlassSource(actionGlass)
                     .previewFinger(previewFinger)
                     .onGloballyPositioned { pageArea = it }
                     .graphicsLayer {
@@ -901,27 +780,3 @@ internal fun repeatRoute(details: SessionWithDetails, sessions: List<SessionWith
         WorkoutExecution(quickStart = true, workoutName = (details.title as? WorkoutTitle.Named)?.name, repeatSessionId = details.session.id)
     }
 
-/** The add button of the history menu in Liquid Glass: tinted glass that turns its plus into a cross when open. */
-@Composable
-private fun GlassMenuToggle(expanded: Boolean, onClick: () -> Unit, glass: GlassSource) {
-    val tint = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer
-    val content = if (expanded) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
-    val rotation by animateFloatAsState(if (expanded) 45f else 0f, label = "menuToggleRotation")
-    val press = rememberRedesignPress()
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .pressShrink(press)
-            .actionGlass(glass, tint, cornerRadius = 16.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .redesignClick(press, Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Add,
-            contentDescription = stringResource(if (expanded) Res.string.close else Res.string.add),
-            tint = content,
-            modifier = Modifier.rotate(rotation)
-        )
-    }
-}

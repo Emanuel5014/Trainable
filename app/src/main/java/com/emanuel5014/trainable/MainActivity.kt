@@ -307,8 +307,8 @@ class MainActivity : FragmentActivity() {
             val glassSettings by userPreferencesRepository.glassSettings.collectAsState(initial = GlassSettings())
             // The floating bar turns to glass when the user wants glass on the navigation
             val glassNavBar = navBarStyle == NavBarStyle.Floating && glassSettings.isOn(GlassPart.NavBar)
-            // The expressive navbar's action button bends the same copy of the screens
-            val glassNavAction = navBarStyle != NavBarStyle.Classic && glassSettings.isOn(GlassPart.ActionButtons)
+            // The action button over or beside the navbar bends the same copy of the screens
+            val glassNavAction = glassSettings.isOn(GlassPart.ActionButtons)
             val recordScreens = glassNavBar || glassNavAction
 
             // The newcomer's guide: one for the whole app, alive as long as the activity
@@ -428,10 +428,10 @@ class MainActivity : FragmentActivity() {
                             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
                         ) {
                             CompositionLocalProvider(LocalAppGlassBackdrop provides (if (glassNavAction) glassBackdrop else null)) {
-                                if (navBarStyle == NavBarStyle.Floating) {
-                                    com.emanuel5014.trainable.ui.components.FloatingNavActions(pagerState = pagerState, hazeState = hazeState)
-                                } else {
+                                if (navBarStyle == NavBarStyle.Expressive) {
                                     com.emanuel5014.trainable.ui.components.LivePillOverBar(pagerState = pagerState, hazeState = hazeState)
+                                } else {
+                                    com.emanuel5014.trainable.ui.components.FloatingNavActions(pagerState = pagerState, hazeState = hazeState)
                                 }
                             }
                         }

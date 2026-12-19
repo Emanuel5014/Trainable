@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Notes
@@ -37,19 +36,15 @@ import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Unarchive
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
@@ -73,7 +68,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -96,7 +90,6 @@ import com.emanuel5014.trainable.sharedui.resources.bulk_delete_routines_title
 import com.emanuel5014.trainable.sharedui.resources.bulk_unarchive_routines_message
 import com.emanuel5014.trainable.sharedui.resources.bulk_unarchive_routines_title
 import com.emanuel5014.trainable.sharedui.resources.close
-import com.emanuel5014.trainable.sharedui.resources.create_routine
 import com.emanuel5014.trainable.sharedui.resources.delete
 import com.emanuel5014.trainable.sharedui.resources.delete_routine
 import com.emanuel5014.trainable.sharedui.resources.delete_routine_message
@@ -141,17 +134,10 @@ import com.emanuel5014.trainable.ui.components.LocalHapticsSetting
 import com.emanuel5014.trainable.ui.components.NavBarAction
 import com.emanuel5014.trainable.ui.components.NavBarActionEffect
 import com.emanuel5014.trainable.ui.components.NavBarPage
-import com.emanuel5014.trainable.ui.components.livePillRoom
 import com.emanuel5014.trainable.ui.components.navBarBottomClearance
-import com.emanuel5014.trainable.ui.components.navBarCarriesActions
 import com.emanuel5014.trainable.ui.components.quickSwipeDanger
 import com.emanuel5014.trainable.ui.components.quickSwipePrimary
 import com.emanuel5014.trainable.ui.components.rememberPrescriptionLabels
-import com.emanuel5014.trainable.ui.glass.actionGlass
-import com.emanuel5014.trainable.ui.glass.actionGlassContainer
-import com.emanuel5014.trainable.ui.glass.actionGlassElevation
-import com.emanuel5014.trainable.ui.glass.actionGlassSource
-import com.emanuel5014.trainable.ui.glass.rememberActionGlassSource
 import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.guide.guideAnchor
 import com.emanuel5014.trainable.ui.redesign.DialogButtons
@@ -254,8 +240,6 @@ fun RoutineListContent(
     // Archive, restore or ungroup picked from the group menu, waiting for the user's OK (archiving one routine asks too)
     var groupAction by remember { mutableStateOf<Pair<RoutineGroupEntity, GroupAction>?>(null) }
 
-    // Only the classic navbar leaves the main action here: the others carry it themselves
-    val showOwnFab = !navBarCarriesActions()
     val shareLabel = stringResource(Res.string.share)
     val doneLabel = stringResource(Res.string.done)
     NavBarActionEffect(
@@ -275,7 +259,6 @@ fun RoutineListContent(
             if (listState.firstVisibleItemIndex > 0) 1000f else with(density) { listState.firstVisibleItemScrollOffset.toDp().value }
         }
     }
-    val fabExpanded by remember { derivedStateOf { !listState.canScrollBackward } }
     val bottomClearance = navBarBottomClearance()
     val title = stringResource(Res.string.nav_routines)
     val selectedTitle = pluralStringResource(Res.plurals.routines_selected, uiState.selectedPlanIds.size, uiState.selectedPlanIds.size)
@@ -442,43 +425,11 @@ fun RoutineListContent(
         }
     }
 
-    val actionGlass = rememberActionGlassSource()
-    Scaffold(
-        containerColor = Color.Transparent,
-        floatingActionButton = {
-            val label = if (selecting) shareLabel else if (reordering) doneLabel else stringResource(Res.string.create_routine)
-            if (showOwnFab && previewed == null) ExtendedFloatingActionButton(
-                onClick = { if (selecting) state.shareSelectedPlans(sharePlans) else if (reordering) reordering = false else creating = true },
-                expanded = busy || fabExpanded,
-                icon = {
-                    Icon(
-                        if (selecting) Icons.Rounded.Share else if (reordering) Icons.Rounded.Check else Icons.Rounded.Add,
-                        // The button never reads its own text out: the icon speaks for it
-                        contentDescription = label
-                    )
-                },
-                text = {
-                    Text(
-                        label,
-                        fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp
-                    )
-                },
-                containerColor = actionGlassContainer(actionGlass, colors.action),
-                contentColor = colors.onAction,
-                shape = if (colors.material) RoundedCornerShape(20.dp) else CircleShape,
-                elevation = actionGlassElevation(actionGlass),
-                modifier = Modifier
-                    .padding(bottom = 80.dp + livePillRoom())
-                    .guideAnchor(GuideTip.RoutinesCreate, enabled = !busy)
-                    .actionGlass(actionGlass, colors.action, cornerRadius = if (colors.material) 20.dp else null)
-            )
-        }
-    ) { paddingValues ->
+    Scaffold(containerColor = Color.Transparent) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
         Box(
             Modifier
                 .fillMaxSize()
-                .actionGlassSource(actionGlass)
                 .previewFinger(previewFinger)
                 .onGloballyPositioned { pageArea = it }
                 .graphicsLayer {

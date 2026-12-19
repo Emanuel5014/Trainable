@@ -82,10 +82,10 @@ import com.emanuel5014.trainable.sharedui.resources.live_pill_rest
 import com.emanuel5014.trainable.sharedui.resources.live_pill_workout
 import com.emanuel5014.trainable.sharedui.resources.next_set_done
 import com.emanuel5014.trainable.sharedui.resources.skip_rest
-import com.emanuel5014.trainable.data.model.NavBarStyle
 import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.guide.guideAnchor
 import com.emanuel5014.trainable.ui.guide.guideCover
+import com.emanuel5014.trainable.data.model.NavBarStyle
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
@@ -166,7 +166,7 @@ private const val GlowAlpha = 0.45f
 private const val WaveSeconds = 1.2f
 
 /**
- * What floats over the floating bar, fixed while the tabs change: one button for the whole app, which only changes
+ * What floats over the floating bar and the classic one, fixed while the tabs change: one button for the whole app, which only changes
  * its width and its label from tab to tab and shrinks away in the Settings, and the workout in progress, when there
  * is one. The button makes room for the pill by dropping its label.
  */
@@ -202,8 +202,9 @@ fun FloatingNavActions(pagerState: PagerState, hazeState: HazeState, modifier: M
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = FloatingNavBar.Margin)
-                .padding(bottom = FloatingNavBar.Margin + FloatingNavBar.Height + FloatingNavBar.ActionGap + floatingNavSystemInset()),
+                // In line with the bar where that floats, with the cards where it goes from side to side
+                .padding(horizontal = if (LocalNavBarStyle.current == NavBarStyle.Classic) Redesign.Margin else FloatingNavBar.Margin)
+                .padding(bottom = navBarTop() + FloatingNavBar.ActionGap),
             verticalAlignment = Alignment.CenterVertically
         ) {
             LivePillPlace(live, colors, hazeState, Modifier.weight(1f))
@@ -269,20 +270,17 @@ private fun LivePillPlace(live: LivePill?, colors: RedesignColors, hazeState: Ha
 }
 
 /**
- * The workout in progress over the bars that have no floating button of their own over them: the classic one, and the
- * expressive one, whose button is beside it. The pages make room for it ([livePillRoom]).
+ * The workout in progress over the expressive bar, whose button is beside it. The pages make room for it
+ * ([navBarBottomClearance]).
  */
 @Composable
 fun LivePillOverBar(pagerState: PagerState, hazeState: HazeState, modifier: Modifier = Modifier) {
     val page by remember(pagerState) { derivedStateOf { NavBarActionManager.section ?: pagerState.targetPage } }
-    val expressive = LocalNavBarStyle.current == NavBarStyle.Expressive
-    val bar = if (expressive) ExpressiveNavBarHeight + floatingNavSystemInset()
-    else classicNavBarHeight() + classicNavSystemInset()
     LivePillPlace(
         livePillOn(page), rememberRedesignColors(), hazeState,
         modifier.fillMaxWidth()
-            .padding(horizontal = if (expressive) Redesign.Margin else FloatingNavBar.Margin)
-            .padding(bottom = bar + LivePillLift)
+            .padding(horizontal = Redesign.Margin)
+            .padding(bottom = ExpressiveNavBarHeight + floatingNavSystemInset() + LivePillLift)
     )
 }
 

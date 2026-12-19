@@ -269,7 +269,7 @@ private fun SuggestedCard(colors: RedesignColors, spot: PreviewSpot) = RedesignC
     }
 }
 
-/** The bar in use and the main button where that bar has it. */
+/** The bar in use and the main button, over it or beside it. */
 @Composable
 private fun SceneBar(
     bar: NavBarStyle, glassBar: Boolean, action: LayerBackdrop?, screen: LayerBackdrop, haze: HazeState, spot: PreviewSpot
@@ -279,14 +279,14 @@ private fun SceneBar(
     val pager = rememberPagerState { 5 }
     val label = stringResource(Res.string.guide_tip_dashboard_quick)
     when (bar) {
-        NavBarStyle.Floating -> Column(horizontalAlignment = Alignment.End) {
+        NavBarStyle.Floating, NavBarStyle.Classic -> Column(horizontalAlignment = Alignment.End) {
             val material = colors.material
             val body = if (material) MaterialTheme.colorScheme.primaryContainer else colors.action
             val ink = if (material) MaterialTheme.colorScheme.onPrimaryContainer else colors.onAction
             val corner = if (material) 16.dp else FloatingNavBar.ActionHeight / 2
             Row(
                 Modifier
-                    .padding(end = FloatingNavBar.Margin, bottom = FloatingNavBar.ActionGap)
+                    .padding(end = if (bar == NavBarStyle.Classic) Redesign.Margin else FloatingNavBar.Margin, bottom = FloatingNavBar.ActionGap)
                     .spot(spot, GlassPart.ActionButtons, corner)
                     .height(FloatingNavBar.ActionHeight)
                     .actionGlass(action, body, corner)
@@ -297,7 +297,8 @@ private fun SceneBar(
                 Icon(Icons.Rounded.Bolt, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
                 SceneText(label, 14, ink)
             }
-            Box {
+            if (bar == NavBarStyle.Classic) BottomNavBar(controller, pager, systemInset = 0.dp)
+            else Box {
                 if (glassBar) BottomNavBarGlass(controller, pager, screen, colors.dark, LocalGlassSettings.current.intensity, systemInset = 0.dp)
                 else BottomNavBarFlo(controller, pager, haze, colors.dark, systemInset = 0.dp)
                 // The bar keeps its margins inside itself
@@ -308,7 +309,6 @@ private fun SceneBar(
             val quick = remember(label) { NavBarAction.Click(Icons.Rounded.Bolt, label, onClick = {}) }
             CompositionLocalProvider(LocalAppGlassBackdrop provides action) { BottomNavBarExpressive(controller, pager, actionOf = { quick }, systemInset = 0.dp) }
         }
-        NavBarStyle.Classic -> BottomNavBar(controller, pager, systemInset = 0.dp)
     }
 }
 

@@ -123,7 +123,7 @@ internal fun IosNavGraph(
     // expressive navbar's action button bends the same copy of the screens
     val glassSettings = com.emanuel5014.trainable.ui.theme.LocalGlassSettings.current
     val glassNavBar = navBarStyle == NavBarStyle.Floating && glassSettings.isOn(com.emanuel5014.trainable.data.model.GlassPart.NavBar)
-    val glassNavAction = navBarStyle != NavBarStyle.Classic && glassSettings.isOn(com.emanuel5014.trainable.data.model.GlassPart.ActionButtons)
+    val glassNavAction = glassSettings.isOn(com.emanuel5014.trainable.data.model.GlassPart.ActionButtons)
     val recordScreens = glassNavBar || glassNavAction
     val backgroundColor = MaterialTheme.colorScheme.background
     val glassBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop {
@@ -300,10 +300,10 @@ internal fun IosNavGraph(
             androidx.compose.runtime.CompositionLocalProvider(
                 com.emanuel5014.trainable.ui.theme.LocalAppGlassBackdrop provides (if (glassNavAction) glassBackdrop else null)
             ) {
-                if (navBarStyle == NavBarStyle.Floating) {
-                    com.emanuel5014.trainable.ui.components.FloatingNavActions(pagerState = pagerState, hazeState = hazeState)
-                } else {
+                if (navBarStyle == NavBarStyle.Expressive) {
                     com.emanuel5014.trainable.ui.components.LivePillOverBar(pagerState = pagerState, hazeState = hazeState)
+                } else {
+                    com.emanuel5014.trainable.ui.components.FloatingNavActions(pagerState = pagerState, hazeState = hazeState)
                 }
             }
         }

@@ -41,12 +41,16 @@ val ExpressiveNavBarHeight = FloatingNavBar.Height + FloatingNavBar.Margin
 fun navBarBottomClearance(): Dp =
     if (LocalNavBarStyle.current == NavBarStyle.Expressive) {
         ExpressiveNavBarHeight + floatingNavSystemInset() + 24.dp + livePillRoom()
-    } else if (LocalNavBarStyle.current == NavBarStyle.Floating) {
-        // The bar and the button over it, with room to read the last card
-        150.dp + floatingNavSystemInset()
     } else {
-        classicNavBarHeight() + classicNavSystemInset() + 24.dp + livePillRoom()
+        // The bar and the button over it, with room to read the last card
+        navBarTop() + FloatingNavBar.ActionGap + FloatingNavBar.ActionHeight + 10.dp
     }
+
+/** Where the floating bar and the classic one end, from the bottom of the screen: the button and the workout pill stand over it. */
+@Composable
+internal fun navBarTop(): Dp =
+    if (LocalNavBarStyle.current == NavBarStyle.Classic) classicNavBarHeight() + classicNavSystemInset()
+    else FloatingNavBar.Margin + FloatingNavBar.Height + floatingNavSystemInset()
 
 /** The classic bar without what it keeps for the system: the compact one of Material 3, taller only for a large font. */
 @Composable
@@ -60,17 +64,16 @@ internal fun classicNavBarHeight(): Dp = maxOf(64.dp, 44.dp + with(LocalDensity.
 internal fun classicNavSystemInset(): Dp =
     maxOf(floatingNavSystemInset(), minOf(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), 16.dp))
 
-/** Between the pill of the workout in progress and the bar under it, where the two are not the floating ones. */
+/** Between the pill of the workout in progress and the expressive bar under it. */
 internal val LivePillLift = 8.dp
 
 /**
- * What the pill of the workout in progress takes over the classic and the expressive bar, for what the pages keep at
- * their bottom. The floating bar always leaves room for its button, where the pill goes.
+ * What the pill of the workout in progress takes over the expressive bar, for what the pages keep at their bottom. The
+ * other bars always leave room for their button, where the pill goes.
  */
 @Composable
-fun livePillRoom(): Dp =
-    if (LocalNavBarStyle.current == NavBarStyle.Floating || LivePillManager.pill == null) 0.dp
-    else FloatingNavBar.ActionHeight + LivePillLift
+private fun livePillRoom(): Dp =
+    if (LivePillManager.pill == null) 0.dp else FloatingNavBar.ActionHeight + LivePillLift
 
 /**
  * Height of the system bar the floating navbar must stay above: the 3-button bar on Android. It is 0 with gesture
@@ -169,22 +172,16 @@ object NavBarActionManager {
     }
 }
 
-/** The classic bar has no place for an action: there the screens draw their own floating button. */
-@Composable
-fun navBarCarriesActions(): Boolean = LocalNavBarStyle.current != NavBarStyle.Classic
-
 /**
- * Publishes [action] as the main action of [page] while this is composed and the navbar in use shows it
- * ([navBarCarriesActions]); pass null when the tab has nothing to offer right now.
+ * Publishes [action] as the main action of [page] while this is composed; pass null when the tab has nothing to offer
+ * right now.
  */
 @Composable
 fun NavBarActionEffect(page: Int, action: NavBarAction?) {
-    val enabled = navBarCarriesActions()
     // Tells apart two compositions of the same tab (e.g. while navigating back to it)
     val owner = remember { Any() }
-    val published = if (enabled) action else null
 
-    SideEffect { NavBarActionManager.update(page, owner, published) }
+    SideEffect { NavBarActionManager.update(page, owner, action) }
     DisposableEffect(page) {
         onDispose { NavBarActionManager.update(page, owner, null) }
     }
