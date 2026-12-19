@@ -15,7 +15,7 @@ fun DashboardScreen(
     onOpenRoutines: () -> Unit,
     onShareRoutine: (planId: Int) -> Unit,
     onNavigateToWorkout: (planId: Int?, sessionId: Int?) -> Unit,
-    onNavigateToQuickWorkout: (name: String?) -> Unit,
+    onNavigateToQuickWorkout: (cardio: Boolean) -> Unit,
     onNavigateToPhysicalChecks: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onLogSet: (planId: Int, sessionId: Int, token: String) -> Unit,

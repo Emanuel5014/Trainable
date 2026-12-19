@@ -46,6 +46,7 @@ class WorkoutViewModel @Inject constructor(
         logSetOnOpen = savedStateHandle.remove<String>("logSet"),
         requestedProgramWeek = savedStateHandle.get<Int>("programWeek"),
         repeatSessionId = savedStateHandle.get<Int>("repeatSessionId"),
+        cardioStart = savedStateHandle.get<Boolean>("cardio") ?: false,
         nowMillis = System::currentTimeMillis
     )
 

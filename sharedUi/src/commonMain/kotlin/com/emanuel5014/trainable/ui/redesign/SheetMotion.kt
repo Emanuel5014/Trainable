@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -10,6 +11,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -57,6 +60,9 @@ abstract class SheetOrigin {
     /** How much of the sheet is there: the page darkens with it. */
     internal abstract val presence: Float
 
+    /** The sheet is there but has not started yet: its first frames are being made. */
+    internal abstract val waiting: Boolean
+
     internal abstract suspend fun open()
     internal abstract suspend fun close()
 
@@ -83,36 +89,48 @@ class BarButtonOrigin(
     /** The button's corner right now, in px: it may still be under the finger. */
     private val cornerNow: () -> Float,
     /** Draws the button's own icon and words from its top left corner, as visible as it is told. */
-    private val words: (DrawScope.(Float) -> Unit)?
+    private val words: (DrawScope.(Float) -> Unit)?,
+    /** The button's body, when it is not the one of the app's main buttons. */
+    private val body: Color = Color.Unspecified
 ) : SheetOrigin() {
     private var corner = 0f
     private val grown = Animatable(0f)
     override val presence: Float get() = grown.value
 
     private var ready by mutableStateOf(false)
-    private var closing = false
     private var givenBack by mutableStateOf(false)
+    private var covered by mutableStateOf(false)
+    override val waiting: Boolean get() = !ready
 
     /** True while the growing sheet stands in for the button, which steps aside. */
-    internal val overButton: Boolean get() = ready && !givenBack && grown.value < 1f
+    internal val overButton: Boolean get() = covered && !givenBack && grown.value < 1f
 
     override suspend fun open() {
         // The sheet's first frames are the heavy ones: the button stays on screen until they are done
         repeat(3) { withFrameNanos { } }
         corner = cornerNow()
         ready = true
-        grown.animateTo(1f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Open))
+        coroutineScope {
+            // It is drawn in a window of its own, a frame or two later than the page would let the button go
+            launch {
+                repeat(3) { withFrameNanos { } }
+                covered = true
+            }
+            grown.animateTo(1f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Open))
+        }
     }
 
     override suspend fun close() {
-        closing = true
+        covered = true
+        // Not under the finger any more
+        corner = cornerNow()
         grown.animateTo(0f, tween(RedesignMotion.CLOSE, easing = RedesignMotion.Leave))
         givenBack = true
         buttonIsDrawn()
     }
 
     /** The colour of the button gives way to the sheet, and the content comes up in it. */
-    override fun Modifier.grows(button: Color, window: IntSize): Modifier = drawBehind { drawButton(this, button, window) }
+    override fun Modifier.grows(button: Color, window: IntSize): Modifier = drawBehind { drawButton(this, if (body.isSpecified) body else button, window) }
         .graphicsLayer { alpha = ((grown.value - 0.25f) / 0.6f).coerceIn(0f, 1f) }
 
     /** What is left of the button while the sheet grows out of it: its colour, and the words that fade in place. */
@@ -132,9 +150,8 @@ class BarButtonOrigin(
             val t = grown.value
             if (t >= 1f) return full.createOutline(size, layoutDirection, density)
             val from = button.translate(-(window.width - size.width) / 2f, size.height - window.height)
-            val rest = if (closing) button.height / 2f else corner
-            val top = lerp(rest, with(density) { radius.toPx() }, t)
-            val bottom = lerp(rest, 0f, t)
+            val top = lerp(corner, with(density) { radius.toPx() }, t)
+            val bottom = lerp(corner, 0f, t)
             return Outline.Rounded(
                 RoundRect(
                     lerp(from.left, 0f, t), lerp(from.top, 0f, t), lerp(from.right, size.width, t), lerp(from.bottom, size.height, t),
@@ -168,6 +185,7 @@ class IconButtonOrigin(
     private var corner = 0f
     private var ready by mutableStateOf(false)
     private var closing by mutableStateOf(false)
+    override val waiting: Boolean get() = !ready
 
     /** Where the way back starts, when the sheet was not all open yet. */
     private var start = 1f

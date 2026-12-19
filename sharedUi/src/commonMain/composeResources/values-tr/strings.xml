@@ -19,7 +19,6 @@
     <string name="no_active_routines_message">Aktif program yok. Oluşturmak için Programlar sekmesine git.</string>
     <string name="quick_renewal">Hızlı Yenileme</string>
     <string name="quick_workout">HIZLI ANTRENMAN</string>
-    <string name="quick_workout_name_hint">Ad (isteğe bağlı)</string>
     <string name="remove_membership">ÜYELİĞİ KALDIR</string>
     <string name="resume_workout">Antrenmana devam et</string>
     <string name="save">Kaydet</string>
@@ -2328,4 +2327,10 @@
     <string name="set_mark_done">%1$d. seti tamamlandı işaretle</string>
     <string name="set_mark_to_do">%1$d. set tamam. Geri almak için dokun</string>
     <string name="workout_exercise_list">Egzersizlere genel bakış</string>
+    <string name="quick_menu_normal">Normal antrenman</string>
+    <string name="quick_menu_normal_detail">Birini tekrarla ya da sıfırdan başla</string>
+    <string name="quick_menu_cardio_detail">Koşu bandı ve diğer aktiviteler</string>
+    <string name="cardio_start_title">Bugün ne yapıyorsun?</string>
+    <string name="cardio_start_text">Aktiviteyi seç: kronometre başlar, süreyi ve mesafeyi kaydedersin.</string>
+    <string name="cardio_start_all">Tüm aktiviteler</string>
 </resources>

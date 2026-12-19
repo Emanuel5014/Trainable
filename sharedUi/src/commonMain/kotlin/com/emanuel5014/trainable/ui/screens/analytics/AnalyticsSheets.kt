@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.analytics
 
+import com.emanuel5014.trainable.ui.components.rememberBarButtonOrigin
 import com.emanuel5014.trainable.ui.redesign.deform
 import com.emanuel5014.trainable.ui.redesign.pressShrink
 import com.emanuel5014.trainable.ui.redesign.redesignClick
@@ -147,21 +148,35 @@ private fun GalleryWidget.look(): GalleryLook = when (this) {
 internal fun ChartGallerySheet(
     entries: List<GalleryEntry>,
     colors: RedesignColors,
+    /** The button over the bar opened it: it grows out of that and goes back into it. */
+    fromButton: Boolean,
     onPick: (GalleryWidget) -> Unit,
     onShowPresent: (key: String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    // What was chosen happens on the page, once the sheet is out of its way
+    var afterwards by remember { mutableStateOf<(() -> Unit)?>(null) }
     var chosen by rememberSaveable { mutableStateOf(GalleryWidget.ExerciseChart) }
     val entry = entries.first { it.type == chosen }
     RedesignSheet(
+        origin = rememberBarButtonOrigin(fromButton),
         colors = colors,
-        onDismiss = onDismiss,
+        onDismiss = {
+            onDismiss()
+            afterwards?.invoke()
+            afterwards = null
+        },
         header = { SheetTitle(stringResource(Res.string.new_chart), colors) },
-        footer = {
+        footer = { close ->
             SheetButton(
                 label = stringResource(if (entry.presentKey != null) Res.string.charts_go_to else chosen.look().next),
                 colors = colors, main = true, modifier = Modifier.weight(1f)
-            ) { entry.presentKey?.let(onShowPresent) ?: onPick(chosen) }
+            ) {
+                val present = entry.presentKey
+                val type = chosen
+                afterwards = { if (present != null) onShowPresent(present) else onPick(type) }
+                close()
+            }
         }
     ) {
         Text(

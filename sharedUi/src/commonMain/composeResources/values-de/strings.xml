@@ -19,7 +19,6 @@
     <string name="no_active_routines_message">Keine aktiven Routinen. Gehe zu Routinen, um eine zu erstellen.</string>
     <string name="quick_renewal">Schnelle Verlängerung</string>
     <string name="quick_workout">SCHNELLES TRAINING</string>
-    <string name="quick_workout_name_hint">Name (optional)</string>
     <string name="remove_membership">MITGLIEDSCHAFT ENTFERNEN</string>
     <string name="resume_workout">Training fortsetzen</string>
     <string name="save">Speichern</string>
@@ -2329,4 +2328,10 @@
     <string name="set_mark_done">Satz %1$d als erledigt markieren</string>
     <string name="set_mark_to_do">Satz %1$d ist erledigt. Tippen zum Zurücknehmen</string>
     <string name="workout_exercise_list">Übungsübersicht</string>
+    <string name="quick_menu_normal">Normales Training</string>
+    <string name="quick_menu_normal_detail">Wiederholen oder bei null anfangen</string>
+    <string name="quick_menu_cardio_detail">Laufband und andere Aktivitäten</string>
+    <string name="cardio_start_title">Was machst du heute?</string>
+    <string name="cardio_start_text">Wähle die Aktivität: Die Uhr läuft los und du erfasst Dauer und Distanz.</string>
+    <string name="cardio_start_all">Alle Aktivitäten</string>
 </resources>

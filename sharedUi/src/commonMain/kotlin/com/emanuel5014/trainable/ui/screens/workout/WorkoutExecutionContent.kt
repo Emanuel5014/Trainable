@@ -254,7 +254,22 @@ fun WorkoutExecutionContent(
             ) { paddingValues ->
                 val panelGlass = platform.rememberPanel()
                 Box(modifier = Modifier.fillMaxSize().padding(paddingValues.bodyPadding())) {
-                    if (state.totalExercises == 0 && state.isQuickWorkout) {
+                    if (state.asksCardio) {
+                        LaunchedEffect(Unit) {
+                            viewModel.loadQuickWorkoutHistory()
+                            viewModel.loadCardioSuggestions()
+                        }
+                        val suggested by viewModel.cardioSuggestions.collectAsState()
+                        val lastDone by viewModel.exerciseLastDone.collectAsState()
+                        CardioStart(
+                            suggested = suggested,
+                            exercises = availableExercises,
+                            lastDone = lastDone,
+                            languageCode = languageCode,
+                            onPick = viewModel::startCardio,
+                            bottomInset = paddingValues.scrollEndInset()
+                        )
+                    } else if (state.totalExercises == 0 && state.isQuickWorkout) {
                         // A new quick workout: add exercises, or start again from a past workout
                         LaunchedEffect(Unit) { viewModel.loadQuickWorkoutHistory() }
                         val repeatable by viewModel.repeatableWorkouts.collectAsState()

@@ -85,8 +85,8 @@ fun MainPagerScreen(
                 onNavigateToWorkout = { planId, sessionId ->
                     navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId))
                 },
-                onNavigateToQuickWorkout = { name ->
-                    navController.openWorkout(WorkoutExecution(quickStart = true, workoutName = name))
+                onNavigateToQuickWorkout = { cardio ->
+                    navController.openWorkout(WorkoutExecution(quickStart = true, cardio = cardio))
                 },
                 onNavigateToPhysicalChecks = { navController.navigate(PhysicalCheck) },
                 onNavigateToProfile = { navController.navigate(ProfileSettings) },

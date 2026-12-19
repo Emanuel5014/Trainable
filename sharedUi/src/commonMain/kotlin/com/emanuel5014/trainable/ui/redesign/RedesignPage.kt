@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
@@ -356,7 +355,7 @@ fun PageHeader(
         BasicText(
             text = title,
             style = LocalTextStyle.current.merge(fontWeight = FontWeight.Medium, letterSpacing = (-0.9).sp, lineHeight = 1.14.em, color = if (dimmed) colors.on.copy(alpha = 0.55f) else colors.on),
-            autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 36.sp, stepSize = 2.sp),
+            autoSize = ShrinkToFit(24.sp, 36.sp),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 2.dp).heightIn(max = 84.dp).semantics { heading() }.graphicsLayer { alpha = bar?.bigTitle ?: 1f }.pivotItem(still = true)

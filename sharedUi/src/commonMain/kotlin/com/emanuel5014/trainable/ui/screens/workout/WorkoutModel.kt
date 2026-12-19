@@ -131,10 +131,12 @@ class WorkoutModel(
     private val requestedProgramWeek: Int? = null,
     /** With [quickStart]: the workout to copy the exercises of. */
     repeatSessionId: Int? = null,
+    /** With [quickStart]: the workout starts by asking which cardio to do. */
+    cardioStart: Boolean = false,
     private val nowMillis: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() }
 ) {
 
-    private val _state = MutableStateFlow(WorkoutState())
+    private val _state = MutableStateFlow(WorkoutState(cardioStart = cardioStart))
     val state: StateFlow<WorkoutState> = _state.asStateFlow()
 
     private val _navigationEvent = MutableSharedFlow<WorkoutNavEvent>()
@@ -389,6 +391,39 @@ class WorkoutModel(
                 .associate { it.id to it.nome }
             val sessions = workoutRepository.getRecentSessionsWithDetails(RECENT_WORKOUTS_SCANNED).first()
             _repeatableWorkouts.value = RepeatableWorkout.of(sessions, names).take(RECENT_WORKOUTS_SHOWN)
+        }
+    }
+
+    private val _cardioSuggestions = MutableStateFlow<List<SuggestedCardio>?>(null)
+
+    /** The cardio to propose when the workout starts by asking for one: the ones done first, newest first. Null until read. */
+    val cardioSuggestions: StateFlow<List<SuggestedCardio>?> = _cardioSuggestions.asStateFlow()
+
+    fun loadCardioSuggestions() {
+        if (_cardioSuggestions.value != null) return
+        modelScope.launch {
+            _cardioSuggestions.value = exerciseRepository.cardioSuggestions(workoutRepository.recentCardioExercises())
+                .sortedByDescending { it.lastUsed ?: 0L }
+                .map { SuggestedCardio(it.exercise, if (it.lastUsed == null) null else pastTimes(it.exercise).firstOrNull() as? PastTime.Cardio) }
+        }
+    }
+
+    /** The cardio chosen at the start: as long as the last time it was done, with its clock already running. */
+    fun startCardio(exercise: ExerciseEntity) {
+        modelScope.launch {
+            val last = pastTimes(exercise).firstOrNull() as? PastTime.Cardio
+            val seconds = last?.sets?.first()?.let { it.durataTargetSecondi ?: it.durataSecondi }
+            appendLock.withLock {
+                // A second tap while the first one is being added
+                if (_state.value.exercises.isNotEmpty()) return@withLock
+                val index = appendExercise(
+                    exercise, targetSets = 1, repsTarget = "1", restTimer = null,
+                    cardioDurationMinutes = seconds?.let { ((it + 30) / 60).coerceAtLeast(1) },
+                    exerciseType = "cardio", cardioSetsCount = last?.sets?.size ?: 1
+                ) ?: return@withLock
+                _state.update { it.copy(currentExerciseIndex = index) }
+                startCardioTimer()
+            }
         }
     }
 

@@ -36,14 +36,16 @@ private object OverlayBlurSignal {
 
 /**
  * Put inside a sheet or dialog that should open without the blur behind it. The count is given back a moment
- * after the window is gone, once the app has its focus again, so the blur does not flash as the sheet closes.
+ * after the window is gone, once the app has its focus again, so the blur does not flash as the sheet closes. Without
+ * [lingers] it is given back at once: the sheet was only not ready yet.
  */
 @Composable
-fun NoOverlayBlur() {
+fun NoOverlayBlur(lingers: Boolean = true) {
     DisposableEffect(Unit) {
         OverlayBlurSignal.suppressed++
         onDispose {
-            Handler(Looper.getMainLooper()).postDelayed({ OverlayBlurSignal.suppressed-- }, 300)
+            if (lingers) Handler(Looper.getMainLooper()).postDelayed({ OverlayBlurSignal.suppressed-- }, 300)
+            else OverlayBlurSignal.suppressed--
         }
     }
 }

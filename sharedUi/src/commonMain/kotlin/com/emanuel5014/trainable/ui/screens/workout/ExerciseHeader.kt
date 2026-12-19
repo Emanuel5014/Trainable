@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.DesignServices
@@ -91,6 +90,7 @@ import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.guide.guideAnchor
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.ShrinkToFit
 import com.emanuel5014.trainable.ui.redesign.SmallBadge
 import com.emanuel5014.trainable.ui.redesign.peek
 import com.emanuel5014.trainable.ui.redesign.redesignPress
@@ -207,7 +207,7 @@ internal fun ExerciseName(name: String, next: String?, colors: RedesignColors, m
         } else BasicText(
             text = name,
             style = style.merge(color = colors.on, lineHeight = 1.14.em, letterSpacing = (-0.9).sp),
-            autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 36.sp, stepSize = 2.sp),
+            autoSize = ShrinkToFit(24.sp, 36.sp),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(end = Redesign.Margin).heightIn(max = 84.dp).semantics { heading() }
@@ -395,10 +395,10 @@ private val PlanSmallest = 16.sp
 
 /** "5 × 8-6-4-6-8", as large as it fits on a line; one longer than that goes on under itself after a dash, never after the sets. */
 @Composable
-private fun PlanAmount(amount: String, style: TextStyle, modifier: Modifier) = BasicText(
+internal fun PlanAmount(amount: String, style: TextStyle, modifier: Modifier) = BasicText(
     text = amount.replace(' ', '\u00A0').replace("-", "-\u200B"),
     style = style,
-    autoSize = TextAutoSize.StepBased(minFontSize = PlanSmallest, maxFontSize = 30.sp, stepSize = 2.sp),
+    autoSize = ShrinkToFit(PlanSmallest, 30.sp),
     maxLines = 2,
     overflow = TextOverflow.Ellipsis,
     modifier = modifier.heightIn(max = 40.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)).clearAndSetSemantics { text = AnnotatedString(amount) }

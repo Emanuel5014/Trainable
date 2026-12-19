@@ -33,12 +33,13 @@ import platform.UIKit.UIView
  */
 internal object IosPlatformGlass : KyantPlatformGlass() {
     @Composable
-    override fun NoOverlayBlur() {
+    override fun NoOverlayBlur(lingers: Boolean) {
         DisposableEffect(Unit) {
             IosOverlaySignal.suppressed++
             onDispose {
                 // Given back a moment after the sheet is gone, as on Android, so the blur does not flash as it closes
-                IosOverlaySignal.scope.launch { delay(300); IosOverlaySignal.suppressed-- }
+                if (lingers) IosOverlaySignal.scope.launch { delay(300); IosOverlaySignal.suppressed-- }
+                else IosOverlaySignal.suppressed--
             }
         }
     }

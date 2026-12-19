@@ -91,9 +91,12 @@ interface PlatformGlass {
     @Composable
     fun rememberFrostSource(): CardGlassSource? = null
 
-    /** Put inside a sheet or dialog that should open without the blur behind it. */
+    /**
+     * Put inside a sheet or dialog that should open without the blur behind it. With [lingers] the blur stays off a
+     * moment more once this is gone, for a window that is closing; without, it comes in as soon as this goes.
+     */
     @Composable
-    fun NoOverlayBlur() {}
+    fun NoOverlayBlur(lingers: Boolean = true) {}
 
     /**
      * Put inside menus and tooltips. Android tells them apart from sheets and dialogs by their window type, so

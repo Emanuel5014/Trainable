@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable.ui.components
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.Immutable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.graphics.ColorFilter
@@ -8,7 +12,6 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.core.Animatable
@@ -158,9 +161,23 @@ internal class ButtonMotion {
     val oldWords: Float get() = if (move == Move.Change) 1f - LinearOutSlowInEasing.transform(PivotMath.part(time.value, 0f, 150f)) else 0f
 }
 
+/** How the button is made, for the menu that grows out of it. */
+@Immutable
+internal data class ButtonLook(val fill: Color, val ink: Color, val height: Dp, val corner: Dp, val icon: Dp)
+
+/** Full colour and round ends in Ritmo, the primary container in Material. */
+@Composable
+internal fun barButtonLook(colors: RedesignColors): ButtonLook = ButtonLook(
+    fill = if (colors.material) MaterialTheme.colorScheme.primaryContainer else colors.action,
+    ink = if (colors.material) MaterialTheme.colorScheme.onPrimaryContainer else colors.onAction,
+    height = FloatingNavBar.ActionHeight,
+    corner = if (colors.material) 16.dp else FloatingNavBar.ActionHeight / 2,
+    icon = IconSize
+)
+
 /** The words of one face, in the middle of the width they were made for, measured from the right end, which never moves. */
 @Composable
-private fun FaceContent(face: ButtonFace, full: Float, ink: Color, style: TextStyle, alpha: () -> Float) {
+private fun FaceContent(face: ButtonFace, full: Float, ink: Color, style: TextStyle, iconSize: Dp = IconSize, alpha: () -> Float) {
     Row(
         modifier = Modifier
             .layout { measurable, constraints ->
@@ -179,7 +196,7 @@ private fun FaceContent(face: ButtonFace, full: Float, ink: Color, style: TextSt
             .clearAndSetSemantics {},
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(face.icon, contentDescription = null, tint = ink, modifier = Modifier.size(IconSize))
+        Icon(face.icon, contentDescription = null, tint = ink, modifier = Modifier.size(iconSize))
         if (face.showLabel) {
             Spacer(Modifier.width(IconGap))
             Text(face.label, style = style, color = ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
@@ -222,14 +239,16 @@ internal fun NavActionButton(
     val oldWide = remember(old, style, density) { old?.let { full(it) } ?: 0f }
 
     // Material's keeps its corners and only gives way; Ritmo's close up as everywhere
-    val corner = if (colors.material) 16.dp else press.corner(height.value / 2, round = true, density = 1f).dp
-    val fill = if (colors.material) MaterialTheme.colorScheme.primaryContainer else colors.action
-    val ink = if (colors.material) MaterialTheme.colorScheme.onPrimaryContainer else colors.onAction
+    val look = barButtonLook(colors)
+    val corner = if (colors.material) look.corner else press.corner(height.value / 2, round = true, density = 1f).dp
+    val fill = look.fill
+    val ink = look.ink
     val shape = RoundedCornerShape(corner)
     val icon = rememberVectorPainter(face.icon)
     val label = remember(face, style, density) { measurer.measure(face.label, style, maxLines = 1, softWrap = false) }
     SideEffect {
         NavBarActionManager.buttonCorner = with(density) { corner.toPx() }
+        NavBarActionManager.buttonColour = fill
         NavBarActionManager.buttonWords = { alpha ->
             val side = IconSize.toPx()
             val tall = height.toPx()
@@ -239,10 +258,10 @@ internal fun NavActionButton(
         }
     }
     val glass = LocalPlatformGlass.current.rememberNavBarActionSource()
-    DisposableEffect(Unit) { onDispose { NavBarActionManager.buttonPlace = null } }
+    DisposableEffect(Unit) { onDispose { NavBarActionManager.buttonCoordinates = null } }
     Box(
         modifier = modifier
-            .onGloballyPositioned { NavBarActionManager.buttonPlace = it.boundsInWindow() }
+            .onGloballyPositioned { NavBarActionManager.buttonCoordinates = it }
             .graphicsLayer {
                 val there = motion.presence
                 alpha = if (NavBarActionManager.openedInto?.overButton == true) 0f else there
@@ -273,10 +292,14 @@ internal fun NavActionButton(
 
 private val MenuWidth = 250.dp
 
+/** With a line under the name of each choice. */
+private val MenuDetailWidth = 300.dp
+
 /** The longest words of the languages still fit on a small phone. */
 private val MenuMaxWidth = 320.dp
 private val MenuRadius = 32.dp
 private val MenuRow = 52.dp
+private val MenuDetailRow = 64.dp
 
 /**
  * The choices of the button: the button itself grows, from its own corner, into the panel that holds them, and closes
@@ -292,7 +315,8 @@ internal fun NavActionMenu(
     onPick: (NavBarMenuItem) -> Unit,
     /** False from the moment it takes the place of the button to the moment it has given it back. */
     onGone: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    look: ButtonLook = barButtonLook(colors)
 ) {
     val still = rememberReduceMotion()
     val grown = remember { Animatable(0f) }
@@ -315,19 +339,20 @@ internal fun NavActionMenu(
     }
     if (!present || face == null) return
 
-    val button = if (colors.material) MaterialTheme.colorScheme.primaryContainer else colors.action
-    val ink = if (colors.material) MaterialTheme.colorScheme.onPrimaryContainer else colors.onAction
+    val button = look.fill
     // The button's colour leaves at once on the way out of it and is back before the panel is a button again
     val tint = remember { Animatable(1f) }
     LaunchedEffect(open) { if (still) tint.snapTo(if (open) 0f else 1f) else tint.animateTo(if (open) 0f else 1f, tween(if (open) 240 else 180)) }
     val colour = tint.value
     val style = buttonStyle()
     val density = LocalDensity.current
-    val rest = if (colors.material) 16f else FloatingNavBar.ActionHeight.value / 2
-    val shape = remember(rest) { GrowingShape(rest) { grown.value } }
+    val shape = remember(look.corner) { GrowingShape(look.corner.value) { grown.value } }
+    val detailed = items.any { it.detail != null }
     Layout(
         content = {
-            Column(Modifier.widthIn(MenuWidth, MenuMaxWidth).width(IntrinsicSize.Max)) {
+            Column(
+                Modifier.widthIn(if (detailed) MenuDetailWidth else MenuWidth, MenuMaxWidth).width(IntrinsicSize.Max).padding(vertical = if (detailed) 4.dp else 0.dp)
+            ) {
                 items.forEachIndexed { index, item ->
                     val entrance: () -> Float = { LinearOutSlowInEasing.transform(PivotMath.part(content.value * 420f, 40f * index, 320f)) }
                     if (index > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(0.5.dp).background(colors.separator))
@@ -335,21 +360,30 @@ internal fun NavActionMenu(
                         modifier = Modifier
                             .graphicsLayer { alpha = entrance(); translationY = 16.dp.toPx() * (1f - entrance()) }
                             .fillMaxWidth()
-                            .height(MenuRow)
+                            .heightIn(min = if (detailed) MenuDetailRow else MenuRow)
                             .redesignPress(role = Role.Button) { onPick(item) }
-                            .padding(horizontal = 18.dp),
+                            .padding(horizontal = 18.dp, vertical = if (detailed) 10.dp else 0.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            item.label, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
-                            color = colors.on, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
-                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            val type = MaterialTheme.typography.bodyLarge
+                            Text(
+                                item.label, style = type.copy(fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
+                                color = colors.on, maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                            item.detail?.let {
+                                Text(
+                                    it, style = type.copy(fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.sp),
+                                    color = colors.onVariant, maxLines = 2, overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                         Spacer(Modifier.width(12.dp))
-                        Icon(item.icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
+                        Icon(item.icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(if (detailed) 22.dp else 20.dp))
                     }
                 }
             }
-            FaceContent(face, from(), ink, style) { colour }
+            FaceContent(face, from(), look.ink, style, look.icon) { colour }
         },
         modifier = modifier
             .shadow(8.dp, shape)
@@ -362,11 +396,11 @@ internal fun NavActionMenu(
             .border(0.5.dp, colors.separator, shape)
     ) { measurables, _ ->
         val panel = measurables[0].measure(Constraints())
-        val small = Size(from(), FloatingNavBar.ActionHeight.toPx())
+        val small = Size(from(), look.height.toPx())
         val part = grown.value
         val w = lerp(small.width, panel.width.toFloat(), part).roundToInt().coerceAtLeast(1)
         val h = lerp(small.height, panel.height.toFloat(), part).roundToInt().coerceAtLeast(1)
-        val words = measurables[1].measure(Constraints.fixed(w, FloatingNavBar.ActionHeight.roundToPx()))
+        val words = measurables[1].measure(Constraints.fixed(w, look.height.roundToPx()))
         layout(w, h) {
             // Both hang from the corner that does not move
             panel.placeWithLayer(w - panel.width, h - panel.height) {
@@ -384,4 +418,10 @@ internal fun NavActionMenu(
 private class GrowingShape(private val rest: Float, private val grown: () -> Float) : androidx.compose.ui.graphics.Shape {
     override fun createOutline(size: Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: Density) =
         RoundedCornerShape(lerp(rest, MenuRadius.value, grown().coerceIn(0f, 1f)).dp).createOutline(size, layoutDirection, density)
+}
+
+/** Hangs from its own bottom right corner, over the page, without taking room where it is. */
+internal fun Modifier.hangingMenu(): Modifier = layout { measurable, _ ->
+    val panel = measurable.measure(Constraints())
+    layout(0, 0) { panel.place(-panel.width, -panel.height) }
 }

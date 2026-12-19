@@ -31,7 +31,9 @@ data class WorkoutExecution(
     /** Week of a multi-week routine to train, picked in the routine; null = the routine's current week. */
     val programWeek: Int? = null,
     /** With [quickStart]: the finished workout whose exercises the new one starts with ("Repeat workout" in the History). */
-    val repeatSessionId: Int? = null
+    val repeatSessionId: Int? = null,
+    /** With [quickStart]: the workout starts by asking which cardio to do. */
+    val cardio: Boolean = false
 )
 
 @Serializable

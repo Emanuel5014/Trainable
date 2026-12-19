@@ -220,7 +220,7 @@ internal fun IosNavGraph(
                 IosWorkoutScreen(entry, route.planId, route.sessionId, route.quickStart, route.workoutName, route.logSet,
                     onNavigateBack = { navController.popOnce(entry) },
                     onNavigateToRoutine = { id -> navController.navigate(RoutineDetail(id)) },
-                    programWeek = route.programWeek, repeatSessionId = route.repeatSessionId)
+                    programWeek = route.programWeek, repeatSessionId = route.repeatSessionId, cardio = route.cardio)
             }
             composable<PhysicalCheck> { entry ->
                 IosPhysicalCheckScreen(entry) { model ->
@@ -410,8 +410,8 @@ private fun IosMainTabs(
                 onNavigateToWorkout = { planId, sessionId ->
                     navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId))
                 },
-                onNavigateToQuickWorkout = { name ->
-                    navController.openWorkout(WorkoutExecution(quickStart = true, workoutName = name))
+                onNavigateToQuickWorkout = { cardio ->
+                    navController.openWorkout(WorkoutExecution(quickStart = true, cardio = cardio))
                 },
                 onLogSet = { planId, sessionId, token ->
                     navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId, logSet = token))

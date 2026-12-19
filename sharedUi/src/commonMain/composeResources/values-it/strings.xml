@@ -19,7 +19,6 @@
     <string name="no_active_routines_message">Nessuna scheda attiva. Vai su Schede per crearne una.</string>
     <string name="quick_renewal">Rinnovo rapido</string>
     <string name="quick_workout">ALLENAMENTO VELOCE</string>
-    <string name="quick_workout_name_hint">Nome (opzionale)</string>
     <string name="remove_membership">RIMUOVI ABBONAMENTO</string>
     <string name="resume_workout">Riprendi allenamento</string>
     <string name="save">Salva</string>
@@ -2357,4 +2356,10 @@
     <string name="set_mark_done">Segna fatta la serie %1$d</string>
     <string name="set_mark_to_do">Serie %1$d fatta. Tocca per annullare</string>
     <string name="workout_exercise_list">Panoramica esercizi</string>
+    <string name="quick_menu_normal">Allenamento normale</string>
+    <string name="quick_menu_normal_detail">Ripeti o parti da zero</string>
+    <string name="quick_menu_cardio_detail">Tapis roulant e altre attività</string>
+    <string name="cardio_start_title">Cosa fai oggi?</string>
+    <string name="cardio_start_text">Scegli l'attività: parte il cronometro e registri durata e distanza.</string>
+    <string name="cardio_start_all">Tutte le attività</string>
 </resources>

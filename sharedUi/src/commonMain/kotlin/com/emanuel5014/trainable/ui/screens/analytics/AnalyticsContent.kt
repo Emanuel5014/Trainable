@@ -82,6 +82,8 @@ fun AnalyticsContent(
     val weightUnit = uiState.weightUnit
 
     var showGallery by rememberSaveable { mutableStateOf(false) }
+    // Opened by the button over the bar, the gallery grows out of it
+    var galleryFromBar by rememberSaveable { mutableStateOf(false) }
     var pickRecords by remember { mutableStateOf(false) }
     var pickChart by remember { mutableStateOf(false) }
     var logWeight by remember { mutableStateOf(false) }
@@ -90,7 +92,10 @@ fun AnalyticsContent(
     val newChart = stringResource(Res.string.new_chart)
     NavBarActionEffect(
         page = NavBarPage.Analytics,
-        action = NavBarAction.Click(Icons.Rounded.Add, newChart, GuideTip.AnalyticsReorder) { showGallery = true }
+        action = NavBarAction.Click(Icons.Rounded.Add, newChart, GuideTip.AnalyticsReorder) {
+            galleryFromBar = true
+            showGallery = true
+        }
     )
 
     val scope = rememberCoroutineScope()
@@ -187,7 +192,10 @@ fun AnalyticsContent(
                         // Nothing while the saved charts are still being read
                         if (!uiState.isLoading) RedesignCard(body = colors.cardMid, modifier = Modifier.pivotItem().then(side).fillMaxWidth()) {
                             CardNote(stringResource(Res.string.charts_empty), colors)
-                            SheetButton(newChart, look.solid, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add) { showGallery = true }
+                            SheetButton(newChart, look.solid, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add) {
+                                galleryFromBar = false
+                                showGallery = true
+                            }
                         }
                     }
                     if (uiState.showProgressCards) item(key = KEY_PROGRESS_CARDS) {
@@ -231,7 +239,10 @@ fun AnalyticsContent(
                         }
                     }
                     if (!isEmpty) item(key = KEY_ADD_TILE) {
-                        AddChartTile(newChart, colors, Modifier.pivotItem().then(side).padding(vertical = 8.dp)) { showGallery = true }
+                        AddChartTile(newChart, colors, Modifier.pivotItem().then(side).padding(vertical = 8.dp)) {
+                            galleryFromBar = false
+                            showGallery = true
+                        }
                     }
                 }
 
@@ -244,8 +255,8 @@ fun AnalyticsContent(
     if (showGallery) ChartGallerySheet(
         entries = galleryEntries(uiState.widgets, uiState.showProgressCards),
         colors = look.solid,
+        fromButton = galleryFromBar,
         onPick = { type ->
-            showGallery = false
             sizeAtAdd = uiState.widgets.size
             when (type) {
                 GalleryWidget.Calendar -> state.addCalendarChart()
@@ -260,10 +271,7 @@ fun AnalyticsContent(
                 GalleryWidget.ExerciseChart -> pickChart = true
             }
         },
-        onShowPresent = { key ->
-            showGallery = false
-            scope.launch { scrollTo(key) }
-        },
+        onShowPresent = { key -> scope.launch { scrollTo(key) } },
         onDismiss = { showGallery = false }
     )
     if (pickChart) {

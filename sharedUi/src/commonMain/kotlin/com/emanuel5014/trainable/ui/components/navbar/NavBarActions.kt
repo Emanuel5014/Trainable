@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.components
 
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.emanuel5014.trainable.ui.redesign.BarButtonOrigin
 import androidx.compose.ui.geometry.Rect
@@ -132,6 +135,8 @@ sealed interface NavBarAction {
 data class NavBarMenuItem(
     val icon: ImageVector,
     val label: String,
+    /** What the choice is for, under its name. */
+    val detail: String? = null,
     val onClick: () -> Unit
 )
 
@@ -145,13 +150,18 @@ object NavBarActionManager {
     private val entries = mutableStateMapOf<Int, Entry>()
 
     /** Where the floating button is in the window, for the sheet that grows out of it; null while it is not there. */
-    internal var buttonPlace: Rect? = null
+    internal val buttonPlace: Rect? get() = buttonCoordinates?.takeIf { it.isAttached }?.boundsInWindow()
+
+    internal var buttonCoordinates: LayoutCoordinates? = null
 
     /** Its corner right now, in px. */
     internal var buttonCorner = 0f
 
     /** Draws its icon and words, from its top left corner. */
     internal var buttonWords: (DrawScope.(alpha: Float) -> Unit)? = null
+
+    /** Its body, which the sheet starts from. */
+    internal var buttonColour = Color.Unspecified
 
     /** The sheet it has opened into: the button is not drawn while the sheet takes its place. */
     internal var openedInto: BarButtonOrigin? by mutableStateOf(null)
@@ -185,6 +195,24 @@ fun NavBarActionEffect(page: Int, action: NavBarAction?) {
     DisposableEffect(page) {
         onDispose { NavBarActionManager.update(page, owner, null) }
     }
+}
+
+/**
+ * For a sheet the floating button opens: the button itself grows into it and comes back when it closes. Null when the
+ * button is not there, or when something else [opened][fromButton] the sheet.
+ */
+@Composable
+internal fun rememberBarButtonOrigin(fromButton: Boolean = true): BarButtonOrigin? {
+    val origin = remember {
+        NavBarActionManager.buttonPlace?.takeIf { fromButton }?.let {
+            BarButtonOrigin(it, { NavBarActionManager.buttonCorner }, NavBarActionManager.buttonWords, NavBarActionManager.buttonColour)
+        }
+    }
+    DisposableEffect(origin) {
+        NavBarActionManager.openedInto = origin
+        onDispose { NavBarActionManager.openedInto = null }
+    }
+    return origin
 }
 
 /**

@@ -37,7 +37,14 @@ import com.emanuel5014.trainable.util.TimerAdjustment
  */
 val WorkoutState.title: WorkoutTitle
     get() = if (!isQuickWorkout) WorkoutTitle.Named(ownName ?: planName)
-    else WorkoutTitle.of(ownName, planName, isSystemPlan = true, hasStrength = exercises.any { !it.isCardio }, hasCardio = exercises.any { it.isCardio })
+    else WorkoutTitle.of(
+        ownName, planName, isSystemPlan = true, hasStrength = exercises.any { !it.isCardio },
+        hasCardio = exercises.any { it.isCardio } || asksCardio
+    )
+
+/** The workout was started for a cardio and has nothing in it yet: the screen asks which one. */
+val WorkoutState.asksCardio: Boolean
+    get() = cardioStart && isQuickWorkout && exercises.isEmpty()
 
 /** What the rename field starts with: the workout's own name, its routine's name, empty for a quick workout. */
 val WorkoutState.editableName: String
@@ -50,6 +57,8 @@ data class WorkoutState(
     /** The workout's own name, the one the user gave it (null: none). */
     val ownName: String? = null,
     val sessionId: Int? = null,
+    /** Started with "Cardio" from the Dashboard. */
+    val cardioStart: Boolean = false,
     val exercises: List<WorkoutExerciseState> = emptyList(),
     val currentExerciseIndex: Int = 0,
     val remainingRestSeconds: Int = 0,

@@ -19,7 +19,6 @@
     <string name="no_active_routines_message">No active routines. Go to Routines to create one.</string>
     <string name="quick_renewal">Quick Renewal</string>
     <string name="quick_workout">QUICK WORKOUT</string>
-    <string name="quick_workout_name_hint">Name (optional)</string>
     <string name="remove_membership">REMOVE MEMBERSHIP</string>
     <string name="resume_workout">Resume workout</string>
     <string name="save">Save</string>
@@ -2330,4 +2329,10 @@
     <string name="set_mark_done">Mark set %1$d as done</string>
     <string name="set_mark_to_do">Set %1$d is done. Tap to undo</string>
     <string name="workout_exercise_list">Exercise overview</string>
+    <string name="quick_menu_normal">Normal workout</string>
+    <string name="quick_menu_normal_detail">Repeat one or start from scratch</string>
+    <string name="quick_menu_cardio_detail">Treadmill and other activities</string>
+    <string name="cardio_start_title">What are you doing today?</string>
+    <string name="cardio_start_text">Choose the activity: the timer starts and you log time and distance.</string>
+    <string name="cardio_start_all">All activities</string>
 </resources>

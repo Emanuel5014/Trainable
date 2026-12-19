@@ -1,10 +1,8 @@
 package com.emanuel5014.trainable.ui.components
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import com.emanuel5014.trainable.sharedui.resources.close
-import androidx.compose.ui.layout.layout
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -35,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -236,10 +235,7 @@ fun FloatingNavActions(pagerState: PagerState, hazeState: HazeState, modifier: M
                     onPick = { menuExpanded = false; it.onClick() },
                     onGone = { buttonThere = it },
                     // Over the page without taking room in the row
-                    modifier = Modifier.layout { measurable, _ ->
-                        val panel = measurable.measure(Constraints())
-                        layout(0, 0) { panel.place(-panel.width, -panel.height) }
-                    }
+                    modifier = Modifier.hangingMenu()
                 )
             }
         }
@@ -357,7 +353,11 @@ private fun LiveWorkoutPill(pill: LivePill, colors: RedesignColors, hazeState: H
             when {
                 timed -> PillNumber(clockText(ui.seconds), "", colors, small = colors.material)
                 next != null -> PillNumber(next.setNumber.toString(), "/${next.setsInExercise}", colors, small = colors.material)
-                else -> PillNumber((ui.elapsedMinutes).toString(), "'", colors, small = colors.material)
+                // Nothing to count (a workout still without exercises, or all done): the minutes are already beside it
+                else -> Icon(
+                    if (ui.phase == LiveWorkoutUi.Phase.ALL_DONE) Icons.Rounded.Check else Icons.Rounded.FitnessCenter,
+                    contentDescription = null, tint = colors.on, modifier = Modifier.size(if (colors.material) 16.dp else 20.dp)
+                )
             }
         }
         Spacer(Modifier.width(10.dp))

@@ -1,5 +1,12 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.sharedui.resources.cardio_cat_label
+import com.emanuel5014.trainable.sharedui.resources.quick_menu_cardio_detail
+import com.emanuel5014.trainable.sharedui.resources.quick_menu_normal_detail
+import com.emanuel5014.trainable.sharedui.resources.quick_menu_normal
+import com.emanuel5014.trainable.ui.components.NavBarMenuItem
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +56,6 @@ import com.emanuel5014.trainable.sharedui.resources.home_preview
 import com.emanuel5014.trainable.sharedui.resources.home_quick_workout
 import com.emanuel5014.trainable.sharedui.resources.nav_dashboard
 import com.emanuel5014.trainable.sharedui.resources.nav_routines
-import com.emanuel5014.trainable.sharedui.resources.quick_workout_name_hint
 import com.emanuel5014.trainable.sharedui.resources.resume_workout
 import com.emanuel5014.trainable.sharedui.resources.start
 import com.emanuel5014.trainable.sharedui.resources.week_short
@@ -70,7 +76,6 @@ import com.emanuel5014.trainable.ui.guide.guideStepDone
 import com.emanuel5014.trainable.ui.profile.ProfilePhoto
 import com.emanuel5014.trainable.ui.profile.rememberProfilePhoto
 import com.emanuel5014.trainable.ui.redesign.DateWheelDialog
-import com.emanuel5014.trainable.ui.redesign.DialogButtons
 import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
 import com.emanuel5014.trainable.ui.redesign.PreviewBlur
 import com.emanuel5014.trainable.ui.redesign.PreviewFinger
@@ -78,8 +83,6 @@ import com.emanuel5014.trainable.ui.redesign.IconButtonOrigin
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
-import com.emanuel5014.trainable.ui.redesign.RedesignDialog
-import com.emanuel5014.trainable.ui.redesign.RedesignField
 import com.emanuel5014.trainable.ui.redesign.RedesignText
 import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
 import com.emanuel5014.trainable.ui.redesign.TopBarProgress
@@ -123,7 +126,8 @@ fun DashboardContent(
     onOpenRoutines: () -> Unit,
     onShareRoutine: (planId: Int) -> Unit,
     onNavigateToWorkout: (planId: Int?, sessionId: Int?) -> Unit,
-    onNavigateToQuickWorkout: (name: String?) -> Unit,
+    /** A workout with no routine; with `cardio` it starts by asking which one. */
+    onNavigateToQuickWorkout: (cardio: Boolean) -> Unit,
     onNavigateToPhysicalChecks: () -> Unit,
     /** The Profile page in Settings, where the membership card's look is chosen. */
     onNavigateToProfile: () -> Unit,
@@ -134,8 +138,6 @@ fun DashboardContent(
     val advancedProgramming = com.emanuel5014.trainable.ui.components.LocalAdvancedProgramming.current
     var showMembershipSheet by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
-    var showQuickWorkoutDialog by remember { mutableStateOf(false) }
-    var quickWorkoutName by remember { mutableStateOf("") }
     var existingSessionForPlan by remember { mutableStateOf<SessionWithPlanName?>(null) }
     var showWidgetsSheet by remember { mutableStateOf(false) }
     // The + of the widgets, which opens into their sheet
@@ -149,11 +151,19 @@ fun DashboardContent(
     val inProgress = uiState.liveSession != null
     val bottomClearance = navBarBottomClearance()
     val quickWorkoutLabel = stringResource(Res.string.home_quick_workout)
+    val normalLabel = stringResource(Res.string.quick_menu_normal)
+    val normalDetail = stringResource(Res.string.quick_menu_normal_detail)
+    val cardioLabel = stringResource(Res.string.cardio_cat_label)
+    val cardioDetail = stringResource(Res.string.quick_menu_cardio_detail)
     NavBarActionEffect(
         page = NavBarPage.Dashboard,
-        action = if (uiState.isLoading || inProgress) null else NavBarAction.Click(Icons.Rounded.Bolt, quickWorkoutLabel, GuideTip.DashboardQuick) {
-            showQuickWorkoutDialog = true
-        }
+        action = if (uiState.isLoading || inProgress) null else NavBarAction.Menu(
+            icon = Icons.Rounded.Bolt, label = quickWorkoutLabel, tip = GuideTip.DashboardQuick,
+            items = listOf(
+                NavBarMenuItem(Icons.Rounded.FitnessCenter, normalLabel, normalDetail) { onNavigateToQuickWorkout(false) },
+                NavBarMenuItem(Icons.AutoMirrored.Rounded.DirectionsRun, cardioLabel, cardioDetail) { onNavigateToQuickWorkout(true) }
+            )
+        )
     )
 
     val dialogColors = rememberRedesignColors()
@@ -169,28 +179,6 @@ fun DashboardContent(
         ) {
             existingSessionForPlan = null
             onNavigateToWorkout(session.session.planId, session.session.id)
-        }
-    }
-
-    if (showQuickWorkoutDialog) {
-        val close = { showQuickWorkoutDialog = false }
-        RedesignDialog(
-            title = stringResource(Res.string.home_quick_workout), colors = dialogColors, onDismiss = close,
-            body = {
-                RedesignField(
-                    value = quickWorkoutName, onValueChange = { quickWorkoutName = it }, label = stringResource(Res.string.quick_workout_name_hint),
-                    colors = dialogColors, modifier = Modifier.fillMaxWidth(), labelInside = true
-                )
-            }
-        ) {
-            DialogButtons(
-                confirmLabel = stringResource(Res.string.start), colors = dialogColors, onDismiss = close,
-                onConfirm = {
-                    onNavigateToQuickWorkout(quickWorkoutName.takeIf { it.isNotBlank() })
-                    close()
-                    quickWorkoutName = ""
-                }
-            )
         }
     }
 

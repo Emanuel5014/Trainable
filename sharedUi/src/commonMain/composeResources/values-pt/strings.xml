@@ -19,7 +19,6 @@
     <string name="no_active_routines_message">Nenhuma rotina ativa. Vá para Rotinas para criar uma.</string>
     <string name="quick_renewal">Renovação Rápida</string>
     <string name="quick_workout">TREINO RÁPIDO</string>
-    <string name="quick_workout_name_hint">Nome (opcional)</string>
     <string name="remove_membership">REMOVER ASSINATURA</string>
     <string name="resume_workout">Retomar treino</string>
     <string name="save">Salvar</string>
@@ -2357,4 +2356,10 @@
     <string name="set_mark_done">Marcar a série %1$d como feita</string>
     <string name="set_mark_to_do">Série %1$d feita. Toque para desfazer</string>
     <string name="workout_exercise_list">Visão geral dos exercícios</string>
+    <string name="quick_menu_normal">Treino normal</string>
+    <string name="quick_menu_normal_detail">Repete um ou começa do zero</string>
+    <string name="quick_menu_cardio_detail">Passadeira e outras atividades</string>
+    <string name="cardio_start_title">O que fazes hoje?</string>
+    <string name="cardio_start_text">Escolhe a atividade: o cronómetro arranca e registas a duração e a distância.</string>
+    <string name="cardio_start_all">Todas as atividades</string>
 </resources>

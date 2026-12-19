@@ -228,6 +228,8 @@ private fun SheetWindow(
         val bottom = if (buttons) navigation + 16.dp else SheetMargin + navigation / 2
         // The page is sharp again by the time the button is back in it
         if (leaving) LocalPlatformGlass.current.NoOverlayBlur()
+        // Nor does it blur, the button with it, before the sheet starts out of it
+        else if (origin?.waiting == true) LocalPlatformGlass.current.NoOverlayBlur(lingers = false)
         MaterialTheme(motionScheme = theme) { RedesignText {
             Column(
                 Modifier

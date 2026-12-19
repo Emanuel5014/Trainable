@@ -1,5 +1,23 @@
 package com.emanuel5014.trainable.ui.components
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import org.jetbrains.compose.resources.stringResource
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.sharedui.resources.close
+import com.emanuel5014.trainable.sharedui.resources.Res
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.geometry.Size
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -29,12 +47,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -45,7 +60,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,17 +73,13 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -103,6 +113,8 @@ private val LabelGap = 6.dp
 /** The button is as tall as the toolbar beside it, so the two read as one bar. */
 private val FabSize = FloatingNavBar.Height
 private val FabGap = 8.dp
+private val FabCorner = 18.dp
+private val FabIcon = 24.dp
 
 /** On a tablet the bar stays a bar for one hand, in the middle. */
 private val MaxWidth = 480.dp
@@ -121,7 +133,9 @@ fun BottomNavBarExpressive(
     /** The button beside the tabs. */
     actionOf: (tab: Int) -> NavBarAction? = NavBarActionManager::actionFor,
     /** What the system keeps for itself under the bar; none where the bar is only shown, as in the Appearance settings. */
-    systemInset: Dp = floatingNavSystemInset()
+    systemInset: Dp = floatingNavSystemInset(),
+    /** True where the bar is only shown: no sheet grows out of its button. */
+    isPreview: Boolean = false
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -153,8 +167,23 @@ fun BottomNavBarExpressive(
         with(density) { textMeasurer.measure(selectedTitle, labelStyle, maxLines = 1).size.width.toDp() }
     }
 
+    // The menu is the button grown: while it is there the button is not
+    var buttonThere by remember { mutableStateOf(true) }
+    val menuItems = (action as? NavBarAction.Menu)?.items.orEmpty()
+    var retainedItems by remember { mutableStateOf(menuItems) }
+    SideEffect { if (menuItems.isNotEmpty()) retainedItems = menuItems }
+
+    Box(if (menuOpen) modifier.fillMaxSize() else modifier, contentAlignment = Alignment.BottomCenter) {
+    if (menuOpen) {
+        val close = stringResource(Res.string.close)
+        Box(
+            Modifier.fillMaxSize()
+                .clickable(interactionSource = null, indication = null, onClickLabel = close) { menuExpanded = false }
+                .semantics { contentDescription = close }
+        )
+    }
     BoxWithConstraints(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .wrapContentWidth()
             .widthIn(max = MaxWidth + Redesign.Margin * 2)
@@ -168,17 +197,6 @@ fun BottomNavBarExpressive(
         val showLabel = tabsWidth >= labelledWidth + TabMinWidth * (items.size - 1)
         val selectedWidth = if (showLabel && isOnMainTabs) maxOf(labelledWidth, tabsWidth / items.size) else tabsWidth / items.size
         val otherWidth = if (showLabel && isOnMainTabs) (tabsWidth - selectedWidth) / (items.size - 1) else selectedWidth
-
-        FabMenu(
-            visible = menuOpen,
-            items = (displayedAction as? NavBarAction.Menu)?.items.orEmpty(),
-            onItemClick = { item ->
-                if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                menuExpanded = false
-                item.onClick()
-            },
-            motion = motion
-        )
 
         Row(
             modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
@@ -232,9 +250,9 @@ fun BottomNavBarExpressive(
                 displayedAction?.let { shown ->
                     NavBarFab(
                         action = shown,
-                        menuOpen = menuOpen,
                         motion = motion,
-                        modifier = Modifier.padding(start = FabGap).then(
+                        isPreview = isPreview,
+                        modifier = Modifier.graphicsLayer { alpha = if (buttonThere) 1f else 0f }.padding(start = FabGap).then(
                             // The button stands in for the tab's own floating button, tip included
                             action?.tip?.takeIf { isOnMainTabs && !menuOpen }?.let { Modifier.guideAnchor(it, onCover = true) } ?: Modifier
                         ),
@@ -242,13 +260,28 @@ fun BottomNavBarExpressive(
                             if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             when (shown) {
                                 is NavBarAction.Click -> shown.onClick()
-                                is NavBarAction.Menu -> menuExpanded = !menuExpanded
+                                is NavBarAction.Menu -> menuExpanded = true
                             }
                         }
                     )
                 }
             }
         }
+        val fabWidth = with(density) { FabSize.toPx() }
+        NavActionMenu(
+            open = menuOpen,
+            items = retainedItems,
+            face = displayedAction?.let { ButtonFace(it.icon, it.label, showLabel = false) },
+            from = { fabWidth },
+            colors = rememberRedesignColors(),
+            onPick = { menuExpanded = false; it.onClick() },
+            onGone = { buttonThere = it },
+            modifier = Modifier.align(Alignment.BottomEnd).hangingMenu(),
+            look = ButtonLook(
+                MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, height = FabSize, corner = FabCorner, icon = FabIcon
+            )
+        )
+    }
     }
 }
 
@@ -344,8 +377,8 @@ private fun RowScope.NavBarTab(
 @Composable
 private fun NavBarFab(
     action: NavBarAction,
-    menuOpen: Boolean,
     motion: MotionScheme,
+    isPreview: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -356,24 +389,41 @@ private fun NavBarFab(
         animationSpec = motion.fastSpatialSpec(),
         label = "fabPress"
     )
-    // Rounded square at rest, rounding off to a circle while pressed or when its menu is open
+    // Rounded square at rest, rounding off to a circle while pressed
     val corner by animateDpAsState(
-        targetValue = if (isPressed || menuOpen) FabSize / 2 else 18.dp,
+        targetValue = if (isPressed) FabSize / 2 else FabCorner,
         animationSpec = motion.fastSpatialSpec(),
         label = "fabCorner"
     )
-    val rotation by animateFloatAsState(
-        targetValue = if (menuOpen) 45f else 0f,
-        animationSpec = motion.fastSpatialSpec(),
-        label = "fabRotation"
-    )
+    // What the sheet this button opens into needs to know of it
+    val fill = MaterialTheme.colorScheme.primaryContainer
+    val ink = MaterialTheme.colorScheme.onPrimaryContainer
+    val painter = rememberVectorPainter(action.icon)
+    val density = LocalDensity.current
+    if (!isPreview) {
+        SideEffect {
+            NavBarActionManager.buttonCorner = with(density) { corner.coerceAtLeast(0.dp).toPx() }
+            NavBarActionManager.buttonColour = fill
+            NavBarActionManager.buttonWords = { alpha ->
+                val side = FabIcon.toPx()
+                val edge = (FabSize.toPx() - side) / 2
+                translate(edge, edge) { with(painter) { draw(Size(side, side), alpha, ColorFilter.tint(ink)) } }
+            }
+        }
+        DisposableEffect(Unit) { onDispose { NavBarActionManager.buttonCoordinates = null } }
+    }
 
     val glass = rememberNavBarActionGlass()
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { LocalPlatformGlass.current.NotAnOverlay(); Text(action.label) } },
         state = rememberTooltipState(),
-        modifier = modifier
+        modifier = modifier.then(
+            if (isPreview) Modifier
+            else Modifier
+                .onGloballyPositioned { NavBarActionManager.buttonCoordinates = it }
+                .graphicsLayer { alpha = if (NavBarActionManager.openedInto?.overButton == true) 0f else 1f }
+        )
     ) {
         FloatingActionButton(
             onClick = onClick,
@@ -403,48 +453,8 @@ private fun NavBarFab(
                 Icon(
                     imageVector = icon,
                     contentDescription = action.label,
-                    modifier = Modifier.size(24.dp).rotate(rotation)
+                    modifier = Modifier.size(FabIcon)
                 )
-            }
-        }
-    }
-}
-
-/** Choices that open upwards from the action button, as in a speed dial. */
-@Composable
-private fun BoxScope.FabMenu(
-    visible: Boolean,
-    items: List<NavBarMenuItem>,
-    onItemClick: (NavBarMenuItem) -> Unit,
-    motion: MotionScheme
-) {
-    AnimatedVisibility(
-        visible = visible,
-        modifier = Modifier.align(Alignment.BottomEnd),
-        enter = fadeIn(motion.fastEffectsSpec()) +
-            scaleIn(motion.fastSpatialSpec(), initialScale = 0.6f, transformOrigin = TransformOrigin(1f, 1f)),
-        exit = fadeOut(motion.fastEffectsSpec()) +
-            scaleOut(motion.fastSpatialSpec(), targetScale = 0.6f, transformOrigin = TransformOrigin(1f, 1f))
-    ) {
-        val glass = rememberNavBarActionGlass()
-        Column(
-            modifier = Modifier.padding(bottom = FabSize + FabGap),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items.forEach { item ->
-                ExtendedFloatingActionButton(
-                    onClick = { onItemClick(item) },
-                    containerColor = actionGlassContainer(glass, MaterialTheme.colorScheme.primaryContainer),
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    shape = ShapeFull,
-                    elevation = actionGlassElevation(glass),
-                    modifier = Modifier.actionGlass(glass, MaterialTheme.colorScheme.primaryContainer)
-                ) {
-                    Icon(imageVector = item.icon, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = item.label, fontWeight = FontWeight.ExtraBold)
-                }
             }
         }
     }
