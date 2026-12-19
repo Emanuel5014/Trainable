@@ -1,15 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -19,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -32,6 +25,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.domain.prescription.IntensityType
@@ -60,13 +55,16 @@ import com.emanuel5014.trainable.ui.components.RpeSelector
 import com.emanuel5014.trainable.ui.components.rememberHubSheetState
 import com.emanuel5014.trainable.ui.components.rememberPrescriptionLabels
 import com.emanuel5014.trainable.ui.redesign.PageEmpty
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
 import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import com.emanuel5014.trainable.ui.redesign.rememberSectionLook
 import com.emanuel5014.trainable.ui.screens.history.displayText
 import com.emanuel5014.trainable.ui.screens.settings.LocalScreenBackground
 import com.emanuel5014.trainable.ui.util.bodyPadding
 import com.emanuel5014.trainable.ui.util.scrollEndInset
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
@@ -81,6 +79,8 @@ const val MEDIA_CARD_KEY = "exercise_media_card"
 
 /** The large media card only appears when at least this much room is left under the sets. */
 private val MEDIA_CARD_MIN_HEIGHT = 140.dp
+/** How far the finger takes the page before it turns. */
+private val SWIPE_THRESHOLD = 50.dp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, kotlinx.coroutines.FlowPreview::class)
 @Composable
@@ -232,6 +232,8 @@ fun WorkoutExecutionContent(
 
     // Holding the previous/next buttons shows every exercise of the workout over the screen; sliding the finger picks one
     val exerciseOverview = remember { ExerciseOverviewState() }
+    val pageTurn = remember { PageTurn() }
+    val stillPages = rememberReduceMotion()
     exerciseOverview.hapticEnabled = state.hapticEnabled
     exerciseOverview.onSelect = viewModel::goToExercise
     CompositionLocalProvider(LocalExerciseOverview provides exerciseOverview) {
@@ -273,32 +275,13 @@ fun WorkoutExecutionContent(
                             ) { ui.showAddExerciseSheet = true }
                         }
                     } else if (currentExState != null) {
-                        AnimatedContent(
-                            targetState = state.currentExerciseIndex,
-                            transitionSpec = {
-                                val direction = if (targetState > initialState) 1 else -1
-                                (slideInHorizontally(
-                                    animationSpec = spring(
-                                        dampingRatio = 0.85f,
-                                        stiffness = 380f
-                                    )
-                                ) { width -> direction * width } + fadeIn(
-                                    animationSpec = spring(stiffness = 380f)
-                                )).togetherWith(
-                                    slideOutHorizontally(
-                                        animationSpec = spring(
-                                            dampingRatio = 0.85f,
-                                            stiffness = 380f
-                                        )
-                                    ) { width -> -direction * width } + fadeOut(
-                                        animationSpec = spring(stiffness = 380f)
-                                    )
-                                )
-                            },
-                            label = "exercise_transition",
-                            // The bottom panel frosts this content
-                            modifier = Modifier.fillMaxSize().then(panelGlass?.record(Modifier) ?: Modifier)
-                        ) { targetIndex ->
+                        val targetIndex = state.currentExerciseIndex
+                        pageTurn.show(targetIndex, still = stillPages)
+                        LaunchedEffect(targetIndex) { pageTurn.run() }
+                        // The bottom panel frosts this content
+                        Box(Modifier.fillMaxSize().onSizeChanged { pageTurn.width = it.width }.then(panelGlass?.record(Modifier) ?: Modifier)) {
+                        CompositionLocalProvider(LocalPageTurn provides pageTurn) {
+                        key(targetIndex) {
                             val targetExState = state.exercises.getOrNull(targetIndex)
                             if (targetExState != null) {
                                 val exerciseListState = rememberLazyListState()
@@ -326,7 +309,6 @@ fun WorkoutExecutionContent(
                                     }
                                 }
 
-                                val swipeOffset = remember { Animatable(0f) }
                                 // The header of this exercise shrinks to one row while its sets are scrolled
                                 val headerCollapse = rememberHeaderCollapseState(targetIndex)
 
@@ -337,25 +319,25 @@ fun WorkoutExecutionContent(
                                         .then(
                                             if (state.swipeActionsEnabled) {
                                                 Modifier
-                                                    .graphicsLayer { translationX = swipeOffset.value }
+                                                    .graphicsLayer { translationX = pageTurn.drag }
                                                     .pointerInput(state.currentExerciseIndex) {
                                                         detectHorizontalDragGestures(
-                                                            onDragStart = { coroutineScope.launch { swipeOffset.snapTo(0f) } },
                                                             onDragEnd = {
-                                                                val threshold = with(density) { 50.dp.toPx() }
-                                                                if (swipeOffset.value > threshold && targetIndex > 0) {
-                                                                    coroutineScope.launch { swipeOffset.animateTo(0f, tween(200)) }
-                                                                    viewModel.previousExercise()
-                                                                } else if (swipeOffset.value < -threshold && targetIndex < state.exercises.size - 1) {
-                                                                    coroutineScope.launch { swipeOffset.animateTo(0f, tween(200)) }
-                                                                    viewModel.nextExercise()
-                                                                } else {
-                                                                    coroutineScope.launch { swipeOffset.animateTo(0f, spring()) }
+                                                                val threshold = with(density) { SWIPE_THRESHOLD.toPx() }
+                                                                if (pageTurn.drag > threshold && targetIndex > 0) viewModel.previousExercise()
+                                                                else if (pageTurn.drag < -threshold && targetIndex < state.exercises.size - 1) viewModel.nextExercise()
+                                                                // The next page starts from where the finger left this one, which goes back if it stays
+                                                                coroutineScope.launch {
+                                                                    if (abs(pageTurn.drag) > threshold) delay(120)
+                                                                    if (pageTurn.page == targetIndex) animate(
+                                                                        pageTurn.drag, 0f, animationSpec = tween(RedesignMotion.PAGE, easing = RedesignMotion.Enter)
+                                                                    ) { value, _ -> if (pageTurn.page == targetIndex) pageTurn.drag = value }
                                                                 }
                                                             },
+                                                            onDragCancel = { pageTurn.drag = 0f },
                                                             onHorizontalDrag = { change, dragAmount ->
                                                                 change.consume()
-                                                                coroutineScope.launch { swipeOffset.snapTo(swipeOffset.value + dragAmount) }
+                                                                pageTurn.drag += dragAmount
                                                             }
                                                         )
                                                     }
@@ -479,6 +461,8 @@ fun WorkoutExecutionContent(
                                     }
                                 }
                             }
+                        }
+                        }
                         }
 
                         // DYNAMIC INTERACTION HUB

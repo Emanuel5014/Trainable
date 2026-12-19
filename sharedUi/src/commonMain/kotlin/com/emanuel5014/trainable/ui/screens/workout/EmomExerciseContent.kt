@@ -174,7 +174,7 @@ fun EmomExerciseContent(
                     )
                     // The exercise cannot be swapped while the clock is on it
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = Redesign.Margin).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically,
+                        Modifier.fillMaxWidth().turning(1).padding(horizontal = Redesign.Margin).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         SmallBadge(stringResource(Res.string.technique_emom), colors, strong = true, icon = Icons.Rounded.Timer)
@@ -184,7 +184,7 @@ fun EmomExerciseContent(
                         Spacer(Modifier.weight(1f))
                         if (run == null) TopCircleButton(Icons.Rounded.SwapHoriz, stringResource(Res.string.swap_exercise), colors, onClick = onSwap)
                     }
-                    if (focusSet != null) RoundCard(focusSet, thenSet, snapshot.phase, state.weightUnit, colors) { editIndex = focusIndex }
+                    if (focusSet != null) Box(Modifier.turning(2)) { RoundCard(focusSet, thenSet, snapshot.phase, state.weightUnit, colors) { editIndex = focusIndex } }
                 }
             },
             ring = { size ->

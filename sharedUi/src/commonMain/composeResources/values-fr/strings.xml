@@ -716,6 +716,7 @@
     <string name="category_already_exists">La catégorie existe déjà</string>
     <string name="category_name">Nom de la catégorie</string>
     <string name="category_name_empty">Le nom de la catégorie ne peut pas être vide</string>
+    <string name="reps_unit">rép.</string>
     <string name="compare_reps_value">%1$d rép.</string>
     <string name="compare_warmup_set">Échauffement</string>
     <string name="custom_categories">Catégories Personnalisées</string>
@@ -2366,12 +2367,6 @@
     <string name="physical_check_weight_hint">Poids du corps pour ce bilan</string>
     <string name="edit_session_title">Modifier la séance</string>
     <string name="heart_privacy_eyebrow">Santé</string>
-    <string name="workout_rest_note">Repos %1$s</string>
-    <string name="set_state_now">Maintenant</string>
-    <string name="set_state_next">Suivante</string>
-    <string name="set_state_running">En cours</string>
-    <string name="set_last_time">Dernière fois %1$s</string>
-    <string name="set_goal_line">Objectif %1$s</string>
     <string name="workout_move_on_to">Passer à %1$s</string>
     <string name="rest_next_set">Suivante : série %1$d</string>
     <string name="rest_then">puis %1$s</string>

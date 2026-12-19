@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Schedule
@@ -42,11 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -62,8 +58,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
-import com.emanuel5014.trainable.domain.exercise.Equipment
-import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.domain.exercise.TraitFilter
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.close
@@ -85,40 +79,13 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.isActive
 import org.jetbrains.compose.resources.stringResource
 
-/** A line drawing on a 24 by 24 grid. */
-private fun glyph(name: String, path: String): ImageVector = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(
-    pathData = PathParser().parsePathString(path).toNodes(),
-    stroke = SolidColor(Color.Black),
-    strokeLineWidth = 2.2f,
-    strokeLineCap = StrokeCap.Round,
-    strokeLineJoin = StrokeJoin.Round
-).build()
-
-private val BarbellGlyph by lazy { glyph("barbell", "M2.5 12h19M6 7.5v9M18 7.5v9M3.5 9.5v5M20.5 9.5v5") }
-private val DumbbellGlyph by lazy { glyph("dumbbell", "M8 12h8M6 8.5v7M18 8.5v7M4 10.5v3M20 10.5v3") }
-private val CableGlyph by lazy { glyph("cable", "M12 3.5v9M12 12.5l-4 6.5M12 12.5l4 6.5M7 3.5h10") }
-private val MachineGlyph by lazy { glyph("machine", "M5.5 20.5V3.5M5.5 6.5h12.5M5.5 11.5h12.5M18 4v10M10 17.5h8.5") }
-private val BodyweightGlyph by lazy { glyph("bodyweight", "M3 5.5h18M5.5 5.5V20M18.5 5.5V20M9.5 5.5v4.5M14.5 5.5v4.5M3.5 20h4M16.5 20h4") }
-
-private fun Equipment.glyph(): ImageVector? = when (this) {
-    Equipment.BARBELL, Equipment.SMITH_MACHINE, Equipment.LANDMINE -> BarbellGlyph
-    Equipment.DUMBBELL -> DumbbellGlyph
-    Equipment.CABLE -> CableGlyph
-    Equipment.MACHINE -> MachineGlyph
-    Equipment.BODYWEIGHT -> BodyweightGlyph
-    Equipment.OTHER -> null
-}
-
-/** The disc of an exercise: what it is done with, a runner for a cardio; its initial when its equipment is not known. */
+/** The disc of an exercise without a picture: the initial of its category. */
 @Composable
 fun ExerciseTile(exercise: ExerciseEntity, languageCode: String, colors: RedesignColors, size: Dp = 32.dp) {
-    val equipment = remember(exercise.id, exercise.equipment) { ExerciseTraits.of(exercise).equipment }
-    val icon = if (exercise.categoria.equals("cardio", ignoreCase = true)) Icons.AutoMirrored.Rounded.DirectionsRun else equipment?.glyph()
     Box(Modifier.size(size).background(colors.tile, CircleShape), contentAlignment = Alignment.Center) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = colors.onTile, modifier = Modifier.size(size * 0.58f))
-        else Text(
-            ExerciseTranslations.translate(exercise.nome, languageCode).trim().take(1).uppercaseUi(), fontSize = 15.sp, lineHeight = 18.sp,
-            fontWeight = FontWeight.Bold, color = colors.onTile, maxLines = 1
+        Text(
+            ExerciseTranslations.translateCategory(exercise.categoria, languageCode).trim().take(1).uppercaseUi(), fontSize = (size.value * 0.47f).sp,
+            lineHeight = (size.value * 0.56f).sp, fontWeight = FontWeight.Bold, color = colors.onTile, maxLines = 1
         )
     }
 }

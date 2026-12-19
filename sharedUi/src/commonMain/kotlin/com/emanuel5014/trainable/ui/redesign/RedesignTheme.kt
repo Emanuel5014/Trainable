@@ -179,6 +179,17 @@ internal fun ritmoRedesignColors(source: ColorSource.Ritmo, dark: Boolean): Rede
     )
 }
 
+/**
+ * The line around what is still to be ticked or is being turned (the circle of a set to do, the chosen row of a wheel)
+ * and the tint inside it.
+ */
+@Composable
+fun RedesignColors.openRing(): Pair<Color, Color> = when {
+    material -> MaterialTheme.colorScheme.outline to Color.Transparent
+    chroma(action) < 0.04f -> on to Color.Transparent
+    else -> accent to action.copy(alpha = 0.18f)
+}
+
 /** The redesign's text starts from no letter spacing: Material's body style would give every line half a point. */
 @Composable
 fun RedesignText(content: @Composable () -> Unit) =

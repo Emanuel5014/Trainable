@@ -41,12 +41,12 @@ internal fun TimerStage(
     val loose = constraints.copy(minWidth = 0, minHeight = 0)
     fun place(slot: String, content: @Composable () -> Unit) = subcompose(slot) { Box(Modifier.fillMaxWidth(), Alignment.TopCenter) { content() } }.first().measure(loose)
     val top = place("above", above)
-    val bottom = place("under", under)
+    val bottom = place("under") { Box(Modifier.turning(2)) { under() } }
     val gap = StageGap.roundToPx()
     val gaps = gap * if (bottom.height > 0) 3 else 2
     val room = viewport.roundToPx() - top.height - bottom.height - gaps
     val side = room.coerceIn(ringSizes.start.roundToPx(), ringSizes.endInclusive.roundToPx())
-    val circle = place("ring") { ring(side.toDp()) }
+    val circle = place("ring") { Box(Modifier.turning(2)) { ring(side.toDp()) } }
     val spare = (room - side).coerceAtLeast(0)
     layout(constraints.maxWidth, top.height + bottom.height + gaps + side + spare) {
         top.place(0, 0)

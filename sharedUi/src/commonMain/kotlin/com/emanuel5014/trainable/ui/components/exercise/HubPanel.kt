@@ -1,12 +1,9 @@
 package com.emanuel5014.trainable.ui.components
 
-import androidx.compose.ui.util.lerp
-import com.emanuel5014.trainable.ui.redesign.sheetRim
-import com.emanuel5014.trainable.ui.redesign.sheet
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,29 +17,23 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -64,40 +55,38 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastAny
+import androidx.compose.ui.util.lerp
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.hub_panel_collapse
 import com.emanuel5014.trainable.sharedui.resources.hub_panel_expand
 import com.emanuel5014.trainable.ui.glass.LocalPanelGlass
 import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.guide.guideAnchor
-import com.emanuel5014.trainable.ui.redesign.RedesignColors
-import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.redesign.sheet
+import com.emanuel5014.trainable.ui.redesign.sheetRim
 import com.emanuel5014.trainable.ui.util.bodyRunsToBottomEdge
 import com.emanuel5014.trainable.ui.util.concentricCornerRadius
 import com.emanuel5014.trainable.ui.util.rememberDisplayCornerRadius
@@ -143,6 +132,9 @@ class HubSheetState internal constructor(
     var locked by mutableStateOf(false)
         private set
 
+    /** Whether it is all the way down. */
+    val atStrip: Boolean by derivedStateOf { expansion <= MEASURE_TOLERANCE }
+
     private var openPx = 0
     private var stripPx = 0
     private var job: Job? = null
@@ -178,7 +170,7 @@ class HubSheetState internal constructor(
         }
         val target = HubMotion.releaseTarget(expansion, velocityPxPerSec, flingVelocityPx, locked)
         if (!locked) detent = target
-        animateTo(target, initialVelocity = -velocityPxPerSec / travelPx)
+        animateTo(target, velocity = -velocityPxPerSec / travelPx)
     }
 
     /** The pill was tapped. */
@@ -202,15 +194,11 @@ class HubSheetState internal constructor(
         }
     }
 
-    private fun animateTo(target: Float, initialVelocity: Float = 0f) {
+    /** At an even pace: the parts of the hub leave one after the other, each easing in its own stretch. A flick is faster. */
+    private fun animateTo(target: Float, velocity: Float = 0f) {
         job?.cancel()
         job = scope.launch {
-            animate(
-                initialValue = expansion,
-                targetValue = target,
-                initialVelocity = initialVelocity,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
-            ) { value, _ -> expansion = value.coerceIn(HubMotion.STRIP, HubMotion.OPEN) }
+            animate(expansion, target, animationSpec = tween(HubMotion.settleMillis(expansion, target, velocity), easing = LinearEasing)) { value, _ -> expansion = value }
         }
     }
 
@@ -259,7 +247,11 @@ fun HubPanel(
     onDismissInput: (() -> Unit)? = null,
     content: @Composable ColumnScope.(expansion: () -> Float) -> Unit
 ) {
-    LaunchedEffect(locked) { sheet.setLocked(locked) }
+    val stageScope = rememberCoroutineScope()
+    val stage = remember { HubStage(stageScope) }
+    // A number wheel needs the room of the open hub: the strip opens for it and comes back afterwards
+    val turning by remember { derivedStateOf { stage.open != null } }
+    LaunchedEffect(locked, turning) { sheet.setLocked(locked || turning) }
     val expansion: () -> Float = remember(sheet) { { sheet.expansion } }
     val focusManager = LocalFocusManager.current
     val currentDismiss by rememberUpdatedState(onDismissInput)
@@ -319,22 +311,38 @@ fun HubPanel(
             shape = shape,
             border = if (glass == null) BorderStroke(0.5.dp, colors.sheetRim) else null
         ) {
-            Column(modifier = Modifier.fillMaxWidth().then(if (glass == null) Modifier.navigationBarsPadding() else Modifier)) {
-                HubGrabber(sheet = sheet, hapticEnabled = hapticEnabled, onDismiss = dismiss)
-                // The open hub takes the room it needs; only when that is more than the screen has does its content scroll under the pill
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        // A swipe down on the content of a locked hub pulls the hub, once the content is at its top
-                        .nestedScroll(pullToDismiss)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = if (glass == null) horizontalPadding else (horizontalPadding - GLASS_PANEL_INSET).coerceAtLeast(8.dp))
-                ) {
-                    CompositionLocalProvider(LocalHubWheelTouch provides wheelTouch) { content(expansion) }
-                    Spacer(modifier = Modifier.hubSpace(expansion, closed = 8.dp, open = 16.dp))
+            val inner = if (glass == null) Modifier.navigationBarsPadding() else Modifier
+            Box(Modifier.closesWheel(stage)) {
+                Column(modifier = Modifier.fillMaxWidth().then(inner)) {
+                    HubGrabber(sheet = sheet, hapticEnabled = hapticEnabled, onDismiss = dismiss)
+                    // The open hub takes the room it needs; only when that is more than the screen has does its content scroll under the pill
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            // A swipe down on the content of a locked hub pulls the hub, once the content is at its top
+                            .nestedScroll(pullToDismiss)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = if (glass == null) horizontalPadding else (horizontalPadding - GLASS_PANEL_INSET).coerceAtLeast(8.dp))
+                    ) {
+                        CompositionLocalProvider(LocalHubWheelTouch provides wheelTouch, LocalHubStage provides stage) { content(expansion) }
+                        Spacer(modifier = Modifier.hubSpace(expansion, closed = 8.dp, open = 16.dp))
+                    }
                 }
+                HubWheels(stage, bottomRadius?.takeIf { glass != null } ?: GLASS_PANEL_TOP_RADIUS, colors, Modifier.matchParentSize().then(inner))
             }
+        }
+    }
+}
+
+/** A touch on the hub outside its open number wheel puts the wheel back, and still does what it is on. */
+private fun Modifier.closesWheel(stage: HubStage): Modifier {
+    var place: LayoutCoordinates? = null
+    return onGloballyPositioned { place = it }.pointerInput(stage) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val at = place?.takeIf { it.isAttached }?.localToRoot(down.position) ?: return@awaitEachGesture
+            if (stage.open != null && !stage.openBounds.contains(at)) stage.close()
         }
     }
 }
@@ -492,76 +500,13 @@ fun HubSlot(
 private fun Modifier.hubSlotLayout(expansion: () -> Float, from: Float, to: Float, gap: Dp, gapBelow: Dp): Modifier =
     layout { measurable, constraints ->
         val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-        val t = HubMotion.window(expansion(), from, to)
+        val t = HubMotion.eased(expansion(), from, to)
         val gapPx = if (placeable.height > 0) gap.roundToPx() else 0
         val gapBelowPx = if (placeable.height > 0) gapBelow.roundToPx() else 0
         layout(placeable.width, ((placeable.height + gapPx + gapBelowPx) * t).roundToInt()) {
             placeable.placeWithLayer(0, gapPx) { alpha = t }
         }
     }
-
-/**
- * What the hub shows ([main]) and what it asks to press ([action]): the action is as wide as the hub under the rest
- * while it is open, and moves beside it, [compact] wide, as the hub shrinks to its strip. It first narrows, then goes
- * up, so the two never cross.
- */
-@Composable
-fun HubMorph(
-    expansion: () -> Float,
-    compact: Dp,
-    modifier: Modifier = Modifier,
-    gap: Dp = 10.dp,
-    main: @Composable () -> Unit,
-    action: @Composable () -> Unit
-) = Layout(content = { Box { main() }; Box(propagateMinConstraints = true) { action() } }, modifier = modifier.fillMaxWidth()) { (top, bottom), constraints ->
-    val e = expansion()
-    val down = HubMotion.window(e, 0f, HubTurn)
-    val wide = HubMotion.window(e, HubTurn, 1f)
-    val width = constraints.maxWidth
-    val narrow = compact.roundToPx()
-    val shown = top.measure(Constraints.fixedWidth(lerp(width - narrow - 8.dp.roundToPx(), width, wide)))
-    val pressed = bottom.measure(Constraints.fixedWidth(lerp(narrow, width, wide)))
-    val row = maxOf(shown.height, pressed.height)
-    val under = shown.height + gap.roundToPx()
-    layout(width, lerp(row, under + pressed.height, down)) {
-        shown.place(0, lerp((row - shown.height) / 2, 0, down))
-        pressed.place(width - pressed.width, lerp((row - pressed.height) / 2, under, down))
-    }
-}
-
-/** Where a [HubMorph] on its way to the strip stops narrowing its action and starts lifting it. */
-private const val HubTurn = 0.5f
-
-/** The main button of the hub: round with only its [icon] on the strip, as wide as the hub with its [label] when open. */
-@Composable
-fun HubMainButton(
-    label: String,
-    icon: ImageVector,
-    colors: RedesignColors,
-    expansion: () -> Float,
-    modifier: Modifier = Modifier,
-    strip: Dp = 56.dp,
-    onClick: () -> Unit
-) {
-    val e = expansion()
-    val told = HubMotion.window(e, 0.6f, 0.9f)
-    Row(
-        modifier
-            .heightIn(min = lerp(strip, 48.dp, HubMotion.window(e, 0f, HubTurn)))
-            .redesignButton(CircleShape, colors.action, onClick = onClick),
-        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, contentDescription = if (told <= 0f) label else null, tint = colors.onAction, modifier = Modifier.size(lerp(26.dp, 20.dp, told)))
-        if (told > 0f) Text(
-            label, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight(650), color = colors.onAction, maxLines = 1, softWrap = false,
-            modifier = Modifier.layout { measurable, constraints ->
-                val text = measurable.measure(constraints.copy(minWidth = 0))
-                // It opens out of the icon, which so glides instead of jumping aside
-                layout(((text.width + 8.dp.roundToPx()) * told).roundToInt(), text.height) { text.placeWithLayer(8.dp.roundToPx(), 0) { alpha = told } }
-            }
-        )
-    }
-}
 
 private fun Modifier.hubSpace(expansion: () -> Float, closed: Dp, open: Dp): Modifier =
     layout { _, constraints ->

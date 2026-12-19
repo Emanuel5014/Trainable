@@ -716,6 +716,7 @@
     <string name="category_already_exists">La categoría ya existe</string>
     <string name="category_name">Nombre de categoría</string>
     <string name="category_name_empty">El nombre de la categoría no puede estar vacío</string>
+    <string name="reps_unit">reps</string>
     <string name="compare_reps_value">%1$d rep.</string>
     <string name="compare_warmup_set">Calentamiento</string>
     <string name="custom_categories">Categorías Personalizadas</string>
@@ -2362,12 +2363,6 @@
     <string name="physical_check_weight_hint">Peso corporal de este control</string>
     <string name="edit_session_title">Editar sesión</string>
     <string name="heart_privacy_eyebrow">Salud</string>
-    <string name="workout_rest_note">Descanso %1$s</string>
-    <string name="set_state_now">Ahora</string>
-    <string name="set_state_next">Siguiente</string>
-    <string name="set_state_running">En curso</string>
-    <string name="set_last_time">Última vez %1$s</string>
-    <string name="set_goal_line">Objetivo %1$s</string>
     <string name="workout_move_on_to">Ir a %1$s</string>
     <string name="rest_next_set">Siguiente: serie %1$d</string>
     <string name="rest_then">luego %1$s</string>

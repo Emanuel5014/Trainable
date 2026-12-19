@@ -713,6 +713,7 @@
     <string name="category_already_exists">Category already exists</string>
     <string name="category_name">Category name</string>
     <string name="category_name_empty">Category name cannot be empty</string>
+    <string name="reps_unit">reps</string>
     <string name="compare_reps_value">%1$d reps</string>
     <string name="compare_warmup_set">Warm-up</string>
     <string name="custom_categories">Custom Categories</string>
@@ -2334,12 +2335,6 @@
     <string name="physical_check_weight_hint">Body weight of this check</string>
     <string name="edit_session_title">Edit session</string>
     <string name="heart_privacy_eyebrow">Health</string>
-    <string name="workout_rest_note">Rest %1$s</string>
-    <string name="set_state_now">Now</string>
-    <string name="set_state_next">Next</string>
-    <string name="set_state_running">In progress</string>
-    <string name="set_last_time">Last time %1$s</string>
-    <string name="set_goal_line">Goal %1$s</string>
     <string name="workout_move_on_to">Go to %1$s</string>
     <string name="rest_next_set">Next: set %1$d</string>
     <string name="rest_then">then %1$s</string>

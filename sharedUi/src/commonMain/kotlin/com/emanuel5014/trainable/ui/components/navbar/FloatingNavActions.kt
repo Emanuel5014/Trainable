@@ -289,7 +289,7 @@ private fun LiveWorkoutPill(pill: LivePill, colors: RedesignColors, hazeState: H
         // The number that matters: the time left, or the set to do over how many
         Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
             val progress = when {
-                timed && ui.totalSeconds > 0 -> if (resting) ui.seconds.toFloat() / ui.totalSeconds else ui.seconds.toFloat() / ui.totalSeconds
+                timed && ui.totalSeconds > 0 -> if (resting) timeGone(ui.seconds, ui.totalSeconds) else ui.seconds.toFloat() / ui.totalSeconds
                 next != null && next.setsInExercise > 0 -> (next.setNumber - 1f) / next.setsInExercise
                 else -> 0f
             }.coerceIn(0f, 1f)

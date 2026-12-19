@@ -2,25 +2,41 @@ package com.emanuel5014.trainable.ui.components.motion
 
 import kotlin.math.abs
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * The numbers behind the motion of the workout screen. Plain math, so it can be tested without a screen.
  */
 
-/** How a row of a wheel picker shrinks and fades the further it is from the centre line. */
+/** How a row of a number wheel shrinks and fades the further it is from the middle. */
 object WheelLens {
-    /** Distance, in rows, from which a row stays at its floor. */
-    private const val FLOOR_DISTANCE = 1.5f
-    private const val MIN_SCALE = 0.75f
-    private const val MIN_ALPHA = 0.25f
+    // At the middle, one row away, two, and from three on
+    private val scales = floatArrayOf(1f, 0.75f, 0.6f, 0.6f)
+    private val alphas = floatArrayOf(1f, 0.55f, 0.28f, 0.12f)
 
-    /** Scale of a row [distance] rows away from the centre (the side does not matter): 1 at the centre, 0.75 from 1.5 rows. */
-    fun scale(distance: Float): Float = 1f - (1f - MIN_SCALE) * progress(distance)
+    /** Scale of a row [distance] rows away from the middle (the side does not matter). */
+    fun scale(distance: Float): Float = between(scales, distance)
 
-    /** Opacity of a row [distance] rows away from the centre: 1 at the centre, 0.25 from 1.5 rows. */
-    fun alpha(distance: Float): Float = 1f - (1f - MIN_ALPHA) * progress(distance)
+    /** Opacity of a row [distance] rows away from the middle. */
+    fun alpha(distance: Float): Float = between(alphas, distance)
 
-    private fun progress(distance: Float): Float = min(abs(distance) / FLOOR_DISTANCE, 1f)
+    private fun between(steps: FloatArray, distance: Float): Float {
+        val at = min(abs(distance), steps.lastIndex.toFloat())
+        val i = min(at.toInt(), steps.lastIndex - 1)
+        return steps[i] + (steps[i + 1] - steps[i]) * (at - i)
+    }
+}
+
+/** How a number wheel runs on when the finger lifts. */
+object WheelTurn {
+    /** How far past its first and its last row it can be pulled, in rows. */
+    const val GIVE = 0.4f
+
+    /** The row it stops on, let go [at] while the finger pulled the rows at [velocity] rows a second (positive is down, to the rows before). */
+    fun landing(at: Float, velocity: Float, last: Int): Int = (at - velocity * 0.22f).roundToInt().coerceIn(0, last.coerceAtLeast(0))
+
+    /** How long it takes to run over [rows]. */
+    fun millis(rows: Float): Int = min(620f, 260f + abs(rows) * 53f).roundToInt()
 }
 
 /** A pressed button of the workout tightens its corners and shrinks a little. */

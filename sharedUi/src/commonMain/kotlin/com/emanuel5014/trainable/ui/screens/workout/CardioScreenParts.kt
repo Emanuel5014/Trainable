@@ -59,7 +59,6 @@ import com.emanuel5014.trainable.sharedui.resources.set_number
 import com.emanuel5014.trainable.sharedui.resources.start
 import com.emanuel5014.trainable.ui.components.GroupPosition
 import com.emanuel5014.trainable.ui.components.SetLogRow
-import com.emanuel5014.trainable.ui.components.SetMoment
 import com.emanuel5014.trainable.ui.components.distanceTargetText
 import com.emanuel5014.trainable.ui.components.distanceValueText
 import com.emanuel5014.trainable.ui.redesign.Redesign
@@ -120,12 +119,13 @@ fun CardioExerciseContent(
                     val next = state.exercises.getOrNull(exerciseIndex + 1)?.exercise?.nome?.let { ExerciseTranslations.translate(it, languageCode) }
                     ExerciseName(name, next, colors, Modifier.fillMaxWidth().padding(start = Redesign.Margin)) { viewModel.nextExercise() }
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = Redesign.Margin), verticalAlignment = Alignment.CenterVertically,
+                        Modifier.fillMaxWidth().turning(1).padding(horizontal = Redesign.Margin), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         CardioPlan(exerciseState, colors, Modifier.weight(1f))
                         ExerciseTools(exerciseState, exerciseIndex, state, ui, viewModel, onOpenDetail)
                     }
+                    Column(Modifier.turning(2), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     CardioSets(
                         exerciseState, state, colors,
                         onOpen = { openedSet = it },
@@ -147,6 +147,7 @@ fun CardioExerciseContent(
                     ) {
                         SheetLabel(stringResource(Res.string.set_number, exerciseState.cardioSets[justDone].setNumber), colors)
                         RpeInput(state, exerciseState.cardioSets[justDone].rpe) { viewModel.updateCardioSetRpe(exerciseIndex, justDone, it) }
+                    }
                     }
                 }
             },
@@ -214,14 +215,9 @@ private fun CardioSets(
                 onNoteChange = { onNote(index, it) },
                 onLongClick = { onOpen(index) }, onEdit = { onOpen(index) },
                 isActive = active,
-                moment = when {
-                    !active -> null
-                    state.cardioTimerRunning || state.cardioTimerPaused -> SetMoment.RUNNING
-                    state.remainingRestSeconds > 0 -> SetMoment.NEXT
-                    else -> SetMoment.NOW
-                },
                 valueText = value, valueUnit = value.substringAfterLast(' ', ""),
-                position = GroupPosition(index, exercise.cardioSets.size)
+                position = GroupPosition(index, exercise.cardioSets.size),
+                previousDone = exercise.cardioSets.getOrNull(index - 1)?.isCompleted == true, nextLit = index + 1 == exercise.activeCardioSetIndex
             )
         }
     }

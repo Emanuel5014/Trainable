@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
-import com.emanuel5014.trainable.data.local.entity.SetLogKind
 import com.emanuel5014.trainable.domain.prescription.IntensityType
 import com.emanuel5014.trainable.domain.prescription.PrescriptionFormatter
 import com.emanuel5014.trainable.domain.prescription.PrescriptionLabels
@@ -73,8 +72,6 @@ import com.emanuel5014.trainable.sharedui.resources.quick_add_set
 import com.emanuel5014.trainable.sharedui.resources.remove_set
 import com.emanuel5014.trainable.sharedui.resources.remove_set_confirm
 import com.emanuel5014.trainable.sharedui.resources.reps_done_label
-import com.emanuel5014.trainable.sharedui.resources.set_goal_line
-import com.emanuel5014.trainable.sharedui.resources.set_last_time
 import com.emanuel5014.trainable.sharedui.resources.time_weight_finish_set
 import com.emanuel5014.trainable.sharedui.resources.time_weight_reset_timer
 import com.emanuel5014.trainable.sharedui.resources.total_reps_progress
@@ -83,9 +80,7 @@ import com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi
 import com.emanuel5014.trainable.ui.components.LocalPrescriptionText
 import com.emanuel5014.trainable.ui.components.SegmentedShapes
 import com.emanuel5014.trainable.ui.components.SetLogRow
-import com.emanuel5014.trainable.ui.components.SetMoment
 import com.emanuel5014.trainable.ui.components.motion.WorkoutMotion
-import com.emanuel5014.trainable.ui.components.setValueText
 import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.guide.guideAnchor
 import com.emanuel5014.trainable.ui.redesign.IntStrip
@@ -143,7 +138,9 @@ fun ColumnScope.SetList(
     }
     val editable = remember(targetExState.sets, targetExState.blocks) { ProgramEditing.percentBlocksToDo(targetExState.sets, targetExState.blocks) }
     // Once the sets have come in, those scrolled into view later do not
-    val still = rememberReduceMotion()
+    val turn = LocalPageTurn.current
+    // Taking the place of another exercise they come in from the side with it instead
+    val still = rememberReduceMotion() || remember(targetIndex) { turn?.turned == true }
     var entered by remember(targetIndex) { mutableStateOf(still) }
     LaunchedEffect(targetIndex) {
         delay(STAGGERED_ROWS * STAGGER_MS + 450)
@@ -162,7 +159,7 @@ fun ColumnScope.SetList(
     }
     LazyColumn(
         state = exerciseListState,
-        modifier = Modifier.weight(1f).fillMaxWidth(),
+        modifier = Modifier.weight(1f).fillMaxWidth().turning(2),
         contentPadding = PaddingValues(start = Redesign.Margin, end = Redesign.Margin, bottom = 24.dp)
     ) {
         itemsIndexed(targetExState.sets) { index, set ->
@@ -193,6 +190,10 @@ fun ColumnScope.SetList(
                 SetLogRow(
                     modifier = Modifier.guideAnchor(GuideTip.WorkoutSetRow, enabled = index == 0 && targetIndex == state.currentExerciseIndex),
                     position = position,
+                    previousDone = position.index > 0 && targetExState.sets.getOrNull(index - 1)?.isCompleted == true,
+                    nextLit = targetExState.sets.getOrNull(index + 1)?.let { next ->
+                        (index + 1 == targetActiveSetIndex && !next.isCompleted) || (ui.editingSetIndex == index + 1 && targetIndex == state.currentExerciseIndex)
+                    } == true,
                     repsLabel = if (set.isAmrap) stringResource(Res.string.max_label) else null,
                     intensityBadge = plan?.let { PrescriptionFormatter.intensity(it.intensityType, it.intensityValue, prescriptionLabels) }
                         ?.takeIf { plan.intensityType == IntensityType.PERCENT || plan.intensityType == IntensityType.RPE },
@@ -203,15 +204,14 @@ fun ColumnScope.SetList(
                         plan?.techniques?.forEach { add(prescriptionText.technique(it)) }
                         set.rpe?.let { add(prescriptionText.rpeBadge(it, state.rpeScale)) }
                         if (set.isExtra) add(stringResource(Res.string.extra_badge))
+                        // A deload set at its share of last time: what the last normal workout did, on the set to do now
+                        val normalKg = set.previousWeight
+                        if (state.isDeload && isActive && normalKg != null && normalKg > 0f && normalKg != set.weight) {
+                            val load = WeightUnitConverter.formatWithUnit(WeightUnitConverter.convertDisplay(normalKg, state.weightUnit), state.weightUnit)
+                            add(stringResource(Res.string.deload_last_normal, load + set.previousReps?.let { " × $it" }.orEmpty()))
+                        }
                         // How the set really went: parts after short pauses, help, partials, technique as done
                         addAll(prescriptionText.performanceBadges(set.repParts, set.pauses, set.assistedReps, set.partialReps, set.performedTechniques))
-                    },
-                    detail = setDetail(targetExState, set, state),
-                    moment = when {
-                        targetIndex != state.currentExerciseIndex -> null
-                        state.setTimerRunning -> SetMoment.RUNNING
-                        state.remainingRestSeconds > 0 -> SetMoment.NEXT
-                        else -> SetMoment.NOW
                     },
                     setNumber = set.setNumber,
                     weight = set.weight,
@@ -309,30 +309,6 @@ fun ColumnScope.SetList(
             Spacer(modifier = Modifier.height(hubSpacer)) // Space for the dynamic hub
         }
     }
-}
-
-/** Under the value of a set: the goal it fell short of, else what was done last time (the normal weight, in a deload). */
-@Composable
-private fun setDetail(exercise: WorkoutExerciseState, set: WorkoutSetState, state: WorkoutState): String? {
-    val goal = when {
-        exercise.isAdvanced || set.isExtra || set.isWarmup -> null
-        exercise.isTimeAndReps -> exercise.repsGoal
-        exercise.isTimed -> null
-        else -> set.repsRange?.min ?: exercise.currentReps.repsTarget.trim().toIntOrNull()
-    }
-    if (set.isCompleted && goal != null && set.reps < goal) return stringResource(Res.string.set_goal_line, goal.toString())
-    val weight = set.previousWeight
-    val reps = set.previousReps
-    if (reps == null && set.previousTimeSeconds == null) return null
-    if (state.isDeload && !set.isTimeAndReps) return weight?.takeIf { it > 0f && it != set.weight && !set.isCompleted }?.let {
-        val load = WeightUnitConverter.formatWithUnit(WeightUnitConverter.convertDisplay(it, state.weightUnit), state.weightUnit)
-        stringResource(Res.string.deload_last_normal, load + reps?.let { " × $it" }.orEmpty())
-    }
-    val last = setValueText(
-        kind = if (set.isTimeAndReps) SetLogKind.TIME_AND_REPS else if (exercise.isTimed) SetLogKind.TIME_AND_WEIGHT else SetLogKind.STRENGTH,
-        weightKg = weight ?: 0f, reps = reps ?: 0, seconds = set.previousTimeSeconds, weightUnit = state.weightUnit
-    )
-    return stringResource(Res.string.set_last_time, last)
 }
 
 /** The title over the card of a block: what it prescribes, how far its total reps are, and its note. */

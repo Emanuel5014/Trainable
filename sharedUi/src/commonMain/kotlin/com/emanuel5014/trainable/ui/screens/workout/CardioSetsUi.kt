@@ -1,33 +1,25 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
-import com.emanuel5014.trainable.domain.exercise.DurationDigits
-import com.emanuel5014.trainable.ui.components.distanceOnStrip
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.cardio_remove_set
@@ -44,22 +36,22 @@ import com.emanuel5014.trainable.sharedui.resources.save
 import com.emanuel5014.trainable.sharedui.resources.set_mark_done
 import com.emanuel5014.trainable.sharedui.resources.set_number
 import com.emanuel5014.trainable.sharedui.resources.start
-import com.emanuel5014.trainable.sharedui.resources.workout_rest_note
 import com.emanuel5014.trainable.ui.components.CardioEntry
 import com.emanuel5014.trainable.ui.components.CardioEntryMode
 import com.emanuel5014.trainable.ui.components.CardioEntrySheet
-import com.emanuel5014.trainable.ui.components.HubMainButton
-import com.emanuel5014.trainable.ui.components.HubMorph
+import com.emanuel5014.trainable.ui.components.HubAction
+import com.emanuel5014.trainable.ui.components.HubSide
 import com.emanuel5014.trainable.ui.components.LocalDistanceUnit
 import com.emanuel5014.trainable.ui.components.PaceLine
+import com.emanuel5014.trainable.ui.components.distanceOnStrip
 import com.emanuel5014.trainable.ui.components.distanceUnitLabel
 import com.emanuel5014.trainable.ui.redesign.ClockStrip
 import com.emanuel5014.trainable.ui.redesign.DecimalStrip
-import com.emanuel5014.trainable.ui.redesign.PageEyebrow
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
 import com.emanuel5014.trainable.ui.redesign.RedesignField
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.RollingEyebrow
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
 import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
@@ -165,45 +157,39 @@ internal fun CardioDoneSheet(exercise: WorkoutExerciseState, timerSeconds: Int, 
     }
 }
 
-/** The cardio exercise in the bottom hub: where it stands, the button that runs its timer and the one that ends the set. */
+/** The cardio set being done: where it stands. */
 @Composable
-internal fun CardioPanel(exercise: WorkoutExerciseState, state: WorkoutState, viewModel: WorkoutModel, ui: WorkoutScreenUiState, colors: RedesignColors, expansion: () -> Float) {
+internal fun CardioPanel(exercise: WorkoutExerciseState, colors: RedesignColors) {
     val set = exercise.activeCardioSet ?: return
+    RollingEyebrow(stringResource(Res.string.live_card_set_of, set.setNumber, exercise.cardioSets.size), colors, Modifier.fillMaxWidth().padding(horizontal = 6.dp))
+}
+
+/** The button of the cardio timer, with the one that ends the set beside it. */
+@Composable
+internal fun cardioAction(
+    exercise: WorkoutExerciseState, state: WorkoutState, viewModel: WorkoutModel, ui: WorkoutScreenUiState, colors: RedesignColors
+): HubAction? {
+    val set = exercise.activeCardioSet ?: return null
     val haptic = LocalHapticFeedback.current
     val buzz = { if (state.hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
-    val rest = (exercise.customRestSeconds ?: exercise.planDetails?.recuperoTarget)?.takeIf { it > 0 && state.restTimerEnabled }
-    HubMorph(
-        expansion, compact = 104.dp,
-        main = {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                PageEyebrow(stringResource(Res.string.live_card_set_of, set.setNumber, exercise.cardioSets.size), colors, Modifier.weight(1f))
-                if (rest != null && expansion() > 0.6f) Text(
-                    stringResource(Res.string.workout_rest_note, DurationDigits.format(rest)), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold,
-                    color = colors.onVariant, maxLines = 1
-                )
+    return HubAction(
+        stringResource(
+            when {
+                state.cardioTimerRunning -> Res.string.emom_action_pause
+                state.cardioTimerPaused -> Res.string.emom_action_resume
+                else -> Res.string.start
             }
-        },
-        action = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                HubMainButton(
-                    stringResource(
-                        when {
-                            state.cardioTimerRunning -> Res.string.emom_action_pause
-                            state.cardioTimerPaused -> Res.string.emom_action_resume
-                            else -> Res.string.start
-                        }
-                    ),
-                    if (state.cardioTimerRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, colors, expansion, Modifier.weight(1f), strip = 48.dp
-                ) {
-                    buzz()
-                    if (state.cardioTimerRunning) viewModel.pauseCardioTimer() else viewModel.startCardioTimer()
-                }
-                SheetRoundButton(Icons.Rounded.Check, stringResource(Res.string.set_mark_done, set.setNumber), colors, size = 48.dp) {
-                    buzz()
-                    if (state.cardioTimerRunning) viewModel.pauseCardioTimer()
-                    ui.showCardioDoneSheet = true
-                }
+        ),
+        if (state.cardioTimerRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, strip = 48.dp,
+        end = HubSide(48.dp) {
+            SheetRoundButton(Icons.Rounded.Check, stringResource(Res.string.set_mark_done, set.setNumber), colors, size = 48.dp) {
+                buzz()
+                if (state.cardioTimerRunning) viewModel.pauseCardioTimer()
+                ui.showCardioDoneSheet = true
             }
         }
-    )
+    ) {
+        buzz()
+        if (state.cardioTimerRunning) viewModel.pauseCardioTimer() else viewModel.startCardioTimer()
+    }
 }

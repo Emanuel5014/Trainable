@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,6 +72,7 @@ import com.emanuel5014.trainable.sharedui.resources.back
 import com.emanuel5014.trainable.sharedui.resources.close
 import com.emanuel5014.trainable.sharedui.resources.ic_app_logo
 import com.emanuel5014.trainable.sharedui.resources.workouts_selected
+import com.emanuel5014.trainable.ui.components.motion.RollingText
 import com.emanuel5014.trainable.ui.glass.CardGlassSource
 import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.ui.profile.ProfilePhoto
@@ -280,14 +282,15 @@ fun SectionHeader(
     Column(modifier) {
         PageEyebrow(eyebrow, colors, Modifier.staysWhileFading(bar).pivotItem(still = true))
         Row(
-            // As wide as it needs: the next title runs past the margin and off the screen
+            // As wide as it needs: the next title runs past the margin and off the screen. The layers come after, as wide as
+            // the titles: one that fades is cut at its bounds, and would show "Schec" until it is opaque
             modifier = Modifier
-                .graphicsLayer { alpha = bar.bigTitle }
-                .pivotTitle(TitleGap)
                 .layout { measurable, constraints ->
                     val row = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
                     layout(constraints.maxWidth, row.height) { row.placeRelative(0, 0) }
-                },
+                }
+                .graphicsLayer { alpha = bar.bigTitle }
+                .pivotTitle(TitleGap),
             horizontalArrangement = Arrangement.spacedBy(TitleGap)
         ) {
             Text(
@@ -319,6 +322,21 @@ fun PageEyebrow(text: String, colors: RedesignColors, modifier: Modifier = Modif
     overflow = TextOverflow.Ellipsis,
     modifier = modifier
 )
+
+/** An eyebrow that counts something: what changes in it rolls. */
+@Composable
+internal fun RollingEyebrow(text: String, colors: RedesignColors, modifier: Modifier = Modifier) = Box(modifier) {
+    RollingText(
+        if (colors.material) text else text.uppercaseUi(),
+        style = LocalTextStyle.current.merge(
+            TextStyle(
+                fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (colors.material) FontWeight.Medium else FontWeight(650),
+                letterSpacing = if (colors.material) 0.1.sp else 1.4.sp
+            )
+        ),
+        color = colors.accent
+    )
+}
 
 /** The head of a page that is not one of the sections: a name of any length, smaller before it needs a third line. */
 @Composable

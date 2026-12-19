@@ -713,6 +713,7 @@
     <string name="category_already_exists">Kategori zaten var</string>
     <string name="category_name">Kategori adı</string>
     <string name="category_name_empty">Kategori adı boş olamaz</string>
+    <string name="reps_unit">tekrar</string>
     <string name="compare_reps_value">%1$d tekrar</string>
     <string name="compare_warmup_set">Isınma</string>
     <string name="custom_categories">Özel Kategoriler</string>
@@ -2332,12 +2333,6 @@
     <string name="physical_check_weight_hint">Bu kontroldeki vücut ağırlığı</string>
     <string name="edit_session_title">Seansı düzenle</string>
     <string name="heart_privacy_eyebrow">Sağlık</string>
-    <string name="workout_rest_note">Dinlenme %1$s</string>
-    <string name="set_state_now">Şimdi</string>
-    <string name="set_state_next">Sıradaki</string>
-    <string name="set_state_running">Sürüyor</string>
-    <string name="set_last_time">Geçen sefer %1$s</string>
-    <string name="set_goal_line">Hedef %1$s</string>
     <string name="workout_move_on_to">%1$s hareketine geç</string>
     <string name="rest_next_set">Sıradaki: set %1$d</string>
     <string name="rest_then">sonra %1$s</string>

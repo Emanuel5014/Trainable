@@ -1,11 +1,9 @@
 package com.emanuel5014.trainable.ui.components
 
-import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -28,6 +26,7 @@ import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,11 +45,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,18 +65,17 @@ import com.emanuel5014.trainable.sharedui.resources.set_mark_done
 import com.emanuel5014.trainable.sharedui.resources.set_mark_to_do
 import com.emanuel5014.trainable.sharedui.resources.set_note_edit_cd
 import com.emanuel5014.trainable.sharedui.resources.set_note_placeholder
-import com.emanuel5014.trainable.sharedui.resources.set_state_next
-import com.emanuel5014.trainable.sharedui.resources.set_state_now
-import com.emanuel5014.trainable.sharedui.resources.set_state_running
 import com.emanuel5014.trainable.sharedui.resources.set_timer_collapse
 import com.emanuel5014.trainable.sharedui.resources.set_timer_expand
 import com.emanuel5014.trainable.sharedui.resources.warmup_label
+import com.emanuel5014.trainable.ui.components.motion.RollingText
 import com.emanuel5014.trainable.ui.components.motion.WorkoutMotion
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignField
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.ui.redesign.RedesignText
 import com.emanuel5014.trainable.ui.redesign.SmallBadge
+import com.emanuel5014.trainable.ui.redesign.openRing
 import com.emanuel5014.trainable.ui.redesign.pressShrink
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.redesign.redesignClick
@@ -80,13 +83,15 @@ import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
-import com.emanuel5014.trainable.ui.util.uppercaseUi
 import org.jetbrains.compose.resources.stringResource
 
-/** What the set to do now is waiting for; null leaves it unmarked. */
-enum class SetMoment { NOW, NEXT, RUNNING }
-
-private val RowRadius = 28.dp
+/**
+ * Everything in the card runs along its corners: the capsule of the active set is [RowInset] inside the card, as round
+ * as it is tall, and the number and the check are as far from its ends as from its top.
+ */
+private val RowInset = 6.dp
+private val CapsuleRadius = 26.dp
+private val RowRadius = CapsuleRadius + RowInset
 private val CircleSize = 36.dp
 /** From the edge of the card to the numbers, and to the text beside them. */
 private val CircleStart = 14.dp
@@ -115,11 +120,7 @@ fun SetLogRow(
     /** This set is the one being edited. */
     isEditing: Boolean = false,
     isActive: Boolean = false,
-    /** The word beside the active set. */
-    moment: SetMoment? = null,
     weightUnit: String = "kg",
-    /** Under the value: last time's, or the goal that was missed. */
-    detail: String? = null,
     previousNote: String? = null,
     timeSeconds: Int? = null,
     isExpanded: Boolean = false,
@@ -137,14 +138,21 @@ fun SetLogRow(
     valueText: String? = null,
     valueUnit: String = weightUnit,
     /** Where the set stands in the card of its block. */
-    position: GroupPosition = GroupPosition(0, 1)
+    position: GroupPosition = GroupPosition(0, 1),
+    /** The set above is done: the line that comes from it is too. */
+    previousDone: Boolean = false,
+    /** The set under this one stands out in its capsule, which needs no line over it. */
+    nextLit: Boolean = false
 ) {
     val colors = rememberRedesignColors()
     val first = position.index == 0
     val last = position.index >= position.count - 1
     // Once done, the set gives its place to the next one: the capsule fades here and lights up there
-    val lit by animateFloatAsState(if (isActive || isEditing) 1f else 0f, tween(RedesignMotion.PAGE), label = "setLit")
-    val ink by animateColorAsState(if (isCompleted || isActive || isEditing) colors.on else colors.onVariant, tween(RedesignMotion.PAGE), label = "setInk")
+    val lit by animateFloatAsState(if (isActive || isEditing) 1f else 0f, tween(RedesignMotion.PAGE, easing = RedesignMotion.Fade), label = "setLit")
+    val lined by animateFloatAsState(if (isActive || isEditing || nextLit) 0f else 1f, tween(RedesignMotion.PAGE, easing = RedesignMotion.Fade), label = "setLine")
+    val from by animateColorAsState(if (previousDone) colors.done else colors.track, tween(RedesignMotion.PAGE, easing = RedesignMotion.Fade), label = "lineAbove")
+    val onward by animateColorAsState(if (isCompleted) colors.done else colors.track, tween(RedesignMotion.PAGE, easing = RedesignMotion.Fade), label = "lineBelow")
+    val ink by animateColorAsState(if (isCompleted || isActive || isEditing) colors.on else colors.onVariant, tween(RedesignMotion.PAGE, easing = RedesignMotion.Fade), label = "setInk")
     var noteOpen by remember { mutableStateOf(false) }
     val top = if (first) RowRadius else 0.dp
     val bottom = if (last) RowRadius else 0.dp
@@ -163,15 +171,18 @@ fun SetLogRow(
                         else -> onToggleComplete()
                     }
                 }
+                .padding(top = if (first) RowInset else 0.dp, bottom = if (last) RowInset else 0.dp)
                 .drawBehind {
                     // The line between the numbers, and the one between two sets that are both at rest
                     val x = (CircleStart + CircleSize / 2).toPx()
                     val circleTop = (RowHeight - CircleSize).toPx() / 2
-                    if (!first) drawLine(colors.separator, Offset(x, 0f), Offset(x, circleTop), 2.dp.toPx())
-                    if (!last) drawLine(colors.separator, Offset(x, circleTop + CircleSize.toPx()), Offset(x, size.height), 2.dp.toPx())
-                    if (!last && lit < 1f) drawLine(
-                        colors.separator.copy(alpha = colors.separator.alpha * (1f - lit)), Offset(TextStart.toPx(), size.height),
-                        Offset(size.width - 12.dp.toPx(), size.height), 0.5.dp.toPx()
+                    if (!first) drawLine(from, Offset(x, 0f), Offset(x, circleTop), 2.dp.toPx())
+                    // What opens across the whole row (its timer, the field of the note) is see-through: the line stops over it
+                    val covered = noteOpen || (isExpanded && expandedContent != null)
+                    if (!last && !covered) drawLine(onward, Offset(x, circleTop + CircleSize.toPx()), Offset(x, size.height), 2.dp.toPx())
+                    if (!last && lined > 0f) drawLine(
+                        colors.separator.copy(alpha = colors.separator.alpha * lined), Offset((TextStart - RowInset).toPx(), size.height),
+                        Offset(size.width - RowInset.toPx(), size.height), 0.5.dp.toPx()
                     )
                 }
                 .pressShrink(press)
@@ -179,10 +190,10 @@ fun SetLogRow(
             if (lit > 0f) Box(
                 Modifier
                     .matchParentSize()
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .padding(horizontal = RowInset)
                     .graphicsLayer { alpha = lit }
-                    .background(colors.cardHigh, RoundedCornerShape(26.dp))
-                    .border(1.dp, colors.accent.copy(alpha = 0.7f), RoundedCornerShape(26.dp))
+                    .background(colors.accent.copy(alpha = 0.15f), RoundedCornerShape(CapsuleRadius))
+                    .border(1.dp, colors.accent.copy(alpha = 0.6f), RoundedCornerShape(CapsuleRadius))
             )
             Column(Modifier.fillMaxWidth().animateContentSize(WorkoutMotion.spatial())) {
                 Row(
@@ -193,9 +204,9 @@ fun SetLogRow(
                         number = setNumber,
                         shape = if (isActive) BadgeShape.Active else if (isCompleted) BadgeShape.Done else BadgeShape.Pending,
                         containerColor = animateColorAsState(
-                            if (isActive) colors.pick else colors.track.compositeOver(colors.cardMid), tween(RedesignMotion.PAGE), label = "setNumber"
+                            if (isActive || isEditing) colors.action else if (isCompleted) colors.done else colors.track.compositeOver(colors.cardMid), tween(RedesignMotion.PAGE, easing = RedesignMotion.Fade), label = "setNumber"
                         ).value,
-                        contentColor = if (isActive) colors.onPick else if (isCompleted) colors.on else colors.onVariant,
+                        contentColor = if (isActive || isEditing) colors.onAction else if (isCompleted) colors.onDone else colors.onVariant,
                         modifier = Modifier.padding(top = (RowHeight - CircleSize) / 2)
                     )
                     Column(
@@ -219,20 +230,9 @@ fun SetLogRow(
                                 weightUnit = weightUnit,
                                 repsText = repsLabel?.takeIf { !isCompleted }
                             )
-                            Text(withSmallUnit(value, valueUnit, colors), fontSize = 19.sp, lineHeight = 23.sp, fontWeight = FontWeight.ExtraBold, color = ink)
+                            SetValue(value, valueUnit, rolls = valueText == null && timeSeconds == null && !isTimeAndReps, ink, colors)
                             if (isWarmup) SmallBadge(stringResource(Res.string.warmup_label), colors)
-                            if (moment != null && isActive) SmallBadge(
-                                stringResource(
-                                    when (moment) {
-                                        SetMoment.NOW -> Res.string.set_state_now
-                                        SetMoment.NEXT -> Res.string.set_state_next
-                                        SetMoment.RUNNING -> Res.string.set_state_running
-                                    }
-                                ).let { if (colors.material) it else it.uppercaseUi() },
-                                colors
-                            )
                         }
-                        if (detail != null) Text(detail, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant)
                     }
                     if (onToggleExpanded != null) RowIcon(
                         if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
@@ -243,7 +243,7 @@ fun SetLogRow(
                         if (hasNote) Icons.AutoMirrored.Rounded.Notes else Icons.Rounded.EditNote, stringResource(Res.string.set_note_edit_cd),
                         if (hasNote) colors.on else colors.onVariant.copy(alpha = if (previousNote.isNullOrBlank() || isCompleted) 0.7f else 0.4f)
                     ) { noteOpen = !noteOpen }
-                    SetCheck(setNumber, isCompleted, isActive, colors, onToggleComplete)
+                    SetCheck(setNumber, isCompleted, colors, onToggleComplete)
                 }
 
                 // What the set asks on top of its weight and reps, under the whole row
@@ -261,6 +261,25 @@ fun SetLogRow(
                 SetNote(note, previousNote.takeIf { !isCompleted }, noteOpen, { noteOpen = true }, onNoteChange, colors)
             }
         }
+    }
+}
+
+/** What the set asks or what was done: the numbers that change roll to the new ones. */
+@Composable
+private fun SetValue(value: String, unit: String, rolls: Boolean, ink: Color, colors: RedesignColors) {
+    val style = LocalTextStyle.current.merge(TextStyle(fontSize = 19.sp, lineHeight = 23.sp, fontWeight = FontWeight.ExtraBold))
+    // Plain text until it first changes: a long list has no need of so many counters
+    var shown by remember { mutableStateOf(value) }
+    var changed by remember { mutableStateOf(false) }
+    if (rolls && value != shown) changed = true
+    LaunchedEffect(value) { shown = value }
+    val at = shown.indexOf(" $unit", ignoreCase = true)
+    if (!changed || !rolls || at < 0) return Text(withSmallUnit(value, unit, colors), style = style, color = ink)
+    val end = at + unit.length + 1
+    Row(Modifier.clearAndSetSemantics { text = AnnotatedString(value) }) {
+        RollingText(shown.substring(0, at), Modifier.alignByBaseline(), style, ink)
+        Text(shown.substring(at, end), style = style.merge(TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold)), color = colors.onVariant, modifier = Modifier.alignByBaseline())
+        RollingText(shown.substring(end), Modifier.alignByBaseline(), style, ink)
     }
 }
 
@@ -299,24 +318,17 @@ private fun SetNote(note: String?, previousNote: String?, open: Boolean, onOpen:
     }
 }
 
-/** The circle at the right that checks and unchecks the set: an outline to do, filled with a check popping in once done. */
+/** The circle at the right that checks and unchecks the set: a ring to do, filled with a check popping in once done. */
 @Composable
-private fun SetCheck(number: Int, isCompleted: Boolean, isActive: Boolean, colors: RedesignColors, onClick: () -> Unit) {
-    val fill by animateColorAsState(if (isCompleted) colors.done else colors.done.copy(alpha = 0f), tween(RedesignMotion.OPEN), label = "setCheckFill")
-    val outline by animateColorAsState(
-        if (isCompleted) Color.Transparent else colors.onVariant.copy(alpha = if (isActive) 1f else 0.5f), tween(RedesignMotion.OPEN), label = "setCheckOutline"
-    )
-    // The check pops in when the set is logged, not when a done set first appears
-    val pop = remember { Animatable(1f) }
-    var fresh by remember { mutableStateOf(true) }
+private fun SetCheck(number: Int, isCompleted: Boolean, colors: RedesignColors, onClick: () -> Unit) {
+    val (line, tint) = colors.openRing()
+    val fade = tween<Color>(RedesignMotion.PAGE, easing = RedesignMotion.Fade)
+    val fill by animateColorAsState(if (isCompleted) colors.action else tint, fade, label = "setCheckFill")
+    val outline by animateColorAsState(if (isCompleted) line.copy(alpha = 0f) else line, fade, label = "setCheckOutline")
+    val target = if (isCompleted) 1f else 0f
+    val seen by animateFloatAsState(target, tween(RedesignMotion.PAGE, easing = RedesignMotion.Fade), label = "setCheckSeen")
     val still = rememberReduceMotion()
-    LaunchedEffect(isCompleted) {
-        if (isCompleted && !fresh && !still) {
-            pop.snapTo(0.6f)
-            pop.animateTo(1f, WorkoutMotion.spatial())
-        }
-        fresh = false
-    }
+    val pop by animateFloatAsState(target, if (still) snap() else tween(RedesignMotion.PAGE, easing = RedesignMotion.bouncy(colors.material)), label = "setCheckPop")
     val description = stringResource(if (isCompleted) Res.string.set_mark_to_do else Res.string.set_mark_done, number)
     Box(
         modifier = Modifier
@@ -327,14 +339,15 @@ private fun SetCheck(number: Int, isCompleted: Boolean, isActive: Boolean, color
                 contentDescription = description
                 toggleableState = ToggleableState(isCompleted)
             }
-            .redesignButton(CircleShape, fill, border = BorderStroke(1.5.dp, outline), role = Role.Checkbox, onClick = onClick),
+            .redesignButton(CircleShape, fill, border = BorderStroke(1.dp, outline), role = Role.Checkbox, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        if (isCompleted) Icon(
-            Icons.Rounded.Check, contentDescription = null, tint = colors.onDone,
+        if (isCompleted || seen > 0f) Icon(
+            Icons.Rounded.Check, contentDescription = null, tint = colors.onAction,
             modifier = Modifier.size(22.dp).graphicsLayer {
-                scaleX = pop.value
-                scaleY = pop.value
+                alpha = seen
+                scaleX = 0.6f + 0.4f * pop
+                scaleY = scaleX
             }
         )
     }

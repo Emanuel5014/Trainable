@@ -1,7 +1,5 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
-import com.emanuel5014.trainable.domain.exercise.DurationDigits
-import com.emanuel5014.trainable.ui.redesign.peek
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,8 +19,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DesignServices
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.rounded.DesignServices
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -31,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -41,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
@@ -76,7 +76,6 @@ import com.emanuel5014.trainable.sharedui.resources.swap_exercise
 import com.emanuel5014.trainable.sharedui.resources.time_reps_value
 import com.emanuel5014.trainable.sharedui.resources.toggle_superset_with_next
 import com.emanuel5014.trainable.sharedui.resources.week_short
-import com.emanuel5014.trainable.sharedui.resources.workout_rest_note
 import com.emanuel5014.trainable.ui.components.ExerciseSetupAddChip
 import com.emanuel5014.trainable.ui.components.ExerciseSetupCard
 import com.emanuel5014.trainable.ui.components.ExerciseSetupLine
@@ -90,6 +89,7 @@ import com.emanuel5014.trainable.ui.guide.guideAnchor
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.SmallBadge
+import com.emanuel5014.trainable.ui.redesign.peek
 import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.redesign.topControlSurface
@@ -147,7 +147,7 @@ fun ExerciseHeader(
                 }
             }
             if (showCompact) {
-                Box(Modifier.layoutId(COMPACT_ID).graphicsLayer { alpha = HeaderCollapse.compactAlpha(collapse.fraction) }) {
+                Box(Modifier.layoutId(COMPACT_ID).turning(0).graphicsLayer { alpha = HeaderCollapse.compactAlpha(collapse.fraction) }) {
                     CompactHeader(targetExState, targetIndex, state, ui, viewModel, languageCode, onOpenDetail, setupNote)
                 }
             }
@@ -171,6 +171,8 @@ fun ExerciseHeader(
     }
 }
 
+/** Between the name and the one that peeks after it. */
+private val NameGap = 10.dp
 private val NameStyle = TextStyle(fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1.6).sp)
 
 /**
@@ -181,13 +183,22 @@ private val NameStyle = TextStyle(fontSize = 40.sp, lineHeight = 46.sp, fontWeig
 internal fun ExerciseName(name: String, next: String?, colors: RedesignColors, modifier: Modifier = Modifier, onNext: () -> Unit = {}) {
     val measurer = rememberTextMeasurer()
     val style = LocalTextStyle.current.merge(NameStyle)
-    BoxWithConstraints(modifier) {
+    val turn = LocalPageTurn.current
+    BoxWithConstraints(if (turn != null) modifier.graphicsLayer { translationX = turn.nameOffset() } else modifier) {
         val room = constraints.maxWidth - with(LocalDensity.current) { Redesign.Margin.roundToPx() }
-        val large = remember(name, style, room) { measurer.measure(name, style, softWrap = false, maxLines = 1).size.width <= room }
-        if (large) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(name, style = style, color = colors.on, maxLines = 1, softWrap = false, modifier = Modifier.semantics { heading() })
-            if (next != null) Text(
-                next, style = style, color = colors.peek, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+        val width = remember(name, style) { measurer.measure(name, style, softWrap = false, maxLines = 1).size.width }
+        val large = width <= room
+        val peekAt = if (large && next != null) width + with(LocalDensity.current) { NameGap.toPx() } else null
+        if (turn != null) SideEffect { turn.peekAt = peekAt }
+        if (large) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NameGap)) {
+            BasicText(
+                name, style = style, color = { lerp(colors.on, colors.peek, turn?.nameInk() ?: 0f) }, maxLines = 1, softWrap = false,
+                modifier = Modifier.semantics { heading() }
+            )
+            if (next != null) BasicText(
+                next, style = style, color = { lerp(colors.peek, colors.on, turn?.peekInk() ?: 0f) }, maxLines = 1, softWrap = false,
+                // Whole, though the screen ends first: it shows more of itself while the page slides
+                overflow = TextOverflow.Visible,
                 modifier = Modifier.weight(1f).redesignPress(role = Role.Button, onClickLabel = stringResource(Res.string.next_exercise_btn), onClick = onNext)
             )
         } else BasicText(
@@ -229,19 +240,19 @@ private fun ExpandedHeader(
         if (state.exerciseMediaEnabled) {
             Row(Modifier.fillMaxWidth().padding(end = Redesign.Margin), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ExerciseName(name, next = null, colors, Modifier.weight(1f))
-                LocalExercisePlatformUi.current.MediaSlot(
+                Box(Modifier.turning(0)) { LocalExercisePlatformUi.current.MediaSlot(
                     fileName = exerciseMedia[targetExState.exercise.id],
                     onOpen = { ui.mediaViewer = targetExState.exercise.id to name },
                     onAdd = { pickMedia(targetExState.exercise.id) },
                     size = workoutMediaThumbSize(),
                     playing = !largeMediaVisible
-                )
+                ) }
             }
         } else {
             val next = state.exercises.getOrNull(targetIndex + 1)?.exercise?.nome?.let { ExerciseTranslations.translate(it, languageCode) }
             ExerciseName(name, next, colors, Modifier.fillMaxWidth()) { viewModel.nextExercise() }
         }
-        Column(Modifier.fillMaxWidth().padding(end = Redesign.Margin), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxWidth().turning(1).padding(end = Redesign.Margin), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (toolsOnOwnRow) {
                 Plan(targetExState, languageCode, colors, Modifier.fillMaxWidth())
                 ExerciseTools(targetExState, targetIndex, state, ui, viewModel, onOpenDetail)
@@ -336,7 +347,7 @@ private fun CompactHeader(
     }
 }
 
-/** How much the exercise asks for, large, then its rest, muscle and type of equipment. */
+/** How much the exercise asks for, large, then its muscle and type of equipment. */
 @Composable
 private fun Plan(targetExState: WorkoutExerciseState, languageCode: String, colors: RedesignColors, modifier: Modifier) {
     // An advanced exercise reads what the current week prescribes: the plan's own sets and reps targets are only kept
@@ -351,8 +362,6 @@ private fun Plan(targetExState: WorkoutExerciseState, languageCode: String, colo
     }
     // One loaded from the 1RM says so in its badges: its sets differ from each other
     val usesPercent = targetExState.isAdvanced && targetExState.blocks.any { it.intensityType == IntensityType.PERCENT }
-    // The rest of an advanced exercise belongs to each of its sets
-    val rest = (targetExState.customRestSeconds ?: targetExState.planDetails?.recuperoTarget)?.takeIf { it > 0 && !targetExState.isAdvanced }
     val category = ExerciseTranslations.translateCategory(targetExState.exercise.categoria, languageCode)
     val kind = listOfNotNull(category, exerciseRowEquipment(targetExState.exercise)).joinToString(" · ")
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -364,17 +373,13 @@ private fun Plan(targetExState: WorkoutExerciseState, languageCode: String, colo
             // A long plan ("3 × 12-10-8") leaves room for the lines beside it
             modifier = Modifier.weight(1f, fill = false).heightIn(max = 40.dp)
         )
-        Column(Modifier.widthIn(max = 108.dp)) {
-            if (rest != null) PlanLine(stringResource(Res.string.workout_rest_note, DurationDigits.format(rest)), colors)
-            PlanLine(kind, colors)
-        }
+        // The muscle over the equipment when they do not fit side by side
+        Text(
+            kind, Modifier.widthIn(max = 108.dp), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant, maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
-
-@Composable
-private fun PlanLine(text: String, colors: RedesignColors) = Text(
-    text, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
-)
 
 /** The week and the 1RM an advanced exercise is loaded from, the story of a changed program, superset and EMOM. */
 @Composable

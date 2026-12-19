@@ -713,6 +713,7 @@
     <string name="category_already_exists">Kategorie existiert bereits</string>
     <string name="category_name">Kategoriename</string>
     <string name="category_name_empty">Der Kategoriename darf nicht leer sein</string>
+    <string name="reps_unit">Wdh.</string>
     <string name="compare_reps_value">%1$d Wdh.</string>
     <string name="compare_warmup_set">Aufwärmen</string>
     <string name="custom_categories">Benutzerdefinierte Kategorien</string>
@@ -2333,12 +2334,6 @@
     <string name="physical_check_weight_hint">Körpergewicht dieses Checks</string>
     <string name="edit_session_title">Sitzung bearbeiten</string>
     <string name="heart_privacy_eyebrow">Gesundheit</string>
-    <string name="workout_rest_note">Pause %1$s</string>
-    <string name="set_state_now">Jetzt</string>
-    <string name="set_state_next">Nächster</string>
-    <string name="set_state_running">Läuft</string>
-    <string name="set_last_time">Letztes Mal %1$s</string>
-    <string name="set_goal_line">Ziel %1$s</string>
     <string name="workout_move_on_to">Weiter zu %1$s</string>
     <string name="rest_next_set">Als Nächstes: Satz %1$d</string>
     <string name="rest_then">dann %1$s</string>
