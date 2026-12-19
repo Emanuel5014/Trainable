@@ -116,7 +116,8 @@ internal fun <T> rememberRowOrder(
     block: (index: Int, items: List<T>) -> IntRange = { index, _ -> index..index }
 ): RowOrder<T> {
     val scope = rememberCoroutineScope()
-    val order = remember { RowOrder(scope, saved.orEmpty(), idOf, block) }
+    // Full from the moment it is loaded: the sync comes a frame late, and the page would show itself empty
+    val order = remember(saved != null) { RowOrder(scope, saved.orEmpty(), idOf, block) }
     LaunchedEffect(saved, order.draggedId == null) { if (saved != null) order.sync(saved) }
     return order
 }

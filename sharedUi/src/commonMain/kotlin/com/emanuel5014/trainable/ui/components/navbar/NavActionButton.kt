@@ -274,8 +274,8 @@ internal fun NavActionButton(
         modifier = modifier
             .onGloballyPositioned { NavBarActionManager.buttonCoordinates = it }
             .graphicsLayer {
-                val there = motion.presence
-                alpha = if (NavBarActionManager.openedInto?.overButton == true) 0f else there
+                val there = motion.presence * NavBarActionManager.buttonPresence
+                alpha = there
                 scaleX = lerp(0.4f, 1f, there)
                 scaleY = scaleX
             }

@@ -13,7 +13,7 @@ fun RoutineDetailScreen(
     onStartWorkout: (Int, Int?, Int?) -> Unit,
     viewModel: RoutineDetailViewModel = hiltViewModel()
 ) {
-    val languageCode by viewModel.languageCode.collectAsState(initial = "en")
+    val languageCode by viewModel.languageCode.collectAsState()
     RoutineDetailContent(
         state = viewModel.state,
         languageCode = languageCode,

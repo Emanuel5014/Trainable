@@ -146,12 +146,17 @@ private fun IosOnboardingRoot(content: @Composable () -> Unit) {
     val theme by preferences.themeSettings.collectAsState(initial = ThemeSettings(appStyle = com.emanuel5014.trainable.data.model.AppStyle.Default))
     val mode by preferences.themeMode.collectAsState(initial = null)
     val dark = when (mode) { 1 -> false; 2 -> true; 0 -> isSystemInDarkTheme(); else -> true }
+    val glassSettings by preferences.glassSettings.collectAsState(initial = com.emanuel5014.trainable.data.model.GlassSettings())
     IosTheme(theme, dark) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            if (completed == false && mode != null) {
-                CompositionLocalProvider(
-                    com.emanuel5014.trainable.ui.components.LocalShowMessage provides rememberIosShowMessage()
-                ) {
+        // The look is chosen here too: the setup follows it as the app will
+        CompositionLocalProvider(
+            com.emanuel5014.trainable.ui.components.LocalShowMessage provides rememberIosShowMessage(),
+            com.emanuel5014.trainable.ui.theme.LocalGlassSettings provides glassSettings,
+            com.emanuel5014.trainable.ui.redesign.LocalFrost provides (glassSettings.frost && com.emanuel5014.trainable.ui.theme.GlassCanBlur),
+            com.emanuel5014.trainable.ui.glass.LocalPlatformGlass provides IosPlatformGlass
+        ) {
+            Box(Modifier.fillMaxSize().iosOverlayGlassBlur().pageBlur().background(MaterialTheme.colorScheme.background)) {
+                if (completed == false && mode != null) {
                     IosOnboarding()
                     IosBackupDialogs()
                 }

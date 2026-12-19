@@ -86,7 +86,7 @@ import com.emanuel5014.trainable.data.model.ScreenBackground
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.emanuel5014.trainable.sharedui.resources.exercises_title
-import com.emanuel5014.trainable.sharedui.resources.guide_tip_dashboard_quick
+import com.emanuel5014.trainable.sharedui.resources.home_quick_workout
 import com.emanuel5014.trainable.sharedui.resources.home_start_workout
 import com.emanuel5014.trainable.sharedui.resources.next_exercise_btn
 import com.emanuel5014.trainable.sharedui.resources.next_set_done
@@ -285,7 +285,7 @@ private fun SceneBar(
     val colors = settingsColors()
     val controller = rememberNavController()
     val pager = rememberPagerState { 5 }
-    val label = stringResource(Res.string.guide_tip_dashboard_quick)
+    val label = stringResource(Res.string.home_quick_workout)
     when (bar) {
         NavBarStyle.Floating, NavBarStyle.Classic -> Column(horizontalAlignment = Alignment.End) {
             val material = colors.material

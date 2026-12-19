@@ -1,5 +1,30 @@
 package com.emanuel5014.trainable.ui.screens.onboarding
 
+import com.emanuel5014.trainable.ui.theme.Surface
+import com.emanuel5014.trainable.ui.theme.Primary
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -102,28 +127,84 @@ fun OnboardingPage(
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(OnboardingMetrics.sectionSpacing),
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val top = remember { mutableFloatStateOf(0f) }
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .then(if (underTopRow) Modifier else Modifier.statusBarsPadding())
+            .onGloballyPositioned { top.floatValue = it.positionInRoot().y }
             .imePadding(),
         contentAlignment = Alignment.TopCenter
     ) {
         val viewport = maxHeight
-        Column(
+        val scroll = rememberScrollState()
+        CompositionLocalProvider(LocalOnboardingScroll provides remember(scroll) { OnboardingScroll(scroll, top) }) { Column(
             modifier = Modifier
                 .widthIn(max = OnboardingMetrics.maxContentWidth)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .then(if (centered) Modifier.heightIn(min = viewport) else Modifier)
                 .padding(horizontal = OnboardingMetrics.horizontalPadding)
-                .padding(top = if (centered) 0.dp else if (underTopRow) 16.dp else OnboardingMetrics.topPadding, bottom = 24.dp),
+                .padding(top = if (centered) 0.dp else if (underTopRow) PageTop else OnboardingMetrics.topPadding, bottom = 24.dp),
             horizontalAlignment = horizontalAlignment,
             verticalArrangement = if (centered) Arrangement.Center else verticalArrangement,
             content = content
-        )
+        ) }
     }
 }
+
+/** How far the page is scrolled, and where it starts in the window. */
+private class OnboardingScroll(val state: ScrollState, val top: MutableFloatState)
+
+private val LocalOnboardingScroll = compositionLocalOf<OnboardingScroll?> { null }
+
+/**
+ * A part of an [OnboardingPage] that stops at its top while the rest goes on scrolling behind it, over the setup's own
+ * background; on a short window it scrolls away as everything else.
+ */
+@Composable
+fun ColumnScope.StaysInSight(content: @Composable () -> Unit) {
+    val page = LocalOnboardingScroll.current ?: return content()
+    val density = LocalDensity.current
+    val window = LocalWindowInfo.current.containerSize
+    val enabled = with(density) { window.height.toDp() } >= 680.dp
+    val at = remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    val over = { if (enabled) (page.state.value - at.floatValue).coerceAtLeast(0f) else 0f }
+    val surface = Surface
+    val tint = onboardingTint()
+    Box(Modifier.fillMaxWidth().onPlaced { at.floatValue = it.positionInParent().y }.zIndex(1f).graphicsLayer { translationY = over() }) {
+        Spacer(
+            Modifier
+                .matchParentSize()
+                // To the edges of the screen, up to where the page starts, and a little under it, where it fades
+                .layout { measurable, constraints ->
+                    val side = OnboardingMetrics.horizontalPadding.roundToPx()
+                    val veil = measurable.measure(Constraints.fixed(constraints.maxWidth + side * 2, constraints.maxHeight + (PageTop + VeilFade).roundToPx()))
+                    layout(constraints.maxWidth, constraints.maxHeight) { veil.place(-side, -PageTop.roundToPx()) }
+                }
+                .graphicsLayer {
+                    alpha = (over() / 12.dp.toPx()).coerceIn(0f, 1f)
+                    compositingStrategy = CompositingStrategy.Offscreen
+                }
+                .drawBehind {
+                    drawRect(surface)
+                    // The same gradient that is behind the pages, where it would be here
+                    drawRect(Brush.verticalGradient(tint, startY = -page.top.floatValue, endY = window.height - page.top.floatValue))
+                    drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - VeilFade.toPx(), size.height), blendMode = BlendMode.DstIn)
+                }
+        )
+        content()
+    }
+}
+
+private val VeilFade = 16.dp
+
+/** Over the first line of a page under the back and progress row; what [StaysInSight] stops there too. */
+private val PageTop = 16.dp
+
+/** The gradient behind every step, over the surface. */
+@Composable
+internal fun onboardingTint(): List<Color> = listOf(Primary.copy(alpha = 0.15f), Surface, Surface)
 
 /** Big step title, sized for the window and the system font scale. */
 @Composable

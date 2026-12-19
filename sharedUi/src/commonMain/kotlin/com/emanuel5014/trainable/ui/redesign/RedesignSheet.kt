@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.ScrollState
@@ -222,6 +223,7 @@ private fun SheetWindow(
         val at = runCatching { state.requireOffset() }.getOrNull() ?: return 0f
         return if (tall == 0) 0f else (RISEN_EARLY * (window.height - at) / (tall + over)).coerceIn(0f, 1f)
     }
+    SideEffect { origin?.follows { (runCatching { state.requireOffset() }.getOrNull() ?: 0f) + over } }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.padding(top = topInset + 8.dp),

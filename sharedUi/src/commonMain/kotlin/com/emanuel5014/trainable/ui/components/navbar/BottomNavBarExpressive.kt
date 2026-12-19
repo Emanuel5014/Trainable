@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components
 
+import androidx.compose.ui.util.lerp
 import dev.chrisbanes.haze.HazeState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -426,7 +427,12 @@ private fun NavBarFab(
             if (isPreview) Modifier
             else Modifier
                 .onGloballyPositioned { NavBarActionManager.buttonCoordinates = it }
-                .graphicsLayer { alpha = if (NavBarActionManager.openedInto?.overButton == true) 0f else 1f }
+                .graphicsLayer {
+                    val there = NavBarActionManager.buttonPresence
+                    alpha = there
+                    scaleX = lerp(0.4f, 1f, there)
+                    scaleY = scaleX
+                }
         )
     ) {
         FloatingActionButton(

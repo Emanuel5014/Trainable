@@ -69,6 +69,9 @@ abstract class SheetOrigin {
     /** The sheet goes down under a finger instead of back into the button. */
     internal open suspend fun slidesAway() {}
 
+    /** Where the top of the sheet is in the window, in px, once it is open. */
+    internal open fun follows(top: () -> Float) {}
+
     /** The sheet's outline as it grows; [window] tells where the button is from the sheet, which lies at its bottom. */
     internal abstract fun shape(full: Shape, radius: Dp, window: IntSize): Shape
 
@@ -102,8 +105,21 @@ class BarButtonOrigin(
     private var covered by mutableStateOf(false)
     override val waiting: Boolean get() = !ready
 
-    /** True while the growing sheet stands in for the button, which steps aside. */
-    internal val overButton: Boolean get() = covered && !givenBack && grown.value < 1f
+    private var sheetTop: (() -> Float)? = null
+    private var bottom = 0f
+
+    /**
+     * How much of the button is on the page, 1 when all of it: none for as long as the sheet is what it has become, see-through
+     * as that may be. The sheet closes back into it; one that goes down under a finger gives it back as it uncovers it.
+     */
+    internal val buttonPresence: Float
+        get() = when {
+            !covered || givenBack -> 1f
+            grown.value < 1f || bottom <= button.top -> 0f
+            else -> (((sheetTop?.invoke() ?: 0f) - button.top) / (bottom - button.top)).coerceIn(0f, 1f)
+        }
+
+    override fun follows(top: () -> Float) { sheetTop = top }
 
     override suspend fun open() {
         // The sheet's first frames are the heavy ones: the button stays on screen until they are done
@@ -130,7 +146,10 @@ class BarButtonOrigin(
     }
 
     /** The colour of the button gives way to the sheet, and the content comes up in it. */
-    override fun Modifier.grows(button: Color, window: IntSize): Modifier = drawBehind { drawButton(this, if (body.isSpecified) body else button, window) }
+    override fun Modifier.grows(button: Color, window: IntSize): Modifier = drawBehind {
+        bottom = window.height.toFloat()
+        drawButton(this, if (body.isSpecified) body else button, window)
+    }
         .graphicsLayer { alpha = ((grown.value - 0.25f) / 0.6f).coerceIn(0f, 1f) }
 
     /** What is left of the button while the sheet grows out of it: its colour, and the words that fade in place. */

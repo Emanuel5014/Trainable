@@ -169,8 +169,11 @@ object NavBarActionManager {
     /** Its body, which the sheet starts from. */
     internal var buttonColour = Color.Unspecified
 
-    /** The sheet it has opened into: the button is not drawn while the sheet takes its place. */
+    /** The sheet it has opened into: the button is not drawn for as long as that is there. */
     internal var openedInto: BarButtonOrigin? by mutableStateOf(null)
+
+    /** How much of the button the sheet it has opened into leaves on the page. */
+    internal val buttonPresence: Float get() = openedInto?.buttonPresence ?: 1f
 
     /** The section on top while the main pager is there: the finger may be dragging the next one in already. */
     var section by mutableStateOf<Int?>(null)

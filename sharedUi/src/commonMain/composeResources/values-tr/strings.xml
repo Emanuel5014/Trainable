@@ -335,6 +335,7 @@
     <string name="show_archived_routines">Arşivlenen programları göster</string>
     <string name="add_cardio">Kardiyo Antrenmanı Ekle</string>
     <string name="add_workout">Antrenman Ekle</string>
+    <string name="history_add_workout_detail">Daha önce yaptığın bir antrenman</string>
     <string name="all">Tümü</string>
     <string name="custom_workout">Özel Antrenman</string>
     <string name="done">Tamam</string>
@@ -1723,8 +1724,9 @@
     <string name="heart_max_setting_desc">Bölgeler için. Hızlı bir tahmin: 220 eksi yaşın.</string>
     <string name="heart_privacy_title">Trainable'da sağlık verileri</string>
     <string name="heart_privacy_text">Trainable, Health Connect'ten yalnızca nabzı, kalorileri ve kaydedilmiş antrenmanları okur ve bunu sadece antrenmanlarının sürdüğü zaman için yapar. Health Connect'e asla yazmaz. Okuduğu veriler bu telefonda, Trainable'ın veritabanında ve kendi yedeklerinde tutulur ve başka hiçbir yere gönderilmez. Bunu istediğin zaman Ayarlar → Antrenman bölümünden kapatabilir, izinleri de Health Connect'ten kaldırabilirsin.</string>
-    <string name="onboarding_colors_title">Renklerin</string>
-    <string name="onboarding_colors_more">Vurgu renkleri, arka plan tonu ve kayıtlı temalar Ayarlar › Kişiselleştirme bölümünde.</string>
+    <string name="onboarding_details_title">Görünümü ince ayarla</string>
+    <string name="onboarding_colors_more">Vurgu renkleri, arka plan tonu ve kayıtlı temalar Ayarlar › Görünüm bölümünde.</string>
+    <string name="onboarding_details_glass">Camın gücü ve hangi bölümlerde kullanılacağı Ayarlar › Görünüm bölümünde.</string>
     <string name="onboarding_ready_colors">Renkler</string>
     <plurals name="bulk_delete_sessions_title">
         <item quantity="one">%1$d antrenman silinsin mi?</item>

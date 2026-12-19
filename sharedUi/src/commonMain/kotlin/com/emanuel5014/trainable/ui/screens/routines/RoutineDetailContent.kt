@@ -62,7 +62,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
@@ -122,6 +121,8 @@ import com.emanuel5014.trainable.ui.redesign.RedesignCard
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.arrives
+import com.emanuel5014.trainable.ui.redesign.rememberButtonsEntrance
 import com.emanuel5014.trainable.ui.redesign.RedesignSnackbarHost
 import com.emanuel5014.trainable.ui.redesign.RedesignText
 import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
@@ -238,6 +239,7 @@ fun RoutineDetailContent(
     // The Start button shrinks to its icon once the list is scrolled away from the top
     val startExpanded by remember { derivedStateOf { !listState.canScrollBackward } }
     val actionGlass = rememberActionGlassSource()
+    val entrance = rememberButtonsEntrance(exercises.isNotEmpty())
     Scaffold(
         // Recorded only for the blur of a running scan
         modifier = Modifier.fillMaxSize(),
@@ -246,18 +248,19 @@ fun RoutineDetailContent(
         floatingActionButton = {
             if (exercises.isNotEmpty()) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val shape = if (colors.material) RoundedCornerShape(20.dp) else CircleShape
-                val body = if (colors.material) MaterialTheme.colorScheme.primaryContainer else colors.cardHigh.compositeOver(colors.sheet)
                 FloatingActionButton(
                     onClick = ::addExercise,
-                    containerColor = actionGlassContainer(actionGlass, body),
-                    contentColor = if (colors.material) MaterialTheme.colorScheme.onPrimaryContainer else colors.on,
+                    // The softer tone of the theme: the full one is the main button's
+                    containerColor = actionGlassContainer(actionGlass, colors.done),
+                    contentColor = colors.onDone,
                     shape = shape,
                     elevation = actionGlassElevation(actionGlass),
-                    modifier = Modifier.size(56.dp).actionGlass(actionGlass, body, cornerRadius = if (colors.material) 20.dp else null)
+                    modifier = Modifier.arrives(entrance, after = 90).size(56.dp).actionGlass(actionGlass, colors.done, cornerRadius = if (colors.material) 20.dp else null)
                 ) { Icon(Icons.Rounded.Add, contentDescription = stringResource(Res.string.exercise_add), modifier = Modifier.size(26.dp)) }
                 ExtendedFloatingActionButton(
                     onClick = ::start,
-                    expanded = startExpanded,
+                    // It comes in as a circle and opens on its words, as the button of the bar does
+                    expanded = startExpanded && entrance.opened,
                     icon = { Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(Res.string.start)) },
                     // Another week shown than the current one: the button says which week it starts
                     text = {
@@ -272,6 +275,7 @@ fun RoutineDetailContent(
                     shape = shape,
                     elevation = actionGlassElevation(actionGlass),
                     modifier = Modifier
+                        .arrives(entrance)
                         .guideAnchor(GuideTip.DetailStart)
                         .actionGlass(actionGlass, colors.action, cornerRadius = if (colors.material) 20.dp else null)
                 )

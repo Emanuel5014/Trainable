@@ -288,7 +288,7 @@ private fun OriginalLookCard(inUse: Boolean, onRestore: () -> Unit) {
 // --- Style and mode ---
 
 @Composable
-private fun StylePanel(theme: ThemeSettings, onThemeChange: (ThemeSettings) -> Unit) = SettingsPanel {
+internal fun StylePanel(theme: ThemeSettings, onThemeChange: (ThemeSettings) -> Unit) = SettingsPanel {
     PickerHeader(stringResource(Res.string.theme_section_style))
     RedesignSwitch(
         listOf(AppStyle.Ritmo to stringResource(Res.string.app_style_ritmo), AppStyle.Material to stringResource(Res.string.app_style_material)),
@@ -298,7 +298,7 @@ private fun StylePanel(theme: ThemeSettings, onThemeChange: (ThemeSettings) -> U
 }
 
 @Composable
-private fun ModePanel(theme: ThemeSettings, themeMode: Int, onModeChange: (Int) -> Unit, onThemeChange: (ThemeSettings) -> Unit) = SettingsPanel {
+internal fun ModePanel(theme: ThemeSettings, themeMode: Int, onModeChange: (Int) -> Unit, onThemeChange: (ThemeSettings) -> Unit) = SettingsPanel {
     val colors = settingsColors()
     PickerHeader(stringResource(Res.string.theme_section_mode))
     RedesignSwitch(
@@ -327,10 +327,14 @@ private fun ModePanel(theme: ThemeSettings, themeMode: Int, onModeChange: (Int) 
 
 /** Where Material's colours come from, the scheme that turns them into a theme, and its contrast. */
 @Composable
-private fun MaterialPanels(theme: ThemeSettings, systemAvailable: Boolean, wallpaperColors: List<Int>, onThemeChange: (ThemeSettings) -> Unit) {
+internal fun MaterialPanels(
+    theme: ThemeSettings, systemAvailable: Boolean, wallpaperColors: List<Int>, onThemeChange: (ThemeSettings) -> Unit,
+    /** Accents, background tint and saved themes too. */
+    advanced: Boolean = true
+) {
     SettingsPanel {
         PickerHeader(stringResource(Res.string.theme_section_color), theme.colorName())
-        MaterialColorPicker(theme, systemAvailable, wallpaperColors, onThemeChange)
+        MaterialColorPicker(theme, systemAvailable, wallpaperColors, onThemeChange, advanced)
     }
     SettingsPanel {
         PickerHeader(stringResource(Res.string.theme_section_scheme), theme.schemeName(systemAvailable))
@@ -351,7 +355,7 @@ private fun MaterialPanels(theme: ThemeSettings, systemAvailable: Boolean, wallp
 // --- The bar ---
 
 @Composable
-private fun NavBarChoice(selected: NavBarStyle, onPick: (NavBarStyle) -> Unit) = SettingsGroup(stringResource(Res.string.nav_bar_style)) {
+internal fun NavBarChoice(selected: NavBarStyle, onPick: (NavBarStyle) -> Unit) = SettingsGroup(stringResource(Res.string.nav_bar_style)) {
     SettingsCard(Modifier.selectableGroup(), inset = 16.dp) {
         // The one the app was designed with first
         listOf(NavBarStyle.Floating, NavBarStyle.Expressive, NavBarStyle.Classic).forEach { style ->
@@ -360,7 +364,7 @@ private fun NavBarChoice(selected: NavBarStyle, onPick: (NavBarStyle) -> Unit) =
     }
 }
 
-private val NavBarStyle.title: StringResource
+internal val NavBarStyle.title: StringResource
     get() = when (this) {
         NavBarStyle.Classic -> Res.string.nav_bar_style_classic
         NavBarStyle.Floating -> Res.string.nav_bar_style_floating

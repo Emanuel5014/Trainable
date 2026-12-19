@@ -1,12 +1,12 @@
 package com.emanuel5014.trainable.ui.screens.onboarding
 
+import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
 import com.emanuel5014.trainable.data.repository.UserRepository
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import com.emanuel5014.trainable.data.local.entity.UserEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.map
 import com.emanuel5014.trainable.data.model.NavBarStyle
 import com.emanuel5014.trainable.data.model.ThemeSettings
 import kotlin.time.Clock
@@ -34,7 +34,9 @@ class OnboardingModel(
     }
 
     val navBarStyle = userPrefsRepository.navBarStyle
-    val liquidGlassEnabled = userPrefsRepository.glassSettings.map { it.enabled }
+    val glassSettings = userPrefsRepository.glassSettings
+    val screenBackground = userPrefsRepository.screenBackground
+    val workoutGlow = userPrefsRepository.workoutGlow
 
     /** Written at once, like the theme, so the Look preview and the setup itself follow the choice. */
     fun setNavBarStyle(style: NavBarStyle) {
@@ -43,6 +45,34 @@ class OnboardingModel(
 
     fun setLiquidGlassEnabled(enabled: Boolean) {
         scope.launch { userPrefsRepository.setLiquidGlassEnabled(enabled) }
+    }
+
+    fun setFrostedWindows(on: Boolean) {
+        scope.launch { userPrefsRepository.setFrostedWindows(on) }
+    }
+
+    fun setWorkoutGlow(on: Boolean) {
+        scope.launch { userPrefsRepository.setWorkoutGlow(on) }
+    }
+
+    fun setScreenBackgroundStyle(style: ScreenBackgroundStyle) {
+        scope.launch { userPrefsRepository.setScreenBackgroundStyle(style) }
+    }
+
+    fun setScreenBackgroundIntensity(intensity: Float) {
+        scope.launch { userPrefsRepository.setScreenBackgroundIntensity(intensity) }
+    }
+
+    fun setScreenBackgroundBlur(blur: Float) {
+        scope.launch { userPrefsRepository.setScreenBackgroundBlur(blur) }
+    }
+
+    /** A new background photo was saved: it becomes the background. */
+    fun setScreenBackgroundPhoto(stamp: Long) {
+        scope.launch {
+            userPrefsRepository.setScreenBackgroundPhoto(stamp)
+            userPrefsRepository.setScreenBackgroundStyle(ScreenBackgroundStyle.Photo)
+        }
     }
 
     suspend fun completeOnboarding(settings: OnboardingSettings) = with(settings) {

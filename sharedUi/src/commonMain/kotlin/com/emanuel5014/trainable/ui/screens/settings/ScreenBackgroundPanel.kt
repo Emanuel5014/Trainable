@@ -166,7 +166,7 @@ private fun BackgroundTile(background: ScreenBackground, photo: ImageBitmap?, la
     }
 }
 
-private fun ScreenBackgroundStyle.label() = when (this) {
+internal fun ScreenBackgroundStyle.label() = when (this) {
     ScreenBackgroundStyle.Logo -> Res.string.background_logo
     ScreenBackgroundStyle.Photo -> Res.string.background_photo
     ScreenBackgroundStyle.None -> Res.string.background_none

@@ -1,5 +1,13 @@
 package com.emanuel5014.trainable.ui.screens.onboarding
 
+import com.emanuel5014.trainable.ui.screens.settings.title
+import com.emanuel5014.trainable.ui.screens.settings.label
+import com.emanuel5014.trainable.ui.screens.settings.ritmoColorName
+import com.emanuel5014.trainable.sharedui.resources.app_style_material
+import com.emanuel5014.trainable.sharedui.resources.app_style_ritmo
+import com.emanuel5014.trainable.data.model.ScreenBackground
+import com.emanuel5014.trainable.data.model.OriginalLook
+import com.emanuel5014.trainable.data.model.AppStyle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -56,8 +64,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The first-launch setup: Welcome, You, Style, Tweaks, Look, Alerts, AI (when the phone runs the model and advanced
- * programming is on), Your data, Ready. Theme, navigation bar and glass are written as the user picks them; every
+ * The first-launch setup: Welcome, You, how one trains, Tweaks, the look in two steps (style and colours, then
+ * background, bar and effects), Alerts, AI, Your data, Ready. The look is written as the user picks it; every
  * other choice is kept in [choices] and written once by [OnboardingModel.completeOnboarding] at the end.
  */
 @Composable
@@ -149,14 +157,19 @@ fun OnboardingContent(
         else -> stringResource(Res.string.theme_mode_system)
     }
 
-    // "Da foto", "Blu"…: the name of the colour in use, in the new section's terms
-    val colorsLabel = (themeSettings ?: ThemeSettings()).migrated(wallpaperSupported, wallpaperColors).colorName()
+    // "Ritmo · Oceano", "Material 3 · Da foto": the style and the name of its colour
+    val theme = (themeSettings ?: OriginalLook.theme).migrated(wallpaperSupported, wallpaperColors)
+    val ritmo = theme.appStyle == AppStyle.Ritmo
+    val colorsLabel = stringResource(if (ritmo) Res.string.app_style_ritmo else Res.string.app_style_material) + " · " +
+        if (ritmo) theme.ritmoColorName() else theme.colorName()
+    val background by model.screenBackground.collectAsState(initial = ScreenBackground())
+    val navBarStyle by model.navBarStyle.collectAsState(initial = OriginalLook.navBar)
 
     Box(modifier = Modifier.fillMaxSize().background(Surface)) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Primary.copy(alpha = 0.15f), Surface, Surface)))
+                .background(Brush.verticalGradient(onboardingTint()))
         )
 
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -195,7 +208,10 @@ fun OnboardingContent(
                             OnboardingStep.Alerts -> AlertsStep(choices, customVibrationSupported, hero)
                             OnboardingStep.Ai -> AiStep(choices, ai, hero)
                             OnboardingStep.Data -> DataStep(choices.autoBackupEnabled.value, nextcloudConnected, dataLocal, dataNextcloud, hero)
-                            OnboardingStep.Ready -> ReadyStep(choices, colorsLabel, themeLabel, goTo, hero)
+                            OnboardingStep.Ready -> ReadyStep(
+                                choices, colorsLabel, themeLabel, backgroundLabel = if (ritmo) stringResource(background.style.label()) else null,
+                                barLabel = stringResource(navBarStyle.title), goTo, hero
+                            )
                         }
                     }
                 }

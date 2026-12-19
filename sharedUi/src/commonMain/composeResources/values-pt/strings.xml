@@ -337,6 +337,7 @@
     <string name="show_archived_routines">Mostrar rotinas arquivadas</string>
     <string name="add_cardio">Adicionar Cardio</string>
     <string name="add_workout">Adicionar Treino</string>
+    <string name="history_add_workout_detail">Um que já fizeste</string>
     <string name="all">Todos</string>
     <string name="custom_workout">Treino Personalizado</string>
     <string name="done">Concluído</string>
@@ -1730,8 +1731,9 @@
     <string name="heart_max_setting_desc">Para as zonas. Uma estimativa rápida é 220 menos a tua idade.</string>
     <string name="heart_privacy_title">Dados de saúde no Trainable</string>
     <string name="heart_privacy_text">O Trainable só lê do Health Connect a frequência cardíaca, as calorias e os treinos registados, e apenas durante os teus treinos. Nunca escreve no Health Connect. O que lê fica neste telemóvel, na base de dados do Trainable e nas tuas cópias de segurança, e nunca é enviado para outro lado. Podes desativar isto em Configurações → Treino e retirar as permissões no Health Connect a qualquer momento.</string>
-    <string name="onboarding_colors_title">Suas cores</string>
-    <string name="onboarding_colors_more">As cores de destaque, o tom dos fundos e os temas salvos estão em Configurações › Personalização.</string>
+    <string name="onboarding_details_title">Afine a aparência</string>
+    <string name="onboarding_colors_more">As cores de destaque, o tom dos fundos e os temas salvos estão em Configurações › Aparência.</string>
+    <string name="onboarding_details_glass">A intensidade do vidro e as partes que o usam estão em Configurações › Aparência.</string>
     <string name="onboarding_ready_colors">Cores</string>
     <plurals name="bulk_delete_sessions_title">
         <item quantity="one">Excluir %1$d treino?</item>

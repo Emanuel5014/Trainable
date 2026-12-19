@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.history
 
+import com.emanuel5014.trainable.sharedui.resources.history_add_workout_detail
+import com.emanuel5014.trainable.sharedui.resources.quick_menu_cardio_detail
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -268,14 +270,16 @@ fun HistoryContent(
     val addLabel = stringResource(Res.string.add)
     val addCardioLabel = stringResource(Res.string.add_cardio)
     val addWorkoutLabel = stringResource(Res.string.add_workout)
+    val addCardioDetail = stringResource(Res.string.quick_menu_cardio_detail)
+    val addWorkoutDetail = stringResource(Res.string.history_add_workout_detail)
     NavBarActionEffect(
         page = NavBarPage.History,
         action = if (uiState.isSelectionMode) null else NavBarAction.Menu(
             icon = Icons.Rounded.Add,
             label = addLabel,
             items = listOf(
-                NavBarMenuItem(Icons.AutoMirrored.Rounded.DirectionsRun, addCardioLabel) { showCardioDialog = true },
-                NavBarMenuItem(Icons.AutoMirrored.Rounded.Assignment, addWorkoutLabel) { showAddWorkoutSheet = true }
+                NavBarMenuItem(Icons.AutoMirrored.Rounded.DirectionsRun, addCardioLabel, addCardioDetail) { showCardioDialog = true },
+                NavBarMenuItem(Icons.AutoMirrored.Rounded.Assignment, addWorkoutLabel, addWorkoutDetail) { showAddWorkoutSheet = true }
             ),
             tip = GuideTip.HistoryAdd
         )

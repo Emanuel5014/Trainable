@@ -8,53 +8,51 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
-import com.emanuel5014.trainable.data.model.NavBarStyle
+import com.emanuel5014.trainable.data.model.AppStyle
+import com.emanuel5014.trainable.data.model.OriginalLook
 import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.appearance_intro
 import com.emanuel5014.trainable.sharedui.resources.onboarding_colors_more
-import com.emanuel5014.trainable.sharedui.resources.onboarding_colors_title
-import com.emanuel5014.trainable.sharedui.resources.theme_section_color
-import com.emanuel5014.trainable.sharedui.resources.theme_section_style
-import com.emanuel5014.trainable.ui.screens.settings.MaterialColorPicker
-import com.emanuel5014.trainable.ui.screens.settings.SchemeGrid
+import com.emanuel5014.trainable.sharedui.resources.onboarding_look_title
+import com.emanuel5014.trainable.ui.redesign.RedesignText
+import com.emanuel5014.trainable.ui.screens.settings.MaterialPanels
+import com.emanuel5014.trainable.ui.screens.settings.ModePanel
+import com.emanuel5014.trainable.ui.screens.settings.PreviewScene
+import com.emanuel5014.trainable.ui.screens.settings.RitmoColorPanel
+import com.emanuel5014.trainable.ui.screens.settings.SettingsNote
+import com.emanuel5014.trainable.ui.screens.settings.StylePanel
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * "I tuoi colori": where the colour comes from (wallpaper on Android 12+, a photo, a preset or a colour of one's own)
- * and the style, with the same pieces as Settings › Personalization. Accents, background tint and saved themes stay
- * in Settings; a line says so.
+ * "Il tuo stile": Ritmo or Material 3, the colours of the one chosen and light or dark, with the panels of Settings ›
+ * Appearance. What is behind the screens, the bar and the glass come in the next step ([LookStep]); accents, background
+ * tint and saved themes stay in Settings, and a line says so.
  */
 @Composable
 fun ColorsStep(model: OnboardingModel, systemAvailable: Boolean, wallpaperColors: List<Int>, hero: @Composable () -> Unit) {
     val stored by model.themeSettings.collectAsState(initial = null)
-    val navBarStyle by model.navBarStyle.collectAsState(initial = NavBarStyle.Floating)
+    val themeMode by model.themeMode.collectAsState(initial = OriginalLook.MODE)
 
     OnboardingPage(underTopRow = true) {
         hero()
-        OnboardingTitle(stringResource(Res.string.onboarding_colors_title))
-        LookPreview(navBarStyle)
-
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OnboardingTitle(stringResource(Res.string.onboarding_look_title))
+            Text(stringResource(Res.string.appearance_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         val loaded = stored ?: return@OnboardingPage
         // A theme from before the Themes section is shown (and first written) in its terms, as in Settings
         val theme = remember(loaded, systemAvailable, wallpaperColors) { loaded.migrated(systemAvailable, wallpaperColors) }
 
-        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        LivePreview(model, PreviewScene.Home)
+        RedesignText {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OptionLabel(stringResource(Res.string.theme_section_color))
-                MaterialColorPicker(theme, systemAvailable, wallpaperColors, model::setThemeSettings, advanced = false)
+                StylePanel(theme, model::setThemeSettings)
+                if (theme.appStyle == AppStyle.Ritmo) RitmoColorPanel(theme, model::setThemeSettings)
+                else MaterialPanels(theme, systemAvailable, wallpaperColors, model::setThemeSettings, advanced = false)
+                ModePanel(theme, themeMode, model::setThemeMode, model::setThemeSettings)
+                if (theme.appStyle == AppStyle.Material) SettingsNote(stringResource(Res.string.onboarding_colors_more))
             }
-
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OptionLabel(stringResource(Res.string.theme_section_style))
-                SchemeGrid(theme, systemAvailable, wallpaperColors, model::setThemeSettings)
-            }
-
-            Text(
-                stringResource(Res.string.onboarding_colors_more),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }

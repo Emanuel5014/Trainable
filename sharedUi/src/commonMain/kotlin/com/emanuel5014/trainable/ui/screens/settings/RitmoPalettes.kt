@@ -77,6 +77,15 @@ private fun RitmoPalette.label(): StringResource = when (this) {
     RitmoPalette.Custom -> Res.string.ritmo_custom
 }
 
+/** The palette of Ritmo is the one its photo gives. */
+private val ThemeSettings.ritmoOfPhoto: Boolean
+    get() = ritmoPalette == RitmoPalette.Custom && photoColors.isNotEmpty() && photoSeed?.let(::ritmoFrom) == ritmoCustom
+
+/** The name of the colour of Ritmo in use. */
+@Composable
+internal fun ThemeSettings.ritmoColorName(): String =
+    stringResource(if (ritmoOfPhoto) Res.string.theme_source_photo else ritmoPalette.label())
+
 /**
  * The colour of Ritmo: its palettes, black and white, one of the user's own (a gradient and an accent) or one built
  * from a photo. The last one is a custom palette like any other, known by being what its photo gives.
@@ -91,7 +100,7 @@ internal fun RitmoColorPanel(theme: ThemeSettings, onThemeChange: (ThemeSettings
     val custom = theme.ritmoPalette == RitmoPalette.Custom
     // The colours of a photo can be taken as the start of one's own: the editor then opens on them
     var editing by remember { mutableStateOf(false) }
-    val ofPhoto = !editing && custom && theme.photoColors.isNotEmpty() && theme.photoSeed?.let(::ritmoFrom) == theme.ritmoCustom
+    val ofPhoto = !editing && theme.ritmoOfPhoto
     SettingsPanel {
         PickerHeader(stringResource(Res.string.theme_section_color), stringResource(if (ofPhoto) Res.string.theme_source_photo else theme.ritmoPalette.label()))
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

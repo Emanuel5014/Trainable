@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.onboarding
 
+import com.emanuel5014.trainable.sharedui.resources.nav_bar_style
+import com.emanuel5014.trainable.sharedui.resources.screen_background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +25,9 @@ fun ReadyStep(
     choices: OnboardingChoices,
     colorsLabel: String,
     themeLabel: String,
+    /** Null where nothing is drawn behind the screens (Material 3). */
+    backgroundLabel: String?,
+    barLabel: String,
     onJumpTo: (OnboardingStep) -> Unit,
     hero: @Composable () -> Unit
 ) {
@@ -38,11 +43,13 @@ fun ReadyStep(
             else stringResource(Res.string.onboarding_ready_title, name.trim())
         )
         JoinedColumn(
-            listOf(
+            listOfNotNull(
                 summary(Res.string.onboarding_ready_style, { stringResource(style.nameRes()) }) { onJumpTo(OnboardingStep.Style) },
                 summary(Res.string.onboarding_ready_features, { choices.activeFeatureCount().toString() }) { onJumpTo(OnboardingStep.Tweaks) },
                 summary(Res.string.onboarding_ready_colors, { colorsLabel }) { onJumpTo(OnboardingStep.Colors) },
-                summary(Res.string.onboarding_ready_theme, { themeLabel }) { onJumpTo(OnboardingStep.Look) },
+                summary(Res.string.onboarding_ready_theme, { themeLabel }) { onJumpTo(OnboardingStep.Colors) },
+                backgroundLabel?.let { label -> summary(Res.string.screen_background, { label }) { onJumpTo(OnboardingStep.Look) } },
+                summary(Res.string.nav_bar_style, { barLabel }) { onJumpTo(OnboardingStep.Look) },
                 summary(Res.string.onboarding_ready_backup, {
                     if (localOn) stringResource(Res.string.backup_enabled, localDays) else stringResource(Res.string.onboarding_ready_backup_off)
                 }) { onJumpTo(OnboardingStep.Data) }

@@ -335,6 +335,7 @@
     <string name="show_archived_routines">Archivierte Routinen anzeigen</string>
     <string name="add_cardio">Cardio hinzufügen</string>
     <string name="add_workout">Training hinzufügen</string>
+    <string name="history_add_workout_detail">Eines, das du schon gemacht hast</string>
     <string name="all">Alle</string>
     <string name="custom_workout">Benutzerdefiniertes Training</string>
     <string name="done">Fertig</string>
@@ -1724,8 +1725,9 @@
     <string name="heart_max_setting_desc">Für die Zonen. Eine schnelle Schätzung ist 220 minus dein Alter.</string>
     <string name="heart_privacy_title">Gesundheitsdaten in Trainable</string>
     <string name="heart_privacy_text">Trainable liest aus Health Connect nur Herzfrequenz, Kalorien und aufgezeichnete Trainings, und nur für die Zeit deiner Trainings. Es schreibt nie in Health Connect. Was es liest, bleibt auf diesem Handy, in der Datenbank von Trainable und in deinen eigenen Backups, und wird nie woanders hingeschickt. Du kannst das unter Einstellungen → Training ausschalten und die Berechtigungen jederzeit in Health Connect entfernen.</string>
-    <string name="onboarding_colors_title">Deine Farben</string>
-    <string name="onboarding_colors_more">Akzentfarben, Hintergrundtönung und gespeicherte Themen findest du unter Einstellungen › Personalisierung.</string>
+    <string name="onboarding_details_title">Verfeinere den Look</string>
+    <string name="onboarding_colors_more">Akzentfarben, Hintergrundtönung und gespeicherte Themen findest du unter Einstellungen › Darstellung.</string>
+    <string name="onboarding_details_glass">Wie stark das Glas ist und wo es erscheint, stellst du unter Einstellungen › Darstellung ein.</string>
     <string name="onboarding_ready_colors">Farben</string>
     <plurals name="bulk_delete_sessions_title">
         <item quantity="one">%1$d Training löschen?</item>
