@@ -2125,7 +2125,7 @@
     <string name="guide_tip_detail_week">Settimane</string>
     <string name="guide_tip_detail_week_body">Tocca una settimana per vedere cosa prevede. Inizia parte dalla settimana che stai guardando.</string>
     <string name="guide_tip_dashboard_resume">Un allenamento in sospeso</string>
-    <string name="guide_tip_dashboard_resume_body">Toccalo per riprenderlo da dove eri. Scorrilo a sinistra per buttarlo via.</string>
+    <string name="guide_tip_dashboard_resume_body">Toccalo per riprenderlo da dove eri. Per buttarlo via aprilo e scegli “Annulla allenamento” tra le sue azioni.</string>
     <string name="guide_tip_dashboard_quick">Allenamento veloce</string>
     <string name="guide_tip_dashboard_quick_body">Senza scheda: parti subito e scegli gli esercizi al momento. Dopo puoi trasformarlo in una scheda.</string>
     <string name="guide_tip_dashboard_logo">Una porta nascosta</string>

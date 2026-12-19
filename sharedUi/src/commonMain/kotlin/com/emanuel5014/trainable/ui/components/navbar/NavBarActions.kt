@@ -42,13 +42,28 @@ val ExpressiveNavBarHeight = ExpressiveNavFabSize + ExpressiveNavBottomLift
 @Composable
 fun navBarBottomClearance(): Dp =
     if (LocalNavBarStyle.current == NavBarStyle.Expressive) {
-        ExpressiveNavBarHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp
+        ExpressiveNavBarHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp + livePillRoom()
     } else if (LocalNavBarStyle.current == NavBarStyle.Floating) {
         // The bar and the button over it, with room to read the last card
         150.dp + floatingNavSystemInset()
     } else {
-        100.dp + floatingNavSystemInset()
+        100.dp + floatingNavSystemInset() + livePillRoom()
     }
+
+/** The classic bar, over the system's own. */
+internal val ClassicNavBarHeight = 80.dp
+
+/** Between the pill of the workout in progress and the bar under it, where the two are not the floating ones. */
+internal val LivePillLift = 8.dp
+
+/**
+ * What the pill of the workout in progress takes over the classic and the expressive bar, for what the pages keep at
+ * their bottom. The floating bar always leaves room for its button, where the pill goes.
+ */
+@Composable
+fun livePillRoom(): Dp =
+    if (LocalNavBarStyle.current == NavBarStyle.Floating || LivePillManager.pill == null) 0.dp
+    else FloatingNavBar.ActionHeight + LivePillLift
 
 /**
  * Height of the system bar the floating navbar must stay above: the 3-button bar on Android. It is 0 with gesture

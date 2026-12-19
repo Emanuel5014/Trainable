@@ -419,14 +419,18 @@ class MainActivity : FragmentActivity() {
                             currentDestination.hasRoute(WorkoutExecution::class) == false &&
                             BottomBarManager.isVisibleOverride && !BottomBarManager.nativeViewShown
 
-                        if (navBarStyle == NavBarStyle.Floating) AnimatedVisibility(
+                        AnimatedVisibility(
                             visible = showBottomBar,
                             modifier = Modifier.align(Alignment.BottomCenter),
                             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
                         ) {
                             CompositionLocalProvider(LocalAppGlassBackdrop provides (if (glassNavAction) glassBackdrop else null)) {
-                                com.emanuel5014.trainable.ui.components.FloatingNavActions(pagerState = pagerState, hazeState = hazeState)
+                                if (navBarStyle == NavBarStyle.Floating) {
+                                    com.emanuel5014.trainable.ui.components.FloatingNavActions(pagerState = pagerState, hazeState = hazeState)
+                                } else {
+                                    com.emanuel5014.trainable.ui.components.LivePillOverBar(pagerState = pagerState, hazeState = hazeState)
+                                }
                             }
                         }
                         AnimatedVisibility(

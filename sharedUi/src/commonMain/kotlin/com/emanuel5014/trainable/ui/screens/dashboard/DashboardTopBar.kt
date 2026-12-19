@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -50,9 +49,7 @@ import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.SectionHeader
 import com.emanuel5014.trainable.ui.redesign.SectionTopBar
-import com.emanuel5014.trainable.ui.redesign.SelectionTopBar
 import com.emanuel5014.trainable.ui.redesign.TopBarProgress
-import com.emanuel5014.trainable.ui.redesign.TopCircleButton
 import com.emanuel5014.trainable.ui.redesign.pivotAction
 import com.emanuel5014.trainable.ui.redesign.pivotActionContent
 import com.emanuel5014.trainable.ui.redesign.topControl
@@ -71,7 +68,7 @@ private val ChipWide = 178.dp
 /**
  * The Dashboard's top bar, over the page: the logo (three taps open the physical checks), the small title that
  * appears as the big one scrolls away ([titleAlpha]) and the membership chip that shrinks to its avatar ([collapse]
- * 0 → 1). While cards are selected it holds their count and the delete and close buttons instead.
+ * 0 → 1).
  */
 @Composable
 internal fun DashboardTopBar(
@@ -83,20 +80,10 @@ internal fun DashboardTopBar(
     profile: ProfileLook,
     avatarPhoto: ImageBitmap?,
     expiryMillis: Long?,
-    isSelectionMode: Boolean,
-    selectedCount: Int,
-    onClearSelection: () -> Unit,
-    onDeleteSelection: () -> Unit,
     onLogoTripleClick: () -> Unit,
     onMembershipClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (isSelectionMode) {
-        SelectionTopBar(count = selectedCount, colors = colors, onClear = onClearSelection, modifier = modifier) {
-            TopCircleButton(Icons.Rounded.DeleteSweep, null, colors, tint = Error, onClick = onDeleteSelection)
-        }
-        return
-    }
     SectionTopBar(
         title = title,
         titleAlpha = { titleAlpha },

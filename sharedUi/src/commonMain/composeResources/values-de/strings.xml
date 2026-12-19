@@ -2102,7 +2102,7 @@
     <string name="guide_tip_detail_week">Wochen</string>
     <string name="guide_tip_detail_week_body">Tippe auf eine Woche, um ihren Plan zu sehen. Starten beginnt dann mit der angezeigten Woche.</string>
     <string name="guide_tip_dashboard_resume">Ein offenes Training</string>
-    <string name="guide_tip_dashboard_resume_body">Tippe darauf, um dort weiterzumachen. Wische nach links, um es zu verwerfen.</string>
+    <string name="guide_tip_dashboard_resume_body">Tippe darauf, um dort weiterzumachen. Zum Verwerfen öffne es und wähle „Training abbrechen“ in seinen Aktionen.</string>
     <string name="guide_tip_dashboard_quick">Schnelles Training</string>
     <string name="guide_tip_dashboard_quick_body">Ohne Routine: Starte sofort und wähle die Übungen unterwegs. Später kannst du daraus eine Routine machen.</string>
     <string name="guide_tip_dashboard_logo">Eine versteckte Tür</string>

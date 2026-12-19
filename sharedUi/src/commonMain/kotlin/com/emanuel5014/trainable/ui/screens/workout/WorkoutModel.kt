@@ -2885,7 +2885,7 @@ class WorkoutModel(
                 }
             )
         }
-        val target = nextSetTarget()
+        val target = nextSetTarget() ?: nextSetLeft()
         val next = target?.let { t ->
             val info = t.info
             val ex = state.exercises.getOrNull(t.exerciseIndex)
@@ -3094,6 +3094,21 @@ class WorkoutModel(
             return NextSetTarget(index, exState.sets.indexOfFirst { !it.isCompleted }, info)
         }
         return null
+    }
+
+    /**
+     * The first set left after the exercise of the lifter, then before it: what the pill of the workout shows when the
+     * screen was closed on an exercise already done, with the one after it done too. Null during a mini-set pause.
+     */
+    private fun nextSetLeft(): NextSetTarget? {
+        val state = _state.value
+        if (state.miniSet?.takeIf { !it.awaitingReps } != null) return null
+        val lifter = lifterExerciseIndex()
+        val (before, after) = state.exercises.indices.partition { it < lifter }
+        return (after + before).firstNotNullOfOrNull { index ->
+            val exState = state.exercises[index]
+            nextSetInfoOf(exState)?.let { NextSetTarget(index, exState.sets.indexOfFirst { set -> !set.isCompleted }, it) }
+        }
     }
 
     /**

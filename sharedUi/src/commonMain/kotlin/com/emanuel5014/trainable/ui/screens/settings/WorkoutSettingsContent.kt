@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Scale
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.SpaceDashboard
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
@@ -48,8 +47,6 @@ import com.emanuel5014.trainable.sharedui.resources.auto_stop_cardio_at_target
 import com.emanuel5014.trainable.sharedui.resources.auto_stop_cardio_at_target_desc
 import com.emanuel5014.trainable.sharedui.resources.auto_stop_time_weight_at_target
 import com.emanuel5014.trainable.sharedui.resources.auto_stop_time_weight_at_target_desc
-import com.emanuel5014.trainable.sharedui.resources.dashboard_workout_mode
-import com.emanuel5014.trainable.sharedui.resources.dashboard_workout_mode_desc
 import com.emanuel5014.trainable.sharedui.resources.deload_counts_for_goal
 import com.emanuel5014.trainable.sharedui.resources.deload_counts_for_goal_desc
 import com.emanuel5014.trainable.sharedui.resources.deload_weight_percent
@@ -154,18 +151,12 @@ private fun DuringWorkoutCard(state: SettingsState) {
     val rpeEnabled by state.rpeEnabled.collectAsState()
     val rpeScale by state.rpeScale.collectAsState()
     val exerciseSetupVisible by state.exerciseSetupVisible.collectAsState()
-    val dashboardWorkoutMode by state.dashboardWorkoutMode.collectAsState()
     SettingsCard {
-        // While a workout runs the dashboard puts the rest, its buttons and the exercise list on top
-        SettingsToggleRow(
-            stringResource(Res.string.dashboard_workout_mode), dashboardWorkoutMode, state::setDashboardWorkoutMode,
-            icon = Icons.Rounded.SpaceDashboard, description = stringResource(Res.string.dashboard_workout_mode_desc)
-        )
         SettingsToggleRow(
             stringResource(Res.string.workout_timer), workoutTimerEnabled, state::setWorkoutTimerEnabled,
             icon = Icons.Rounded.Timer, description = stringResource(Res.string.workout_timer_desc)
         )
-        // The running clock of the workout under its name (the dashboard always shows it)
+        // The running clock of the workout under its name (the pill of the workout in progress always shows it)
         SettingsToggleRow(
             stringResource(Res.string.show_workout_elapsed), showWorkoutElapsed, state::setShowWorkoutElapsed,
             icon = Icons.Rounded.Schedule, description = stringResource(Res.string.show_workout_elapsed_desc)

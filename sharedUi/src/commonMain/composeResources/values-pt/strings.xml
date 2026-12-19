@@ -2125,7 +2125,7 @@
     <string name="guide_tip_detail_week">Semanas</string>
     <string name="guide_tip_detail_week_body">Toque em uma semana para ver o que ela pede. Começar inicia a semana que você está vendo.</string>
     <string name="guide_tip_dashboard_resume">Um treino em aberto</string>
-    <string name="guide_tip_dashboard_resume_body">Toque para retomar de onde parou. Deslize para a esquerda para descartar.</string>
+    <string name="guide_tip_dashboard_resume_body">Toque para retomar de onde parou. Para descartar, abra-o e escolha “Cancelar Treino” nas ações.</string>
     <string name="guide_tip_dashboard_quick">Treino rápido</string>
     <string name="guide_tip_dashboard_quick_body">Sem rotina: comece já e escolha os exercícios na hora. Depois você pode transformar em uma rotina.</string>
     <string name="guide_tip_dashboard_logo">Uma porta escondida</string>

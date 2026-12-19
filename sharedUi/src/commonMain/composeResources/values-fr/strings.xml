@@ -2129,7 +2129,7 @@
     <string name="guide_tip_detail_week">Semaines</string>
     <string name="guide_tip_detail_week_body">Touche une semaine pour voir son contenu. Commencer démarre alors la semaine affichée.</string>
     <string name="guide_tip_dashboard_resume">Un entraînement en cours</string>
-    <string name="guide_tip_dashboard_resume_body">Touche-le pour reprendre où tu en étais. Fais-le glisser à gauche pour le jeter.</string>
+    <string name="guide_tip_dashboard_resume_body">Touche-le pour reprendre où tu en étais. Pour le jeter, ouvre-le et choisis « Annuler l'Entraînement » dans ses actions.</string>
     <string name="guide_tip_dashboard_quick">Entraînement rapide</string>
     <string name="guide_tip_dashboard_quick_body">Sans routine : démarre tout de suite et choisis les exercices au fur et à mesure. Tu pourras en faire une routine ensuite.</string>
     <string name="guide_tip_dashboard_logo">Une porte cachée</string>

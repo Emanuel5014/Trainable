@@ -291,7 +291,7 @@ internal fun IosNavGraph(
         }
 
         val showBottomBar = navBackStackEntry?.destination?.hasRoute(MainTabs::class) == true && BottomBarManager.isVisibleOverride
-        if (navBarStyle == NavBarStyle.Floating) AnimatedVisibility(
+        AnimatedVisibility(
             visible = showBottomBar,
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
@@ -299,7 +299,13 @@ internal fun IosNavGraph(
         ) {
             androidx.compose.runtime.CompositionLocalProvider(
                 com.emanuel5014.trainable.ui.theme.LocalAppGlassBackdrop provides (if (glassNavAction) glassBackdrop else null)
-            ) { com.emanuel5014.trainable.ui.components.FloatingNavActions(pagerState = pagerState, hazeState = hazeState) }
+            ) {
+                if (navBarStyle == NavBarStyle.Floating) {
+                    com.emanuel5014.trainable.ui.components.FloatingNavActions(pagerState = pagerState, hazeState = hazeState)
+                } else {
+                    com.emanuel5014.trainable.ui.components.LivePillOverBar(pagerState = pagerState, hazeState = hazeState)
+                }
+            }
         }
         AnimatedVisibility(
             visible = showBottomBar,

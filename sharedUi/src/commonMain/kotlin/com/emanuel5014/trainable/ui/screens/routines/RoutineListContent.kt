@@ -121,6 +121,7 @@ import com.emanuel5014.trainable.ui.components.LocalHapticsSetting
 import com.emanuel5014.trainable.ui.components.NavBarAction
 import com.emanuel5014.trainable.ui.components.NavBarActionEffect
 import com.emanuel5014.trainable.ui.components.NavBarPage
+import com.emanuel5014.trainable.ui.components.livePillRoom
 import com.emanuel5014.trainable.ui.components.navBarBottomClearance
 import com.emanuel5014.trainable.ui.components.navBarCarriesActions
 import com.emanuel5014.trainable.ui.components.quickSwipeDanger
@@ -333,7 +334,7 @@ fun RoutineListContent(
                 shape = if (colors.material) RoundedCornerShape(20.dp) else CircleShape,
                 elevation = actionGlassElevation(actionGlass),
                 modifier = Modifier
-                    .padding(bottom = 80.dp)
+                    .padding(bottom = 80.dp + livePillRoom())
                     .guideAnchor(GuideTip.RoutinesCreate, enabled = !selecting)
                     .actionGlass(actionGlass, colors.action, cornerRadius = if (colors.material) 20.dp else null)
             )

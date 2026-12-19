@@ -2,11 +2,13 @@ package com.emanuel5014.trainable.ui.components
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import com.emanuel5014.trainable.sharedui.resources.close
 import androidx.compose.ui.layout.layout
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -22,8 +24,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,6 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -53,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.innerShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -78,6 +85,8 @@ import com.emanuel5014.trainable.sharedui.resources.live_pill_rest
 import com.emanuel5014.trainable.sharedui.resources.live_pill_workout
 import com.emanuel5014.trainable.sharedui.resources.next_set_done
 import com.emanuel5014.trainable.sharedui.resources.skip_rest
+import com.emanuel5014.trainable.data.model.NavBarStyle
+import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.guide.guideAnchor
 import com.emanuel5014.trainable.ui.guide.guideCover
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
@@ -120,8 +129,8 @@ fun Modifier.navFrost(state: HazeState, tint: Color): Modifier = hazeEffect(stat
 data class LivePill(
     val session: SessionWithPlanName,
     val snapshot: LiveWorkoutSnapshot?,
-    /** The Dashboard is showing the same workout in its own card right now: no pill there. */
-    val shownOnDashboard: Boolean,
+    /** The Dashboard has a window open over the page: no pill there. */
+    val hiddenOnDashboard: Boolean,
     val onOpen: () -> Unit,
     val onSkipRest: () -> Unit,
     /** Opens the workout and ticks the set of this token. */
@@ -152,6 +161,11 @@ fun LivePillEffect(pill: LivePill?) {
 }
 
 private val PillGap = 8.dp
+/** The glow inside the pill at its fullest. */
+private const val GlowAlpha = 0.45f
+
+/** How long the wave of the ring takes to go on by one crest. */
+private const val WaveSeconds = 1.2f
 
 /**
  * What floats over the floating bar, fixed while the tabs change: one button for the whole app, which only changes
@@ -174,9 +188,7 @@ fun FloatingNavActions(pagerState: PagerState, hazeState: HazeState, modifier: M
     SideEffect { if (items.isNotEmpty()) retainedItems = items }
 
     val colors = rememberRedesignColors()
-    val live = LivePillManager.pill?.takeIf { !(page == NavBarPage.Dashboard && it.shownOnDashboard) }
-    var retainedLive by remember { mutableStateOf(live) }
-    LaunchedEffect(live) { if (live != null) retainedLive = live }
+    val live = livePillOn(page)
     val face = action?.let { ButtonFace(it.icon, it.label, showLabel = live == null) }
     val buttonWidth = remember { floatArrayOf(0f) }
 
@@ -194,18 +206,12 @@ fun FloatingNavActions(pagerState: PagerState, hazeState: HazeState, modifier: M
                 .fillMaxWidth()
                 .padding(horizontal = FloatingNavBar.Margin)
                 .padding(bottom = FloatingNavBar.Margin + FloatingNavBar.Height + FloatingNavBar.ActionGap + floatingNavSystemInset()),
-            horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.End),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = live != null,
-                    enter = fadeIn(tween(RedesignMotion.OPEN)) + scaleIn(tween(RedesignMotion.OPEN, easing = RedesignMotion.Open), 0.8f, TransformOrigin(1f, 0.5f)),
-                    exit = fadeOut(tween(RedesignMotion.CLOSE)) + scaleOut(tween(RedesignMotion.CLOSE), 0.8f, TransformOrigin(1f, 0.5f))
-                ) {
-                    (live ?: retainedLive)?.let { LiveWorkoutPill(it, colors, hazeState) }
-                }
-            }
+            LivePillPlace(live, colors, hazeState, Modifier.weight(1f))
+            // Alone, the pill sits at the margin: the gap goes with the button
+            val gap by animateDpAsState(if (action != null) PillGap else 0.dp, tween(RedesignMotion.OPEN, easing = RedesignMotion.Open), label = "pillGap")
+            Spacer(Modifier.width(gap))
             Box(contentAlignment = Alignment.BottomEnd) {
                 NavActionButton(
                     target = face,
@@ -241,6 +247,44 @@ fun FloatingNavActions(pagerState: PagerState, hazeState: HazeState, modifier: M
     }
 }
 
+@Composable
+private fun livePillOn(page: Int): LivePill? = LivePillManager.pill?.takeIf { !(page == NavBarPage.Dashboard && it.hiddenOnDashboard) }
+
+/** Where the pill comes and goes, at the right end. */
+@Composable
+private fun LivePillPlace(live: LivePill?, colors: RedesignColors, hazeState: HazeState, modifier: Modifier = Modifier) {
+    var retained by remember { mutableStateOf(live) }
+    LaunchedEffect(live) { if (live != null) retained = live }
+    Box(modifier, contentAlignment = Alignment.CenterEnd) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = live != null,
+            enter = fadeIn(tween(RedesignMotion.OPEN)) + scaleIn(tween(RedesignMotion.OPEN, easing = RedesignMotion.Open), 0.8f, TransformOrigin(1f, 0.5f)),
+            exit = fadeOut(tween(RedesignMotion.CLOSE)) + scaleOut(tween(RedesignMotion.CLOSE), 0.8f, TransformOrigin(1f, 0.5f))
+        ) {
+            // The pill is as tall as the button beside it, so its two lines stop growing before they leave it
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.1f))) {
+                (live ?: retained)?.let { LiveWorkoutPill(it, colors, hazeState) }
+            }
+        }
+    }
+}
+
+/**
+ * The workout in progress over the bars that have no floating button of their own over them: the classic one, and the
+ * expressive one, whose button is beside it. The pages make room for it ([livePillRoom]).
+ */
+@Composable
+fun LivePillOverBar(pagerState: PagerState, hazeState: HazeState, modifier: Modifier = Modifier) {
+    val page by remember(pagerState) { derivedStateOf { NavBarActionManager.section ?: pagerState.targetPage } }
+    val system = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bar = if (LocalNavBarStyle.current == NavBarStyle.Expressive) ExpressiveNavBarHeight else ClassicNavBarHeight
+    LivePillPlace(
+        livePillOn(page), rememberRedesignColors(), hazeState,
+        modifier.fillMaxWidth().padding(horizontal = FloatingNavBar.Margin).padding(bottom = bar + system + LivePillLift)
+    )
+}
+
 /** "ALLENAMENTO · 18:42" and the exercise to do, or the rest and the set after it; its border breathes. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -267,23 +311,32 @@ private fun LiveWorkoutPill(pill: LivePill, colors: RedesignColors, hazeState: H
             .fillMaxWidth()
             .height(FloatingNavBar.ActionHeight)
             .guideCover("livepill")
+            .guideAnchor(GuideTip.DashboardResume, onCover = true)
             .clip(shape)
             .navFrost(hazeState, navFrost(colors))
             .background(colors.accent.copy(alpha = if (colors.dark) 0.18f else 0.12f))
             .drawWithContent {
                 drawContent()
                 // The accent ring from 1 to 2 dp, all inside the shape
-                val ring = lerp(1f, 2f, breath?.value ?: 0f).dp.toPx()
+                val t = breath?.value ?: 0.4f
+                val ring = lerp(1f, 2f, t).dp.toPx()
                 drawRoundRect(
-                    color = colors.accent.copy(alpha = lerp(0.55f, 1f, breath?.value ?: 0f)),
+                    color = colors.accent.copy(alpha = lerp(0.45f, 1f, t)),
                     topLeft = Offset(ring / 2, ring / 2),
                     size = Size(size.width - ring, size.height - ring),
                     cornerRadius = CornerRadius((size.height - ring) / 2),
                     style = Stroke(ring)
                 )
             }
+            // and the glow that comes in with it
+            .innerShadow(shape) {
+                radius = 12.dp.toPx()
+                spread = 1.dp.toPx()
+                color = colors.accent
+                alpha = GlowAlpha * (breath?.value ?: 0f)
+            }
             .clickable(role = Role.Button, onClickLabel = back) { pill.onOpen() }
-            .padding(6.dp),
+            .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // The number that matters: the time left, or the set to do over how many
@@ -297,7 +350,8 @@ private fun LiveWorkoutPill(pill: LivePill, colors: RedesignColors, hazeState: H
                 val stroke = with(LocalDensity.current) { Stroke(3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round) }
                 CircularWavyProgressIndicator(
                     progress = { progress }, modifier = Modifier.size(36.dp), color = colors.accent, trackColor = colors.track,
-                    stroke = stroke, trackStroke = stroke, gapSize = 2.dp, wavelength = 10.dp, waveSpeed = 0.dp,
+                    stroke = stroke, trackStroke = stroke, gapSize = 2.dp, wavelength = 10.dp,
+                    waveSpeed = if (reduceMotion) 0.dp else 10.dp / WaveSeconds,
                     amplitude = { p -> if (p <= 0.02f || p >= 0.98f) 0f else 1f }
                 )
             }
@@ -347,7 +401,7 @@ private fun LiveWorkoutPill(pill: LivePill, colors: RedesignColors, hazeState: H
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(if (skip) colors.done else colors.action)
+                    .background(colors.action)
                     .clickable(role = Role.Button) {
                         if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         if (token != null) pill.onSetDone(token) else pill.onSkipRest()
@@ -357,7 +411,7 @@ private fun LiveWorkoutPill(pill: LivePill, colors: RedesignColors, hazeState: H
             ) {
                 Icon(
                     if (skip) Icons.Rounded.SkipNext else Icons.Rounded.Check, contentDescription = null,
-                    tint = if (skip) colors.onDone else colors.onAction, modifier = Modifier.size(20.dp)
+                    tint = colors.onAction, modifier = Modifier.size(20.dp)
                 )
             }
         }

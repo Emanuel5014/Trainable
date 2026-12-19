@@ -2103,7 +2103,7 @@
     <string name="guide_tip_detail_week">Weeks</string>
     <string name="guide_tip_detail_week_body">Tap a week to see what it asks for. Start then begins the week you are looking at.</string>
     <string name="guide_tip_dashboard_resume">A workout left open</string>
-    <string name="guide_tip_dashboard_resume_body">Tap it to pick it up where you left. Swipe it left to throw it away.</string>
+    <string name="guide_tip_dashboard_resume_body">Tap it to pick it up where you left. To throw it away, open it and choose “Cancel Workout” from its actions.</string>
     <string name="guide_tip_dashboard_quick">Quick workout</string>
     <string name="guide_tip_dashboard_quick_body">No routine needed: start now and pick the exercises as you go. You can turn it into a routine later.</string>
     <string name="guide_tip_dashboard_logo">A hidden door</string>

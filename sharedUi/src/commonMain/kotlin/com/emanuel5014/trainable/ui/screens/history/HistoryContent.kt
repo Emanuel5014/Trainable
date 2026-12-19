@@ -131,6 +131,7 @@ import com.emanuel5014.trainable.ui.components.NavBarActionEffect
 import com.emanuel5014.trainable.ui.components.NavBarMenuItem
 import com.emanuel5014.trainable.ui.components.NavBarPage
 import com.emanuel5014.trainable.ui.components.journal.JournalSheet
+import com.emanuel5014.trainable.ui.components.livePillRoom
 import com.emanuel5014.trainable.ui.components.navBarBottomClearance
 import com.emanuel5014.trainable.ui.components.navBarCarriesActions
 import com.emanuel5014.trainable.ui.components.quickSwipeDanger
@@ -385,7 +386,7 @@ fun HistoryContent(
             floatingActionButton = {
                 if (showOwnFab && !uiState.isSelectionMode) {
                     FloatingActionButtonMenu(
-                        modifier = Modifier.padding(bottom = 60.dp).offset(x = 12.dp).zIndex(10f)
+                        modifier = Modifier.padding(bottom = 60.dp + livePillRoom()).offset(x = 12.dp).zIndex(10f)
                             .guideAnchor(GuideTip.HistoryAdd, enabled = !fabMenuExpanded),
                         expanded = fabMenuExpanded,
                         button = {

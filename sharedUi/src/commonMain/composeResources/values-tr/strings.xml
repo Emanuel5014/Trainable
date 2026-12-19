@@ -2101,7 +2101,7 @@
     <string name="guide_tip_detail_week">Haftalar</string>
     <string name="guide_tip_detail_week_body">Ne istediğini görmek için bir haftaya dokun. Başla, baktığın haftadan başlatır.</string>
     <string name="guide_tip_dashboard_resume">Yarım kalan antrenman</string>
-    <string name="guide_tip_dashboard_resume_body">Kaldığın yerden devam etmek için dokun. Atmak için sola kaydır.</string>
+    <string name="guide_tip_dashboard_resume_body">Kaldığın yerden devam etmek için dokun. Atmak için aç ve işlemlerinden “Antrenmanı İptal Et”i seç.</string>
     <string name="guide_tip_dashboard_quick">Hızlı antrenman</string>
     <string name="guide_tip_dashboard_quick_body">Program gerekmez: hemen başla, egzersizleri o anda seç. Sonra bunu bir programa çevirebilirsin.</string>
     <string name="guide_tip_dashboard_logo">Gizli bir kapı</string>

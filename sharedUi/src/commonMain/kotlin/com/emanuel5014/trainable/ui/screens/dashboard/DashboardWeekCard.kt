@@ -145,9 +145,13 @@ internal fun WeekCard(
     }
 }
 
+/** The wave of the weekly goal in Material, and how long it takes to go on by one crest. */
+private val GoalWave = 20.dp
+private const val WaveSeconds = 1.4f
+
 /**
  * The weekly goal, with "done/goal" inside: in Ritmo a ring of [goal] segments, the done ones in the accent colour and
- * the next one thicker and breathing; in Material the wavy ring.
+ * the next one thicker and breathing; in Material the wavy ring, whose wave travels.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -158,6 +162,8 @@ private fun GoalRing(done: Int, goal: Int, colors: RedesignColors, isActive: Boo
     Box(modifier.size(76.dp), contentAlignment = Alignment.Center) {
         if (colors.material) {
             val stroke = with(LocalDensity.current) { Stroke(7.dp.toPx(), cap = StrokeCap.Round) }
+            // The wave travels while the Dashboard is on screen, a crest every [WaveSeconds]
+            val travels = isActive && !rememberReduceMotion()
             CircularWavyProgressIndicator(
                 progress = { (reached.value / segments).coerceIn(0f, 1f) },
                 modifier = Modifier.size(76.dp),
@@ -167,8 +173,8 @@ private fun GoalRing(done: Int, goal: Int, colors: RedesignColors, isActive: Boo
                 trackStroke = stroke,
                 gapSize = 5.dp,
                 amplitude = { p -> if (p <= 0.02f || p >= 0.98f) 0f else 1f },
-                wavelength = 20.dp,
-                waveSpeed = 0.dp
+                wavelength = GoalWave,
+                waveSpeed = if (travels) GoalWave / WaveSeconds else 0.dp
             )
             Text("$done/$goal", fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, color = colors.on, maxLines = 1)
         } else {
@@ -351,28 +357,5 @@ internal fun DashboardActionLine(
                 )
             }
         }
-    }
-}
-
-/** An action on its own card, above or under the week card: same line, a smaller card. Picked cards take the accent. */
-@Composable
-internal fun DashboardActionCard(
-    action: DashboardAction,
-    meta: String?,
-    colors: RedesignColors,
-    isSelected: Boolean,
-    isSelectionMode: Boolean,
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)?,
-    modifier: Modifier = Modifier
-) {
-    RedesignCard(
-        body = if (isSelected) lerp(colors.cardMid, colors.accent, 0.18f) else colors.cardMid,
-        radius = Redesign.CardRadius,
-        onClick = onClick,
-        onLongClick = onLongClick,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        DashboardActionLine(action, meta, colors, isSelected = isSelected, isSelectionMode = isSelectionMode)
     }
 }

@@ -1,5 +1,17 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
+import com.emanuel5014.trainable.sharedui.resources.delete
+import com.emanuel5014.trainable.ui.components.QuickSwipeBox
+import com.emanuel5014.trainable.ui.components.quickSwipeDanger
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignCard
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.components.timeGone
 import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
@@ -47,7 +59,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -105,34 +116,20 @@ import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import com.emanuel5014.trainable.ui.theme.ResponsiveSize
 import com.emanuel5014.trainable.ui.theme.Shapes
 import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.util.WeightUnitConverter
 import kotlinx.coroutines.delay
 import com.emanuel5014.trainable.ui.components.rememberWorkoutElapsed
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 import com.emanuel5014.trainable.ui.util.lowercaseUi
 
-private fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()
-
-/**
- * The clock the live card reads: every second while something counts and the dashboard is on screen, every half
- * minute otherwise (the elapsed minutes), never while off screen.
+/*
+ * PARKED since 2026-12-19: nothing on screen comes from this file. The amber card of the workout in progress, the cards of the other
+ * unfinished workouts and the "workout mode" of the Dashboard gave way to the pill over the bar (LiveWorkoutPill),
+ * which is how the redesign picks a workout up again. Kept to bring them back: DashboardContent as it was in commit
+ * 3eed65e1 shows how they were wired, with the swipe to delete, the selection and the switch in the settings and in
+ * the onboarding. The switch's value is still stored and backed up (UserPreferencesRepository.dashboardWorkoutMode).
  */
-@Composable
-internal fun rememberLiveNow(isActive: Boolean, counting: Boolean): Long {
-    var now by remember { mutableLongStateOf(nowMillis()) }
-    LaunchedEffect(isActive, counting) {
-        now = nowMillis()
-        while (isActive) {
-            val step = if (counting) 1000L - now % 1000L else 30_000L
-            delay(step)
-            now = nowMillis()
-        }
-    }
-    return now
-}
 
 /** True while the card shows a number that moves every second. */
 internal val LiveWorkoutUi.counts: Boolean
@@ -151,12 +148,6 @@ private fun clock(seconds: Int): String {
 private fun elapsedText(minutes: Int): String =
     if (minutes < 60) stringResource(Res.string.dashboard_live_minutes, minutes.toString())
     else stringResource(Res.string.dashboard_live_hours, (minutes / 60).toString(), (minutes % 60).toString().padStart(2, '0'))
-
-/** "50 kg × 8", or the whole value of a timed or cardio set. */
-fun LiveNextSet.loadText(): String = text ?: run {
-    val weightText = WeightUnitConverter.formatWithUnit(WeightUnitConverter.convertDisplay(weight, weightUnit), weightUnit)
-    "$weightText × ${repsLabel ?: reps}"
-}
 
 private val LiveNextSet.icon: ImageVector
     get() = when (kind) {
@@ -912,4 +903,99 @@ internal fun WorkoutModePreview() {
             }
         }
     }
+}
+
+/**
+ * Fixed warm colour of an unfinished workout. Like the red of an expired membership it does not follow the palette,
+ * so "resume" stands out even with Monochrome or dynamic colours.
+ */
+internal val ResumeAmber = Color(0xFFFFA94D)
+internal val ResumeInk = Color(0xFF1A1A1A)
+
+/** The amber gradient of an unfinished workout, with the membership card's light/dark strength. */
+@Composable
+internal fun resumeBrush(): Brush {
+    val isDark = with(MaterialTheme.colorScheme.surface) { red + green + blue < 1.5f }
+    return Brush.linearGradient(
+        if (isDark) listOf(ResumeAmber.copy(alpha = 0.9f), ResumeAmber.copy(alpha = 0.6f))
+        else listOf(ResumeAmber.copy(alpha = 0.45f), ResumeAmber.copy(alpha = 0.25f))
+    )
+}
+
+/**
+ * Swipe left to ask for deleting an unfinished workout (the dialog does the deleting); the card springs back. A fast
+ * flick changes tab instead, and the delete needs a real drag that fires when the finger is lifted.
+ */
+@Composable
+internal fun SessionSwipeToDelete(
+    enabled: Boolean,
+    onDeleteRequest: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+
+    QuickSwipeBox(
+        startToEnd = null,
+        endToStart = if (enabled) quickSwipeDanger(Icons.Rounded.DeleteSweep, stringResource(Res.string.delete)) else null,
+        onSwiped = { direction ->
+            if (direction == SwipeToDismissBoxValue.EndToStart) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onDeleteRequest()
+            }
+        },
+        shape = RoundedCornerShape(Redesign.CardRadius)
+    ) {
+        content()
+    }
+}
+
+/** An action on its own card, above or under the week card: same line, a smaller card. Picked cards take the accent. */
+@Composable
+internal fun DashboardActionCard(
+    action: DashboardAction,
+    meta: String?,
+    colors: RedesignColors,
+    isSelected: Boolean,
+    isSelectionMode: Boolean,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    RedesignCard(
+        body = if (isSelected) lerp(colors.cardMid, colors.accent, 0.18f) else colors.cardMid,
+        radius = Redesign.CardRadius,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        DashboardActionLine(action, meta, colors, isSelected = isSelected, isSelectionMode = isSelectionMode)
+    }
+}
+
+/**
+ * One wave flowing across the whole resume card, the same family as the weekly goal's wave. [phase] runs 0..1, one
+ * wavelength.
+ */
+internal fun DrawScope.drawResumeWave(phase: Float) {
+    val wavelength = size.width / 2f
+    drawPath(
+        wavePath(baseline = size.height * 0.58f, amplitude = 7.dp.toPx(), wavelength, shift = -phase * wavelength),
+        color = Color.White.copy(alpha = 0.18f)
+    )
+}
+
+/** A filled wave from [baseline] down to the bottom edge, moved sideways by [shift]. */
+private fun DrawScope.wavePath(baseline: Float, amplitude: Float, wavelength: Float, shift: Float): Path = Path().apply {
+    val half = wavelength / 2f
+    var x = -wavelength + shift % wavelength - wavelength
+    moveTo(x, size.height)
+    lineTo(x, baseline)
+    var up = true
+    while (x < size.width + wavelength) {
+        quadraticTo(x + half / 2f, baseline + if (up) -amplitude else amplitude, x + half, baseline)
+        x += half
+        up = !up
+    }
+    lineTo(x, size.height)
+    close()
 }
