@@ -80,16 +80,9 @@ interface PlatformGlass {
     @Composable
     fun GlassToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit, background: Color, enabled: Boolean) {}
 
-    /** The recording the glass cards of a screen frost (its background); null while card glass is off. */
+    /** The recording the glass cards of a screen frost, where its background moves; null while card glass is off. */
     @Composable
     fun rememberCardSource(): CardGlassSource? = null
-
-    /**
-     * The redesign's own frost, for the cards over a background drawing while card glass is off: blur and colour,
-     * with no lens, rim or reflection. The card's body is drawn as given, so it has to be see-through already.
-     */
-    @Composable
-    fun rememberFrostSource(): CardGlassSource? = null
 
     /**
      * Put inside a sheet or dialog that should open without the blur behind it. With [lingers] the blur stays off a

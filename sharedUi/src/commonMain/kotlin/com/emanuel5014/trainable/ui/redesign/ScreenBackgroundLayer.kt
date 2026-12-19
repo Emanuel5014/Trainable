@@ -1,17 +1,13 @@
 package com.emanuel5014.trainable.ui.redesign
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -43,68 +39,56 @@ fun ScreenBackgroundLayer(
     modifier: Modifier = Modifier,
     photo: ImageBitmap? = null
 ) {
-    val intensity = background.intensity.coerceIn(0f, 1f)
-    val blur = background.blur.coerceIn(0f, 1f)
-    Box(modifier.background(colors.page).graphicsLayer()) {
-        when (background.style) {
-            ScreenBackgroundStyle.Logo -> LogoBackground(colors, intensity, blur)
-            ScreenBackgroundStyle.Photo ->
-                if (photo != null) PhotoBackground(photo, intensity, blur) else LogoBackground(colors, intensity, blur)
-            ScreenBackgroundStyle.None -> Unit
-        }
-        if (background.style != ScreenBackgroundStyle.None) {
-            Canvas(Modifier.fillMaxSize()) {
-                // The page comes back at the top: the title and the top bar sit on it
-                drawRect(
-                    Brush.verticalGradient(
-                        0f to colors.page,
-                        0.2f to colors.page.copy(alpha = 0.7f),
-                        0.4f to Color.Transparent
-                    )
-                )
-            }
-        }
-    }
+    // Its own picture, kept: the glass over the page draws it again and again, and the logo's curves are not cheap
+    Spacer(modifier.graphicsLayer(
+        compositingStrategy = if (background.style == ScreenBackgroundStyle.None) CompositingStrategy.Auto else CompositingStrategy.Offscreen
+    ).drawBehind { drawScreenBackground(background, colors, photo) })
 }
 
-/** The user's photo over the page, filling the screen; the strength sets how much of the page shows through. */
-@Composable
-private fun PhotoBackground(photo: ImageBitmap, intensity: Float, blur: Float) {
-    val alpha = 0.25f + 0.75f * intensity
-    if (blur > 0f) {
-        BlurredBackground(photo, blur, alpha) { drawCropped(photo) }
-        return
+/** All of the background: the page, what the user wants on it, and the page again at the top, where the title and the bar sit. */
+private fun DrawScope.drawScreenBackground(background: ScreenBackground, colors: RedesignColors, photo: ImageBitmap?) {
+    drawRect(colors.page)
+    if (background.style == ScreenBackgroundStyle.None || size.minDimension < 1f) return
+    val intensity = background.intensity.coerceIn(0f, 1f)
+    val blur = background.blur.coerceIn(0f, 1f)
+    if (background.style == ScreenBackgroundStyle.Photo && photo != null) {
+        val alpha = 0.25f + 0.75f * intensity
+        if (blur > 0f) drawBlurred(photo, blur, alpha) { drawCropped(photo, 1f) } else drawCropped(photo, alpha)
+    } else {
+        // The mark alone: no glow around it. Blurred, it is drawn full on the page first, so that its strength stays its own
+        val mark = (if (colors.dark) 0.85f else 0.55f) * intensity
+        fun DrawScope.logo(alpha: Float) = drawLogo(colors, boxDp = 520f, leftDp = -65f, topFraction = 530f / FRAME_H, alpha = alpha)
+        if (blur > 0f) drawBlurred(Triple(colors.page, colors.gradientStart, colors.gradientEnd), blur, mark) {
+            drawRect(colors.page)
+            logo(1f)
+        } else logo(mark)
     }
-    Image(
-        bitmap = photo,
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        alpha = alpha,
-        modifier = Modifier.fillMaxSize()
-    )
+    drawRect(Brush.verticalGradient(0f to colors.page, 0.2f to colors.page.copy(alpha = 0.7f), 0.4f to Color.Transparent))
+}
+
+/** What the cards over [background] frost: the same drawing, livened up and blurred once (StillCards.kt). */
+internal fun behindCards(background: ScreenBackground, colors: RedesignColors, photo: ImageBitmap?): Behind {
+    if (background.style == ScreenBackgroundStyle.None) return Behind(colors.page, null)
+    val key = listOf("cards", background, photo, colors.page, colors.gradientStart, colors.gradientEnd, colors.dark)
+    return Behind(colors.page) { area, blur ->
+        BackgroundBlur.of(key, area, BackgroundBlur.ofSigma(blur * RADIUS_TO_SIGMA, area.width), ::livenUp) { drawScreenBackground(background, colors, photo) }
+    }
 }
 
 /** [drawing] out of focus, over the page as much as [alpha] says. It has to be opaque and is kept by its [key]. */
-@Composable
-private fun BlurredBackground(key: Any, blur: Float, alpha: Float, drawing: DrawScope.() -> Unit) = Spacer(
-    Modifier.fillMaxSize().drawWithCache {
-        val picture = if (size.minDimension >= 1f) BackgroundBlur.of(key, size, blur, drawing) else null
-        onDrawBehind {
-            if (picture != null) drawImage(
-                picture, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = alpha, filterQuality = FilterQuality.Medium
-            )
-        }
-    }
+private fun DrawScope.drawBlurred(key: Any, blur: Float, alpha: Float, drawing: DrawScope.() -> Unit) = drawImage(
+    BackgroundBlur.of(key, size, blur, drawing = drawing), dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+    alpha = alpha, filterQuality = FilterQuality.Medium
 )
 
 /** As [ContentScale.Crop]: the middle of the [photo], as large as it fills the area. */
-private fun DrawScope.drawCropped(photo: ImageBitmap) {
+private fun DrawScope.drawCropped(photo: ImageBitmap, alpha: Float) {
     val k = maxOf(size.width / photo.width, size.height / photo.height)
     val width = (size.width / k).roundToInt().coerceIn(1, photo.width)
     val height = (size.height / k).roundToInt().coerceIn(1, photo.height)
     drawImage(
         photo, srcOffset = IntOffset((photo.width - width) / 2, (photo.height - height) / 2), srcSize = IntSize(width, height),
-        dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium
+        dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = alpha, filterQuality = FilterQuality.Medium
     )
 }
 
@@ -134,15 +118,4 @@ private fun DrawScope.drawLogo(colors: RedesignColors, boxDp: Float, leftDp: Flo
             logoPaths.forEach { drawPath(it, brush, alpha = alpha) }
         }
     }
-}
-
-/** The mark alone: no glow around it. Blurred, it is drawn full on the page first, so that its strength stays its own. */
-@Composable
-private fun LogoBackground(colors: RedesignColors, intensity: Float, blur: Float) {
-    val mark = (if (colors.dark) 0.85f else 0.55f) * intensity
-    fun DrawScope.logo(alpha: Float) = drawLogo(colors, boxDp = 520f, leftDp = -65f, topFraction = 530f / FRAME_H, alpha = alpha)
-    if (blur > 0f) BlurredBackground(Triple(colors.page, colors.gradientStart, colors.gradientEnd), blur, mark) {
-        drawRect(colors.page)
-        logo(1f)
-    } else Canvas(Modifier.fillMaxSize()) { logo(mark) }
 }

@@ -19,15 +19,19 @@ internal object BackgroundBlur {
     private const val MAX_RADIUS = 56f
     private const val FRAME = 390f
 
+    /** The blur of [of] that has a gaussian of [sigma] points on a screen [width] wide. */
+    fun ofSigma(sigma: Float, width: Float): Float = (2f * sigma * FRAME / width / MAX_RADIUS).coerceAtLeast(0.01f)
+
     /** What was blurred last: going from page to page does not do it again (main thread only). */
     private class Entry(val key: Any, val width: Int, val height: Int, val blur: Float, val picture: ImageBitmap)
     private val kept = ArrayDeque<Entry>()
 
     /**
      * [drawing], which has to cover all of [size], blurred by [blur] (over 0, up to 1). The same [key], size and blur
-     * give back the same picture. Draw it stretched over the whole size: it is as small as its blur allows.
+     * give back the same picture. Draw it stretched over the whole size: it is as small as its blur allows. [change]
+     * touches its points before they are blurred, and has to be told by the [key] too.
      */
-    fun of(key: Any, size: Size, blur: Float, drawing: DrawScope.() -> Unit): ImageBitmap {
+    fun of(key: Any, size: Size, blur: Float, change: ((IntArray) -> Unit)? = null, drawing: DrawScope.() -> Unit): ImageBitmap {
         // A soft picture needs few points: its gaussian is never wider than four of them
         val radius = MAX_RADIUS * blur
         val width = minOf(FRAME * minOf(1f, 8f / radius), size.width).coerceAtLeast(48f).roundToInt()
@@ -38,6 +42,7 @@ internal object BackgroundBlur {
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(small), area, drawing)
         val pixels = IntArray(width * height)
         small.readPixels(pixels)
+        change?.invoke(pixels)
         blurPixels(pixels, width, height, sigma = radius / 2f * width / FRAME)
         val picture = imageBitmapOf(pixels, width, height)
         kept.addFirst(Entry(key, width, height, blur, picture))

@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -38,7 +40,8 @@ val LocalCardGlass = staticCompositionLocalOf<CardGlassSource?> { null }
 @Composable
 fun Modifier.redesignSurface(shape: Shape, body: Color, glassShape: () -> Shape = { shape }): Modifier {
     val glass = LocalCardGlass.current
-    return if (glass != null) glass.frost(this, glassShape, body) else background(body, shape)
+    if (glass != null) return glass.frost(this, glassShape, body)
+    return solidSurface(glassShape, body)?.let { then(it) } ?: background(body, shape)
 }
 
 /**
@@ -57,7 +60,7 @@ fun RedesignCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val rest = RoundedRectangle(radius)
-    val surface = if (onClick == null && onLongClick == null) Modifier.redesignSurface(rest, body).clip(rest) else {
+    val surface = if (onClick == null && onLongClick == null) Modifier.redesignSurface(rest, body).clip(RoundedCornerShape(radius)) else {
         val press = rememberRedesignPress()
         val shape = remember(press, radius) { CardShape(radius, press) }
         Modifier
@@ -69,10 +72,13 @@ fun RedesignCard(
     Column(modifier.then(surface).padding(contentPadding), content = content)
 }
 
-/** The outline of a card, continuous corners and all, while it gives way under the finger. */
+/**
+ * What a card cuts and touches, while it gives way under the finger. Its corners are plain round ones, half a point from
+ * the continuous ones of the surface: these are a free path, which is slow to cut with on every frame.
+ */
 internal class CardShape(private val radius: Dp, private val press: RedesignPress) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        press.card(radius).createOutline(size, layoutDirection, density)
+        press.cut(radius).createOutline(size, layoutDirection, density)
 }
 
 /** A round or pill-shaped control on the background (the + of the widgets), frosted like the cards. */
@@ -84,5 +90,5 @@ fun RedesignCapsule(
     content: @Composable BoxScope.() -> Unit
 ) {
     val shape = Capsule()
-    Box(modifier.redesignSurface(shape, body).clip(shape), contentAlignment = contentAlignment, content = content)
+    Box(modifier.redesignSurface(shape, body).clip(CircleShape), contentAlignment = contentAlignment, content = content)
 }

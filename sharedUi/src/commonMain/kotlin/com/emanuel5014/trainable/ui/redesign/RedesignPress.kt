@@ -160,6 +160,9 @@ internal fun RedesignPress.glass(shape: Shape): Shape =
 internal fun RedesignPress.card(radius: Dp): Shape =
     if (value == 0f) RoundedRectangle(radius) else RoundedRectangle(corner(radius.value, round = false, density = 1f).dp)
 
+/** [card] with plain round corners, to cut with. */
+internal fun RedesignPress.cut(radius: Dp): Shape = RoundedCornerShape(if (value == 0f) radius else corner(radius.value, round = false, density = 1f).dp)
+
 /** The smaller size of what is pressed; it goes before the background, to take the surface with it. */
 fun Modifier.pressShrink(press: RedesignPress): Modifier = graphicsLayer {
     val scale = press.scale(size.width / density, size.height / density)

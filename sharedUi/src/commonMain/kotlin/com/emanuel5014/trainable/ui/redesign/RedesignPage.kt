@@ -110,15 +110,18 @@ class SectionLook(
 fun rememberSectionLook(chosen: ScreenBackground): SectionLook {
     val solid = rememberRedesignColors()
     val background = if (solid.material) chosen.copy(style = ScreenBackgroundStyle.None) else chosen
-    val glass = LocalPlatformGlass.current
-    val lens = glass.rememberCardSource()
-    val frost = if (lens == null && background.style != ScreenBackgroundStyle.None) glass.rememberFrostSource() else null
-    val colors = if (frost == null) solid else remember(solid) {
+    val glass = LocalGlassSettings.current
+    val drawn = LocalPlatformGlass.current.hasSurfaceGlass
+    val lens = if (drawn && glass.isOn(GlassPart.Cards)) CardLens(glass) else null
+    val frosted = drawn && lens == null && background.style != ScreenBackgroundStyle.None
+    val colors = if (!frosted) solid else remember(solid) {
         solid.copy(cardMid = solid.cardVeil, cardHigh = solid.cardVeil, tile = solid.tile.copy(alpha = 0.86f))
     }
     // The photo is read only while it is in use
     val photo = rememberProfilePhoto(ProfilePhoto.Background, if (background.style == ScreenBackgroundStyle.Photo) background.photo else 0L)
-    val cardGlass = lens ?: frost
+    val cardGlass = remember(solid, background, photo, lens, frosted) {
+        if (lens != null || frosted) StillCards(behindCards(background, solid, photo), lens) else null
+    }
     return remember(solid, colors, background, photo, cardGlass) { SectionLook(solid, colors, background, photo, cardGlass) }
 }
 
