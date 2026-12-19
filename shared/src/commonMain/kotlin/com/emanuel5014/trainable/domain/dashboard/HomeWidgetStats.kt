@@ -34,7 +34,7 @@ data class WidgetSeries(
     val exerciseName: String? = null
 )
 
-/** Every widget's figures, ready for the Dashboard and for Statistics. */
+/** Every widget's figures, ready for the Dashboard. */
 data class HomeWidgetStats(val series: Map<HomeWidget, WidgetSeries> = emptyMap()) {
     operator fun get(widget: HomeWidget): WidgetSeries? = series[widget]
 }

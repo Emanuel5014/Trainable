@@ -86,14 +86,12 @@ import com.emanuel5014.trainable.data.model.HomeWidget
 import com.emanuel5014.trainable.domain.dashboard.HomeWidgetStats
 import com.emanuel5014.trainable.domain.dashboard.WidgetSeries
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.tab_analytics
 import com.emanuel5014.trainable.sharedui.resources.widget_add
 import com.emanuel5014.trainable.sharedui.resources.widget_duration
 import com.emanuel5014.trainable.sharedui.resources.widget_duration_caption
 import com.emanuel5014.trainable.sharedui.resources.widget_frequency
 import com.emanuel5014.trainable.sharedui.resources.widget_frequency_caption
 import com.emanuel5014.trainable.sharedui.resources.widget_frequency_unit
-import com.emanuel5014.trainable.sharedui.resources.widget_in_place
 import com.emanuel5014.trainable.sharedui.resources.widget_minutes_unit
 import com.emanuel5014.trainable.sharedui.resources.widget_no_data
 import com.emanuel5014.trainable.sharedui.resources.widget_on_home
@@ -260,7 +258,7 @@ internal fun WidgetsSection(
         if (widgets.isEmpty()) {
             RedesignCard(body = colors.cardMid, onClick = { onManage(plus.origin()) }, modifier = Modifier.pivotItem().fillMaxWidth()) {
                 Text(
-                    text = stringResource(Res.string.widgets_home_empty, stringResource(Res.string.tab_analytics)),
+                    text = stringResource(Res.string.widgets_home_empty),
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
                     fontWeight = FontWeight.Medium,
@@ -437,10 +435,7 @@ internal fun WidgetCard(
     }
 }
 
-/**
- * Where each widget lives: every one is either on the Dashboard or in Statistics, never both. Adding one here
- * takes it out of Statistics; removing it puts it back there.
- */
+/** Which widgets are on the Dashboard: each can be added and removed. */
 @Composable
 internal fun WidgetsSheet(
     onHome: List<HomeWidget>,
@@ -450,13 +445,12 @@ internal fun WidgetsSheet(
     onToggle: (HomeWidget, Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val statistics = stringResource(Res.string.tab_analytics)
     RedesignSheet(
         colors = colors, onDismiss = onDismiss, origin = origin,
         header = { SheetTitle(stringResource(Res.string.widgets_title), colors) }
     ) {
         Text(
-            text = stringResource(Res.string.widgets_sheet_text, statistics),
+            text = stringResource(Res.string.widgets_sheet_text),
             fontSize = 13.sp,
             lineHeight = 18.sp,
             fontWeight = FontWeight.Medium,
@@ -495,15 +489,11 @@ internal fun WidgetsSheet(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                if (home) Icons.Rounded.Home else Icons.Rounded.BarChart, contentDescription = null,
-                                tint = colors.onVariant, modifier = Modifier.size(12.dp)
-                            )
+                        if (home) Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Home, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(12.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                text = if (home) stringResource(Res.string.widget_on_home)
-                                else stringResource(Res.string.widget_in_place, statistics),
+                                text = stringResource(Res.string.widget_on_home),
                                 fontSize = 12.sp,
                                 lineHeight = 16.sp,
                                 fontWeight = FontWeight.Medium,

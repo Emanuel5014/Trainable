@@ -202,7 +202,7 @@ internal fun ExerciseChartCard(
             FigureWithChange(
                 value = tenths(widget.history.last().value),
                 unit = weightUnit,
-                change = if (OverviewCalculator.isFlat(change)) null else signedWeight(change, weightUnit),
+                change = if (isFlat(change)) null else signedWeight(change, weightUnit),
                 tone = toneOf(change),
                 colors = colors
             )
@@ -268,7 +268,7 @@ internal fun BodyWeightCard(
             val change = history.last().value - history.first().value
             FigureWithChange(
                 value = tenths(history.last().value), unit = weightUnit,
-                change = if (OverviewCalculator.isFlat(change)) null else signedWeight(change, weightUnit),
+                change = if (isFlat(change)) null else signedWeight(change, weightUnit),
                 tone = ChangeTone.Neutral, colors = colors, icon = toneOf(change)
             )
         }

@@ -2158,13 +2158,11 @@
     <string name="widgets_title">Widgets</string>
     <string name="widgets_subtitle">Seus números num relance</string>
     <string name="widgets_manage">Gerenciar widgets</string>
-    <string name="widgets_sheet_text">Cada widget fica em um só lugar. Ao adicioná-lo ao painel, ele sai de %1$s; ao removê-lo, volta para lá.</string>
+    <string name="widgets_sheet_text">Escolha os números que ficam no painel.</string>
     <string name="widget_on_home">No painel</string>
-    <string name="widget_in_place">Em %1$s</string>
     <string name="widget_add">Adicionar</string>
     <string name="widget_remove">Remover</string>
-    <string name="widget_move_home">Mover para o painel</string>
-    <string name="widgets_home_empty">Nenhum widget aqui: toque em + para trazer de %1$s</string>
+    <string name="widgets_home_empty">Nenhum widget aqui: toque em + para adicionar</string>
     <string name="widget_volume">Volume</string>
     <string name="widget_record">Recorde</string>
     <string name="widget_duration">Duração média</string>
@@ -2261,28 +2259,8 @@
     <string name="history_pr_count">%1$d PR</string>
     <string name="history_hide_sets">Ocultar as séries</string>
     <string name="history_save_as_routine">Salvar como rotina</string>
-    <string name="overview_strength">Força estimada · 1RM</string>
-    <string name="overview_period_4w">4 sem</string>
-    <string name="overview_period_3m">3 meses</string>
-    <string name="overview_period_1y">1 ano</string>
-    <string name="overview_last_4w">Últimas 4 semanas</string>
-    <string name="overview_last_3m">Últimos 3 meses</string>
-    <string name="overview_last_1y">Último ano</string>
-    <string name="overview_change_4w">%1$s em 4 semanas</string>
-    <string name="overview_change_3m">%1$s em 3 meses</string>
-    <string name="overview_change_1y">%1$s em 1 ano</string>
-    <string name="overview_muscles">Séries por músculo</string>
-    <string name="overview_lagging">%1$s: menos de metade das séries de %2$s.</string>
-    <string name="overview_trends">Evolução dos exercícios</string>
-    <string name="overview_stalled">Estagnado</string>
     <string name="overview_one_rm">1RM %1$s</string>
-    <string name="overview_unchanged">Sem alteração</string>
-    <string name="overview_change_exercise">Mudar exercício: %1$s</string>
-    <string name="overview_show_chart">Mostrar no gráfico</string>
     <string name="overview_show_all">Mostrar todos</string>
-    <string name="overview_show_less">Mostrar menos</string>
-    <string name="overview_empty">Conclui alguns treinos com pesos e o teu gráfico de força começa aqui.</string>
-    <string name="charts_yours">Os teus gráficos</string>
     <string name="charts_empty">Acompanha um exercício, um plano ou o peso corporal com um gráfico próprio.</string>
     <string name="charts_gallery_text">Escolhe o que seguir. O gráfico é adicionado no fim da página e podes movê-lo mantendo-o premido.</string>
     <string name="charts_pick_exercise">Escolher o exercício</string>
@@ -2300,11 +2278,6 @@
         <item quantity="one">%1$d série</item>
         <item quantity="many">%1$d séries</item>
         <item quantity="other">%1$d séries</item>
-    </plurals>
-    <plurals name="overview_no_gain">
-        <item quantity="one">Sem melhoria há %1$d sessão</item>
-        <item quantity="many">Sem melhoria há %1$d sessões</item>
-        <item quantity="other">Sem melhoria há %1$d sessões</item>
     </plurals>
     <string name="date_wheel_day">Dia</string>
     <string name="date_wheel_month">Mês</string>

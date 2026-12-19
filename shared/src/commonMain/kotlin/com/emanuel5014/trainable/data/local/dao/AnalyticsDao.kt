@@ -194,36 +194,6 @@ interface AnalyticsDao {
     fun getExerciseProgressHistory(exerciseId: Int, startDate: Long): Flow<List<DailyExerciseMax>>
 
     /**
-     * The best estimated 1RM of every exercise in each finished workout since [startDate], oldest first: the points of
-     * the Statistics page's strength chart and trends. The same rules as
-     * [com.emanuel5014.trainable.domain.exercise.estimatedOneRepMaxKg]: no warm-ups, no timed sets, no sets in parts.
-     */
-    @Query("""
-        SELECT
-            s.exercise_id AS exerciseId,
-            e.nome AS exerciseName,
-            w.id AS sessionId,
-            w.timestamp AS timestamp,
-            MAX(CASE
-                WHEN s.reps_effettive = 1 THEN s.peso_sollevato
-                ELSE s.peso_sollevato * (1.0 + s.reps_effettive / 30.0)
-            END) AS maxValue
-        FROM set_logs s
-        INNER JOIN workout_sessions w ON s.session_id = w.id
-        INNER JOIN exercises e ON e.id = s.exercise_id
-        WHERE w.timestamp >= :startDate
-            AND w.is_finished = 1 AND w.is_deload = 0
-            AND s.reps_effettive > 0
-            AND s.peso_sollevato > 0
-            AND s.is_warmup = 0
-            AND s.rep_parts IS NULL
-            AND s.durata_secondi IS NULL
-        GROUP BY s.exercise_id, w.id
-        ORDER BY w.timestamp ASC, w.id ASC
-    """)
-    fun getExerciseProgressSince(startDate: Long): Flow<List<ExerciseProgressRow>>
-
-    /**
      * As [getExerciseProgressHistory], only the sets on some equipment: [equipmentMode] 0 every set, 1 the sets on no
      * specific equipment (or on a deleted one), 2 the sets on [equipmentId] (see EquipmentFilter.sqlMode).
      */
@@ -303,14 +273,6 @@ interface AnalyticsDao {
 data class DailyExerciseMax(
     val maxValue: Float,
     val timestamp: Long
-)
-
-data class ExerciseProgressRow(
-    val exerciseId: Int,
-    val exerciseName: String,
-    val sessionId: Int,
-    val timestamp: Long,
-    val maxValue: Float
 )
 
 data class DailyVolume(

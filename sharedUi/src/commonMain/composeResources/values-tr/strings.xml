@@ -2134,13 +2134,11 @@
     <string name="widgets_title">Widget'lar</string>
     <string name="widgets_subtitle">Sayıların bir bakışta</string>
     <string name="widgets_manage">Widget'ları yönet</string>
-    <string name="widgets_sheet_text">Her widget tek bir yerde durur. Ana sayfaya eklersen %1$s bölümünden çıkar; kaldırırsan oraya geri döner.</string>
+    <string name="widgets_sheet_text">Ana sayfada kalacak sayıları seç.</string>
     <string name="widget_on_home">Ana sayfada</string>
-    <string name="widget_in_place">%1$s içinde</string>
     <string name="widget_add">Ekle</string>
     <string name="widget_remove">Kaldır</string>
-    <string name="widget_move_home">Ana sayfaya taşı</string>
-    <string name="widgets_home_empty">Burada widget yok: %1$s bölümünden getirmek için + simgesine dokun</string>
+    <string name="widgets_home_empty">Burada widget yok: eklemek için + simgesine dokun</string>
     <string name="widget_volume">Hacim</string>
     <string name="widget_record">Rekor</string>
     <string name="widget_duration">Ortalama süre</string>
@@ -2236,28 +2234,8 @@
     <string name="history_pr_count">%1$d PR</string>
     <string name="history_hide_sets">Setleri gizle</string>
     <string name="history_save_as_routine">Program olarak kaydet</string>
-    <string name="overview_strength">Tahmini güç · 1RM</string>
-    <string name="overview_period_4w">4 hafta</string>
-    <string name="overview_period_3m">3 ay</string>
-    <string name="overview_period_1y">1 yıl</string>
-    <string name="overview_last_4w">Son 4 hafta</string>
-    <string name="overview_last_3m">Son 3 ay</string>
-    <string name="overview_last_1y">Son 1 yıl</string>
-    <string name="overview_change_4w">4 haftada %1$s</string>
-    <string name="overview_change_3m">3 ayda %1$s</string>
-    <string name="overview_change_1y">1 yılda %1$s</string>
-    <string name="overview_muscles">Kas başına set</string>
-    <string name="overview_lagging">%1$s: %2$s setlerinin yarısından az.</string>
-    <string name="overview_trends">Egzersiz gidişatı</string>
-    <string name="overview_stalled">Duraksama</string>
     <string name="overview_one_rm">1RM %1$s</string>
-    <string name="overview_unchanged">Değişmedi</string>
-    <string name="overview_change_exercise">Egzersizi değiştir: %1$s</string>
-    <string name="overview_show_chart">Grafikte göster</string>
     <string name="overview_show_all">Tümünü göster</string>
-    <string name="overview_show_less">Daha az göster</string>
-    <string name="overview_empty">Ağırlıkla birkaç antrenman tamamla, güç grafiğin burada başlasın.</string>
-    <string name="charts_yours">Grafiklerin</string>
     <string name="charts_empty">Bir egzersizi, bir programı ya da vücut ağırlığını kendi grafiğiyle takip et.</string>
     <string name="charts_gallery_text">Neyi takip edeceğini seç. Grafik sayfanın sonuna eklenir; basılı tutarak taşıyabilirsin.</string>
     <string name="charts_pick_exercise">Egzersizi seç</string>
@@ -2274,10 +2252,6 @@
     <plurals name="overview_sets">
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d set</item>
-    </plurals>
-    <plurals name="overview_no_gain">
-        <item quantity="one">%1$d antrenmandır artış yok</item>
-        <item quantity="other">%1$d antrenmandır artış yok</item>
     </plurals>
     <string name="date_wheel_day">Gün</string>
     <string name="date_wheel_month">Ay</string>

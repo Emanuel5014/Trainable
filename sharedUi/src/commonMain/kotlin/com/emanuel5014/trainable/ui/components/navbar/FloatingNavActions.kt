@@ -89,6 +89,7 @@ import com.emanuel5014.trainable.data.model.NavBarStyle
 import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.guide.guideAnchor
 import com.emanuel5014.trainable.ui.guide.guideCover
+import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
@@ -277,11 +278,14 @@ private fun LivePillPlace(live: LivePill?, colors: RedesignColors, hazeState: Ha
 @Composable
 fun LivePillOverBar(pagerState: PagerState, hazeState: HazeState, modifier: Modifier = Modifier) {
     val page by remember(pagerState) { derivedStateOf { NavBarActionManager.section ?: pagerState.targetPage } }
-    val system = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val bar = if (LocalNavBarStyle.current == NavBarStyle.Expressive) ExpressiveNavBarHeight else ClassicNavBarHeight
+    val expressive = LocalNavBarStyle.current == NavBarStyle.Expressive
+    val bar = if (expressive) ExpressiveNavBarHeight + floatingNavSystemInset()
+    else ClassicNavBarHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LivePillPlace(
         livePillOn(page), rememberRedesignColors(), hazeState,
-        modifier.fillMaxWidth().padding(horizontal = FloatingNavBar.Margin).padding(bottom = bar + system + LivePillLift)
+        modifier.fillMaxWidth()
+            .padding(horizontal = if (expressive) Redesign.Margin else FloatingNavBar.Margin)
+            .padding(bottom = bar + LivePillLift)
     )
 }
 

@@ -20,8 +20,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 
 /**
- * The figures of the statistics widgets, read from the history. The Dashboard shows the ones the user put there,
- * Statistics the others: both read them from here so they always agree.
+ * The figures of the statistics widgets, read from the history, for the ones the user keeps on the Dashboard.
  */
 class HomeWidgetSource(
     private val analytics: AnalyticsRepository,

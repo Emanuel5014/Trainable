@@ -3,9 +3,7 @@ package com.emanuel5014.trainable.ui.screens.analytics
 import androidx.compose.ui.graphics.Color
 import com.emanuel5014.trainable.ui.redesign.pivotItem
 import com.emanuel5014.trainable.ui.redesign.pivotBackground
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,7 +39,6 @@ import com.emanuel5014.trainable.sharedui.resources.analytics_choose_exercises
 import com.emanuel5014.trainable.sharedui.resources.analytics_subtitle
 import com.emanuel5014.trainable.sharedui.resources.charts_empty
 import com.emanuel5014.trainable.sharedui.resources.charts_pick_exercise
-import com.emanuel5014.trainable.sharedui.resources.charts_yours
 import com.emanuel5014.trainable.sharedui.resources.nav_settings
 import com.emanuel5014.trainable.sharedui.resources.new_chart
 import com.emanuel5014.trainable.sharedui.resources.tab_analytics
@@ -60,7 +57,6 @@ import com.emanuel5014.trainable.ui.guide.guideAnchor
 import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
-import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
 import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
 import com.emanuel5014.trainable.ui.redesign.SectionHeader
 import com.emanuel5014.trainable.ui.redesign.SectionTopBar
@@ -73,9 +69,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Statistics page. On top what the app reads out of the workouts, over one period chosen for all of it: the
- * strength in an exercise, the sets per muscle, how the exercises are going. Under it the charts the user adds, each
- * with a period of its own, in the order they are dragged to.
+ * The Statistics page. It starts empty: the user adds the charts to follow one at a time, each with a period of its
+ * own, and drags them into order.
  */
 @Composable
 fun AnalyticsContent(
@@ -85,8 +80,6 @@ fun AnalyticsContent(
     oneRepMaxesEntry: @Composable (Modifier) -> Unit = {}
 ) {
     val uiState by state.uiState.collectAsState()
-    val overview by state.overview.collectAsState()
-    val statWidgets by state.statWidgets.collectAsState()
     val background by state.background.collectAsState()
     val weekStart by state.weekStart.collectAsState()
     val equipment by state.equipment.collectAsState()
@@ -94,7 +87,6 @@ fun AnalyticsContent(
     val weightUnit = uiState.weightUnit
 
     var showGallery by rememberSaveable { mutableStateOf(false) }
-    var pickStrength by remember { mutableStateOf(false) }
     var pickRecords by remember { mutableStateOf(false) }
     var pickChart by remember { mutableStateOf(false) }
     var logWeight by remember { mutableStateOf(false) }
@@ -114,14 +106,9 @@ fun AnalyticsContent(
         hapticEnabled = hapticEnabled,
         onCommit = { newOrder -> state.reorderWidgets(newOrder.filterIsInstance<String>()) }
     )
-    val parts = AnalyticsParts(
-        muscles = overview.muscles.isNotEmpty(),
-        trends = overview.trends.any { it.points.size >= 2 },
-        oneRepMaxes = LocalAdvancedProgramming.current,
-        stats = statWidgets.widgets.isNotEmpty(),
-        progressCards = uiState.showProgressCards
-    )
-    val keys by rememberUpdatedState(analyticsListKeys(parts, uiState.widgets.map { it.id }))
+    val showOneRepMaxes = LocalAdvancedProgramming.current
+    val isEmpty = uiState.widgets.isEmpty() && !uiState.showProgressCards
+    val keys by rememberUpdatedState(analyticsListKeys(showOneRepMaxes, uiState.showProgressCards, uiState.widgets.map { it.id }))
 
     val look = rememberSectionLook(background)
     val colors = look.colors
@@ -163,10 +150,6 @@ fun AnalyticsContent(
     LaunchedEffect(reorder.isDragging) { if (reorder.isDragging) reorder.driveWhileDragging() }
 
     val title = stringResource(Res.string.tab_analytics)
-    val strengthId = overview.strengthExerciseId
-    val strengthName = remember(strengthId, overview.trends, uiState.personalBests) {
-        overview.strength?.name ?: uiState.personalBests.firstOrNull { it.exerciseId == strengthId }?.exerciseName
-    }
     val side = Modifier.padding(horizontal = Redesign.Margin)
 
     Scaffold(containerColor = Color.Transparent) { paddingValues ->
@@ -193,58 +176,26 @@ fun AnalyticsContent(
                     )
                 ) {
                     item(key = KEY_HEADER) {
-                        Column(side.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                            SectionHeader(
-                                eyebrow = stringResource(Res.string.analytics_subtitle),
-                                title = title,
-                                next = stringResource(Res.string.nav_settings),
-                                onNext = onOpenSettings,
-                                colors = colors,
-                                bar = bar
-                            )
-                            RedesignSwitch(
-                                options = OverviewPeriod.entries.map { it to stringResource(it.label) },
-                                selected = overview.period,
-                                onSelect = state::selectOverviewPeriod,
-                                colors = colors,
-                                modifier = Modifier.pivotItem(),
-                                onPage = true
-                            )
-                        }
-                    }
-                    item(key = KEY_STRENGTH) {
-                        StrengthCard(overview, strengthName, weightUnit, colors, { pickStrength = true }, Modifier.pivotItem().then(side).fillMaxWidth().padding(bottom = 16.dp))
-                    }
-                    if (parts.muscles) item(key = KEY_MUSCLES) {
-                        MusclesCard(overview.muscles, colors, Modifier.pivotItem().then(side).fillMaxWidth().padding(bottom = 16.dp))
-                    }
-                    if (parts.trends) item(key = KEY_TRENDS) {
-                        TrendsSection(
-                            ui = overview, weightUnit = weightUnit, colors = colors, note = look.note,
-                            onSelect = { id ->
-                                state.selectOverviewExercise(id)
-                                scope.launch { scrollTo(KEY_HEADER) }
-                            },
-                            modifier = Modifier.pivotItem().then(side).padding(top = 12.dp, bottom = 16.dp)
+                        SectionHeader(
+                            eyebrow = stringResource(Res.string.analytics_subtitle),
+                            title = title,
+                            next = stringResource(Res.string.nav_settings),
+                            onNext = onOpenSettings,
+                            colors = colors,
+                            bar = bar,
+                            modifier = side.padding(bottom = 16.dp)
                         )
                     }
-                    if (parts.oneRepMaxes) item(key = KEY_ONE_REP_MAXES) { oneRepMaxesEntry(Modifier.pivotItem().then(side).padding(bottom = 16.dp)) }
-                    // The statistics widgets that are not on the Dashboard live here
-                    if (parts.stats) item(key = KEY_STATS) {
-                        StatWidgetsSection(statWidgets, colors, state::moveWidgetToHome, Modifier.pivotItem().then(side).padding(top = 12.dp, bottom = 16.dp))
-                    }
-                    item(key = KEY_CHARTS) {
-                        Column(Modifier.pivotItem().then(side).padding(top = 12.dp, bottom = 4.dp)) {
-                            PartTitle(stringResource(Res.string.charts_yours), null, colors, look.note)
-                            if (!uiState.isLoading && uiState.widgets.isEmpty() && !uiState.showProgressCards) RedesignCard(
-                                body = colors.cardMid, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-                            ) {
-                                CardNote(stringResource(Res.string.charts_empty), colors)
-                                SheetButton(newChart, look.solid, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add) { showGallery = true }
-                            }
+                    // The charts keep half of the gap above themselves
+                    if (showOneRepMaxes) item(key = KEY_ONE_REP_MAXES) { oneRepMaxesEntry(Modifier.pivotItem().then(side).padding(bottom = if (isEmpty) 16.dp else 8.dp)) }
+                    if (isEmpty) item(key = KEY_EMPTY) {
+                        // Nothing while the saved charts are still being read
+                        if (!uiState.isLoading) RedesignCard(body = colors.cardMid, modifier = Modifier.pivotItem().then(side).fillMaxWidth()) {
+                            CardNote(stringResource(Res.string.charts_empty), colors)
+                            SheetButton(newChart, look.solid, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add) { showGallery = true }
                         }
                     }
-                    if (parts.progressCards) item(key = KEY_PROGRESS_CARDS) {
+                    if (uiState.showProgressCards) item(key = KEY_PROGRESS_CARDS) {
                         RecordsSection(
                             exercises = uiState.personalBests.filter { it.exerciseId in uiState.selectedExerciseIds },
                             weightUnit = weightUnit,
@@ -283,6 +234,9 @@ fun AnalyticsContent(
                                     ComparisonCard(widget, weightUnit, colors, held, remove, state::updateTimePeriodComparison)
                             }
                         }
+                    }
+                    if (!isEmpty) item(key = KEY_ADD_TILE) {
+                        AddChartTile(newChart, colors, Modifier.pivotItem().then(side).padding(vertical = 8.dp)) { showGallery = true }
                     }
                 }
 
@@ -323,14 +277,6 @@ fun AnalyticsContent(
             scope.launch { scrollTo(key) }
         },
         onDismiss = { showGallery = false }
-    )
-    if (pickStrength) ChartExercisesSheet(
-        title = stringResource(Res.string.charts_pick_exercise),
-        exercises = uiState.personalBests,
-        selectedIds = setOfNotNull(strengthId),
-        colors = look.solid,
-        onPick = state::selectOverviewExercise,
-        onDismiss = { pickStrength = false }
     )
     if (pickChart) {
         val charts = uiState.widgets.filterIsInstance<AnalyticsWidget.Exercise>()

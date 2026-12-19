@@ -17,16 +17,10 @@ import com.emanuel5014.trainable.platform.formatLocalDecimals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Clock
-import com.emanuel5014.trainable.data.model.HomeWidget
 import com.emanuel5014.trainable.data.model.ScreenBackground
 import com.emanuel5014.trainable.ui.screens.dashboard.firstDayOfWeek
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.datetime.DayOfWeek
-import com.emanuel5014.trainable.domain.dashboard.HomeWidgetStats
-import com.emanuel5014.trainable.ui.screens.dashboard.HomeWidgetSource
 import kotlinx.coroutines.flow.first
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.todayIn
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import com.emanuel5014.trainable.data.repository.WorkoutRepository
 import com.emanuel5014.trainable.domain.exercise.ExerciseMerges
@@ -373,34 +367,6 @@ class AnalyticsState(
         )
     }
 
-    /**
-     * The statistics widgets the user did not put on the Dashboard: they live here, each with a way back to the
-     * Dashboard. The same figures as on the Dashboard, from the same source.
-     */
-    private val widgetSource = HomeWidgetSource(
-        analytics = analyticsRepository,
-        prefs = userPreferencesRepository,
-        sessions = workoutRepository.getAllSessions(),
-        today = MutableStateFlow(Clock.System.todayIn(TimeZone.currentSystemDefault())),
-        languageCodes = languageCodes
-    )
-
-    val statWidgets: StateFlow<StatWidgetsUi> = combine(
-        userPreferencesRepository.homeWidgets,
-        widgetSource.stats(),
-        userPreferencesRepository.weightUnit
-    ) { home, stats, unit ->
-        StatWidgetsUi(widgets = HomeWidget.entries.filter { it !in home }, stats = stats, weightUnit = unit)
-    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), StatWidgetsUi())
-
-    /** Moves [widget] from here to the end of the Dashboard's widgets. */
-    fun moveWidgetToHome(widget: HomeWidget) {
-        scope.launch {
-            val home = userPreferencesRepository.homeWidgets.first()
-            if (widget !in home) userPreferencesRepository.setHomeWidgets(home + widget)
-        }
-    }
-
     val uiState: StateFlow<AnalyticsUiState> = combine(
         analyticsSnapshotFlow,
         bodyWeightInput,
@@ -412,58 +378,6 @@ class AnalyticsState(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = AnalyticsUiState()
     )
-
-    private val overviewPeriod = MutableStateFlow(loadOverviewPeriod())
-    private val overviewExercise = MutableStateFlow(prefs.getString(OVERVIEW_EXERCISE, null)?.toIntOrNull())
-
-    private fun loadOverviewPeriod(): OverviewPeriod {
-        val saved = prefs.getString(OVERVIEW_PERIOD, null)
-        return OverviewPeriod.entries.firstOrNull { it.name == saved } ?: OverviewPeriod.ThreeMonths
-    }
-
-    /** What the top of the page shows: the strength of an exercise, the sets per muscle and the trends of a period. */
-    val overview: StateFlow<AnalyticsOverviewUi> = combine(
-        overviewPeriod,
-        userPreferencesRepository.weightUnit,
-        languageCodes
-    ) { period, unit, language -> Triple(period, unit, language) }
-        .distinctUntilChanged()
-        .flatMapLatest { (period, unit, language) ->
-            val zone = TimeZone.currentSystemDefault()
-            val since = period.startMillis(Clock.System.todayIn(zone), zone)
-            combine(
-                analyticsRepository.getExerciseProgressSince(since),
-                analyticsRepository.getVolumeByCategory(since),
-                overviewExercise,
-                mergeRepository.observeMerges()
-            ) { progress, categories, picked, merges ->
-                AnalyticsOverviewUi(
-                    period = period,
-                    trends = OverviewCalculator.trends(
-                        rows = progress,
-                        name = { ExerciseTranslations.translate(it, language) },
-                        convert = { WeightUnitConverter.convertDisplay(it, unit) }
-                    ),
-                    // An exercise merged into another shows the one it went into
-                    pickedExerciseId = picked?.let { ExerciseMerges.widgetExerciseId("exercise_$it", merges) ?: it },
-                    muscles = OverviewCalculator.muscles(categories) { ExerciseTranslations.translateCategory(it, language) },
-                    isLoading = false
-                )
-            }
-        }
-        .catch { emit(AnalyticsOverviewUi(isLoading = false)) }
-        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), AnalyticsOverviewUi(period = overviewPeriod.value))
-
-    fun selectOverviewPeriod(period: OverviewPeriod) {
-        prefs.putString(OVERVIEW_PERIOD, period.name)
-        overviewPeriod.value = period
-    }
-
-    /** The exercise the strength chart at the top follows from now on. */
-    fun selectOverviewExercise(exerciseId: Int) {
-        prefs.putString(OVERVIEW_EXERCISE, exerciseId.toString())
-        overviewExercise.value = exerciseId
-    }
 
     /** Every body weight logged, the latest first: the list of the sheet that logs one, whatever the card's period. */
     val weightLog: StateFlow<List<AnalyticsChartPoint>> = combine(
@@ -971,14 +885,5 @@ class AnalyticsState(
 
     private companion object {
         val pushCategories = setOf("Chest", "Shoulders", "Arms")
-        const val OVERVIEW_PERIOD = "overview_period"
-        const val OVERVIEW_EXERCISE = "overview_exercise"
     }
 }
-
-/** The widgets shown in Statistics (the ones not on the Dashboard) and their figures. */
-data class StatWidgetsUi(
-    val widgets: List<HomeWidget> = emptyList(),
-    val stats: HomeWidgetStats = HomeWidgetStats(),
-    val weightUnit: String = "kg"
-)

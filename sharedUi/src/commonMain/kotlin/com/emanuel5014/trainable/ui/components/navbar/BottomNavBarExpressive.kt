@@ -1,7 +1,11 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Surface
 import com.emanuel5014.trainable.ui.guide.guideAnchor
-import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.ui.glass.GlassSource
 import com.emanuel5014.trainable.ui.glass.actionGlass
@@ -25,22 +29,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,8 +47,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -94,17 +91,21 @@ import com.emanuel5014.trainable.ui.theme.ShapeFull
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import kotlinx.coroutines.launch
 
-private val ToolbarPadding = 8.dp
-private val TabSize = 48.dp
-private val LabelGap = 8.dp
+/** Between the rim of the toolbar and its tabs. */
+private val ToolbarPadding = FloatingNavBar.PillInset
+private val TabHeight = FloatingNavBar.Height - ToolbarPadding * 2
+/** A tab with its icon alone never gets narrower than this. */
+private val TabMinWidth = 40.dp
+/** Inside the selected tab, before its icon and after its label. */
+private val LabelSide = 14.dp
+private val LabelGap = 6.dp
 
-/** Medium FAB: deliberately taller than the 64dp toolbar so the main action stands out. */
-private val FabSize = ExpressiveNavFabSize
+/** The button is as tall as the toolbar beside it, so the two read as one bar. */
+private val FabSize = FloatingNavBar.Height
 private val FabGap = 8.dp
-private val ScreenEdge = 12.dp
 
-/** Lift above the system navigation area. */
-private val BottomLift = ExpressiveNavBottomLift
+/** On a tablet the bar stays a bar for one hand, in the middle. */
+private val MaxWidth = 480.dp
 
 /**
  * Material 3 Expressive navigation: a floating toolbar with the five tabs, where the selected one
@@ -118,7 +119,9 @@ fun BottomNavBarExpressive(
     pagerState: PagerState,
     modifier: Modifier = Modifier,
     /** The button beside the tabs. */
-    actionOf: (tab: Int) -> NavBarAction? = NavBarActionManager::actionFor
+    actionOf: (tab: Int) -> NavBarAction? = NavBarActionManager::actionFor,
+    /** What the system keeps for itself under the bar; none where the bar is only shown, as in the Appearance settings. */
+    systemInset: Dp = floatingNavSystemInset()
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -153,15 +156,18 @@ fun BottomNavBarExpressive(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = ScreenEdge, end = ScreenEdge, bottom = BottomLift)
+            .wrapContentWidth()
+            .widthIn(max = MaxWidth + Redesign.Margin * 2)
+            // The edges of the bar are the edges of the cards over it
+            .padding(horizontal = Redesign.Margin)
+            .padding(bottom = FloatingNavBar.Margin + systemInset)
     ) {
-        // The selected tab only shows its label when it fits next to the action button
-        val actionSpace = if (action != null) FabSize + FabGap else 0.dp
-        val tabsWithLabel = ToolbarPadding * 2 + TabSize * items.size + LabelGap + labelWidth
-        // Five tabs and the button are a tight fit on a narrow phone: the tabs give up a little width first
-        val tabWidth = ((maxWidth - actionSpace - ToolbarPadding * 2) / items.size).coerceIn(36.dp, TabSize)
-        val showLabel = maxWidth - actionSpace >= tabsWithLabel
+        // The tabs share the toolbar; the selected one takes what its label needs, when the others still fit
+        val tabsWidth = maxWidth - (if (action != null) FabSize + FabGap else 0.dp) - ToolbarPadding * 2
+        val labelledWidth = LabelSide * 2 + 24.dp + LabelGap + labelWidth
+        val showLabel = tabsWidth >= labelledWidth + TabMinWidth * (items.size - 1)
+        val selectedWidth = if (showLabel && isOnMainTabs) maxOf(labelledWidth, tabsWidth / items.size) else tabsWidth / items.size
+        val otherWidth = if (showLabel && isOnMainTabs) (tabsWidth - selectedWidth) / (items.size - 1) else selectedWidth
 
         FabMenu(
             visible = menuOpen,
@@ -175,25 +181,17 @@ fun BottomNavBarExpressive(
         )
 
         Row(
-            // As tall as the button even on tabs without one, so the toolbar never shifts between tabs
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = FabSize)
-                .align(Alignment.BottomCenter),
+            modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.Center
+            Surface(
+                modifier = Modifier.weight(1f).height(FloatingNavBar.Height),
+                shape = ShapeFull,
+                color = SurfaceContainerHigh,
+                contentColor = OnSurfaceVariant,
+                shadowElevation = 6.dp
             ) {
-                HorizontalFloatingToolbar(
-                    expanded = true,
-                    colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                        toolbarContainerColor = SurfaceContainerHigh,
-                        toolbarContentColor = OnSurfaceVariant
-                    ),
-                    expandedShadowElevation = 6.dp
-                ) {
+                Row(Modifier.padding(ToolbarPadding).selectableGroup()) {
                     items.forEachIndexed { index, item ->
                         val isSelected = isOnMainTabs && selectedIndex == index
                         NavBarTab(
@@ -201,7 +199,7 @@ fun BottomNavBarExpressive(
                             icon = item.icon,
                             selected = isSelected,
                             showLabel = showLabel,
-                            width = tabWidth,
+                            width = if (index == selectedIndex) selectedWidth else otherWidth,
                             labelStyle = labelStyle,
                             motion = motion,
                             onClick = {
@@ -284,6 +282,8 @@ private fun RowScope.NavBarTab(
         animationSpec = motion.fastSpatialSpec(),
         label = "tabPress"
     )
+    // Its share of the toolbar: the tabs always fill it, also while the button beside them comes or goes
+    val share by animateFloatAsState(width.value, motion.defaultSpatialSpec(), label = "tabWidth")
     val iconScale by animateFloatAsState(
         targetValue = if (selected) 1.12f else 1f,
         animationSpec = motion.defaultSpatialSpec(),
@@ -292,11 +292,12 @@ private fun RowScope.NavBarTab(
 
     Row(
         modifier = Modifier
+            .weight(share.coerceAtLeast(1f))
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
             }
-            .height(TabSize)
+            .height(TabHeight)
             .clip(ShapeFull)
             .background(container)
             .selectable(
@@ -305,8 +306,7 @@ private fun RowScope.NavBarTab(
                 indication = LocalIndication.current,
                 role = Role.Tab,
                 onClick = onClick
-            )
-            .padding(horizontal = (width - 24.dp) / 2),
+            ),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -358,7 +358,7 @@ private fun NavBarFab(
     )
     // Rounded square at rest, rounding off to a circle while pressed or when its menu is open
     val corner by animateDpAsState(
-        targetValue = if (isPressed || menuOpen) FabSize / 2 else 28.dp,
+        targetValue = if (isPressed || menuOpen) FabSize / 2 else 18.dp,
         animationSpec = motion.fastSpatialSpec(),
         label = "fabCorner"
     )
@@ -403,7 +403,7 @@ private fun NavBarFab(
                 Icon(
                     imageVector = icon,
                     contentDescription = action.label,
-                    modifier = Modifier.size(32.dp).rotate(rotation)
+                    modifier = Modifier.size(24.dp).rotate(rotation)
                 )
             }
         }

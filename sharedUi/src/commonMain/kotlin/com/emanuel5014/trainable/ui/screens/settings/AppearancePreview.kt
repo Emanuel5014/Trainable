@@ -306,7 +306,7 @@ private fun SceneBar(
         }
         NavBarStyle.Expressive -> {
             val quick = remember(label) { NavBarAction.Click(Icons.Rounded.Bolt, label, onClick = {}) }
-            CompositionLocalProvider(LocalAppGlassBackdrop provides action) { BottomNavBarExpressive(controller, pager, actionOf = { quick }) }
+            CompositionLocalProvider(LocalAppGlassBackdrop provides action) { BottomNavBarExpressive(controller, pager, actionOf = { quick }, systemInset = 0.dp) }
         }
         NavBarStyle.Classic -> BottomNavBar(controller, pager)
     }

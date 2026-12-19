@@ -2136,13 +2136,11 @@
     <string name="widgets_title">Widgets</string>
     <string name="widgets_subtitle">Your numbers at a glance</string>
     <string name="widgets_manage">Manage widgets</string>
-    <string name="widgets_sheet_text">Each widget lives in one place. Adding it to the Dashboard moves it from %1$s; removing it puts it back there.</string>
+    <string name="widgets_sheet_text">Choose the numbers to keep on the Dashboard.</string>
     <string name="widget_on_home">On the Dashboard</string>
-    <string name="widget_in_place">In %1$s</string>
     <string name="widget_add">Add</string>
     <string name="widget_remove">Remove</string>
-    <string name="widget_move_home">Move to the Dashboard</string>
-    <string name="widgets_home_empty">No widgets here: tap + to bring some from %1$s</string>
+    <string name="widgets_home_empty">No widgets here: tap + to add some</string>
     <string name="widget_volume">Volume</string>
     <string name="widget_record">Record</string>
     <string name="widget_duration">Average duration</string>
@@ -2238,28 +2236,8 @@
     <string name="history_pr_count">%1$d PR</string>
     <string name="history_hide_sets">Hide the sets</string>
     <string name="history_save_as_routine">Save as routine</string>
-    <string name="overview_strength">Estimated strength · 1RM</string>
-    <string name="overview_period_4w">4 wks</string>
-    <string name="overview_period_3m">3 months</string>
-    <string name="overview_period_1y">1 year</string>
-    <string name="overview_last_4w">Last 4 weeks</string>
-    <string name="overview_last_3m">Last 3 months</string>
-    <string name="overview_last_1y">Last year</string>
-    <string name="overview_change_4w">%1$s in 4 weeks</string>
-    <string name="overview_change_3m">%1$s in 3 months</string>
-    <string name="overview_change_1y">%1$s in 1 year</string>
-    <string name="overview_muscles">Sets per muscle</string>
-    <string name="overview_lagging">%1$s: less than half the sets of %2$s.</string>
-    <string name="overview_trends">Exercise trends</string>
-    <string name="overview_stalled">Stalled</string>
     <string name="overview_one_rm">1RM %1$s</string>
-    <string name="overview_unchanged">Unchanged</string>
-    <string name="overview_change_exercise">Change exercise: %1$s</string>
-    <string name="overview_show_chart">Show in the chart</string>
     <string name="overview_show_all">Show all</string>
-    <string name="overview_show_less">Show less</string>
-    <string name="overview_empty">Finish a few workouts with weights and your strength chart starts here.</string>
-    <string name="charts_yours">Your charts</string>
     <string name="charts_empty">Follow an exercise, a routine or your body weight with a chart of its own.</string>
     <string name="charts_gallery_text">Choose what to follow. The chart goes at the end of the page and you can move it by holding it.</string>
     <string name="charts_pick_exercise">Choose the exercise</string>
@@ -2276,10 +2254,6 @@
     <plurals name="overview_sets">
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d sets</item>
-    </plurals>
-    <plurals name="overview_no_gain">
-        <item quantity="one">No gain for %1$d workout</item>
-        <item quantity="other">No gain for %1$d workouts</item>
     </plurals>
     <string name="date_wheel_day">Day</string>
     <string name="date_wheel_month">Month</string>

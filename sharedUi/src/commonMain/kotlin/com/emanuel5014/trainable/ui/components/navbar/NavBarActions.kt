@@ -6,7 +6,6 @@ import androidx.compose.ui.geometry.Rect
 import com.emanuel5014.trainable.ui.guide.GuideTip
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -31,18 +30,14 @@ import com.emanuel5014.trainable.data.model.NavBarStyle
 /** Style of the bottom navigation in use, so screens know whether the bar carries their main action. */
 val LocalNavBarStyle = compositionLocalOf { NavBarStyle.Floating }
 
-/** The expressive navbar's round action button, and how far the bar floats above the bottom edge. */
-val ExpressiveNavFabSize = 80.dp
-val ExpressiveNavBottomLift = 16.dp
-
-/** Height the bar takes above the navigation area, including its lift. */
-val ExpressiveNavBarHeight = ExpressiveNavFabSize + ExpressiveNavBottomLift
+/** Height the expressive bar takes over the system's own, its lift included: as tall and as low as the floating one. */
+val ExpressiveNavBarHeight = FloatingNavBar.Height + FloatingNavBar.Margin
 
 /** Free space the main tabs keep below their content so the last item can scroll clear of the navbar. */
 @Composable
 fun navBarBottomClearance(): Dp =
     if (LocalNavBarStyle.current == NavBarStyle.Expressive) {
-        ExpressiveNavBarHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp + livePillRoom()
+        ExpressiveNavBarHeight + floatingNavSystemInset() + 24.dp + livePillRoom()
     } else if (LocalNavBarStyle.current == NavBarStyle.Floating) {
         // The bar and the button over it, with room to read the last card
         150.dp + floatingNavSystemInset()

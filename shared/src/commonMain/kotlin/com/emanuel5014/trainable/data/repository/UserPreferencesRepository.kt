@@ -262,7 +262,7 @@ class UserPreferencesRepository(
     /** When the avatar photo and the card photo were last replaced (0 = none); the photos are files of the app. */
     val PROFILE_AVATAR_PHOTO = androidx.datastore.preferences.core.longPreferencesKey("profile_avatar_photo")
     val MEMBERSHIP_CARD_PHOTO = androidx.datastore.preferences.core.longPreferencesKey("membership_card_photo")
-    /** The statistics widgets on the Dashboard, in order (HomeWidget keys, comma separated); the others are in Statistics. */
+    /** The statistics widgets on the Dashboard, in order (HomeWidget keys, comma separated). */
     val HOME_WIDGETS = stringPreferencesKey("home_widgets")
     /** What the open workout last announced (current set, progress), so the dashboard can show it once the workout is closed. */
     val LIVE_WORKOUT_SNAPSHOT = stringPreferencesKey("live_workout_snapshot")

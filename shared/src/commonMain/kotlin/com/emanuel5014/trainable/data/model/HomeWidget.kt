@@ -1,8 +1,8 @@
 package com.emanuel5014.trainable.data.model
 
 /**
- * The small statistics widgets. Each one sits in a single place: on the Dashboard when the user put it there,
- * otherwise in Statistics. [key] is what the preference and the backups store.
+ * The small statistics widgets. The user chooses which ones the Dashboard shows.
+ * [key] is what the preference and the backups store.
  */
 enum class HomeWidget(val key: String) {
     /** Kilograms lifted per week, the last 7 weeks. */

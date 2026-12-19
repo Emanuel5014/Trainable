@@ -39,7 +39,7 @@ data class DashboardUiState(
     val weekDays: List<WeekDay> = emptyList(),
     /** What is drawn behind the Dashboard (the glass cards frost it). */
     val background: ScreenBackground = ScreenBackground(),
-    /** The statistics widgets on the Dashboard, in order; the others are in Statistics. */
+    /** The statistics widgets on the Dashboard, in the order they were added. */
     val homeWidgets: List<HomeWidget> = HomeWidget.DefaultHome,
     val widgetStats: HomeWidgetStats = HomeWidgetStats(),
     val weightUnit: String = "kg",
@@ -62,6 +62,6 @@ interface DashboardActions {
     fun clearSelection()
     fun deleteSelectedSessions()
     fun adjustRest(sessionId: Int, button: RestButton)
-    /** Puts [widget] on the Dashboard (at the end) or, with [onHome] false, back in Statistics. */
+    /** Puts [widget] on the Dashboard (at the end) or, with [onHome] false, takes it off. */
     fun setWidgetOnHome(widget: HomeWidget, onHome: Boolean)
 }

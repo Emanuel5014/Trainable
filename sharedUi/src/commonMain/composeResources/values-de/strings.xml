@@ -2135,13 +2135,11 @@
     <string name="widgets_title">Widgets</string>
     <string name="widgets_subtitle">Deine Zahlen auf einen Blick</string>
     <string name="widgets_manage">Widgets verwalten</string>
-    <string name="widgets_sheet_text">Jedes Widget hat genau einen Platz. Fügst du es dem Dashboard hinzu, verschwindet es aus %1$s; entfernst du es, kehrt es dorthin zurück.</string>
+    <string name="widgets_sheet_text">Wähle die Zahlen, die im Dashboard stehen sollen.</string>
     <string name="widget_on_home">Im Dashboard</string>
-    <string name="widget_in_place">In %1$s</string>
     <string name="widget_add">Hinzufügen</string>
     <string name="widget_remove">Entfernen</string>
-    <string name="widget_move_home">Ins Dashboard verschieben</string>
-    <string name="widgets_home_empty">Hier sind keine Widgets: tippe auf +, um welche aus %1$s zu holen</string>
+    <string name="widgets_home_empty">Hier sind keine Widgets: tippe auf +, um welche hinzuzufügen</string>
     <string name="widget_volume">Volumen</string>
     <string name="widget_record">Rekord</string>
     <string name="widget_duration">Ø Dauer</string>
@@ -2237,28 +2235,8 @@
     <string name="history_pr_count">%1$d PR</string>
     <string name="history_hide_sets">Sätze ausblenden</string>
     <string name="history_save_as_routine">Als Routine speichern</string>
-    <string name="overview_strength">Geschätzte Kraft · 1RM</string>
-    <string name="overview_period_4w">4 Wo.</string>
-    <string name="overview_period_3m">3 Monate</string>
-    <string name="overview_period_1y">1 Jahr</string>
-    <string name="overview_last_4w">Letzte 4 Wochen</string>
-    <string name="overview_last_3m">Letzte 3 Monate</string>
-    <string name="overview_last_1y">Letztes Jahr</string>
-    <string name="overview_change_4w">%1$s in 4 Wochen</string>
-    <string name="overview_change_3m">%1$s in 3 Monaten</string>
-    <string name="overview_change_1y">%1$s in 1 Jahr</string>
-    <string name="overview_muscles">Sätze pro Muskel</string>
-    <string name="overview_lagging">%1$s: weniger als die Hälfte der Sätze von %2$s.</string>
-    <string name="overview_trends">Übungstrends</string>
-    <string name="overview_stalled">Stillstand</string>
     <string name="overview_one_rm">1RM %1$s</string>
-    <string name="overview_unchanged">Unverändert</string>
-    <string name="overview_change_exercise">Übung wechseln: %1$s</string>
-    <string name="overview_show_chart">Im Diagramm zeigen</string>
     <string name="overview_show_all">Alle anzeigen</string>
-    <string name="overview_show_less">Weniger anzeigen</string>
-    <string name="overview_empty">Schließe ein paar Trainings mit Gewichten ab, dann beginnt hier dein Kraftdiagramm.</string>
-    <string name="charts_yours">Deine Diagramme</string>
     <string name="charts_empty">Verfolge eine Übung, einen Plan oder dein Körpergewicht mit einem eigenen Diagramm.</string>
     <string name="charts_gallery_text">Wähle, was du verfolgen willst. Das Diagramm kommt ans Ende der Seite; halte es gedrückt, um es zu verschieben.</string>
     <string name="charts_pick_exercise">Übung wählen</string>
@@ -2275,10 +2253,6 @@
     <plurals name="overview_sets">
         <item quantity="one">%1$d Satz</item>
         <item quantity="other">%1$d Sätze</item>
-    </plurals>
-    <plurals name="overview_no_gain">
-        <item quantity="one">Seit %1$d Training gleich</item>
-        <item quantity="other">Seit %1$d Trainings gleich</item>
     </plurals>
     <string name="date_wheel_day">Tag</string>
     <string name="date_wheel_month">Monat</string>
