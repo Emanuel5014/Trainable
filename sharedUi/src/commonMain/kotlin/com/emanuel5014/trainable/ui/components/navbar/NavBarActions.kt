@@ -1,7 +1,7 @@
 package com.emanuel5014.trainable.ui.components
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.emanuel5014.trainable.ui.redesign.SheetOrigin
+import com.emanuel5014.trainable.ui.redesign.BarButtonOrigin
 import androidx.compose.ui.geometry.Rect
 import com.emanuel5014.trainable.ui.guide.GuideTip
 import androidx.compose.foundation.layout.WindowInsets
@@ -144,7 +144,7 @@ object NavBarActionManager {
     internal var buttonWords: (DrawScope.(alpha: Float) -> Unit)? = null
 
     /** The sheet it has opened into: the button is not drawn while the sheet takes its place. */
-    internal var openedInto: SheetOrigin? by mutableStateOf(null)
+    internal var openedInto: BarButtonOrigin? by mutableStateOf(null)
 
     /** The section on top while the main pager is there: the finger may be dragging the next one in already. */
     var section by mutableStateOf<Int?>(null)

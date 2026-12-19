@@ -2,7 +2,7 @@ package com.emanuel5014.trainable.ui.screens.routines
 
 import androidx.compose.runtime.DisposableEffect
 import com.emanuel5014.trainable.ui.components.NavBarActionManager
-import com.emanuel5014.trainable.ui.redesign.SheetOrigin
+import com.emanuel5014.trainable.ui.redesign.BarButtonOrigin
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -105,7 +105,7 @@ internal class RoutineForm(plan: WorkoutPlanEntity? = null) {
 @Composable
 internal fun NewRoutineSheet(colors: RedesignColors, onFromWorkout: () -> Unit, onCreate: (RoutineForm) -> Unit, onDismiss: () -> Unit) {
     val form = remember { RoutineForm() }
-    val origin = remember { NavBarActionManager.buttonPlace?.let { SheetOrigin(it, { NavBarActionManager.buttonCorner }, NavBarActionManager.buttonWords) } }
+    val origin = remember { NavBarActionManager.buttonPlace?.let { BarButtonOrigin(it, { NavBarActionManager.buttonCorner }, NavBarActionManager.buttonWords) } }
     DisposableEffect(origin) {
         NavBarActionManager.openedInto = origin
         onDispose { NavBarActionManager.openedInto = null }

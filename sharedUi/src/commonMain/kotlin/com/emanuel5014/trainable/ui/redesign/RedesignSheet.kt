@@ -46,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -66,13 +65,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.RoundedPolygon
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.close
+import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.ui.util.uppercaseUi
 import com.kyant.shapes.UnevenRoundedRectangle
 import kotlinx.coroutines.flow.first
@@ -184,7 +183,10 @@ private fun SheetWindow(
     fun shrink(): Boolean {
         if (origin == null || rest[0].isNaN()) return false
         val at = handle[0]?.let { runCatching { it.requireOffset() }.getOrNull() } ?: return false
-        if (at > rest[0] + 1f) return false
+        if (at > rest[0] + 1f) {
+            scope.launch { origin.slidesAway() }
+            return false
+        }
         if (!leaving) {
             leaving = true
             scope.launch { origin.close(); dismiss() }
@@ -207,7 +209,7 @@ private fun SheetWindow(
     val window = LocalWindowInfo.current.containerSize
     val outline = remember(origin, window) { origin?.shape(shape, SheetRadius, window) ?: shape }
     // The page darkens as the sheet grows, not before
-    val veil = origin?.grown?.value ?: 1f
+    val veil = origin?.presence ?: 1f
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.padding(top = topInset + 8.dp),
@@ -224,12 +226,17 @@ private fun SheetWindow(
         val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val buttons = navigation > ButtonsInset
         val bottom = if (buttons) navigation + 16.dp else SheetMargin + navigation / 2
+        // The page is sharp again by the time the button is back in it
+        if (leaving) LocalPlatformGlass.current.NoOverlayBlur()
         MaterialTheme(motionScheme = theme) { RedesignText {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .then(if (origin == null) Modifier else Modifier.growsFrom(origin, if (colors.material) MaterialTheme.colorScheme.primaryContainer else colors.action, window))
-                    .border(0.5.dp, rim, outline)
+                    .then(
+                        if (origin == null) Modifier
+                        else with(origin) { Modifier.grows(if (colors.material) MaterialTheme.colorScheme.primaryContainer else colors.action, window) }
+                    )
+                    .border(0.5.dp, rim, if (origin?.scalesContent == true) shape else outline)
                     // A field in the sheet stays over the keyboard, with the sheet's body behind it
                     .imePadding()
             ) {
@@ -287,11 +294,6 @@ private fun SheetWindow(
         } }
     }
 }
-
-/** The colour of the button gives way to the sheet, and the content comes up in it. */
-private fun Modifier.growsFrom(origin: SheetOrigin, button: Color, window: IntSize): Modifier = drawBehind {
-    origin.drawButton(this, button, window)
-}.graphicsLayer { alpha = ((origin.grown.value - 0.25f) / 0.6f).coerceIn(0f, 1f) }
 
 /**
  * The content is never cut: it goes out under the header once scrolled and, with floating buttons [footer] above the

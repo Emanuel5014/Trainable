@@ -69,9 +69,9 @@ fun Modifier.overlayGlassBlur(): Modifier {
     val amount = remember { Animatable(0f) }
 
     LaunchedEffect(amount) {
-        // In along with the sheet, out almost at once
+        // In along with the sheet; out almost at once, or with the sheet that says it is closing
         snapshotFlow { overlayOpen && OverlayBlurSignal.suppressed == 0 }
-            .collect { open -> amount.animateTo(if (open) 1f else 0f, tween(if (open) 200 else 60)) }
+            .collect { open -> amount.animateTo(if (open) 1f else 0f, tween(if (open || overlayOpen) 200 else 60)) }
     }
     DisposableEffect(view, on) {
         if (!on) {

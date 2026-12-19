@@ -1,6 +1,21 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import androidx.compose.material3.toPath
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.toSize
+import com.emanuel5014.trainable.ui.redesign.IconButtonOrigin
+import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.draw.drawBehind
@@ -16,6 +31,7 @@ import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.foundation.BorderStroke
 import com.emanuel5014.trainable.ui.redesign.pivotItem
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.platform.LocalDensity
@@ -144,6 +160,50 @@ private fun barValue(widget: HomeWidget, value: Float, weightUnit: String): Stri
     else -> figure(widget, value, weightUnit).let { "${it.value} ${it.unit}" }
 }
 
+private val PlusIcon = 22.dp
+
+private fun plusBody(colors: RedesignColors): Color = colors.accent.copy(alpha = if (colors.dark) 0.18f else 0.12f)
+
+/** Where the + is, for the sheet that grows out of it; without one when motion is reduced. */
+private class PlusOrigin {
+    var place = Rect.Zero
+    var origin: () -> IconButtonOrigin? = { null }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun rememberPlusOrigin(colors: RedesignColors): PlusOrigin {
+    val plus = remember { PlusOrigin() }
+    val icon = rememberVectorPainter(Icons.Rounded.Add)
+    val shape = MaterialShapes.Clover8Leaf.toPath()
+    val still = rememberReduceMotion()
+    plus.origin = {
+        val draw: DrawScope.(Float) -> Unit = { alpha ->
+            val area = plus.place.size
+            if (colors.material) {
+                // Its shape stays in the middle of the circle that opens, and fades with the icon
+                val clover = Path().apply {
+                    addPath(shape)
+                    transform(Matrix().apply { scale(area.width, area.height) })
+                    translate(area.center - getBounds().center)
+                }
+                drawPath(clover, colors.done, alpha)
+            }
+            val side = PlusIcon.toPx()
+            translate((area.width - side) / 2f, (area.height - side) / 2f) {
+                with(icon) { draw(Size(side, side), alpha, ColorFilter.tint(if (colors.material) colors.onDone else colors.accent)) }
+            }
+        }
+        if (still || plus.place.isEmpty) null
+        else IconButtonOrigin(
+            material = colors.material, button = { plus.place }, icon = draw,
+            body = if (colors.material) Color.Transparent else plusBody(colors),
+            rim = if (colors.material) Color.Transparent else colors.accent
+        )
+    }
+    return plus
+}
+
 /** "Widgets", the + that manages them and the grid of the ones on the Dashboard, two to a row. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -152,10 +212,13 @@ internal fun WidgetsSection(
     stats: HomeWidgetStats,
     weightUnit: String,
     colors: RedesignColors,
-    onManage: () -> Unit,
+    /** The sheet the + has opened into, while it is there. */
+    openedInto: IconButtonOrigin?,
+    onManage: (IconButtonOrigin?) -> Unit,
     modifier: Modifier = Modifier,
     note: Color = colors.onVariant
 ) {
+    val plus = rememberPlusOrigin(colors)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.pivotItem(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -179,21 +242,23 @@ internal fun WidgetsSection(
             Box(
                 modifier = Modifier
                     .size(Redesign.TopControl)
+                    .onGloballyPositioned { plus.place = Rect(it.positionInWindow(), it.size.toSize()) }
+                    .graphicsLayer { alpha = openedInto?.buttonAlpha ?: 1f }
                     .redesignButton(
-                        CircleShape, if (colors.material) colors.done else colors.accent.copy(alpha = if (colors.dark) 0.18f else 0.12f),
+                        CircleShape, if (colors.material) colors.done else plusBody(colors),
                         border = if (colors.material) null else BorderStroke(1.dp, colors.accent),
-                        polygon = MaterialShapes.Clover8Leaf, onClickLabel = manage, onClick = onManage
+                        polygon = MaterialShapes.Clover8Leaf, onClickLabel = manage, onClick = { onManage(plus.origin()) }
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Rounded.Add, contentDescription = manage, tint = if (colors.material) colors.onDone else colors.accent,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(PlusIcon)
                 )
             }
         }
         if (widgets.isEmpty()) {
-            RedesignCard(body = colors.cardMid, onClick = onManage, modifier = Modifier.pivotItem().fillMaxWidth()) {
+            RedesignCard(body = colors.cardMid, onClick = { onManage(plus.origin()) }, modifier = Modifier.pivotItem().fillMaxWidth()) {
                 Text(
                     text = stringResource(Res.string.widgets_home_empty, stringResource(Res.string.tab_analytics)),
                     fontSize = 13.sp,
@@ -380,11 +445,16 @@ internal fun WidgetCard(
 internal fun WidgetsSheet(
     onHome: List<HomeWidget>,
     colors: RedesignColors,
+    /** The + it grows out of. */
+    origin: IconButtonOrigin?,
     onToggle: (HomeWidget, Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     val statistics = stringResource(Res.string.tab_analytics)
-    RedesignSheet(title = stringResource(Res.string.widgets_title), colors = colors, onDismiss = onDismiss) {
+    RedesignSheet(
+        colors = colors, onDismiss = onDismiss, origin = origin,
+        header = { SheetTitle(stringResource(Res.string.widgets_title), colors) }
+    ) {
         Text(
             text = stringResource(Res.string.widgets_sheet_text, statistics),
             fontSize = 13.sp,

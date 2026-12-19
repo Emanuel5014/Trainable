@@ -49,7 +49,6 @@ import com.emanuel5014.trainable.sharedui.resources.home_preview
 import com.emanuel5014.trainable.sharedui.resources.home_quick_workout
 import com.emanuel5014.trainable.sharedui.resources.nav_dashboard
 import com.emanuel5014.trainable.sharedui.resources.nav_routines
-import com.emanuel5014.trainable.sharedui.resources.open_routine
 import com.emanuel5014.trainable.sharedui.resources.quick_workout_name_hint
 import com.emanuel5014.trainable.sharedui.resources.resume_workout
 import com.emanuel5014.trainable.sharedui.resources.start
@@ -76,6 +75,7 @@ import com.emanuel5014.trainable.ui.redesign.DialogButtons
 import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
 import com.emanuel5014.trainable.ui.redesign.PreviewBlur
 import com.emanuel5014.trainable.ui.redesign.PreviewFinger
+import com.emanuel5014.trainable.ui.redesign.IconButtonOrigin
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
@@ -139,6 +139,8 @@ fun DashboardContent(
     var quickWorkoutName by remember { mutableStateOf("") }
     var existingSessionForPlan by remember { mutableStateOf<SessionWithPlanName?>(null) }
     var showWidgetsSheet by remember { mutableStateOf(false) }
+    // The + of the widgets, which opens into their sheet
+    var widgetsOrigin by remember { mutableStateOf<IconButtonOrigin?>(null) }
 
     val guide = LocalGuide.current
     // The Dashboard's less obvious corners are told once the first set is logged, not at the very first launch
@@ -356,10 +358,10 @@ fun DashboardContent(
                                                 routineLine(
                                                     nextRoutine, plan,
                                                     Modifier.redesignPress(
-                                                        onClickLabel = stringResource(Res.string.open_routine),
+                                                        onClickLabel = stringResource(Res.string.start),
                                                         onLongClickLabel = stringResource(Res.string.home_preview),
                                                         onLongClick = { openPreview(nextRoutine) },
-                                                        onClick = { onNavigateToRoutine(plan.id) }
+                                                        onClick = { startPlan(plan) }
                                                     )
                                                 )
                                             }
@@ -375,7 +377,7 @@ fun DashboardContent(
                                 val plan = action.planOrNull ?: return@forEach
                                 RedesignCard(
                                     body = colors.cardMid,
-                                    onClick = { onNavigateToRoutine(plan.id) },
+                                    onClick = { startPlan(plan) },
                                     onLongClick = { openPreview(action) },
                                     modifier = Modifier.pivotItem().fillMaxWidth()
                                 ) { routineLine(action, plan, Modifier) }
@@ -395,7 +397,11 @@ fun DashboardContent(
                                 stats = uiState.widgetStats,
                                 weightUnit = uiState.weightUnit,
                                 colors = colors,
-                                onManage = { showWidgetsSheet = true },
+                                openedInto = widgetsOrigin,
+                                onManage = {
+                                    widgetsOrigin = it
+                                    showWidgetsSheet = true
+                                },
                                 modifier = Modifier.padding(top = 8.dp)
                             )
                         }
@@ -478,7 +484,11 @@ fun DashboardContent(
                     onHome = uiState.homeWidgets,
                     colors = colors,
                     onToggle = actions::setWidgetOnHome,
-                    onDismiss = { showWidgetsSheet = false }
+                    origin = widgetsOrigin,
+                    onDismiss = {
+                        showWidgetsSheet = false
+                        widgetsOrigin = null
+                    }
                 )
             }
         }
