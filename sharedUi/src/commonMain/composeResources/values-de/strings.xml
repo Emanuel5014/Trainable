@@ -2092,7 +2092,7 @@
     <string name="guide_tip_routines_create">Hier geht es los</string>
     <string name="guide_tip_routines_create_body">Erstelle eine Routine und füge Übungen hinzu. Mit aktivierter KI in den Einstellungen lässt sich eine leere Routine auch aus einem Foto des Trainerplans füllen.</string>
     <string name="guide_tip_routines_row_hold">Routine gedrückt halten</string>
-    <string name="guide_tip_routines_row_hold_body">Sie wird ausgewählt: Dann kannst du sie teilen, in eine Gruppe legen, einen Bericht erstellen oder die Reihenfolge ändern.</string>
+    <string name="guide_tip_routines_row_hold_body">Die Schnellaktionen öffnen sich: starten, bearbeiten, auswählen, Reihenfolge ändern, archivieren oder löschen. Ausgewählt kannst du sie teilen, in eine Gruppe legen oder einen Bericht erstellen.</string>
     <string name="guide_tip_routines_row_swipe">Routine wischen</string>
     <string name="guide_tip_routines_row_swipe_body">Nach rechts archivieren, nach links löschen. Langsam ziehen: Ein schneller Wisch wechselt stattdessen den Tab.</string>
     <string name="guide_tip_detail_start">Hier starten</string>
@@ -2306,6 +2306,7 @@
     <string name="skip_weeks_hint">Tippe auf die Wochen, in denen die Übung ausfällt</string>
     <string name="program_weeks">Wochen</string>
     <string name="block_rest_other">Andere</string>
+    <string name="routines_reorder">Sortieren</string>
     <plurals name="routines_selected">
         <item quantity="one">%1$d ausgewählt</item>
         <item quantity="other">%1$d ausgewählt</item>

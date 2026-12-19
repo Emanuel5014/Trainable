@@ -426,6 +426,7 @@ private fun IosMainTabs(
                 sharePlans = shareRoutines,
                 isVisible = pagerState.currentPage == 1,
                 onNavigateToDetail = { planId -> navController.navigate(RoutineDetail(planId)) },
+                onStartWorkout = { planId, sessionId -> navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId)) },
                 onGenerateReport = { planIds -> navController.navigate(Report(planIds.joinToString(","))) },
                 onOpenHistory = { routineScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.History) } }
             )

@@ -59,6 +59,7 @@ import com.emanuel5014.trainable.data.local.relation.PlanWithDetails
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.created_on
 import com.emanuel5014.trainable.sharedui.resources.expires
+import com.emanuel5014.trainable.sharedui.resources.home_preview
 import com.emanuel5014.trainable.sharedui.resources.move_down
 import com.emanuel5014.trainable.sharedui.resources.move_up
 import com.emanuel5014.trainable.sharedui.resources.routine_exercises_count
@@ -123,20 +124,17 @@ internal fun RoutineRow(
     isArchived: Boolean,
     isSelectionMode: Boolean,
     isSelected: Boolean,
+    isReordering: Boolean,
     startToEnd: QuickSwipeAction?,
     endToStart: QuickSwipeAction?,
     onSwiped: (SwipeToDismissBoxValue) -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    /** While the order is being changed; null at the ends. */
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
-    val plan = planWithDetails.plan
-    val days = remember(plan.giorniSettimana) { scheduledDayIndexes(plan.giorniSettimana) }
-    val muscles = remember(planWithDetails.exercises) {
-        planWithDetails.exercises.map { it.exercise.categoria }.distinct().filter { it.isNotBlank() }
-    }
     val press = rememberRedesignPress()
     val shape = press.deform(RoundedCornerShape(RowRadius))
     val tint = colors.accent.copy(alpha = if (colors.material) 0.14f else 0.10f)
@@ -163,39 +161,66 @@ internal fun RoutineRow(
                 .clip(shape)
                 .redesignClick(
                     press,
-                    onClick = onClick,
-                    onLongClick = onLongClick
+                    onLongClickLabel = if (isSelectionMode) null else stringResource(Res.string.home_preview),
+                    onLongClick = onLongClick,
+                    // The whole row is for dragging then
+                    enabled = !isReordering,
+                    onClick = onClick
                 )
                 .then(if (isSelectionMode) Modifier.semantics { selected = isSelected } else Modifier)
         ) {
-            // The cover takes the row's height (no intrinsic measuring: the photo loader would not allow it)
-            Box(Modifier.matchParentSize()) {
-                RoutineCover(planWithDetails, number, cover, colors, isToday = isToday, isSelected = isSelected)
+            RoutineRowContent(planWithDetails, number, cover, colors, languageCode, isToday, isArchived, isSelected, showWeek = !isReordering) {
+                if (isReordering && (onMoveUp != null || onMoveDown != null)) MoveArrows(colors, onMoveUp, onMoveDown)
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp).padding(start = 98.dp),
-                verticalAlignment = Alignment.CenterVertically
+        }
+    }
+}
+
+/** What a routine's row shows, on its own: the window a held row grows into starts with the same. */
+@Composable
+internal fun RoutineRowContent(
+    planWithDetails: PlanWithDetails,
+    number: Int,
+    cover: Pair<Color, Color>,
+    colors: RedesignColors,
+    languageCode: String,
+    isToday: Boolean,
+    isArchived: Boolean,
+    isSelected: Boolean = false,
+    /** Off while the arrows need the room: the name matters more. */
+    showWeek: Boolean = true,
+    trailing: @Composable () -> Unit = {}
+) {
+    val plan = planWithDetails.plan
+    val days = remember(plan.giorniSettimana) { scheduledDayIndexes(plan.giorniSettimana) }
+    val muscles = remember(planWithDetails.exercises) {
+        planWithDetails.exercises.map { it.exercise.categoria }.distinct().filter { it.isNotBlank() }
+    }
+    Box(Modifier.fillMaxWidth()) {
+        // The cover takes the row's height (no intrinsic measuring: the photo loader would not allow it)
+        Box(Modifier.matchParentSize()) {
+            RoutineCover(planWithDetails, number, cover, colors, isToday = isToday, isSelected = isSelected)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp).padding(start = 98.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f).padding(end = 10.dp, top = 8.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Column(
-                    modifier = Modifier.weight(1f).padding(end = 10.dp, top = 8.dp, bottom = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = plan.nome, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold,
-                            color = if (isSelected) colors.accent else colors.on, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        if (LocalAdvancedProgramming.current && plan.weeksCount > 1) WeekPill(plan.currentWeek, plan.weeksCount, colors)
-                    }
-                    if (days.isNotEmpty()) RowDays(days, colors)
-                    RoutineLine(planWithDetails, muscles, isArchived, colors, languageCode)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = plan.nome, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold,
+                        color = if (isSelected) colors.accent else colors.on, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (showWeek && LocalAdvancedProgramming.current && plan.weeksCount > 1) WeekPill(plan.currentWeek, plan.weeksCount, colors)
                 }
-                if (isSelectionMode) Row(Modifier.padding(end = 4.dp)) {
-                    MoveButton(Icons.Rounded.KeyboardArrowUp, stringResource(Res.string.move_up), colors, onMoveUp)
-                    MoveButton(Icons.Rounded.KeyboardArrowDown, stringResource(Res.string.move_down), colors, onMoveDown)
-                }
+                if (days.isNotEmpty()) RowDays(days, colors)
+                RoutineLine(planWithDetails, muscles, isArchived, colors, languageCode)
             }
+            trailing()
         }
     }
 }
@@ -329,18 +354,22 @@ private fun RoutineLine(
     )
 }
 
-/** Keeps its place when there is nowhere to move, so the arrows of all the rows line up. */
+/** Up and down in one pill; at the ends the arrow that leads nowhere fades. */
 @Composable
-private fun MoveButton(icon: ImageVector, description: String, colors: RedesignColors, onClick: (() -> Unit)?) {
-    Box(
-        Modifier
-            .size(width = 36.dp, height = 44.dp)
-            .clip(CircleShape)
-            .then(if (onClick == null) Modifier else Modifier.redesignPress(role = Role.Button, onClick = onClick)),
-        contentAlignment = Alignment.Center
-    ) {
-        if (onClick != null) Icon(icon, contentDescription = description, tint = colors.onVariant, modifier = Modifier.size(24.dp))
-    }
+private fun MoveArrows(colors: RedesignColors, onUp: (() -> Unit)?, onDown: (() -> Unit)?) = Row(
+    Modifier.padding(end = 10.dp).clip(CircleShape).background(colors.track), verticalAlignment = Alignment.CenterVertically
+) {
+    MoveButton(Icons.Rounded.KeyboardArrowUp, stringResource(Res.string.move_up), colors, onUp)
+    Box(Modifier.size(width = 1.dp, height = 20.dp).background(colors.separator))
+    MoveButton(Icons.Rounded.KeyboardArrowDown, stringResource(Res.string.move_down), colors, onDown)
+}
+
+@Composable
+private fun MoveButton(icon: ImageVector, description: String, colors: RedesignColors, onClick: (() -> Unit)?) = Box(
+    Modifier.size(width = 40.dp, height = 44.dp).redesignPress(enabled = onClick != null, role = Role.Button, onClick = { onClick?.invoke() }),
+    contentAlignment = Alignment.Center
+) {
+    Icon(icon, contentDescription = description, tint = colors.on.copy(alpha = if (onClick != null) 1f else 0.3f), modifier = Modifier.size(22.dp))
 }
 
 private class OrderMove {

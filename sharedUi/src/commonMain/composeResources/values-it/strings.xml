@@ -2115,7 +2115,7 @@
     <string name="guide_tip_routines_create">Si parte da qui</string>
     <string name="guide_tip_routines_create_body">Crea una scheda e aggiungi gli esercizi. Con l'IA attiva nelle Impostazioni, una scheda vuota si può riempire anche dalla foto di quella del coach.</string>
     <string name="guide_tip_routines_row_hold">Tieni premuta una scheda</string>
-    <string name="guide_tip_routines_row_hold_body">La selezioni: da lì la condividi, la metti in un gruppo, crei il report o cambi l'ordine.</string>
+    <string name="guide_tip_routines_row_hold_body">Si aprono le azioni rapide: la inizi, la modifichi, la selezioni, cambi l'ordine, la archivi o la elimini. Selezionata, la condividi, la metti in un gruppo o crei il report.</string>
     <string name="guide_tip_routines_row_swipe">Scorri una scheda</string>
     <string name="guide_tip_routines_row_swipe_body">A destra la archivi, a sinistra la elimini. Trascina con calma: uno scatto veloce cambia pagina.</string>
     <string name="guide_tip_detail_start">Inizia da qui</string>
@@ -2333,6 +2333,7 @@
     <string name="skip_weeks_hint">Tocca le settimane in cui l'esercizio non si fa</string>
     <string name="program_weeks">Settimane</string>
     <string name="block_rest_other">Altro</string>
+    <string name="routines_reorder">Riordina</string>
     <plurals name="routines_selected">
         <item quantity="one">%1$d selezionata</item>
         <item quantity="many">%1$d selezionate</item>

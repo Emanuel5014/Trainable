@@ -62,7 +62,7 @@ internal fun RoutineContents.summary(): String =
 
 /** "4 × 8 · Rest 90 s", or what the exercise's type counts instead of the reps. */
 @Composable
-private fun exerciseLine(item: PlanExerciseWithDetails, plan: ResolvedPrescription, labels: PrescriptionLabels): String {
+internal fun exerciseLine(item: PlanExerciseWithDetails, plan: ResolvedPrescription, labels: PrescriptionLabels): String {
     val exercise = item.planExercise
     val rest = stringResource(Res.string.home_rest, exercise.recuperoTarget)
     if (plan is ResolvedPrescription.Blocks) {

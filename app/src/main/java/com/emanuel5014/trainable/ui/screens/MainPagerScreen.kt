@@ -99,6 +99,7 @@ fun MainPagerScreen(
                 onNavigateToDetail = { planId ->
                     navController.navigate(RoutineDetail(planId))
                 },
+                onStartWorkout = { planId, sessionId -> navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId)) },
                 onGenerateReport = { planIds ->
                     navController.navigate(Report(planIds.joinToString(",")))
                 },

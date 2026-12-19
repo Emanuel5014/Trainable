@@ -2091,7 +2091,7 @@
     <string name="guide_tip_routines_create">Her şey burada başlar</string>
     <string name="guide_tip_routines_create_body">Bir program oluştur ve egzersizlerini ekle. Ayarlarda yapay zekâ açıksa boş bir program, koçunun kâğıdının fotoğrafından da doldurulabilir.</string>
     <string name="guide_tip_routines_row_hold">Bir programı basılı tut</string>
-    <string name="guide_tip_routines_row_hold_body">Seçilir: oradan paylaşır, bir gruba koyar, raporunu oluşturur ya da sırayı değiştirirsin.</string>
+    <string name="guide_tip_routines_row_hold_body">Hızlı işlemler açılır: başlatır, düzenler, seçer, sırayı değiştirir, arşivler ya da silersin. Seçiliyken paylaşır, bir gruba koyar ya da raporunu oluşturursun.</string>
     <string name="guide_tip_routines_row_swipe">Bir programı kaydır</string>
     <string name="guide_tip_routines_row_swipe_body">Sağa arşivler, sola siler. Yavaşça sürükle: hızlı bir kaydırma sekme değiştirir.</string>
     <string name="guide_tip_detail_start">Buradan başla</string>
@@ -2305,6 +2305,7 @@
     <string name="skip_weeks_hint">Egzersizin yapılmadığı haftalara dokun</string>
     <string name="program_weeks">Haftalar</string>
     <string name="block_rest_other">Diğer</string>
+    <string name="routines_reorder">Yeniden sırala</string>
     <plurals name="routines_selected">
         <item quantity="one">%1$d seçili</item>
         <item quantity="other">%1$d seçili</item>

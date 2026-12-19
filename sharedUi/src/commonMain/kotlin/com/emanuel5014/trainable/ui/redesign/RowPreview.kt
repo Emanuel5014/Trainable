@@ -174,6 +174,8 @@ fun RowPreview(
     reach: Dp = GhostPadding,
     /** The room the row keeps around its line where it is in the list, when [reach] is not it. */
     linePadding: Dp = 0.dp,
+    /** The room around the line once the window is open. */
+    headPadding: Dp = 16.dp,
     /** The finger that opened it, when the page follows it. */
     finger: PreviewFinger? = null,
     /** What the window holds under the row; `close` turns it back into the row and then does what was chosen. */
@@ -280,7 +282,7 @@ fun RowPreview(
             .semantics { paneTitle = title }
     ) {
         Column(Modifier.fillMaxWidth().graphicsLayer { alpha = body.value }) {
-            Box(Modifier.padding(16.dp)) { line() }
+            Box(Modifier.padding(headPadding)) { line() }
             CompositionLocalProvider(LocalPreviewFinger provides finger) { content(::close) }
             Spacer(Modifier.height(6.dp))
         }

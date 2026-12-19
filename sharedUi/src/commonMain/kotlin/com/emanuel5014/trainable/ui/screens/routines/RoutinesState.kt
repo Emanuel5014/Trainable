@@ -7,6 +7,7 @@ import com.emanuel5014.trainable.data.repository.PlanRepository
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -96,6 +97,12 @@ class RoutinesState(
     init {
         scope.launch {
             userPrefsRepository.screenBackground.collect { background -> _uiState.update { it.copy(background = background) } }
+        }
+        scope.launch {
+            userPrefsRepository.weightUnit.collect { unit -> _uiState.update { it.copy(weightUnit = unit) } }
+        }
+        scope.launch {
+            planRepository.getUnfinishedSessions().collect { open -> _uiState.update { it.copy(unfinishedSessions = open) } }
         }
         scope.launch {
             combine(
@@ -293,14 +300,15 @@ class RoutinesState(
         scope.launch { planRepository.dissolveRoutineGroup(group.id) }
     }
 
-    /** Swaps two routines in the order (a routine moving up or down next to its neighbour in a group). */
-    fun swapPlans(planId: Int, otherPlanId: Int) {
+    /** Puts the routines of one block of the list in the order [planIds]; the ones outside it stay where they are. */
+    fun reorderPlans(planIds: List<Int>) {
         scope.launch {
             val ordered = orderedRoutines()
-            val swapped = swapInOrder(ordered.map { it.id }, planId, otherPlanId)
-            if (swapped == ordered.map { it.id }) return@launch
+            val ids = ordered.map { it.id }
+            val moved = reorderWithin(ids, planIds)
+            if (moved == ids) return@launch
             val byId = ordered.associateBy { it.id }
-            planRepository.savePlans(swapped.mapIndexed { index, id -> byId.getValue(id).copy(ordine = index) })
+            planRepository.savePlans(moved.mapIndexed { index, id -> byId.getValue(id).copy(ordine = index) })
         }
     }
 
@@ -368,6 +376,9 @@ data class RoutinesUiState(
     val background: ScreenBackground = ScreenBackground(),
     /** The seven days of this week, from the week-start setting, marked trained or not. */
     val weekDays: List<WeekDay> = emptyList(),
+    /** The workouts still open: starting a routine that has one asks to resume it. */
+    val unfinishedSessions: List<SessionWithPlanName> = emptyList(),
+    val weightUnit: String = "kg",
     val error: String? = null
 )
 

@@ -12,6 +12,7 @@ import com.emanuel5014.trainable.util.ShareUtils
 @Composable
 fun RoutineListScreen(
     onNavigateToDetail: (Int) -> Unit,
+    onStartWorkout: (planId: Int, sessionId: Int?) -> Unit,
     onGenerateReport: (List<Int>) -> Unit = {},
     onOpenHistory: () -> Unit = {},
     isVisible: Boolean = true,
@@ -24,6 +25,7 @@ fun RoutineListScreen(
         languageCode = languageCode,
         sharePlans = viewModel.sharePlans(context),
         onNavigateToDetail = onNavigateToDetail,
+        onStartWorkout = onStartWorkout,
         onGenerateReport = onGenerateReport,
         onOpenHistory = onOpenHistory,
         isVisible = isVisible

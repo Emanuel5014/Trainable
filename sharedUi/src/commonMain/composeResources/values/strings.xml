@@ -2093,7 +2093,7 @@
     <string name="guide_tip_routines_create">It starts here</string>
     <string name="guide_tip_routines_create_body">Create a routine and add its exercises. With AI turned on in Settings, an empty routine can also be filled from a photo of your coach’s sheet.</string>
     <string name="guide_tip_routines_row_hold">Hold a routine</string>
-    <string name="guide_tip_routines_row_hold_body">It gets selected: from there you share it, put it in a group, make its report or change the order.</string>
+    <string name="guide_tip_routines_row_hold_body">Its quick actions open: start it, edit it, select it, change the order, archive it or delete it. Selected, you share it, put it in a group or make its report.</string>
     <string name="guide_tip_routines_row_swipe">Swipe a routine</string>
     <string name="guide_tip_routines_row_swipe_body">Right to archive it, left to delete it. Drag slowly: a fast flick changes tab instead.</string>
     <string name="guide_tip_detail_start">Start from here</string>
@@ -2307,6 +2307,7 @@
     <string name="skip_weeks_hint">Tap the weeks this exercise is left out of</string>
     <string name="program_weeks">Weeks</string>
     <string name="block_rest_other">Other</string>
+    <string name="routines_reorder">Reorder</string>
     <plurals name="routines_selected">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>

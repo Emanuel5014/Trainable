@@ -2119,7 +2119,7 @@
     <string name="guide_tip_routines_create">Tout commence ici</string>
     <string name="guide_tip_routines_create_body">Crée une routine et ajoute ses exercices. Avec l'IA activée dans Paramètres, une routine vide peut aussi être remplie depuis la photo de celle de ton coach.</string>
     <string name="guide_tip_routines_row_hold">Maintiens une routine</string>
-    <string name="guide_tip_routines_row_hold_body">Elle est sélectionnée : de là tu la partages, la mets dans un groupe, crées son rapport ou changes l'ordre.</string>
+    <string name="guide_tip_routines_row_hold_body">Les actions rapides s'ouvrent : tu la démarres, la modifies, la sélectionnes, changes l'ordre, l'archives ou la supprimes. Sélectionnée, tu la partages, la mets dans un groupe ou crées son rapport.</string>
     <string name="guide_tip_routines_row_swipe">Fais glisser une routine</string>
     <string name="guide_tip_routines_row_swipe_body">À droite pour l'archiver, à gauche pour la supprimer. Fais glisser lentement : un geste rapide change d'onglet.</string>
     <string name="guide_tip_detail_start">Commence ici</string>
@@ -2337,6 +2337,7 @@
     <string name="skip_weeks_hint">Touche les semaines où l'exercice ne se fait pas</string>
     <string name="program_weeks">Semaines</string>
     <string name="block_rest_other">Autre</string>
+    <string name="routines_reorder">Réorganiser</string>
     <plurals name="routines_selected">
         <item quantity="one">%1$d sélectionnée</item>
         <item quantity="many">%1$d sélectionnées</item>

@@ -7,11 +7,13 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +31,7 @@ import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Assessment
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Delete
@@ -52,21 +55,33 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.emanuel5014.trainable.data.local.entity.RoutineGroupEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
+import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.active_routines_tab
 import com.emanuel5014.trainable.sharedui.resources.archive
@@ -85,12 +100,15 @@ import com.emanuel5014.trainable.sharedui.resources.create_routine
 import com.emanuel5014.trainable.sharedui.resources.delete
 import com.emanuel5014.trainable.sharedui.resources.delete_routine
 import com.emanuel5014.trainable.sharedui.resources.delete_routine_message
+import com.emanuel5014.trainable.sharedui.resources.done
+import com.emanuel5014.trainable.sharedui.resources.existing_workout_message
 import com.emanuel5014.trainable.sharedui.resources.nav_history
 import com.emanuel5014.trainable.sharedui.resources.nav_routines
 import com.emanuel5014.trainable.sharedui.resources.new_routine_action
 import com.emanuel5014.trainable.sharedui.resources.no_archived
 import com.emanuel5014.trainable.sharedui.resources.no_routines
 import com.emanuel5014.trainable.sharedui.resources.report
+import com.emanuel5014.trainable.sharedui.resources.resume_workout
 import com.emanuel5014.trainable.sharedui.resources.routine_group_action
 import com.emanuel5014.trainable.sharedui.resources.routine_group_archive
 import com.emanuel5014.trainable.sharedui.resources.routine_group_archive_confirm
@@ -104,6 +122,7 @@ import com.emanuel5014.trainable.sharedui.resources.routine_group_restore_confir
 import com.emanuel5014.trainable.sharedui.resources.routine_group_restore_hint
 import com.emanuel5014.trainable.sharedui.resources.routine_group_routines
 import com.emanuel5014.trainable.sharedui.resources.routine_group_since
+import com.emanuel5014.trainable.sharedui.resources.routines_reorder
 import com.emanuel5014.trainable.sharedui.resources.routines_selected
 import com.emanuel5014.trainable.sharedui.resources.share
 import com.emanuel5014.trainable.sharedui.resources.share_option_maximums
@@ -117,6 +136,7 @@ import com.emanuel5014.trainable.sharedui.resources.unarchive
 import com.emanuel5014.trainable.sharedui.resources.unarchive_routine
 import com.emanuel5014.trainable.sharedui.resources.unarchive_routine_message
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
+import com.emanuel5014.trainable.ui.components.LocalAdvancedProgramming
 import com.emanuel5014.trainable.ui.components.LocalHapticsSetting
 import com.emanuel5014.trainable.ui.components.NavBarAction
 import com.emanuel5014.trainable.ui.components.NavBarActionEffect
@@ -126,6 +146,7 @@ import com.emanuel5014.trainable.ui.components.navBarBottomClearance
 import com.emanuel5014.trainable.ui.components.navBarCarriesActions
 import com.emanuel5014.trainable.ui.components.quickSwipeDanger
 import com.emanuel5014.trainable.ui.components.quickSwipePrimary
+import com.emanuel5014.trainable.ui.components.rememberPrescriptionLabels
 import com.emanuel5014.trainable.ui.glass.actionGlass
 import com.emanuel5014.trainable.ui.glass.actionGlassContainer
 import com.emanuel5014.trainable.ui.glass.actionGlassElevation
@@ -138,6 +159,8 @@ import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
 import com.emanuel5014.trainable.ui.redesign.PageEmpty
 import com.emanuel5014.trainable.ui.redesign.PageHeader
 import com.emanuel5014.trainable.ui.redesign.PageTopBar
+import com.emanuel5014.trainable.ui.redesign.PreviewBlur
+import com.emanuel5014.trainable.ui.redesign.PreviewFinger
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
@@ -154,8 +177,15 @@ import com.emanuel5014.trainable.ui.redesign.TopAction
 import com.emanuel5014.trainable.ui.redesign.TopActions
 import com.emanuel5014.trainable.ui.redesign.TopBarProgress
 import com.emanuel5014.trainable.ui.redesign.TopBarVeil
+import com.emanuel5014.trainable.ui.redesign.previewFinger
+import com.emanuel5014.trainable.ui.redesign.rememberRowOrder
 import com.emanuel5014.trainable.ui.redesign.rememberSectionLook
+import com.emanuel5014.trainable.ui.redesign.sheet
+import com.emanuel5014.trainable.ui.screens.history.title
+import com.emanuel5014.trainable.ui.screens.dashboard.RoutineContents
 import com.emanuel5014.trainable.ui.screens.history.MonthCalendar
+import com.emanuel5014.trainable.ui.screens.history.displayText
+import com.emanuel5014.trainable.ui.util.PlatformBackHandler
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -167,6 +197,8 @@ fun RoutineListContent(
     languageCode: String,
     sharePlans: SharePlans,
     onNavigateToDetail: (Int) -> Unit,
+    /** Routine, and the workout of it to resume (null = a new one). */
+    onStartWorkout: (planId: Int, sessionId: Int?) -> Unit,
     /** The grey title beside "Routines": the next tab. */
     onOpenHistory: () -> Unit,
     onGenerateReport: (List<Int>) -> Unit = {},
@@ -177,15 +209,27 @@ fun RoutineListContent(
     val exportPrompt by state.exportPrompt.collectAsState()
     val swipeActionsEnabled by state.swipeActionsEnabled.collectAsState(initial = true)
     val selecting = uiState.isSelectionMode
+    var reordering by remember { mutableStateOf(false) }
+    // The page is then only its rows
+    val busy = selecting || reordering
+    var previewedId by remember { mutableStateOf<Int?>(null) }
 
     // The page stays composed behind the other tabs: without this the selection would outlive it
-    LaunchedEffect(isVisible) { if (!isVisible) state.clearSelection() }
+    LaunchedEffect(isVisible) {
+        if (!isVisible) {
+            state.clearSelection()
+            reordering = false
+            previewedId = null
+        }
+    }
+    PlatformBackHandler(enabled = reordering && isVisible) { reordering = false }
     DisposableEffect(Unit) { onDispose { state.clearSelection() } }
     // The app can stay in memory for days: the week must follow the calendar, not the launch
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { state.refreshToday() }
 
     val haptic = LocalHapticFeedback.current
     val hapticEnabled by LocalHapticsSetting.current.collectAsState(initial = true)
+    val ticks by rememberUpdatedState(hapticEnabled)
     val listState = rememberLazyListState()
 
     // The tab chosen, and the one on screen: the list fades out before it becomes the other one
@@ -213,12 +257,13 @@ fun RoutineListContent(
     // Only the classic navbar leaves the main action here: the others carry it themselves
     val showOwnFab = !navBarCarriesActions()
     val shareLabel = stringResource(Res.string.share)
+    val doneLabel = stringResource(Res.string.done)
     NavBarActionEffect(
         page = NavBarPage.Routines,
-        action = if (selecting) {
-            NavBarAction.Click(Icons.Rounded.Share, shareLabel) { state.shareSelectedPlans(sharePlans) }
-        } else {
-            NavBarAction.Click(Icons.Rounded.Add, stringResource(Res.string.new_routine_action), GuideTip.RoutinesCreate) { creating = true }
+        action = when {
+            selecting -> NavBarAction.Click(Icons.Rounded.Share, shareLabel) { state.shareSelectedPlans(sharePlans) }
+            reordering -> NavBarAction.Click(Icons.Rounded.Check, doneLabel) { reordering = false }
+            else -> NavBarAction.Click(Icons.Rounded.Add, stringResource(Res.string.new_routine_action), GuideTip.RoutinesCreate) { creating = true }
         }
     )
 
@@ -234,6 +279,7 @@ fun RoutineListContent(
     val bottomClearance = navBarBottomClearance()
     val title = stringResource(Res.string.nav_routines)
     val selectedTitle = pluralStringResource(Res.plurals.routines_selected, uiState.selectedPlanIds.size, uiState.selectedPlanIds.size)
+    val reorderTitle = stringResource(Res.string.routines_reorder)
     // Which groups are folded (key -1 = the routines in no group): open on Active, folded on Archived, until tapped
     val folded = remember { mutableStateMapOf<Pair<Boolean, Int>, Boolean>() }
     val monthNames = remember { MonthCalendar.shortMonthNames() }
@@ -255,26 +301,71 @@ fun RoutineListContent(
             modifier = modifier
         )
     }
+    val coverFor: @Composable (RoutineSection, Int) -> Pair<Color, Color> = { section, index ->
+        when {
+            !grouped -> colors.cover(routineCoverRole(index))
+            section.group != null -> routineGroupColors(section.group)
+            else -> colors.quietCover()
+        }
+    }
+    val isPlanToday: (WorkoutPlanEntity) -> Boolean = { plan ->
+        !shownArchived && today != null && today in scheduledDayIndexes(plan.giorniSettimana)
+    }
+
+    // The routine held down, with its window; where its row is comes from the row itself
+    val previewProgress = remember { Animatable(0f) }
+    val previewFinger = remember { PreviewFinger() }
+    var pageArea by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val rowPlaces = remember { mutableMapOf<Int, LayoutCoordinates>() }
+    val previewed = previewedId?.let { id -> plans.firstOrNull { it.plan.id == id } }
+    // A routine that left the list while held leaves nothing to preview
+    LaunchedEffect(previewedId, previewed != null) { if (previewed == null) previewedId = null }
+    val labels = rememberPrescriptionLabels(uiState.weightUnit)
+    var sessionToResume by remember { mutableStateOf<SessionWithPlanName?>(null) }
+
+    // The part of the page the rows are seen in: a row dragged near its ends scrolls the list
+    val dragEdges by rememberUpdatedState(
+        with(density) { (Redesign.TopBarHeight + 72.dp).toPx() to (bottomClearance + 48.dp).toPx() }
+    )
     val rows: @Composable (RoutineSection, Boolean) -> Unit = { section, first ->
-        section.plans.forEachIndexed { index, details ->
+        val order = rememberRowOrder(section.plans, idOf = { it.plan.id })
+        val reach = remember { RowReach() }
+        LaunchedEffect(order.draggedId != null && !order.settling) {
+            if (order.draggedId == null || order.settling) return@LaunchedEffect
+            val step = with(density) { 12.dp.toPx() }
+            while (true) {
+                withFrameNanos { }
+                val page = pageArea?.takeIf { it.isAttached }?.boundsInWindow() ?: continue
+                val over = reach.speed(page.top + dragEdges.first, page.bottom - dragEdges.second, step)
+                if (over != 0f) order.drag(listState.dispatchRawDelta(over))
+            }
+        }
+        val shown = if (reordering) order.items else section.plans
+        shown.forEachIndexed { index, details ->
             key(details.plan.id) {
                 val plan = details.plan
                 // A fast flick changes tab; the actions need a real drag and fire when the finger is lifted
-                val swipeOn = !selecting && swipeActionsEnabled
+                val swipeOn = !busy && swipeActionsEnabled
+                val moving = reordering && order.draggedId == plan.id
+                val lift by animateFloatAsState(
+                    if (moving && !order.settling) 1f else 0f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth), label = "lift"
+                )
+                fun step(down: Boolean) {
+                    if (!order.step(plan.id, down)) return
+                    if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    state.reorderPlans(order.items.map { it.plan.id })
+                }
                 RoutineRow(
                     planWithDetails = details,
                     number = index + 1,
-                    cover = when {
-                        !grouped -> colors.cover(routineCoverRole(index))
-                        section.group != null -> routineGroupColors(section.group)
-                        else -> colors.quietCover()
-                    },
+                    cover = coverFor(section, index),
                     colors = colors,
                     languageCode = languageCode,
-                    isToday = !shownArchived && today != null && today in scheduledDayIndexes(plan.giorniSettimana),
+                    isToday = isPlanToday(plan),
                     isArchived = shownArchived,
                     isSelectionMode = selecting,
                     isSelected = plan.id in uiState.selectedPlanIds,
+                    isReordering = reordering,
                     startToEnd = if (swipeOn) quickSwipePrimary(
                         if (shownArchived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
                         stringResource(if (shownArchived) Res.string.unarchive else Res.string.archive)
@@ -292,18 +383,60 @@ fun RoutineListContent(
                     onLongClick = {
                         if (!selecting) {
                             if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            state.togglePlanSelection(plan.id)
+                            previewedId = plan.id
                         }
                     },
-                    onMoveUp = section.plans.getOrNull(index - 1)?.let { other -> { state.swapPlans(plan.id, other.plan.id) } },
-                    onMoveDown = section.plans.getOrNull(index + 1)?.let { other -> { state.swapPlans(plan.id, other.plan.id) } },
-                    modifier = Modifier.pivotItem().slidesToPlace(index).then(
-                        // The first routine of the list stands for all of them in the guide
-                        if (first && index == 0 && !shownArchived && !selecting) Modifier
-                            .guideAnchor(GuideTip.RoutinesRowHold)
-                            .guideAnchor(GuideTip.RoutinesRowSwipe, enabled = swipeActionsEnabled)
-                        else Modifier
-                    )
+                    onMoveUp = if (index > 0) ({ step(down = false) }) else null,
+                    onMoveDown = if (index < shown.lastIndex) ({ step(down = true) }) else null,
+                    modifier = Modifier
+                        .zIndex(if (moving) 1f else 0f)
+                        .pivotItem()
+                        .onSizeChanged { order.measured(plan.id, it.height) }
+                        // The rows around slide to their new place; the one in the hand follows the finger instead
+                        .slidesToPlace(index, enabled = !moving)
+                        .graphicsLayer {
+                            translationY = if (moving) order.offset else 0f
+                            scaleX = 1f + 0.015f * lift
+                            scaleY = scaleX
+                        }
+                        .onGloballyPositioned { rowPlaces[plan.id] = it }
+                        .then(
+                            if (!reordering) Modifier else Modifier
+                                .background(
+                                    colors.accent.copy(alpha = 0.14f).compositeOver(colors.sheet).copy(alpha = lift), RoundedCornerShape(26.dp)
+                                )
+                                .pointerInput(plan.id) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = {
+                                            if (ticks) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            reach.finger = null
+                                            order.lift(plan.id)
+                                        },
+                                        onDrag = { change, amount ->
+                                            change.consume()
+                                            reach.finger = rowPlaces[plan.id]?.takeIf { it.isAttached }?.localToWindow(change.position)?.y
+                                            if (order.drag(amount.y) && ticks) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                        },
+                                        onDragEnd = {
+                                            state.reorderPlans(order.items.map { it.plan.id })
+                                            order.drop()
+                                        },
+                                        onDragCancel = {
+                                            state.reorderPlans(order.items.map { it.plan.id })
+                                            order.drop()
+                                        }
+                                    )
+                                }
+                        )
+                        // Its place is taken by the window while that is open
+                        .graphicsLayer { alpha = if (previewedId == plan.id) 0f else 1f }
+                        .then(
+                            // The first routine of the list stands for all of them in the guide
+                            if (first && index == 0 && !shownArchived && !busy) Modifier
+                                .guideAnchor(GuideTip.RoutinesRowHold)
+                                .guideAnchor(GuideTip.RoutinesRowSwipe, enabled = swipeActionsEnabled)
+                            else Modifier
+                        )
                 )
             }
         }
@@ -313,19 +446,20 @@ fun RoutineListContent(
     Scaffold(
         containerColor = Color.Transparent,
         floatingActionButton = {
-            if (showOwnFab) ExtendedFloatingActionButton(
-                onClick = { if (selecting) state.shareSelectedPlans(sharePlans) else creating = true },
-                expanded = selecting || fabExpanded,
+            val label = if (selecting) shareLabel else if (reordering) doneLabel else stringResource(Res.string.create_routine)
+            if (showOwnFab && previewed == null) ExtendedFloatingActionButton(
+                onClick = { if (selecting) state.shareSelectedPlans(sharePlans) else if (reordering) reordering = false else creating = true },
+                expanded = busy || fabExpanded,
                 icon = {
                     Icon(
-                        if (selecting) Icons.Rounded.Share else Icons.Rounded.Add,
+                        if (selecting) Icons.Rounded.Share else if (reordering) Icons.Rounded.Check else Icons.Rounded.Add,
                         // The button never reads its own text out: the icon speaks for it
-                        contentDescription = if (selecting) shareLabel else stringResource(Res.string.create_routine)
+                        contentDescription = label
                     )
                 },
                 text = {
                     Text(
-                        if (selecting) shareLabel else stringResource(Res.string.create_routine),
+                        label,
                         fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp
                     )
                 },
@@ -335,13 +469,23 @@ fun RoutineListContent(
                 elevation = actionGlassElevation(actionGlass),
                 modifier = Modifier
                     .padding(bottom = 80.dp + livePillRoom())
-                    .guideAnchor(GuideTip.RoutinesCreate, enabled = !selecting)
+                    .guideAnchor(GuideTip.RoutinesCreate, enabled = !busy)
                     .actionGlass(actionGlass, colors.action, cornerRadius = if (colors.material) 20.dp else null)
             )
         }
     ) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
-        Box(Modifier.fillMaxSize().actionGlassSource(actionGlass)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .actionGlassSource(actionGlass)
+                .previewFinger(previewFinger)
+                .onGloballyPositioned { pageArea = it }
+                .graphicsLayer {
+                    val radius = if (previewedId == null) 0f else PreviewBlur.toPx() * previewProgress.value
+                    renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
+                }
+        ) {
             ScreenBackgroundLayer(
                 background = look.background,
                 colors = colors,
@@ -363,7 +507,7 @@ fun RoutineListContent(
                 ) {
                     item(key = "header", contentType = "header") {
                         Column {
-                            if (selecting) PageHeader(stringResource(Res.string.training_plans), selectedTitle, colors, bar)
+                            if (busy) PageHeader(stringResource(Res.string.training_plans), if (selecting) selectedTitle else reorderTitle, colors, bar)
                             else SectionHeader(
                                 eyebrow = stringResource(Res.string.training_plans),
                                 title = title,
@@ -372,7 +516,7 @@ fun RoutineListContent(
                                 colors = colors,
                                 bar = bar
                             )
-                            Shown(!selecting) {
+                            Shown(!busy) {
                                 RedesignSwitch(
                                     options = listOf(
                                         false to stringResource(Res.string.active_routines_tab), true to stringResource(Res.string.archived_routines_tab)
@@ -406,7 +550,7 @@ fun RoutineListContent(
                                 modifier = Modifier.pivotItem().padding(top = Redesign.Gap).fillMaxWidth().graphicsLayer { alpha = tabAlpha.value },
                                 contentPadding = PaddingValues(RoutineRowInset)
                             ) {
-                                Shown(hasWeek && !selecting) {
+                                Shown(hasWeek && !busy) {
                                     Column {
                                         week(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp))
                                         Box(
@@ -421,7 +565,7 @@ fun RoutineListContent(
                         }
                         else -> {
                             if (hasWeek) item(key = "week", contentType = "week") {
-                                Shown(!selecting) {
+                                Shown(!busy) {
                                     RedesignCard(
                                         colors.cardMid,
                                         modifier = Modifier.pivotItem().padding(top = Redesign.Gap).fillMaxWidth().graphicsLayer { alpha = tabAlpha.value },
@@ -443,7 +587,7 @@ fun RoutineListContent(
                                         monthNames = monthNames,
                                         colors = colors,
                                         note = look.note,
-                                        onMenu = if (selecting) null else { group -> groupMenu = group },
+                                        onMenu = if (busy) null else { group -> groupMenu = group },
                                         modifier = Modifier.animateItem().graphicsLayer { alpha = tabAlpha.value }
                                     ) { rows(section, sectionIndex == 0) }
                                 }
@@ -475,12 +619,68 @@ fun RoutineListContent(
                         },
                         colors
                     )
-                } else SectionTopBar(title = title, titleAlpha = { bar.smallTitle }, colors = colors, modifier = Modifier.padding(top = top)) {}
+                } else if (reordering) PageTopBar(reorderTitle, { bar.smallTitle }, colors, Modifier.padding(top = top))
+                else SectionTopBar(title = title, titleAlpha = { bar.smallTitle }, colors = colors, modifier = Modifier.padding(top = top)) {}
+            }
+        }
+
+        previewed?.let { details ->
+            val plan = details.plan
+            val advanced = LocalAdvancedProgramming.current
+            val contents = remember(details, advanced) { RoutineContents.of(details, advanced) }
+            val section = sections.firstOrNull { group -> group.plans.any { it.plan.id == plan.id } } ?: return@let
+            val index = section.plans.indexOfFirst { it.plan.id == plan.id }
+            val cover = coverFor(section, index)
+            Box(Modifier.fillMaxSize()) {
+                RedesignText {
+                    RoutineRowPreview(
+                        contents = contents,
+                        isArchived = shownArchived,
+                        actions = RoutineRowActions(
+                            start = {
+                                val open = uiState.unfinishedSessions.firstOrNull { it.session.planId == plan.id }
+                                if (open != null) sessionToResume = open else onStartWorkout(plan.id, null)
+                            },
+                            edit = { onNavigateToDetail(plan.id) },
+                            select = { state.togglePlanSelection(plan.id) },
+                            reorder = if (sections.any { it.plans.size > 1 }) ({ reordering = true }) else null,
+                            archive = { planToArchive = plan },
+                            delete = { planToDelete = plan }
+                        ),
+                        progress = previewProgress,
+                        from = {
+                            val area = pageArea?.takeIf { it.isAttached }
+                            val row = rowPlaces[plan.id]?.takeIf { it.isAttached }
+                            if (area != null && row != null) area.localBoundingBoxOf(row, clipBounds = false) else null
+                        },
+                        languageCode = languageCode,
+                        labels = labels,
+                        colors = look.solid,
+                        line = {
+                            RoutineRowContent(
+                                details, index + 1, cover, look.solid, languageCode, isToday = isPlanToday(plan), isArchived = shownArchived
+                            )
+                        },
+                        onClosed = { previewedId = null },
+                        finger = previewFinger
+                    )
+                }
             }
         }
     }
 
     // What opens over the page
+
+    // Read once: on iOS the dialog composes its content once more while closing, after the state is already null
+    sessionToResume?.let { open ->
+        RedesignConfirm(
+            stringResource(Res.string.resume_workout), stringResource(Res.string.existing_workout_message, open.title.displayText()),
+            stringResource(Res.string.resume_workout), look.solid, onDismiss = { sessionToResume = null }
+        ) {
+            sessionToResume = null
+            onStartWorkout(open.session.planId, open.session.id)
+        }
+    }
 
     if (creating) NewRoutineSheet(
         colors = look.solid,
@@ -637,6 +837,21 @@ fun RoutineListContent(
             onConfirm = { images, maximums -> state.exportPromptedPlans(sharePlans, images, maximums) },
             onDismiss = { state.dismissExportPrompt() }
         )
+    }
+}
+
+/** Where the finger that drags a row is, in the window. */
+private class RowReach {
+    var finger: Float? = null
+
+    /** How much to scroll in a frame: more the further the finger is past [top] or [bottom], up to [most]. */
+    fun speed(top: Float, bottom: Float, most: Float): Float {
+        val at = finger ?: return 0f
+        return when {
+            at < top -> ((at - top) / 6f).coerceAtLeast(-most)
+            at > bottom -> ((at - bottom) / 6f).coerceAtMost(most)
+            else -> 0f
+        }
     }
 }
 
