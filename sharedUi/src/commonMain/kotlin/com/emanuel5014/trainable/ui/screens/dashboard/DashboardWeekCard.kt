@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -164,18 +165,22 @@ private fun GoalRing(done: Int, goal: Int, colors: RedesignColors, isActive: Boo
             val stroke = with(LocalDensity.current) { Stroke(7.dp.toPx(), cap = StrokeCap.Round) }
             // The wave travels while the Dashboard is on screen, a crest every [WaveSeconds]
             val travels = isActive && !rememberReduceMotion()
-            CircularWavyProgressIndicator(
-                progress = { (reached.value / segments).coerceIn(0f, 1f) },
-                modifier = Modifier.size(76.dp),
-                color = colors.accent,
-                trackColor = colors.track,
-                stroke = stroke,
-                trackStroke = stroke,
-                gapSize = 5.dp,
-                amplitude = { p -> if (p <= 0.02f || p >= 0.98f) 0f else 1f },
-                wavelength = GoalWave,
-                waveSpeed = if (travels) GoalWave / WaveSeconds else 0.dp
-            )
+            // A new ring when it sets off: Material's reads its speed only when it builds its drawing, so one that was first
+            // drawn behind another page (coming back to Settings, then Home) would never move again
+            key(travels) {
+                CircularWavyProgressIndicator(
+                    progress = { (reached.value / segments).coerceIn(0f, 1f) },
+                    modifier = Modifier.size(76.dp),
+                    color = colors.accent,
+                    trackColor = colors.track,
+                    stroke = stroke,
+                    trackStroke = stroke,
+                    gapSize = 5.dp,
+                    amplitude = { p -> if (p <= 0.02f || p >= 0.98f) 0f else 1f },
+                    wavelength = GoalWave,
+                    waveSpeed = if (travels) GoalWave / WaveSeconds else 0.dp
+                )
+            }
             Text("$done/$goal", fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, color = colors.on, maxLines = 1)
         } else {
             val breathes = filled < segments && isActive && !rememberReduceMotion()

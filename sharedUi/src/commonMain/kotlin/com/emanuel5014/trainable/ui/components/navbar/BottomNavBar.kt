@@ -1,5 +1,11 @@
 package com.emanuel5014.trainable.ui.components
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -13,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -26,7 +33,9 @@ import kotlinx.coroutines.launch
 fun BottomNavBar(
     navController: NavHostController,
     pagerState: PagerState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** What the system keeps for itself under the bar; none where the bar is only shown, as in the Appearance settings. */
+    systemInset: Dp = classicNavSystemInset()
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -38,7 +47,8 @@ fun BottomNavBar(
     val selectedIndex = if (isOnMainTabs) pagerState.currentPage else 0
 
     NavigationBar(
-        modifier = modifier,
+        modifier = modifier.height(classicNavBarHeight() + systemInset),
+        windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).union(WindowInsets(bottom = systemInset)),
         containerColor = SurfaceContainerHigh,
         contentColor = Primary,
         tonalElevation = 0.dp

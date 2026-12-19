@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Rect
 import com.emanuel5014.trainable.ui.guide.GuideTip
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,7 +25,9 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.model.NavBarStyle
 
 /** Style of the bottom navigation in use, so screens know whether the bar carries their main action. */
@@ -42,11 +45,20 @@ fun navBarBottomClearance(): Dp =
         // The bar and the button over it, with room to read the last card
         150.dp + floatingNavSystemInset()
     } else {
-        100.dp + floatingNavSystemInset() + livePillRoom()
+        classicNavBarHeight() + classicNavSystemInset() + 24.dp + livePillRoom()
     }
 
-/** The classic bar, over the system's own. */
-internal val ClassicNavBarHeight = 80.dp
+/** The classic bar without what it keeps for the system: the compact one of Material 3, taller only for a large font. */
+@Composable
+internal fun classicNavBarHeight(): Dp = maxOf(64.dp, 44.dp + with(LocalDensity.current) { 16.sp.toDp() })
+
+/**
+ * What the classic bar keeps free at the bottom: all of the 3-button bar, but only the room of the handle with gestures
+ * and on iOS, where the system asks for more than the handle takes.
+ */
+@Composable
+internal fun classicNavSystemInset(): Dp =
+    maxOf(floatingNavSystemInset(), minOf(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), 16.dp))
 
 /** Between the pill of the workout in progress and the bar under it, where the two are not the floating ones. */
 internal val LivePillLift = 8.dp
