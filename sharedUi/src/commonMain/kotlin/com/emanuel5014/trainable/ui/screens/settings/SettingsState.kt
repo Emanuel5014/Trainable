@@ -758,6 +758,12 @@ class SettingsState(
         }
     }
 
+    fun setFrostedWindows(on: Boolean) {
+        scope.launch {
+            userPrefsRepository.setFrostedWindows(on)
+        }
+    }
+
     fun setGlassJiggle(on: Boolean) {
         scope.launch {
             userPrefsRepository.setGlassJiggle(on)

@@ -109,7 +109,7 @@ private class BackdropCardSource(private val backdrop: LayerBackdrop) : CardGlas
         modifier.cardGlass(backdrop, shape, body)
 }
 
-private class BackdropFrostSource(private val backdrop: LayerBackdrop) : CardGlassSource {
+internal class BackdropFrostSource(private val backdrop: LayerBackdrop) : CardGlassSource {
     override fun record(modifier: Modifier): Modifier = modifier.actionGlassSource(backdrop)
 
     @Composable

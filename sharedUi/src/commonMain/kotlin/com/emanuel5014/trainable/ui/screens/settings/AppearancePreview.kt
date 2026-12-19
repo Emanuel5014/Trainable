@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import com.emanuel5014.trainable.ui.redesign.veil
+import com.emanuel5014.trainable.ui.redesign.sheetBody
+import com.emanuel5014.trainable.ui.redesign.frostRadius
+import com.emanuel5014.trainable.ui.theme.plainFrost
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -333,9 +337,10 @@ private fun ScreenScene(background: ScreenBackground, spot: PreviewSpot) = Scene
 
 @Composable
 private fun WorkoutScene(background: ScreenBackground, spot: PreviewSpot) {
-    val source = rememberPanelGlassSource()
+    val recorded = rememberPanelGlassSource()
+    val source = recorded.takeIf { LocalGlassSettings.current.isOn(GlassPart.WorkoutPanel) }
     Box(Modifier.fillMaxSize()) {
-        ScenePage(background, Modifier.actionGlassSource(source)) { colors ->
+        ScenePage(background, Modifier.actionGlassSource(recorded)) { colors ->
             Column(Modifier.padding(horizontal = Redesign.Margin).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 repeat(4) { index ->
                     val done = index < 2
@@ -363,7 +368,13 @@ private fun WorkoutScene(background: ScreenBackground, spot: PreviewSpot) {
                 .padding(start = inset, end = inset, bottom = inset)
                 .fillMaxWidth()
                 .spot(spot, GlassPart.WorkoutPanel, 32.dp)
-                .then(if (source == null) Modifier.background(colors.sheet, shape).border(0.5.dp, colors.sheetRim, shape) else Modifier.panelGlass(source, shape, colors.sheet))
+                .then(
+                    when {
+                        source != null -> Modifier.panelGlass(source, shape, colors.sheet)
+                        recorded != null -> Modifier.plainFrost(recorded, { shape }, colors.sheetBody).border(0.5.dp, colors.sheetRim, shape)
+                        else -> Modifier.background(colors.sheet, shape).border(0.5.dp, colors.sheetRim, shape)
+                    }
+                )
                 .padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -415,14 +426,18 @@ private fun ControlsScene(background: ScreenBackground, spot: PreviewSpot) = Sce
 private fun WindowScene(background: ScreenBackground, bar: NavBarStyle, glass: GlassSettings, spot: PreviewSpot) {
     val colors = rememberRedesignColors()
     // As the app blurs what is behind its windows
-    val radius = if (glass.isOn(GlassPart.Overlays)) lerp(16f, 40f, glass.intensity) * glass.blurScale else 0f
+    val radius = when {
+        colors.frosted -> frostRadius().value
+        glass.isOn(GlassPart.Overlays) -> lerp(16f, 40f, glass.intensity) * glass.blurScale
+        else -> 0f
+    }
     Box(Modifier.fillMaxSize()) {
         Box(if (radius > 0f) Modifier.blur(radius.dp) else Modifier) { HomeScene(background, bar, spot) }
-        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.4f)))
+        Box(Modifier.matchParentSize().background(if (colors.frosted) colors.veil else Color.Black.copy(alpha = 0.4f)))
         val shape = RoundedRectangle(36.dp)
         Column(
             Modifier.align(Alignment.Center).padding(horizontal = 36.dp).fillMaxWidth().spot(spot, GlassPart.Overlays, 36.dp)
-                .background(colors.sheet, shape).border(0.5.dp, colors.sheetRim, shape).padding(20.dp),
+                .background(colors.sheetBody, shape).border(0.5.dp, colors.sheetRim, shape).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             SceneText(stringResource(Res.string.home_start_workout), 22, colors.on)

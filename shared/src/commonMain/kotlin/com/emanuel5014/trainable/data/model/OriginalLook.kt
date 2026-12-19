@@ -17,5 +17,5 @@ object OriginalLook {
     /** Whether the app looks as designed. Material's colours do not count: they do not show in Ritmo. */
     fun isInUse(theme: ThemeSettings, mode: Int, background: ScreenBackground, navBar: NavBarStyle, glass: GlassSettings): Boolean =
         theme.appStyle == this.theme.appStyle && theme.ritmoPalette == this.theme.ritmoPalette && mode == MODE &&
-            background.style == ScreenBackgroundStyle.Default && navBar == this.navBar && !glass.enabled
+            background.style == ScreenBackgroundStyle.Default && navBar == this.navBar && !glass.enabled && glass.frost
 }

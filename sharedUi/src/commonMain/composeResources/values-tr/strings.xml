@@ -655,6 +655,9 @@
     <string name="glass_part_workout_panel">Antrenman paneli</string>
     <string name="glass_part_workout_panel_desc">Antrenmanın alt paneli, setlerinin üzerinde buzlu cam gibi</string>
     <string name="glass_parts">Nerede kullanılsın</string>
+    <string name="frosted_windows">Buzlu paneller</string>
+    <string name="frosted_windows_desc">Panellerin, menülerin ve antrenman panelinin arkası bulanıklaştırılır</string>
+    <string name="frosted_windows_unavailable">Bulanıklaştırma için Android 12 veya üstü gerekir</string>
     <string name="glass_stretch">Dokununca esneme</string>
     <string name="glass_stretch_desc">Dokunduğunda cam şişer ve parmağını izleyerek eğilir</string>
     <string name="glass_jiggle">Çubukta esnek kapsül</string>

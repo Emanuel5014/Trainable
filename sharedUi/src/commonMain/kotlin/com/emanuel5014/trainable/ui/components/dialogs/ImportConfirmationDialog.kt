@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.ui.redesign.frostBehind
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -42,7 +43,7 @@ fun ImportConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.import_plans_title)) },
+        title = { frostBehind(); Text(stringResource(Res.string.import_plans_title)) },
         text = {
             Column(modifier = contentModifier, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                 Text(

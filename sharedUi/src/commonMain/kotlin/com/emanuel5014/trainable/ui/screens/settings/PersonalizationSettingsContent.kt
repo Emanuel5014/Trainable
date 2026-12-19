@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import com.emanuel5014.trainable.sharedui.resources.frosted_windows_unavailable
+import com.emanuel5014.trainable.sharedui.resources.frosted_windows_desc
+import com.emanuel5014.trainable.sharedui.resources.frosted_windows
+import com.emanuel5014.trainable.ui.theme.GlassCanBlur
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -433,6 +437,12 @@ private fun LiquidGlassGroup(
     val on = settings.enabled && supported
     SettingsCard {
         SettingsToggleRow(
+            stringResource(Res.string.frosted_windows), settings.frost && GlassCanBlur, state::setFrostedWindows, icon = Icons.Rounded.BlurOn,
+            enabled = GlassCanBlur, description = stringResource(if (GlassCanBlur) Res.string.frosted_windows_desc else Res.string.frosted_windows_unavailable)
+        )
+    }
+    SettingsCard {
+        SettingsToggleRow(
             stringResource(Res.string.liquid_glass), on, state::setLiquidGlassEnabled, icon = Icons.Rounded.AutoAwesome, enabled = supported,
             description = stringResource(if (supported) Res.string.liquid_glass_desc else Res.string.liquid_glass_unavailable)
         )
@@ -458,7 +468,8 @@ private fun LiquidGlassGroup(
         SettingsGroup(stringResource(Res.string.glass_parts)) {
             SettingsCard {
                 GlassGroup.entries.forEach { group ->
-                    val rows = group.rows.filter { it.part in parts }
+                    // The frost already blurs what is behind the windows
+                    val rows = group.rows.filter { it.part in parts && !(it.part == GlassPart.Overlays && settings.frost && GlassCanBlur) }
                     @Composable
                     fun Part(row: GlassPartRow, icon: ImageVector? = null) = SettingsToggleRow(
                         stringResource(row.title), row.part in settings.parts,

@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui
 
+import com.emanuel5014.trainable.ui.redesign.LocalFrost
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -73,7 +74,8 @@ private object IosOverlaySignal {
 @Composable
 internal fun Modifier.iosOverlayGlassBlur(): Modifier {
     val glass = LocalGlassSettings.current
-    val on = glass.isOn(GlassPart.Overlays)
+    // With the frost on the windows say themselves that they are there (Frost.kt)
+    val on = glass.isOn(GlassPart.Overlays) && !LocalFrost.current
     val controller = LocalUIViewController.current
     val radiusPx = with(LocalDensity.current) { lerp(16f, 40f, glass.intensity).dp.toPx() * glass.blurScale }
     var overlayOpen by remember { mutableStateOf(false) }

@@ -655,6 +655,9 @@
     <string name="glass_part_workout_panel">Trainingsbereich</string>
     <string name="glass_part_workout_panel_desc">Der untere Bereich im Training, mattiert über deinen Sätzen</string>
     <string name="glass_parts">Wo verwenden</string>
+    <string name="frosted_windows">Unscharfe Fenster</string>
+    <string name="frosted_windows_desc">Was hinter Fenstern, Menüs und dem Trainingsbereich liegt, wird unscharf</string>
+    <string name="frosted_windows_unavailable">Unschärfe braucht Android 12 oder neuer</string>
     <string name="glass_stretch">Dehnen bei Berührung</string>
     <string name="glass_stretch_desc">Das Glas schwillt an und neigt sich mit dem Finger, wenn du es berührst</string>
     <string name="glass_jiggle">Elastische Kapsel in der Leiste</string>

@@ -20,3 +20,6 @@ interface PanelGlass {
 }
 
 val LocalPanelGlass = staticCompositionLocalOf<PanelGlass?> { null }
+
+/** The same content under the plain frost of the redesign, with the panel where it always is; null with [LocalPanelGlass] or no frost. */
+val LocalPanelFrost = staticCompositionLocalOf<CardGlassSource?> { null }

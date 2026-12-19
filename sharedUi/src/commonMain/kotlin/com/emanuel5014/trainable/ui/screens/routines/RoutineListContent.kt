@@ -145,7 +145,7 @@ import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
 import com.emanuel5014.trainable.ui.redesign.PageEmpty
 import com.emanuel5014.trainable.ui.redesign.PageHeader
 import com.emanuel5014.trainable.ui.redesign.PageTopBar
-import com.emanuel5014.trainable.ui.redesign.PreviewBlur
+import com.emanuel5014.trainable.ui.redesign.previewBlur
 import com.emanuel5014.trainable.ui.redesign.PreviewFinger
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
@@ -427,13 +427,14 @@ fun RoutineListContent(
 
     Scaffold(containerColor = Color.Transparent) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
+        val previewBlur = previewBlur()
         Box(
             Modifier
                 .fillMaxSize()
                 .previewFinger(previewFinger)
                 .onGloballyPositioned { pageArea = it }
                 .graphicsLayer {
-                    val radius = if (previewedId == null) 0f else PreviewBlur.toPx() * previewProgress.value
+                    val radius = if (previewedId == null) 0f else previewBlur.toPx() * previewProgress.value
                     renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
                 }
         ) {

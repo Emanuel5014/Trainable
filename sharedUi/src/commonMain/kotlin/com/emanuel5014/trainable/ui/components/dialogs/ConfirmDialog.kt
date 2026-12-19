@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components.dialogs
 
+import com.emanuel5014.trainable.ui.redesign.frostBehind
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,7 +33,7 @@ fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = SurfaceContainerHigh,
-        title = { Text(title, fontWeight = FontWeight.ExtraBold, color = OnSurface) },
+        title = { frostBehind(); Text(title, fontWeight = FontWeight.ExtraBold, color = OnSurface) },
         text = { Text(message, color = OnSurfaceVariant) },
         confirmButton = {
             TextButton(onClick = onConfirm) {

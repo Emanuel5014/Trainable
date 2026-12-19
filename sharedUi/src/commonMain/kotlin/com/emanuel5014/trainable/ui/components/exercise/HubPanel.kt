@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.ui.redesign.sheetBody
+import com.emanuel5014.trainable.ui.glass.LocalPanelFrost
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
@@ -274,6 +276,7 @@ fun HubPanel(
         modifier = modifier
     ) {
         val glass = LocalPanelGlass.current
+        val frost = LocalPanelFrost.current
         // The glass panel floats GLASS_PANEL_INSET above the bottom of the screen's body. Only where that body runs
         // to the screen's edge (iPhone, an Android without a navigation bar) do its bottom corners follow the
         // screen's own (concentric); above Android's navigation bar it stays clear of the pill, with even corners.
@@ -306,8 +309,8 @@ fun HubPanel(
                     if (glass == null) Modifier
                     else Modifier.padding(horizontal = GLASS_PANEL_INSET).padding(bottom = GLASS_PANEL_INSET)
                 )
-                .then(if (glass == null) Modifier else glass.frost(Modifier, shape, colors.sheet)),
-            color = if (glass == null) colors.sheet else Color.Transparent,
+                .then(glass?.frost(Modifier, shape, colors.sheet) ?: frost?.frost(Modifier, { shape }, colors.sheetBody) ?: Modifier),
+            color = if (glass == null && frost == null) colors.sheet else Color.Transparent,
             shape = shape,
             border = if (glass == null) BorderStroke(0.5.dp, colors.sheetRim) else null
         ) {

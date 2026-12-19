@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,10 +31,13 @@ class RedesignMenuAction(val label: String, val icon: ImageVector?, val danger: 
 fun RedesignMenu(open: Boolean, onDismiss: () -> Unit, actions: List<RedesignMenuAction>) {
     val colors = rememberRedesignColors()
     DropdownMenu(
-        expanded = open, onDismissRequest = onDismiss, shape = RoundedCornerShape(22.dp), containerColor = colors.sheet,
-        border = BorderStroke(0.5.dp, colors.sheetRim)
+        expanded = open, onDismissRequest = onDismiss, shape = RoundedCornerShape(22.dp), containerColor = colors.sheetBody,
+        border = BorderStroke(0.5.dp, colors.sheetRim),
+        // A shadow would show through the see-through body
+        shadowElevation = if (colors.frosted) 0.dp else MenuDefaults.ShadowElevation
     ) {
         LocalPlatformGlass.current.NotAnOverlay()
+        frostBehind(veil = true, open = open)
         actions.forEachIndexed { index, action ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.separator))
             val ink = if (action.danger) MaterialTheme.colorScheme.error else colors.on

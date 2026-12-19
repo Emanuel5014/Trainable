@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.components.menu.rememberMenuKey
+import com.emanuel5014.trainable.ui.components.menu.menuKey
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -153,14 +155,16 @@ private fun WeekDayColumn(
     }
     val name = shortDayName(day.date.dayOfWeek) + " " + day.date.day
     val description = if (plans.isEmpty()) name else name + ": " + plans.joinToString { it.plan.nome }
-    Column(
-        modifier = Modifier
+    val key = rememberMenuKey()
+    @Composable
+    fun Cell(modifier: Modifier = Modifier) = Column(
+        modifier = modifier
             .width(38.dp)
             .clip(RoundedCornerShape(19.dp))
             .background(if (day.isToday) colors.track else Color.Transparent)
             .then(
                 if (plans.isEmpty()) Modifier else Modifier.redesignPress(role = Role.Button) {
-                    if (plans.size == 1) onOpenPlan(plans.first().plan.id) else menuOpen = true
+                    if (plans.size == 1) onOpenPlan(plans.first().plan.id) else menuOpen = !menuOpen
                 }
             )
             .semantics(mergeDescendants = true) { contentDescription = description }
@@ -183,8 +187,9 @@ private fun WeekDayColumn(
             else Text("${day.date.day}", fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1)
         }
     }
+    Cell(Modifier.menuKey(key))
     // The day's routines as joined rows, each with its number
-    ExpressiveMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+    ExpressiveMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, key = key, keyContent = { Cell() }) {
         plans.forEachIndexed { i, plan ->
             ExpressiveMenuItem(
                 text = plan.plan.nome,

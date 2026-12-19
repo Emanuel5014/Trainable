@@ -14,8 +14,11 @@ internal actual fun flyingWindowProperties(): DialogProperties = DialogPropertie
     useSoftwareKeyboardInset = false, scrimColor = Color.Transparent, animateTransition = false
 )
 
+internal actual fun veiledDialogProperties(platformWidth: Boolean): DialogProperties =
+    DialogProperties(usePlatformDefaultWidth = platformWidth, scrimColor = Color.Transparent)
+
 @Composable
-internal actual fun BareWindow() {}
+internal actual fun BareWindow(still: Boolean) {}
 
 @Composable
 internal actual fun keyboardRoom(): Int = WindowInsets.ime.getBottom(LocalDensity.current)

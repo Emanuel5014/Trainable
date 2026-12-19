@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.components.menu.MenuKey
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -44,6 +45,9 @@ import org.jetbrains.compose.resources.stringResource
 internal fun WorkoutTitleMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
+    /** The name it comes out of, which stays over the veil. */
+    key: MenuKey,
+    keyContent: @Composable () -> Unit,
     canRename: Boolean,
     canOpenRoutine: Boolean,
     isDeload: Boolean,
@@ -54,7 +58,7 @@ internal fun WorkoutTitleMenu(
     onOpenRoutine: () -> Unit,
     onSetDeload: (Boolean) -> Unit
 ) {
-    ExpressiveMenu(expanded = expanded, onDismissRequest = onDismiss, width = 304.dp) {
+    ExpressiveMenu(expanded = expanded, onDismissRequest = onDismiss, width = 304.dp, key = key, keyContent = keyContent, indent = 8.dp) {
         val actions = buildList {
             if (canRename) add(TitleAction.RENAME)
             if (canOrganize) add(TitleAction.ORGANIZE)

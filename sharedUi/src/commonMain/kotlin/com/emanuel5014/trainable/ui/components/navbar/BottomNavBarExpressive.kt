@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components
 
+import dev.chrisbanes.haze.HazeState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import org.jetbrains.compose.resources.stringResource
@@ -135,7 +136,9 @@ fun BottomNavBarExpressive(
     /** What the system keeps for itself under the bar; none where the bar is only shown, as in the Appearance settings. */
     systemInset: Dp = floatingNavSystemInset(),
     /** True where the bar is only shown: no sheet grows out of its button. */
-    isPreview: Boolean = false
+    isPreview: Boolean = false,
+    /** The pages behind it, for the frost of its menu. */
+    hazeState: HazeState? = null
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -276,6 +279,7 @@ fun BottomNavBarExpressive(
             colors = rememberRedesignColors(),
             onPick = { menuExpanded = false; it.onClick() },
             onGone = { buttonThere = it },
+            hazeState = hazeState,
             modifier = Modifier.align(Alignment.BottomEnd).hangingMenu(),
             look = ButtonLook(
                 MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, height = FabSize, corner = FabCorner, icon = FabIcon

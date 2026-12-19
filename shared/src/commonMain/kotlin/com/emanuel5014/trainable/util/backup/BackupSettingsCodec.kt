@@ -57,6 +57,7 @@ object BackupSettingsCodec {
         prefs[UserPreferencesRepository.GLASS_BLUR]?.let { json.put("glass_blur", it.toDouble()) }
         prefs[UserPreferencesRepository.GLASS_STRETCH]?.let { json.put("glass_stretch", it) }
         prefs[UserPreferencesRepository.GLASS_JIGGLE]?.let { json.put("glass_jiggle", it) }
+        prefs[UserPreferencesRepository.FROSTED_WINDOWS]?.let { json.put("frosted_windows", it) }
         GlassPart.entries.forEach { part ->
             val key = UserPreferencesRepository.glassPartKey(part)
             prefs[key]?.let { json.put(key.name, it) }
@@ -187,6 +188,8 @@ object BackupSettingsCodec {
             prefs[UserPreferencesRepository.GLASS_STRETCH] = jsonObject.getBoolean("glass_stretch")
         if (jsonObject.has("glass_jiggle"))
             prefs[UserPreferencesRepository.GLASS_JIGGLE] = jsonObject.getBoolean("glass_jiggle")
+        if (jsonObject.has("frosted_windows"))
+            prefs[UserPreferencesRepository.FROSTED_WINDOWS] = jsonObject.getBoolean("frosted_windows")
         if (jsonObject.has("glass_blur"))
             prefs[UserPreferencesRepository.GLASS_BLUR] =
                 jsonObject.getDouble("glass_blur").toFloat().coerceIn(0f, 1f)

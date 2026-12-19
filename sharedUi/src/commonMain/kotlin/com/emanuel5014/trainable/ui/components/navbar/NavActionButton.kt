@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.ui.redesign.sheetBody
+import dev.chrisbanes.haze.HazeState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.layout.heightIn
@@ -316,7 +318,9 @@ internal fun NavActionMenu(
     /** False from the moment it takes the place of the button to the moment it has given it back. */
     onGone: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    look: ButtonLook = barButtonLook(colors)
+    look: ButtonLook = barButtonLook(colors),
+    /** The pages behind it, for its frost. */
+    hazeState: HazeState? = null
 ) {
     val still = rememberReduceMotion()
     val grown = remember { Animatable(0f) }
@@ -388,7 +392,7 @@ internal fun NavActionMenu(
         modifier = modifier
             .shadow(8.dp, shape)
             .clip(shape)
-            .background(colors.sheet)
+            .then(if (colors.frosted && hazeState != null) Modifier.navFrost(hazeState, colors.sheetBody) else Modifier.background(colors.sheet))
             .drawWithContent {
                 drawRect(button.copy(alpha = button.alpha * colour))
                 drawContent()

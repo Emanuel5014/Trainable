@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.exercise
 
+import com.emanuel5014.trainable.ui.redesign.frostPage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -176,7 +177,7 @@ fun ExerciseDetailDialogContent(
     }
 
     Dialog(onDismissRequest = onDismiss, properties = mediaUi.detailDialogProperties()) {
-        ExerciseDetailPage(
+        Box(Modifier.frostPage()) { ExerciseDetailPage(
             state = state,
             exercise = exercise,
             name = name,
@@ -189,7 +190,7 @@ fun ExerciseDetailDialogContent(
             onRestore = controller::restore,
             onEquipmentFilter = controller::setEquipmentFilter,
             open = { window = it }
-        )
+        ) }
     }
 
     if (exercise == null) return

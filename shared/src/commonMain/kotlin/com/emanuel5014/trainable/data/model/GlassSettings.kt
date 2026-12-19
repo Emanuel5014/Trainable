@@ -50,6 +50,8 @@ data class GlassSettings(
     val stretch: Boolean = true,
     /** Whether the floating bar's pill stretches as it moves and wobbles when it stops. */
     val jiggle: Boolean = true,
+    /** Whether what opens over the app is frosted, with Liquid Glass or without it: part of the look the app was designed with. */
+    val frost: Boolean = true,
     val parts: Set<GlassPart> = GlassPart.entries.toSet()
 ) {
     fun isOn(part: GlassPart): Boolean = enabled && part in parts

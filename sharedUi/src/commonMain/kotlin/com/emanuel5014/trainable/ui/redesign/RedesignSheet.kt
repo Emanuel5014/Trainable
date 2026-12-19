@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -92,6 +94,9 @@ val RedesignColors.sheetRim: Color
 
 /** From the edge of the screen to the content of a sheet. */
 private val SheetMargin = 20.dp
+
+/** The frost is all there a little before the sheet is, and stays while its content grows or shrinks. */
+private const val RISEN_EARLY = 1.4f
 private val SheetRadius = 44.dp
 
 /** Above this the navigation bar has buttons: the sheet goes behind them, its content stays over. */
@@ -210,16 +215,23 @@ private fun SheetWindow(
     val outline = remember(origin, window) { origin?.shape(shape, SheetRadius, window) ?: shape }
     // The page darkens as the sheet grows, not before
     val veil = origin?.presence ?: 1f
+    var tall by remember { mutableIntStateOf(0) }
+    val over = with(LocalDensity.current) { (topInset + 8.dp).roundToPx() }
+    // How far up the sheet is: the page under it clears as the sheet goes down
+    fun risen(): Float {
+        val at = runCatching { state.requireOffset() }.getOrNull() ?: return 0f
+        return if (tall == 0) 0f else (RISEN_EARLY * (window.height - at) / (tall + over)).coerceIn(0f, 1f)
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.padding(top = topInset + 8.dp),
         sheetState = state,
         // The surface is the sheet's own, which stretches with its movement: nothing shows through under it
         shape = outline,
-        containerColor = colors.sheet,
+        containerColor = colors.sheetBody,
         contentColor = colors.on,
         tonalElevation = 0.dp,
-        scrimColor = Color.Black.copy(alpha = (if (colors.dark) 0.45f else 0.22f) * veil),
+        scrimColor = (if (colors.frosted) colors.veil else Color.Black.copy(alpha = if (colors.dark) 0.45f else 0.22f)).let { it.copy(alpha = it.alpha * veil) },
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
     ) {
@@ -230,10 +242,13 @@ private fun SheetWindow(
         if (leaving) LocalPlatformGlass.current.NoOverlayBlur()
         // Nor does it blur, the button with it, before the sheet starts out of it
         else if (origin?.waiting == true) LocalPlatformGlass.current.NoOverlayBlur(lingers = false)
+        val frost = rememberFrostLayer { (origin?.presence ?: 1f) * risen() }
         MaterialTheme(motionScheme = theme) { RedesignText {
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .onSizeChanged { tall = it.height }
+                    .then(if (frost != null) Modifier.frostedUnder(frost) else Modifier)
                     .then(
                         if (origin == null) Modifier
                         else with(origin) { Modifier.grows(if (colors.material) MaterialTheme.colorScheme.primaryContainer else colors.action, window) }

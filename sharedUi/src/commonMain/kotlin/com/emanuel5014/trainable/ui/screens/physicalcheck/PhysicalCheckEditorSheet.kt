@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.physicalcheck
 
+import com.emanuel5014.trainable.ui.redesign.frostPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -229,6 +230,7 @@ internal fun PhysicalCheckEditorSheet(
 
     previewed?.let { photo ->
         Dialog(onDismissRequest = { previewed = null }, properties = imageEditorDialogProperties()) {
+            Box(Modifier.frostPage()) {
             when (photo) {
                 is EditorPhoto.Stored -> {
                     val stored = photos.filterIsInstance<EditorPhoto.Stored>()
@@ -247,6 +249,7 @@ internal fun PhysicalCheckEditorSheet(
                     previewed = null
                     photoToRemove = photo
                 }
+            }
             }
         }
     }

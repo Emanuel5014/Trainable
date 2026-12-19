@@ -55,7 +55,10 @@ fun RedesignDialog(
     buttons: @Composable () -> Unit
 ) {
     val shape = RoundedRectangle(Redesign.BigCardRadius)
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = width <= DialogWidth)) {
+    val narrow = width <= DialogWidth
+    Dialog(onDismiss, if (colors.frosted) veiledDialogProperties(narrow) else DialogProperties(usePlatformDefaultWidth = narrow)) {
+        if (colors.frosted) BareWindow(still = false)
+        val frost = frostBehind(veil = true)
         RedesignText {
             Column(
                 modifier = Modifier
@@ -64,10 +67,11 @@ fun RedesignDialog(
                     .widthIn(max = width)
                     .fillMaxWidth()
                     .clip(shape)
-                    .background(colors.sheet)
+                    .background(colors.sheetBody)
                     .border(0.5.dp, colors.sheetRim, shape)
                     .padding(horizontal = 16.dp)
-                    .padding(top = 24.dp, bottom = 16.dp),
+                    .padding(top = 24.dp, bottom = 16.dp)
+                    .then(if (frost != null) Modifier.frostedUnder(frost) else Modifier),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 // Long texts and large fonts scroll: the buttons always stay on screen

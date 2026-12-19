@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.analytics
 
+import com.emanuel5014.trainable.ui.components.menu.rememberMenuKey
+import com.emanuel5014.trainable.ui.components.menu.menuKey
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
@@ -126,10 +128,14 @@ private fun PeriodChip(period: AnalyticsTimeRange, onPeriodChange: (AnalyticsTim
     var open by remember { mutableStateOf(false) }
     val label = stringResource(period.labelResId)
     Box {
-        ChoiceChip(label, stringResource(Res.string.analytics_period, label), colors, open = open) { open = true }
+        val key = rememberMenuKey()
+        ChoiceChip(label, stringResource(Res.string.analytics_period, label), colors, Modifier.menuKey(key), open = open) { open = true }
         // The periods as joined rows; the chosen one is the filled pill with a check
         val ranges = AnalyticsTimeRange.entries
-        ExpressiveMenu(expanded = open, onDismissRequest = { open = false }) {
+        ExpressiveMenu(
+            expanded = open, onDismissRequest = { open = false }, key = key,
+            keyContent = { ChoiceChip(label, "", colors, open = open) {} }
+        ) {
             ranges.forEachIndexed { i, range ->
                 ExpressiveMenuItem(
                     text = stringResource(range.labelResId),
@@ -148,18 +154,18 @@ private fun PeriodChip(period: AnalyticsTimeRange, onPeriodChange: (AnalyticsTim
 private fun OverflowMenu(actions: List<WidgetMenuAction>, colors: RedesignColors) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Box(Modifier.size(Redesign.TopControl).redesignPress(role = Role.Button) { open = true }, contentAlignment = Alignment.Center) {
-            Icon(
-                Icons.Rounded.MoreVert,
-                contentDescription = stringResource(Res.string.analytics_more_options),
-                tint = colors.onVariant,
-                modifier = Modifier.size(22.dp)
-            )
-        }
+        val key = rememberMenuKey()
+        @Composable
+        fun Dots() = Icon(
+            Icons.Rounded.MoreVert, contentDescription = stringResource(Res.string.analytics_more_options), tint = colors.onVariant, modifier = Modifier.size(22.dp)
+        )
+        Box(Modifier.menuKey(key).size(Redesign.TopControl).redesignPress(role = Role.Button) { open = true }, contentAlignment = Alignment.Center) { Dots() }
         // Plain actions as joined rows; a destructive one ("Remove") is set apart in its own run, in red
         val plain = actions.filter { !it.isDestructive }
         val destructive = actions.filter { it.isDestructive }
-        ExpressiveMenu(expanded = open, onDismissRequest = { open = false }) {
+        ExpressiveMenu(
+            expanded = open, onDismissRequest = { open = false }, key = key, keyContent = { Box(contentAlignment = Alignment.Center) { Dots() } }
+        ) {
             plain.forEachIndexed { i, action ->
                 ExpressiveMenuItem(
                     text = action.label,

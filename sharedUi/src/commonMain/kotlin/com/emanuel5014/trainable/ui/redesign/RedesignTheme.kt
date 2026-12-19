@@ -88,7 +88,9 @@ data class RedesignColors(
     val track: Color,
     val separator: Color,
     /** Rows grouped inside a sheet. */
-    val rowBackground: Color
+    val rowBackground: Color,
+    /** What opens over a page is see-through, over a page that is blurred ([LocalFrost]). */
+    val frosted: Boolean = false
 ) {
     val gradient: Brush get() = Brush.linearGradient(listOf(gradientStart, gradientEnd))
     val middle: Color get() = lerp(gradientStart, gradientEnd, 0.5f)
@@ -101,9 +103,10 @@ fun inkOn(color: Color): Color = if (1.05f / (color.luminance() + 0.05f) >= 3.6f
 fun rememberRedesignColors(): RedesignColors {
     val scheme = MaterialTheme.colorScheme
     val look = LocalAppLook.current
-    return remember(scheme, look.appStyle, look.ritmoSource) {
+    val frosted = LocalFrost.current
+    return remember(scheme, look.appStyle, look.ritmoSource, frosted) {
         val dark = scheme.surface.luminance() < 0.5f
-        if (look.appStyle == AppStyle.Material) materialRedesignColors(scheme, dark) else ritmoRedesignColors(look.ritmoSource, dark)
+        (if (look.appStyle == AppStyle.Material) materialRedesignColors(scheme, dark) else ritmoRedesignColors(look.ritmoSource, dark)).copy(frosted = frosted)
     }
 }
 

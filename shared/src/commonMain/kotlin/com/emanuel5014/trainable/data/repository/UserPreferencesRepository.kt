@@ -66,6 +66,7 @@ class UserPreferencesRepository(
         val GLASS_BLUR = floatPreferencesKey("glass_blur")
         val GLASS_STRETCH = booleanPreferencesKey("glass_stretch")
         val GLASS_JIGGLE = booleanPreferencesKey("glass_jiggle")
+        val FROSTED_WINDOWS = booleanPreferencesKey("frosted_windows")
         val GLASS_NAV_BAR = booleanPreferencesKey("glass_nav_bar")
         val GLASS_HEADER_BUTTONS = booleanPreferencesKey("glass_header_buttons")
         val GLASS_ACTION_BUTTONS = booleanPreferencesKey("glass_action_buttons")
@@ -449,6 +450,7 @@ class UserPreferencesRepository(
                 blur = (preferences[GLASS_BLUR] ?: GlassSettings.DEFAULT_BLUR).coerceIn(0f, 1f),
                 stretch = preferences[GLASS_STRETCH] ?: true,
                 jiggle = preferences[GLASS_JIGGLE] ?: true,
+                frost = preferences[FROSTED_WINDOWS] ?: true,
                 parts = GlassPart.entries.filter { preferences[glassPartKey(it)] ?: true }.toSet()
             )
         }
@@ -929,7 +931,7 @@ class UserPreferencesRepository(
             listOf(
                 APP_STYLE, RITMO_PALETTE, THEME_MODE, THEME_SOURCE, DYNAMIC_COLOR, DYNAMIC_COLOR_SEED, THEME_PALETTE, THEME_STYLE, THEME_SECONDARY_HUE,
                 THEME_TERTIARY_HUE, THEME_NEUTRAL_TINT, THEME_CONTRAST, THEME_PURE_BLACK, SCREEN_BACKGROUND_STYLE, SCREEN_BACKGROUND_INTENSITY,
-                SCREEN_BACKGROUND_BLUR, NAV_BAR_STYLE, FLOATING_NAV_BAR, LIQUID_GLASS_ENABLED, GLASS_INTENSITY, GLASS_BLUR, GLASS_STRETCH, GLASS_JIGGLE
+                SCREEN_BACKGROUND_BLUR, FROSTED_WINDOWS, NAV_BAR_STYLE, FLOATING_NAV_BAR, LIQUID_GLASS_ENABLED, GLASS_INTENSITY, GLASS_BLUR, GLASS_STRETCH, GLASS_JIGGLE
             ).forEach { p.remove(it) }
             GlassPart.entries.forEach { p.remove(glassPartKey(it)) }
         }
@@ -1293,6 +1295,12 @@ class UserPreferencesRepository(
     suspend fun setGlassStretch(on: Boolean) {
         dataStore.edit { preferences ->
             preferences[GLASS_STRETCH] = on
+        }
+    }
+
+    suspend fun setFrostedWindows(on: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[FROSTED_WINDOWS] = on
         }
     }
 

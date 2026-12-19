@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.exercises
 
+import androidx.compose.foundation.layout.Box
+import com.emanuel5014.trainable.ui.redesign.frostPage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -77,6 +79,7 @@ fun ExerciseFormPage(
     val taken = remember(name, existingExercises, languageCode, editingId) {
         ExerciseNames.isTaken(name, existingExercises, languageCode, editingId)
     }
+    Box(Modifier.frostPage()) {
     SettingsPage(
         title = title, eyebrow = eyebrow, onBack = onDismiss,
         floating = {
@@ -112,6 +115,7 @@ fun ExerciseFormPage(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
             )
         }
+    }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.ui.redesign.frostPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.rememberTransformableState
@@ -112,12 +113,14 @@ fun RoutineImagePicker(
             onDismissRequest = { selectedImageIndex = null },
             properties = fullscreenDialogProperties()
         ) {
-            FullscreenImageViewerContent(
-                images = images,
-                initialIndex = openIndex,
-                platform = platform,
-                onDismiss = { selectedImageIndex = null }
-            )
+            Box(Modifier.frostPage()) {
+                FullscreenImageViewerContent(
+                    images = images,
+                    initialIndex = openIndex,
+                    platform = platform,
+                    onDismiss = { selectedImageIndex = null }
+                )
+            }
         }
     }
 

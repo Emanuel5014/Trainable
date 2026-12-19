@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.BlurEffect
+import com.emanuel5014.trainable.ui.redesign.frostRadius
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -238,6 +241,11 @@ fun WorkoutExecutionContent(
     exerciseOverview.onSelect = viewModel::goToExercise
     CompositionLocalProvider(LocalExerciseOverview provides exerciseOverview) {
         Box(modifier = Modifier.fillMaxSize()) {
+            val underOverview = if (look.colors.frosted) frostRadius() else 0.dp
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                val radius = underOverview.toPx() * exerciseOverview.presence
+                renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
+            }) {
             ScreenBackgroundLayer(look.background, look.colors, Modifier.fillMaxSize(), look.photo)
             Scaffold(
                 topBar = {
@@ -525,6 +533,7 @@ fun WorkoutExecutionContent(
                     onOpenDetail = { detailExerciseId = it },
                     safeNavigateBack = safeNavigateBack
                 )
+            }
             }
             ExerciseOverview(state = state, overview = exerciseOverview, languageCode = languageCode)
         }

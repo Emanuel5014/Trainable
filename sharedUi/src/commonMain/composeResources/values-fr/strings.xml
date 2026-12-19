@@ -658,6 +658,9 @@
     <string name="glass_part_workout_panel">Panneau d'entraînement</string>
     <string name="glass_part_workout_panel_desc">Le panneau du bas de la séance, dépoli au-dessus de vos séries</string>
     <string name="glass_parts">Où l'utiliser</string>
+    <string name="frosted_windows">Panneaux floutés</string>
+    <string name="frosted_windows_desc">Ce qui se trouve derrière les panneaux, les menus et le panneau de séance est flouté</string>
+    <string name="frosted_windows_unavailable">Le flou nécessite Android 12 ou ultérieur</string>
     <string name="glass_stretch">Étirement au toucher</string>
     <string name="glass_stretch_desc">Le verre gonfle et se penche sous le doigt quand vous le touchez</string>
     <string name="glass_jiggle">Pastille élastique sur la barre</string>

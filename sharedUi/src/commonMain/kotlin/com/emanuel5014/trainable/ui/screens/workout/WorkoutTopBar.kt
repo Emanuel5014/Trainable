@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.components.menu.rememberMenuKey
+import com.emanuel5014.trainable.ui.components.menu.menuKey
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import com.emanuel5014.trainable.ui.redesign.topControlSurface
@@ -123,29 +125,22 @@ private fun WorkoutName(
     onSetDeload: (Boolean) -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
+    val key = rememberMenuKey()
     val routineId = state.planId?.takeUnless { state.isQuickWorkout }
     Box(Modifier.padding(horizontal = Redesign.Margin)) {
-        Row(
-            modifier = Modifier
+        NameLine(
+            state, open, colors,
+            Modifier
+                .menuKey(key)
                 .guideAnchor(GuideTip.WorkoutTitle)
                 .redesignPress(role = Role.Button) { open = true }
-                .heightIn(min = 40.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            PageEyebrow(state.title.displayText(), colors, Modifier.weight(1f, fill = false))
-            if (state.isDeload) {
-                DeloadBadge(showIcon = false)
-                Text(
-                    stringResource(Res.string.deload_weights_at, "${state.deloadPercent}%"),
-                    fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant, maxLines = 1
-                )
-            }
-            TitleMenuChevron(open = open, colors = colors)
-        }
+                .heightIn(min = 40.dp)
+        )
         WorkoutTitleMenu(
             expanded = open,
             onDismiss = { open = false },
+            key = key,
+            keyContent = { NameLine(state, open, colors) },
             canRename = state.allowsExerciseChanges,
             canOpenRoutine = routineId != null,
             isDeload = state.isDeload,
@@ -159,6 +154,22 @@ private fun WorkoutName(
             onSetDeload = onSetDeload
         )
     }
+}
+
+/** The name, the deload it is and the arrow that turns over while the menu is open. */
+@Composable
+private fun NameLine(state: WorkoutState, open: Boolean, colors: RedesignColors, modifier: Modifier = Modifier) = Row(
+    modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+) {
+    PageEyebrow(state.title.displayText(), colors, Modifier.weight(1f, fill = false))
+    if (state.isDeload) {
+        DeloadBadge(showIcon = false)
+        Text(
+            stringResource(Res.string.deload_weights_at, "${state.deloadPercent}%"),
+            fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant, maxLines = 1
+        )
+    }
+    TitleMenuChevron(open = open, colors = colors)
 }
 
 /** "ALLENAMENTO 0:42" in a capsule, the red dot of something live before it; without a clock ([startedAt]) only the word. */

@@ -153,8 +153,9 @@ fun Modifier.previewFinger(finger: PreviewFinger): Modifier = composed {
     }
 }
 
-/** The veil behind [RowPreview]: the page is also blurred, by as much as [progress] says. */
-val PreviewBlur = 6.dp
+/** How much the page behind a whole [RowPreview] is blurred; more when the window is see-through. */
+@Composable
+fun previewBlur(): Dp = if (LocalFrost.current) frostRadius() else 6.dp
 
 /**
  * A long press on a row: it grows into a window with more about it and what can be done with it. One shape all the
@@ -266,7 +267,7 @@ fun RowPreview(
                 }
             }
             .then(if (colors.dark) Modifier else Modifier.shadow(16.dp, shape))
-            .background(colors.sheet, shape)
+            .background(colors.sheetBody, shape)
             .border(0.5.dp, colors.sheetRim, shape)
             .clip(shape)
             .layout { measurable, constraints ->

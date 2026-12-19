@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.components.menu.rememberMenuKey
+import com.emanuel5014.trainable.ui.components.menu.menuKey
+import com.emanuel5014.trainable.ui.components.menu.MenuKey
 import androidx.compose.foundation.layout.navigationBars
 import com.emanuel5014.trainable.ui.redesign.sheet
 import androidx.compose.animation.core.animateFloatAsState
@@ -163,7 +166,7 @@ fun OrganizeExercisesSheet(
 
     /** The menu of an exercise: go to it; with changes allowed, its superset and taking it out. */
     @Composable
-    fun RowMenu(row: OrganizeRow, open: Boolean, onClose: () -> Unit) {
+    fun RowMenu(row: OrganizeRow, open: Boolean, key: MenuKey, line: @Composable () -> Unit, onClose: () -> Unit) {
         val exercises = state.exercises
         val sid = row.exercise.supersetId
         val linkedPrev = sid != null && exercises.getOrNull(row.index - 1)?.supersetId == sid
@@ -171,7 +174,7 @@ fun OrganizeExercisesSheet(
         val hasNext = row.index < exercises.lastIndex
         val linkAction = editable && (linkedPrev || linkedNext || hasNext)
         val firstGroup = if (linkAction) 2 else 1
-        ExpressiveMenu(expanded = open, onDismissRequest = onClose, width = 296.dp) {
+        ExpressiveMenu(expanded = open, onDismissRequest = onClose, width = 296.dp, key = key, keyContent = line) {
             ExpressiveMenuItem(
                 text = stringResource(Res.string.organize_go_to),
                 leadingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -244,12 +247,15 @@ fun OrganizeExercisesSheet(
                 items(started, key = { it.key }) { row ->
                     val position = started.indexOf(row)
                     var menuOpen by remember { mutableStateOf(false) }
+                    val key = rememberMenuKey()
+                    @Composable
+                    fun Line() = StartedRow(
+                        row = row, number = position + 1, position = position, count = started.size, isCurrent = row.index == state.currentExerciseIndex,
+                        weightUnit = state.weightUnit, languageCode = languageCode, colors = colors, onClick = { menuOpen = !menuOpen }
+                    )
                     Box {
-                        StartedRow(
-                            row = row, number = position + 1, position = position, count = started.size, isCurrent = row.index == state.currentExerciseIndex,
-                            weightUnit = state.weightUnit, languageCode = languageCode, colors = colors, onClick = { menuOpen = true }
-                        )
-                        RowMenu(row, menuOpen) { menuOpen = false }
+                        Box(Modifier.menuKey(key)) { Line() }
+                        RowMenu(row, menuOpen, key, { Line() }) { menuOpen = false }
                     }
                 }
             }
@@ -273,13 +279,16 @@ fun OrganizeExercisesSheet(
                         Icon(Icons.Rounded.Link, contentDescription = null, tint = colors.accent, modifier = Modifier.size(14.dp))
                         PageEyebrow(stringResource(Res.string.superset), colors)
                     }
+                    val key = rememberMenuKey()
+                    @Composable
+                    fun Line() = PendingCard(
+                        row = row, number = started.size + i + 1, joinedAbove = sid != null && !isStart, joinedBelow = sid != null && !isEnd,
+                        isDragging = reorder.isDragged(row.key), editable = editable, weightUnit = state.weightUnit, languageCode = languageCode,
+                        colors = colors, onClick = { menuOpen = !menuOpen }
+                    )
                     Box {
-                        PendingCard(
-                            row = row, number = started.size + i + 1, joinedAbove = sid != null && !isStart, joinedBelow = sid != null && !isEnd,
-                            isDragging = reorder.isDragged(row.key), editable = editable, weightUnit = state.weightUnit, languageCode = languageCode,
-                            colors = colors, onClick = { menuOpen = true }
-                        )
-                        RowMenu(row, menuOpen) { menuOpen = false }
+                        Box(Modifier.menuKey(key)) { Line() }
+                        RowMenu(row, menuOpen, key, { Line() }) { menuOpen = false }
                     }
                     JointGap(sid != null && !isEnd && !reorder.isDragging, colors)
                 }

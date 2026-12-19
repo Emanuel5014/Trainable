@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import androidx.compose.runtime.SideEffect
+import com.emanuel5014.trainable.ui.redesign.veil
+import com.emanuel5014.trainable.ui.redesign.sheetBody
 import com.emanuel5014.trainable.ui.redesign.sheetRim
 import com.emanuel5014.trainable.ui.redesign.sheet
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -119,6 +122,8 @@ class ExerciseOverviewState {
     /** The exercise (its index in the workout) whose line is under the finger, null when it is on none. */
     var hovered by mutableStateOf<Int?>(null)
         private set
+    /** How much of the list is there: the workout under it blurs with it. */
+    internal var presence by mutableFloatStateOf(0f)
     var hapticEnabled = true
     /** Goes to the exercise at the given index: called when the finger lifts on its line. */
     var onSelect: (Int) -> Unit = {}
@@ -398,6 +403,7 @@ fun ExerciseOverview(state: WorkoutState, overview: ExerciseOverviewState, langu
         animationSpec = tween(durationMillis = if (open) 480 else 120, easing = FastOutSlowInEasing),
         label = "overview_lines"
     )
+    SideEffect { overview.presence = progress.coerceIn(0f, 1f) }
     if (!open && progress <= 0.001f) return
 
     val groups = remember(state.exercises) { groupsOf(state.exercises) }
@@ -444,7 +450,7 @@ fun ExerciseOverview(state: WorkoutState, overview: ExerciseOverviewState, langu
         modifier = Modifier
             .fillMaxSize()
             .onGloballyPositioned { center = it.boundsInRoot().center }
-            .background(Color.Black.copy(alpha = 0.6f * p.coerceIn(0f, 1f))),
+            .background((if (colors.frosted) colors.veil else Color.Black.copy(alpha = 0.6f)).let { it.copy(alpha = it.alpha * p.coerceIn(0f, 1f)) }),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -464,7 +470,7 @@ fun ExerciseOverview(state: WorkoutState, overview: ExerciseOverviewState, langu
                     shape = RoundedCornerShape(36.dp)
                     clip = true
                 }
-                .background(colors.sheet)
+                .background(colors.sheetBody)
                 .border(1.dp, colors.sheetRim, RoundedCornerShape(36.dp))
                 .padding(16.dp)
         ) {

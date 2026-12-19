@@ -279,10 +279,10 @@ fun Modifier.plainFrost(source: Backdrop, shape: () -> Shape, body: Color): Modi
 /** What the workout panel frosts: the exercise content beside it, recorded with [actionGlassSource]. */
 val LocalPanelGlassSource = staticCompositionLocalOf<LayerBackdrop?> { null }
 
-/** A copy of the workout's exercise content for its bottom panel; null when the user has this part off. */
+/** A copy of the workout's exercise content for its bottom panel; null when the user has neither this part nor the frost on. */
 @Composable
 fun rememberPanelGlassSource(): LayerBackdrop? {
-    if (!LocalGlassSettings.current.isOn(GlassPart.WorkoutPanel)) return null
+    if (!LocalGlassSettings.current.isOn(GlassPart.WorkoutPanel) && !com.emanuel5014.trainable.ui.redesign.LocalFrost.current) return null
     val background = MaterialTheme.colorScheme.surface
     return rememberLayerBackdrop {
         drawRect(background)
@@ -337,9 +337,11 @@ class KyantWorkoutPanel(val source: LayerBackdrop) : com.emanuel5014.trainable.u
 /** Hands the workout panel's recording to the panel and its glass (LocalPanelGlassSource, LocalPanelGlass). */
 @Composable
 fun KyantPanelProvider(panel: com.emanuel5014.trainable.ui.screens.workout.WorkoutPanel?, content: @Composable () -> Unit) {
-    val source = (panel as? KyantWorkoutPanel)?.source
+    val recorded = (panel as? KyantWorkoutPanel)?.source
+    val source = recorded.takeIf { LocalGlassSettings.current.isOn(GlassPart.WorkoutPanel) }
     androidx.compose.runtime.CompositionLocalProvider(
         LocalPanelGlassSource provides source,
-        com.emanuel5014.trainable.ui.glass.LocalPanelGlass provides remember(source) { source?.let { KyantPanelGlass(it) } }
+        com.emanuel5014.trainable.ui.glass.LocalPanelGlass provides remember(source) { source?.let { KyantPanelGlass(it) } },
+        com.emanuel5014.trainable.ui.glass.LocalPanelFrost provides remember(recorded, source) { recorded?.takeIf { source == null }?.let { BackdropFrostSource(it) } }
     ) { content() }
 }

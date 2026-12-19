@@ -77,7 +77,7 @@ import com.emanuel5014.trainable.ui.profile.ProfilePhoto
 import com.emanuel5014.trainable.ui.profile.rememberProfilePhoto
 import com.emanuel5014.trainable.ui.redesign.DateWheelDialog
 import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
-import com.emanuel5014.trainable.ui.redesign.PreviewBlur
+import com.emanuel5014.trainable.ui.redesign.previewBlur
 import com.emanuel5014.trainable.ui.redesign.PreviewFinger
 import com.emanuel5014.trainable.ui.redesign.IconButtonOrigin
 import com.emanuel5014.trainable.ui.redesign.Redesign
@@ -281,13 +281,14 @@ fun DashboardContent(
 
             Scaffold(containerColor = Color.Transparent) { paddingValues ->
                 val top = paddingValues.calculateTopPadding()
+                val previewBlur = previewBlur()
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .previewFinger(previewFinger)
                         .onGloballyPositioned { pageArea = it }
                         .graphicsLayer {
-                            val radius = if (previewed == null) 0f else PreviewBlur.toPx() * previewProgress.value
+                            val radius = if (previewed == null) 0f else previewBlur.toPx() * previewProgress.value
                             renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
                         }
                 ) {

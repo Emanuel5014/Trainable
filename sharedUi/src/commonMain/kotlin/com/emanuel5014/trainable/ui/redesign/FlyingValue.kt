@@ -117,20 +117,14 @@ object PageBlur {
     internal var amount by mutableFloatStateOf(0f)
 }
 
-private val PageBlurRadius = 20.dp
-
-/** Blurs the whole app behind a value that is being typed. Put it on the root of the app. */
-fun Modifier.pageBlur(): Modifier = graphicsLayer {
-    val radius = PageBlurRadius.toPx() * PageBlur.amount
-    renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
-}
+internal val PageBlurRadius = 20.dp
 
 /** The window the pill flies in: it covers the whole screen, without a veil or an entrance of its own. */
 internal expect fun flyingWindowProperties(): DialogProperties
 
-/** Inside that window: takes away what the platform puts around a dialog. */
+/** Inside that window: takes away what the platform puts around a dialog, its entrance too when [still]. */
 @Composable
-internal expect fun BareWindow()
+internal expect fun BareWindow(still: Boolean = true)
 
 /** The room the keyboard takes at the bottom, in pixels, already while it is on its way when the platform knows it. */
 @Composable

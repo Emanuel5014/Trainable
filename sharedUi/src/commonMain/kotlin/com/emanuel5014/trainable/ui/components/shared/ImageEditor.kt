@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components.shared
 
+import com.emanuel5014.trainable.ui.redesign.frostPage
 import com.emanuel5014.trainable.ui.redesign.RedesignText
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.rounded.Refresh
@@ -125,7 +126,7 @@ fun ImageEditorDialog(
         onDismissRequest = onDismiss,
         properties = imageEditorDialogProperties()
     ) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Box(Modifier.fillMaxSize().frostPage().background(Color.Black)) {
             if (bitmap == null || isProcessing) {
                 Box(
                     modifier = Modifier.fillMaxSize(),

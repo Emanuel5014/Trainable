@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.ui.redesign.frostPage
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -290,6 +291,7 @@ fun SharedExerciseMediaViewer(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .frostPage()
                 .background(Color.Black)
                 .systemBarsPadding()
         ) {

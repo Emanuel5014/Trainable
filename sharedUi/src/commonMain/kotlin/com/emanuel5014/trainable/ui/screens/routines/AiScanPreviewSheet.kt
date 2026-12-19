@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.redesign.frostedUnder
+import com.emanuel5014.trainable.ui.redesign.frostBehind
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -315,7 +317,8 @@ fun AiScanPreviewSheet(
         dragHandle = null
     ) {
         val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        RedesignText { BoxWithConstraints(Modifier.fillMaxWidth().imePadding()) {
+        val frost = frostBehind()
+        RedesignText { BoxWithConstraints(Modifier.fillMaxWidth().then(if (frost != null) Modifier.frostedUnder(frost) else Modifier).imePadding()) {
             val isWideScreen = maxWidth >= 600.dp
             val listContent: LazyListScope.() -> Unit = {
                 scanReviewList(

@@ -658,6 +658,9 @@
     <string name="glass_part_workout_panel">Panel de entrenamiento</string>
     <string name="glass_part_workout_panel_desc">El panel inferior del entrenamiento, esmerilado sobre tus series</string>
     <string name="glass_parts">Dónde usarlo</string>
+    <string name="frosted_windows">Paneles difuminados</string>
+    <string name="frosted_windows_desc">Se difumina lo que hay detrás de paneles, menús y el panel del entrenamiento</string>
+    <string name="frosted_windows_unavailable">Para difuminar hace falta Android 12 o posterior</string>
     <string name="glass_stretch">Estirar al tocar</string>
     <string name="glass_stretch_desc">El cristal se hincha y se inclina siguiendo el dedo al tocarlo</string>
     <string name="glass_jiggle">Cápsula elástica en la barra</string>

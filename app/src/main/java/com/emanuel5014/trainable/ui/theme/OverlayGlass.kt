@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.theme
 
+import com.emanuel5014.trainable.ui.redesign.LocalFrost
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -63,7 +64,8 @@ fun NoOverlayBlur(lingers: Boolean = true) {
 fun Modifier.overlayGlassBlur(): Modifier {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return this
     val glass = LocalGlassSettings.current
-    val on = glass.isOn(GlassPart.Overlays)
+    // With the frost on the windows say themselves that they are there (Frost.kt)
+    val on = glass.isOn(GlassPart.Overlays) && !LocalFrost.current
     val view = LocalView.current
     val radiusPx = with(LocalDensity.current) { lerp(16f, 40f, glass.intensity).dp.toPx() * glass.blurScale }
     var overlayOpen by remember { mutableStateOf(false) }

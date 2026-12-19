@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.history
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -120,7 +121,8 @@ fun AddWorkoutSheetContent(
         item(key = "empty-workout") { EmptyWorkoutRow(colors, onEmptyWorkoutClick) }
 
         if (showSearch) stickyHeader(key = "search") {
-            Box(Modifier.fillMaxWidth().background(colors.sheet).padding(top = 12.dp, bottom = 4.dp)) {
+            val pinned by remember { derivedStateOf { listState.firstVisibleItemIndex >= searchIndex } }
+            Box(Modifier.fillMaxWidth().background(if (pinned || !colors.frosted) colors.sheet else Color.Transparent).padding(top = 12.dp, bottom = 4.dp)) {
                 SheetSearchField(query, { query = it }, stringResource(Res.string.search_routines), colors)
             }
         }

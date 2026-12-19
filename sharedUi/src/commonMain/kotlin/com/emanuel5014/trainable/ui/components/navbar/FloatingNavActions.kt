@@ -234,6 +234,7 @@ fun FloatingNavActions(pagerState: PagerState, hazeState: HazeState, modifier: M
                     colors = colors,
                     onPick = { menuExpanded = false; it.onClick() },
                     onGone = { buttonThere = it },
+                    hazeState = hazeState,
                     // Over the page without taking room in the row
                     modifier = Modifier.hangingMenu()
                 )

@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components.menu
 
+import com.emanuel5014.trainable.ui.redesign.sheetBody
 import com.emanuel5014.trainable.ui.redesign.sheetRim
 import com.emanuel5014.trainable.ui.redesign.sheet
 import androidx.compose.animation.animateColorAsState
@@ -76,16 +77,22 @@ fun ExpressiveMenu(
     modifier: Modifier = Modifier,
     width: Dp? = null,
     offset: DpOffset = DpOffset(0.dp, 0.dp),
+    /** The control that opens it, marked with [menuKey]: [keyContent] draws it again over the blurred page. */
+    key: MenuKey? = null,
+    keyContent: @Composable () -> Unit = {},
+    /** How far before the control the block starts. */
+    indent: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = rememberRedesignColors()
-    UnrollingMenu(expanded, onDismissRequest, offset, modifier) {
+    UnrollingMenu(expanded, onDismissRequest, offset, modifier, key, keyContent, indent) {
         LocalPlatformGlass.current.NotAnOverlay()
         Surface(
             shape = RoundedCornerShape(BlockCorner),
-            color = colors.sheet,
+            color = colors.sheetBody,
             border = BorderStroke(0.5.dp, colors.sheetRim),
-            shadowElevation = 3.dp,
+            // A shadow would show through the see-through body
+            shadowElevation = if (colors.frosted) 0.dp else 3.dp,
             // As wide as its widest row, when nothing else is said
             modifier = if (width != null) Modifier.width(width) else Modifier.width(IntrinsicSize.Max).widthIn(min = 200.dp, max = 320.dp)
         ) {
@@ -158,7 +165,7 @@ fun ExpressiveMenuSwitchItem(
     val colors = rememberRedesignColors()
     val press = rememberRedesignPress()
     val fill by animateColorAsState(
-        if (checked) colors.accent.copy(alpha = 0.16f).compositeOver(colors.sheet) else colors.track, tween(RedesignMotion.OPEN), label = "menu_switch_fill"
+        if (checked) colors.accent.copy(alpha = 0.16f).let { if (colors.frosted) it else it.compositeOver(colors.sheet) } else colors.track, tween(RedesignMotion.OPEN), label = "menu_switch_fill"
     )
     Row(
         modifier = modifier

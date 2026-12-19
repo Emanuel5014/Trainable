@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable
 
+import com.emanuel5014.trainable.ui.theme.GlassCanBlur
+import com.emanuel5014.trainable.ui.redesign.LocalFrost
 import com.emanuel5014.trainable.data.model.ScreenBackground
 import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
 import com.emanuel5014.trainable.ui.screens.settings.LocalScreenBackground
@@ -326,6 +328,7 @@ class MainActivity : FragmentActivity() {
                   com.emanuel5014.trainable.ui.components.LocalDistanceUnit provides distanceUnit,
                   LocalNavBarStyle provides (navBarStyle ?: NavBarStyle.Floating),
                   LocalGlassSettings provides glassSettings,
+                  LocalFrost provides (glassSettings.frost && GlassCanBlur),
                   LocalPlatformGlass provides AndroidPlatformGlass,
                   LocalHapticsSetting provides userPreferencesRepository.hapticEnabled,
                   LocalPlanImage provides AndroidPlanImage,
@@ -463,7 +466,8 @@ class MainActivity : FragmentActivity() {
                                 ) {
                                     BottomNavBarExpressive(
                                         navController = navController,
-                                        pagerState = pagerState
+                                        pagerState = pagerState,
+                                        hazeState = hazeState
                                     )
                                 }
                                 else -> BottomNavBar(

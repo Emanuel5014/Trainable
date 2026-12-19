@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.physicalcheck
 
+import com.emanuel5014.trainable.ui.redesign.frostPage
 import com.emanuel5014.trainable.ui.components.shared.imageEditorDialogProperties
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -253,6 +254,7 @@ fun PhysicalCheckContent(
 
         shownPhotos?.let { shown ->
             Dialog(onDismissRequest = { shownPhotos = null }, properties = imageEditorDialogProperties()) {
+                Box(Modifier.frostPage()) {
                 PhysicalCheckFullscreenViewer(
                     filenames = shown.filenames,
                     initialIndex = shown.index,
@@ -264,6 +266,7 @@ fun PhysicalCheckContent(
                         shownPhotos = if (left.isEmpty()) null else shown.copy(filenames = left, index = index.coerceAtMost(left.lastIndex))
                     }
                 )
+                }
             }
         }
     }

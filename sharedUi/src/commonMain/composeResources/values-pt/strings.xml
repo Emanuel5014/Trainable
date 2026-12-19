@@ -658,6 +658,9 @@
     <string name="glass_part_workout_panel">Painel do treino</string>
     <string name="glass_part_workout_panel_desc">O painel inferior do treino, fosco sobre as suas séries</string>
     <string name="glass_parts">Onde usar</string>
+    <string name="frosted_windows">Painéis desfocados</string>
+    <string name="frosted_windows_desc">O que fica atrás de painéis, menus e do painel do treino é desfocado</string>
+    <string name="frosted_windows_unavailable">Para desfocar é preciso Android 12 ou mais recente</string>
     <string name="glass_stretch">Esticar ao tocar</string>
     <string name="glass_stretch_desc">O vidro incha e se inclina seguindo o dedo quando você toca</string>
     <string name="glass_jiggle">Cápsula elástica na barra</string>

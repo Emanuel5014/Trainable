@@ -295,6 +295,7 @@ private fun TrainableIosApp() {
             LocalPrescriptionText provides rememberIosPrescriptionText(),
             LocalPrescriptionEnvironment provides IosPrescriptionEnvironment,
             com.emanuel5014.trainable.ui.theme.LocalGlassSettings provides glassSettings,
+            com.emanuel5014.trainable.ui.redesign.LocalFrost provides (glassSettings.frost && com.emanuel5014.trainable.ui.theme.GlassCanBlur),
             com.emanuel5014.trainable.ui.glass.LocalPlatformGlass provides IosPlatformGlass,
             com.emanuel5014.trainable.ui.components.LocalPlanImage provides IosPlanImage,
             com.emanuel5014.trainable.ui.components.LocalRoutineImagePicker provides IosRoutineImagePicker

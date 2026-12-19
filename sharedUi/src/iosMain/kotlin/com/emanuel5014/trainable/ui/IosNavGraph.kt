@@ -327,7 +327,7 @@ internal fun IosNavGraph(
                 }
                 NavBarStyle.Expressive -> androidx.compose.runtime.CompositionLocalProvider(
                     com.emanuel5014.trainable.ui.theme.LocalAppGlassBackdrop provides (if (glassNavAction) glassBackdrop else null)
-                ) { BottomNavBarExpressive(navController, pagerState) }
+                ) { BottomNavBarExpressive(navController, pagerState, hazeState = hazeState) }
                 else -> BottomNavBar(navController, pagerState)
             }
         }
