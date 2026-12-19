@@ -95,14 +95,14 @@ import kotlinx.coroutines.launch
 
 /** The height of a row of a number wheel, and of the capsule around the chosen one. */
 internal val WheelRow = 44.dp
-private val WheelBand = 52.dp
+internal val WheelBand = 52.dp
 /** From the edge of the wheel to that capsule, whose corners so run along those of the wheel. */
-private val WheelBandInset = 8.dp
+internal val WheelBandInset = 8.dp
 
 /** How far an open wheel goes past its tile on each side (half the gap between two), and how far it stays from the edges of the hub. */
 private val WheelOut = 4.dp
 private val WheelMargin = 8.dp
-private val TileRadius = 28.dp
+internal val TileRadius = 28.dp
 /** The hub can be much taller, with the editor of a set in it: the wheel then stays around its tile. */
 private val WheelMaxHeight = 264.dp
 
@@ -334,11 +334,12 @@ internal fun WheelRows(wheel: NumberWheel, colors: RedesignColors, modifier: Mod
             }
         }
     }
-    Text(
-        wheel.unit, Modifier.align(Alignment.CenterEnd).padding(end = 22.dp), fontSize = tileSize(13f), lineHeight = tileSize(17f),
-        fontWeight = FontWeight.SemiBold, color = colors.onVariant, maxLines = 1
-    )
+    WheelUnit(wheel.unit, colors, Modifier.align(Alignment.CenterEnd).padding(end = 22.dp))
 }
+
+@Composable
+internal fun WheelUnit(unit: String, colors: RedesignColors, modifier: Modifier) =
+    Text(unit, modifier, fontSize = tileSize(13f), lineHeight = tileSize(17f), fontWeight = FontWeight.SemiBold, color = colors.onVariant, maxLines = 1)
 
 /** How many rows there are on each side of the chosen one, and how much of the wheel fades at its ends. */
 private const val WHEEL_SIDE = 3

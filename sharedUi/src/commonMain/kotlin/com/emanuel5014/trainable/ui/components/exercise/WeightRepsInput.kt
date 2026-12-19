@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,14 +24,14 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
@@ -62,8 +63,11 @@ import com.emanuel5014.trainable.sharedui.resources.reps_unit
 import com.emanuel5014.trainable.sharedui.resources.set_duration_label
 import com.emanuel5014.trainable.sharedui.resources.target_seconds
 import com.emanuel5014.trainable.ui.components.motion.RollingText
+import com.emanuel5014.trainable.ui.redesign.FlyingValue
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
-import com.emanuel5014.trainable.ui.redesign.TypeValueDialog
+import com.emanuel5014.trainable.ui.redesign.ValueFlight
+import com.emanuel5014.trainable.ui.redesign.openRing
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.redesign.redesignClick
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
@@ -90,7 +94,7 @@ private val NameTop = 11.5.dp
 private val NumberTop = 18.dp
 private val DigitsDrop = 1.5.dp
 private val UnitGap = 4.dp
-private val TileShape = RoundedCornerShape(28.dp)
+private val TileShape = RoundedCornerShape(TileRadius)
 
 private const val TIME_REPS_WHEEL_MAX = 300
 
@@ -212,10 +216,10 @@ private fun RowScope.ValueTile(
     typed: (String) -> Float?
 ) {
     val colors = rememberRedesignColors()
-    var typing by remember { mutableStateOf(false) }
+    val flight = remember { ValueFlight() }
     val e = expansion()
     val named = HubMotion.window(e, 0.15f, 0.5f)
-    val type: () -> Unit = { typing = true }
+    val type: () -> Unit = flight::start
     // The open tile grows with its texts, so the name and the number keep their distance
     val grow = LocalDensity.current.fontScale.coerceIn(1f, 1.25f)
 
@@ -241,7 +245,12 @@ private fun RowScope.ValueTile(
         Modifier
             .weight(1f)
             .height(if (stage == null) WheelTile else lerp(StripTile, OpenTile * grow, e))
-            .onGloballyPositioned { wheel.tile = it.boundsInRoot() }
+            .onGloballyPositioned {
+                wheel.tile = it.boundsInRoot()
+                if (stage != null) flight.placed(it)
+            }
+            // While its value is typed over the keyboard the tile is up there
+            .graphicsLayer { alpha = if (flight.away && stage != null) 0f else 1f }
             .semantics {
                 // A screen reader moves the value a row at a time
                 progressBarRangeInfo = ProgressBarRangeInfo(chosen.toFloat(), 0f..values.lastIndex.coerceAtLeast(1).toFloat(), (values.size - 2).coerceAtLeast(0))
@@ -258,19 +267,21 @@ private fun RowScope.ValueTile(
                     .turnsWheel(wheel, onTurn = { stage.open(wheel) }, onReleased = { stage.closeSoon() })
             )
     ) {
-        if (stage == null) WheelRows(wheel, colors, Modifier.fillMaxSize()) else {
-            if (named > 0f) Text(
-                label, fontSize = tileSize(12f), lineHeight = tileSize(16f), fontWeight = FontWeight.Bold, color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = NameTop * grow, start = 36.dp, end = 36.dp).graphicsLayer { alpha = named }
-            )
+        if (stage == null) {
+            // Only the chosen row goes up to be typed: the others leave it alone meanwhile
+            val rows by animateFloatAsState(if (flight.away && !flight.landing) 0f else 1f, tween(RedesignMotion.CLOSE, easing = RedesignMotion.Fade), label = "wheelRows")
+            WheelRows(wheel, colors, Modifier.fillMaxSize().graphicsLayer { alpha = rows })
+            Box(Modifier.align(Alignment.Center).padding(horizontal = WheelBandInset).fillMaxWidth().height(WheelBand).onGloballyPositioned(flight::placed))
+        } else {
+            if (named > 0f) TileName(label, colors, grow) { named }
             ValueWithUnit(
                 Modifier.align(Alignment.Center).padding(top = lerp(DigitsDrop, NumberTop * grow, named), start = 12.dp, end = 12.dp).graphicsLayer { alpha = turned },
                 unitShown = 1f - named,
                 value = {
-                    RollingText(
-                        closedText ?: format(value), color = colors.on, travel = 0.55f,
-                        style = LocalTextStyle.current.merge(TextStyle(fontSize = tileSize(lerp(26f, 32f, e)), lineHeight = tileSize(40f), fontWeight = wheelWeight(colors)))
-                    )
+                    // A value typed over the keyboard comes back with the pill: its digits do not roll a second time
+                    val rolls = remember { floatArrayOf(value) }
+                    if (flight.away) rolls[0] = value
+                    key(rolls[0]) { RollingText(closedText ?: format(value), color = colors.on, travel = 0.55f, style = numberStyle(lerp(26f, 32f, e), colors)) }
                 },
                 unit = {
                     if (closedText == null && named < 1f) Text(
@@ -285,16 +296,40 @@ private fun RowScope.ValueTile(
                 .align(if (stage == null) Alignment.TopEnd else Alignment.CenterEnd).graphicsLayer { alpha = turned }
                 .size(44.dp).testTag("wheel_edit").redesignClick(rememberRedesignPress(), role = Role.Button, onClick = type),
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.Rounded.Edit, contentDescription = stringResource(Res.string.custom), tint = colors.onVariant, modifier = Modifier.size(16.dp)) }
+        ) { TilePencil(colors, stringResource(Res.string.custom)) }
     }
 
-    if (typing) TypeValueDialog(
-        typeTitle, format(value), colors, decimal = decimal, accept = { typed(it) != null }, onDismiss = { typing = false }
-    ) { text ->
-        typed(text)?.let(onPick)
-        typing = false
+    val (line, tint) = colors.openRing()
+    FlyingValue(
+        flight, initial = format(value), resting = closedText ?: format(value), description = typeTitle, colors = colors,
+        radius = if (stage == null) WheelBand / 2 else TileRadius, body = if (stage == null) tint else colors.track, line = if (stage == null) line else Color.Transparent,
+        decimal = decimal, accept = { typed(it) != null }, onConfirm = { text -> typed(text)?.let(onPick) }
+    ) { field, spread ->
+        if (stage == null) {
+            Box(Modifier.align(Alignment.Center)) { field(numberStyle(32f, colors, line = 38f)) }
+            WheelUnit(unit, colors, Modifier.align(Alignment.CenterEnd).graphicsLayer { translationX = spread() }.padding(end = 22.dp - WheelBandInset))
+        } else {
+            TileName(label, colors, grow) { 1f }
+            Box(Modifier.align(Alignment.Center).padding(top = NumberTop * grow, start = 12.dp, end = 12.dp)) { field(numberStyle(32f, colors)) }
+            Box(Modifier.align(Alignment.CenterEnd).graphicsLayer { translationX = spread() }.size(44.dp), contentAlignment = Alignment.Center) { TilePencil(colors) }
+        }
     }
 }
+
+@Composable
+private fun numberStyle(size: Float, colors: RedesignColors, line: Float = 40f): TextStyle =
+    LocalTextStyle.current.merge(TextStyle(fontSize = tileSize(size), lineHeight = tileSize(line), fontWeight = wheelWeight(colors), color = colors.on))
+
+/** The name of the value at the top of an open tile. */
+@Composable
+private fun BoxScope.TileName(label: String, colors: RedesignColors, grow: Float, shown: () -> Float) = Text(
+    label, fontSize = tileSize(12f), lineHeight = tileSize(16f), fontWeight = FontWeight.Bold, color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+    modifier = Modifier.align(Alignment.TopCenter).padding(top = NameTop * grow, start = 36.dp, end = 36.dp).graphicsLayer { alpha = shown() }
+)
+
+@Composable
+private fun TilePencil(colors: RedesignColors, description: String? = null) =
+    Icon(Icons.Rounded.Edit, contentDescription = description, tint = colors.onVariant, modifier = Modifier.size(16.dp))
 
 /**
  * The value in the middle of the tile, its unit hanging on its right on the same baseline: so the number stays in place

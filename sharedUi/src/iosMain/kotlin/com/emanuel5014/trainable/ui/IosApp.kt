@@ -30,6 +30,7 @@ import com.emanuel5014.trainable.data.local.entity.WorkoutSessionEntity
 import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
 import com.emanuel5014.trainable.data.repository.UserDefaultsStore
 import com.emanuel5014.trainable.data.repository.ExerciseMergeRepository
+import com.emanuel5014.trainable.ui.redesign.pageBlur
 import com.emanuel5014.trainable.ui.screens.analytics.AnalyticsState
 import kotlinx.coroutines.flow.flowOf
 import androidx.compose.ui.text.intl.Locale
@@ -299,7 +300,7 @@ private fun TrainableIosApp() {
             com.emanuel5014.trainable.ui.components.LocalRoutineImagePicker provides IosRoutineImagePicker
         ) {
             // Blurred behind sheets and dialogs when the overlays glass part is on (IosOverlayGlass.kt)
-            Box(modifier = Modifier.fillMaxSize().iosOverlayGlassBlur()) {
+            Box(modifier = Modifier.fillMaxSize().iosOverlayGlassBlur().pageBlur()) {
                 IosNavGraph(dashboard = state, dashboardUi = uiState, routines = routines, history = history, analytics = analytics, navBarStyle = style, isDark = isDark)
                 IosBackupDialogs()
                 IosRoutineImportDialogs()

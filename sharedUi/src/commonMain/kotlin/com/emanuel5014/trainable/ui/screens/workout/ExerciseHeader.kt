@@ -46,6 +46,9 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -364,22 +367,42 @@ private fun Plan(targetExState: WorkoutExerciseState, languageCode: String, colo
     val usesPercent = targetExState.isAdvanced && targetExState.blocks.any { it.intensityType == IntensityType.PERCENT }
     val category = ExerciseTranslations.translateCategory(targetExState.exercise.categoria, languageCode)
     val kind = listOfNotNull(category, exerciseRowEquipment(targetExState.exercise)).joinToString(" · ")
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (!usesPercent) BasicText(
-            text = "${weekTargets?.first ?: targetExState.sets.size} × $reps",
-            style = LocalTextStyle.current.merge(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp, color = colors.on),
-            autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 30.sp, stepSize = 2.sp),
-            maxLines = 1,
-            // A long plan ("3 × 12-10-8") leaves room for the lines beside it
-            modifier = Modifier.weight(1f, fill = false).heightIn(max = 40.dp)
-        )
-        // The muscle over the equipment when they do not fit side by side
-        Text(
-            kind, Modifier.widthIn(max = 108.dp), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant, maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
+    val amount = if (usesPercent) null else "${weekTargets?.first ?: targetExState.sets.size} × $reps"
+    val amountStyle = LocalTextStyle.current.merge(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp, lineHeight = 1.15.em, color = colors.on)
+    val kindStyle = LocalTextStyle.current.merge(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant)
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val density = LocalDensity.current
+        // A long plan ("5 × 8-6-4-6-8") does not fit beside the muscle even at its smallest: it takes the whole width, over it
+        val beside = amount == null || remember(amount, kind, constraints.maxWidth, amountStyle, kindStyle, density) {
+            fun width(text: String, style: TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+            with(density) { width(amount, amountStyle.copy(fontSize = PlanSmallest)) + PlanGap.roundToPx() + minOf(width(kind, kindStyle), KindWidth.roundToPx()) <= constraints.maxWidth }
+        }
+        if (beside) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PlanGap)) {
+            if (amount != null) PlanAmount(amount, amountStyle, Modifier.weight(1f, fill = false))
+            // The muscle over the equipment when they do not fit side by side
+            Text(kind, Modifier.widthIn(max = KindWidth), style = kindStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        } else Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            PlanAmount(amount.orEmpty(), amountStyle, Modifier)
+            Text(kind, style = kindStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
+
+private val PlanGap = 10.dp
+private val KindWidth = 108.dp
+private val PlanSmallest = 16.sp
+
+/** "5 × 8-6-4-6-8", as large as it fits on a line; one longer than that goes on under itself after a dash, never after the sets. */
+@Composable
+private fun PlanAmount(amount: String, style: TextStyle, modifier: Modifier) = BasicText(
+    text = amount.replace(' ', '\u00A0').replace("-", "-\u200B"),
+    style = style,
+    autoSize = TextAutoSize.StepBased(minFontSize = PlanSmallest, maxFontSize = 30.sp, stepSize = 2.sp),
+    maxLines = 2,
+    overflow = TextOverflow.Ellipsis,
+    modifier = modifier.heightIn(max = 40.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)).clearAndSetSemantics { text = AnnotatedString(amount) }
+)
 
 /** The week and the 1RM an advanced exercise is loaded from, the story of a changed program, superset and EMOM. */
 @Composable

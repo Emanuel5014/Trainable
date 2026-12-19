@@ -54,6 +54,7 @@ import com.emanuel5014.trainable.data.model.GlassSettings
 import com.emanuel5014.trainable.data.model.NavBarStyle
 import com.emanuel5014.trainable.ui.theme.LocalAppGlassBackdrop
 import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
+import com.emanuel5014.trainable.ui.redesign.pageBlur
 import com.emanuel5014.trainable.ui.theme.overlayGlassBlur
 import com.emanuel5014.trainable.data.remote.dto.TrainablePlanParser
 import com.emanuel5014.trainable.data.remote.dto.WorkoutPlanExportDto
@@ -401,6 +402,7 @@ class MainActivity : FragmentActivity() {
                     modifier = Modifier
                         .fillMaxSize()
                         .overlayGlassBlur()
+                        .pageBlur()
                         .background(MaterialTheme.colorScheme.background)
                 ) {
                     if (resolvedOnboardingState == true) {
