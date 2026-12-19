@@ -2331,6 +2331,8 @@
     <string name="quick_menu_normal">Normales Training</string>
     <string name="quick_menu_normal_detail">Wiederholen oder bei null anfangen</string>
     <string name="quick_menu_cardio_detail">Laufband und andere Aktivitäten</string>
+    <string name="quick_name_title">Einen Namen vergeben?</string>
+    <string name="quick_name_field">Name (optional)</string>
     <string name="cardio_start_title">Was machst du heute?</string>
     <string name="cardio_start_text">Wähle die Aktivität: Die Uhr läuft los und du erfasst Dauer und Distanz.</string>
     <string name="cardio_start_all">Alle Aktivitäten</string>

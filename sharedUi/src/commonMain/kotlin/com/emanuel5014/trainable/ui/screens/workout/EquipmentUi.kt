@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -78,17 +79,16 @@ import com.emanuel5014.trainable.sharedui.resources.equipment_weights_from
 import com.emanuel5014.trainable.sharedui.resources.save
 import com.emanuel5014.trainable.ui.components.formatWeight
 import com.emanuel5014.trainable.ui.redesign.DialogButtons
+import com.emanuel5014.trainable.ui.redesign.PillOrigin
+import com.emanuel5014.trainable.ui.redesign.PillWindow
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
 import com.emanuel5014.trainable.ui.redesign.RedesignDialog
 import com.emanuel5014.trainable.ui.redesign.RedesignField
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
-import com.emanuel5014.trainable.ui.redesign.RedesignSheet
 import com.emanuel5014.trainable.ui.redesign.SheetButton
-import com.emanuel5014.trainable.ui.redesign.SheetLabel
 import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
-import com.emanuel5014.trainable.ui.redesign.SheetTitle
 import com.emanuel5014.trainable.ui.redesign.deform
 import com.emanuel5014.trainable.ui.redesign.pressShrink
 import com.emanuel5014.trainable.ui.redesign.redesignButton
@@ -142,6 +142,40 @@ fun EquipmentChip(name: String?, onClick: () -> Unit, modifier: Modifier = Modif
     }
 }
 
+/** [EquipmentChip] once it has opened into its window: the same words in the window's ink; the plus turns into a cross, the arrow over. */
+@Composable
+private fun EquipmentChipOpen(name: String?, colors: RedesignColors, open: () -> Float) {
+    if (name == null) AddPillOpen(stringResource(Res.string.equipment_label), colors, open)
+    else Row(
+        modifier = Modifier.heightIn(min = PillHeight).padding(start = 14.dp, end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = colors.on, modifier = Modifier.size(18.dp))
+        Text(
+            name, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+        )
+        Icon(
+            Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = colors.on,
+            modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = 180f * open() }
+        )
+    }
+}
+
+/** [AddPill] once it has opened into its window. */
+@Composable
+internal fun AddPillOpen(label: String, colors: RedesignColors, open: () -> Float) = Row(
+    modifier = Modifier.heightIn(min = PillHeight).padding(start = 12.dp, end = 16.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp)
+) {
+    Icon(
+        Icons.Rounded.Add, contentDescription = null, tint = colors.on, modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = 45f * open() }
+    )
+    Text(label, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on, maxLines = 1)
+}
+
 /** "Weights from last time on Straight cable": says where the weights of the sets come from. */
 @Composable
 fun EquipmentWeightsLine(name: String, modifier: Modifier = Modifier) = Text(
@@ -189,11 +223,13 @@ fun EquipmentStartCard(
 
 /**
  * Which cable or machine the exercise is done on: one row per piece of equipment with its last working set and its
- * setup, "no specific equipment", and a field to add one. The pencil renames or deletes one.
+ * setup, "no specific equipment", and a field to add one. The pencil renames or deletes one. The chip itself opens into
+ * it, and closes back with what was chosen ([chosenName]).
  */
 @Composable
-fun EquipmentSheet(
-    exerciseName: String,
+fun EquipmentWindow(
+    origin: PillOrigin,
+    chosenName: String?,
     items: List<ExerciseEquipmentEntity>,
     chosenId: Int?,
     lastSets: Map<Int, SetLogEntity>,
@@ -202,28 +238,30 @@ fun EquipmentSheet(
     onAdd: (String) -> Unit,
     onRename: (Int, String) -> Unit,
     onDelete: (Int) -> Unit,
-    onDismiss: () -> Unit
+    onClosed: () -> Unit
 ) {
     val colors = rememberRedesignColors()
     var newName by rememberSaveable { mutableStateOf("") }
     var editing by remember { mutableStateOf<ExerciseEquipmentEntity?>(null) }
     var deleting by remember { mutableStateOf<ExerciseEquipmentEntity?>(null) }
-    val add = {
-        val name = newName.trim()
-        if (name.isNotEmpty()) {
-            onAdd(name)
-            newName = ""
+    PillWindow(
+        origin, colors, radius = PillHeight / 2, title = stringResource(Res.string.equipment_sheet_title),
+        face = { EquipmentChip(chosenName, onClick = {}) },
+        header = { open -> EquipmentChipOpen(chosenName, colors, open) },
+        onClosed = onClosed
+    ) { window ->
+        val add = {
+            val name = newName.trim()
+            if (name.isNotEmpty()) window.close {
+                onAdd(name)
+                newName = ""
+            }
         }
-    }
-    RedesignSheet(
-        colors, onDismiss,
-        header = { SheetTitle(exerciseName, stringResource(Res.string.equipment_sheet_title), colors) }
-    ) { close ->
-        Text(
-            stringResource(Res.string.equipment_sheet_hint), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
-            modifier = Modifier.padding(horizontal = 8.dp)
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                stringResource(Res.string.equipment_sheet_hint), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium,
+                color = colors.onVariant, modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 8.dp)
+            )
             items.forEach { item ->
                 val last = lastSets[item.id]
                 val parts = listOfNotNull(
@@ -237,7 +275,7 @@ fun EquipmentSheet(
                     selected = item.id == chosenId,
                     colors = colors,
                     onEdit = { editing = item },
-                    onClick = { onChoose(item.id); close() }
+                    onClick = { window.close { onChoose(item.id) } }
                 )
             }
             EquipmentRow(
@@ -246,18 +284,20 @@ fun EquipmentSheet(
                 icon = Icons.Rounded.Block,
                 selected = chosenId == null,
                 colors = colors,
-                onClick = { onChoose(null); close() }
+                onClick = { window.close { onChoose(null) } }
             )
-        }
-        SheetLabel(stringResource(Res.string.equipment_new_label), colors)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RedesignField(
-                newName, { newName = it.take(EQUIPMENT_NAME_MAX) }, stringResource(Res.string.equipment_name_label), colors, Modifier.weight(1f),
-                placeholder = stringResource(Res.string.equipment_new_placeholder), labelInside = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { add() })
-            )
-            SheetRoundButton(Icons.Rounded.Add, stringResource(Res.string.equipment_add_cd), colors, enabled = newName.isNotBlank(), size = 56.dp) { add() }
+            Row(
+                Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                RedesignField(
+                    newName, { newName = it.take(EQUIPMENT_NAME_MAX) }, stringResource(Res.string.equipment_new_label), colors, Modifier.weight(1f),
+                    placeholder = stringResource(Res.string.equipment_new_placeholder), labelInside = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { add() })
+                )
+                SheetRoundButton(Icons.Rounded.Add, stringResource(Res.string.equipment_add_cd), colors, enabled = newName.isNotBlank(), size = 56.dp) { add() }
+            }
         }
     }
 

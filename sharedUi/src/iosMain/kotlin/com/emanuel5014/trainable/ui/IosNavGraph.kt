@@ -410,8 +410,8 @@ private fun IosMainTabs(
                 onNavigateToWorkout = { planId, sessionId ->
                     navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId))
                 },
-                onNavigateToQuickWorkout = { cardio ->
-                    navController.openWorkout(WorkoutExecution(quickStart = true, cardio = cardio))
+                onNavigateToQuickWorkout = { cardio, name ->
+                    navController.openWorkout(WorkoutExecution(quickStart = true, workoutName = name, cardio = cardio))
                 },
                 onLogSet = { planId, sessionId, token ->
                     navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId, logSet = token))

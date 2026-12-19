@@ -131,12 +131,18 @@ sealed interface NavBarAction {
     ) : NavBarAction
 }
 
+/** A name the choice of a menu can be given before it goes on; null when it is left empty. */
+@Immutable
+data class NavBarAsk(val title: String, val field: String, val confirm: String, val onConfirm: (String?) -> Unit)
+
 @Immutable
 data class NavBarMenuItem(
     val icon: ImageVector,
     val label: String,
     /** What the choice is for, under its name. */
     val detail: String? = null,
+    /** What it wants to know first: the menu opens into the box that asks it, which then does the choice in place of [onClick]. */
+    val ask: NavBarAsk? = null,
     val onClick: () -> Unit
 )
 

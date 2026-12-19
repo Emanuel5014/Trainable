@@ -10,7 +10,6 @@ const val KEY_HEADER = "header"
 const val KEY_ONE_REP_MAXES = "one_rep_maxes"
 const val KEY_EMPTY = "empty"
 const val KEY_PROGRESS_CARDS = "progress_cards"
-const val KEY_ADD_TILE = "add_tile"
 
 /** Always one entry per [GalleryWidget], in enum order. Volume and ExerciseChart can be added many times. */
 fun galleryEntries(widgets: List<AnalyticsWidget>, showProgressCards: Boolean): List<GalleryEntry> {
@@ -29,9 +28,9 @@ fun galleryEntries(widgets: List<AnalyticsWidget>, showProgressCards: Boolean): 
 }
 
 /**
- * Keys of the page's list, in order: the one rep maxes when they are on, then only what the user added, and at the end
- * the tile that adds more. With nothing added yet a card says what can be. AnalyticsContent emits its items in this
- * same order; the index of a key here is its list index.
+ * Keys of the page's list, in order: the one rep maxes when they are on, then only what the user added. With
+ * nothing added yet a card says what can be. AnalyticsContent emits its items in this same order; the index of a key
+ * here is its list index.
  */
 fun analyticsListKeys(oneRepMaxes: Boolean, progressCards: Boolean, widgetIds: List<String>): List<String> = buildList {
     add(KEY_HEADER)
@@ -40,7 +39,6 @@ fun analyticsListKeys(oneRepMaxes: Boolean, progressCards: Boolean, widgetIds: L
     else {
         if (progressCards) add(KEY_PROGRESS_CARDS)
         addAll(widgetIds)
-        add(KEY_ADD_TILE)
     }
 }
 

@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.redesign.pillOrigin
 import com.emanuel5014.trainable.ui.redesign.themedControl
 import com.emanuel5014.trainable.ui.redesign.themedSurface
 import androidx.compose.animation.animateContentSize
@@ -273,18 +274,15 @@ private fun ExpandedHeader(
             // Which cable or machine (its weights are kept apart), then how it is set up (issue #67)
             val allEquipment by viewModel.equipment.collectAsState()
             val equipmentName = allEquipment.firstOrNull { it.id == targetExState.equipmentId }?.name
-            val openSetup = {
-                ui.setupSheetEquipment = targetExState.equipmentId
-                ui.setupSheetFor = targetExState.exercise.id to name
-            }
+            val openSetup = { ui.openSetup(targetExState.exercise.id, name, targetExState.equipmentId, fromLine = false) }
             val showEquipment = !targetExState.isCardio
             if (showEquipment || state.exerciseSetupVisible) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (showEquipment) EquipmentChip(name = equipmentName, onClick = { ui.equipmentSheetFor = targetIndex })
-                        if (state.exerciseSetupVisible && setupNote == null) ExerciseSetupAddChip(onClick = openSetup)
+                        if (showEquipment) EquipmentChip(equipmentName, { ui.openEquipment(targetIndex) }, Modifier.pillOrigin(ui.equipmentOrigin))
+                        if (state.exerciseSetupVisible && setupNote == null) ExerciseSetupAddChip(openSetup, Modifier.pillOrigin(ui.setupOrigin))
                     }
-                    if (state.exerciseSetupVisible && setupNote != null) ExerciseSetupCard(note = setupNote, onClick = openSetup)
+                    if (state.exerciseSetupVisible && setupNote != null) ExerciseSetupCard(setupNote, openSetup, Modifier.pillOrigin(ui.setupOrigin))
                     val start = targetExState.equipmentStart
                     if (equipmentName != null && start != null) {
                         EquipmentStartCard(
@@ -343,11 +341,8 @@ private fun CompactHeader(
         // The setup stays readable once the header is collapsed, on one line
         if (setupNote != null) ExerciseSetupLine(
             note = setupNote,
-            onClick = {
-                ui.setupSheetEquipment = targetExState.equipmentId
-                ui.setupSheetFor = targetExState.exercise.id to name
-            },
-            modifier = Modifier.padding(bottom = 4.dp)
+            onClick = { ui.openSetup(targetExState.exercise.id, name, targetExState.equipmentId, fromLine = true) },
+            modifier = Modifier.padding(bottom = 4.dp).pillOrigin(ui.setupLineOrigin)
         )
     }
 }

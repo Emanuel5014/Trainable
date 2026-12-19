@@ -277,7 +277,7 @@ fun BottomNavBarExpressive(
             face = displayedAction?.let { ButtonFace(it.icon, it.label, showLabel = false) },
             from = { fabWidth },
             colors = rememberRedesignColors(),
-            onPick = { menuExpanded = false; it.onClick() },
+            onClose = { menuExpanded = false },
             onGone = { buttonThere = it },
             hazeState = hazeState,
             modifier = Modifier.align(Alignment.BottomEnd).hangingMenu(),

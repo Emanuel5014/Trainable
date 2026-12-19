@@ -2359,6 +2359,8 @@
     <string name="quick_menu_normal">Entreno normal</string>
     <string name="quick_menu_normal_detail">Repite uno o empieza de cero</string>
     <string name="quick_menu_cardio_detail">Cinta de correr y otras actividades</string>
+    <string name="quick_name_title">¿Quieres ponerle un nombre?</string>
+    <string name="quick_name_field">Nombre (opcional)</string>
     <string name="cardio_start_title">¿Qué haces hoy?</string>
     <string name="cardio_start_text">Elige la actividad: el cronómetro arranca y registras duración y distancia.</string>
     <string name="cardio_start_all">Todas las actividades</string>

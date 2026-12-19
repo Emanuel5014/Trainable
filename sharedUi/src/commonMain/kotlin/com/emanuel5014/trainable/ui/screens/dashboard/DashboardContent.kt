@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.emanuel5014.trainable.sharedui.resources.quick_name_field
+import com.emanuel5014.trainable.sharedui.resources.quick_name_title
+import com.emanuel5014.trainable.ui.components.NavBarAsk
 import com.emanuel5014.trainable.sharedui.resources.cardio_cat_label
 import com.emanuel5014.trainable.sharedui.resources.quick_menu_cardio_detail
 import com.emanuel5014.trainable.sharedui.resources.quick_menu_normal_detail
@@ -126,8 +130,8 @@ fun DashboardContent(
     onOpenRoutines: () -> Unit,
     onShareRoutine: (planId: Int) -> Unit,
     onNavigateToWorkout: (planId: Int?, sessionId: Int?) -> Unit,
-    /** A workout with no routine; with `cardio` it starts by asking which one. */
-    onNavigateToQuickWorkout: (cardio: Boolean) -> Unit,
+    /** A workout with no routine, with the name it was given, if any; with `cardio` it starts by asking which one. */
+    onNavigateToQuickWorkout: (cardio: Boolean, name: String?) -> Unit,
     onNavigateToPhysicalChecks: () -> Unit,
     /** The Profile page in Settings, where the membership card's look is chosen. */
     onNavigateToProfile: () -> Unit,
@@ -155,13 +159,19 @@ fun DashboardContent(
     val normalDetail = stringResource(Res.string.quick_menu_normal_detail)
     val cardioLabel = stringResource(Res.string.cardio_cat_label)
     val cardioDetail = stringResource(Res.string.quick_menu_cardio_detail)
+    val start = stringResource(Res.string.start)
+    val nameQuestion = stringResource(Res.string.quick_name_title)
+    val nameField = stringResource(Res.string.quick_name_field)
+    fun quick(icon: ImageVector, label: String, detail: String, cardio: Boolean) = NavBarMenuItem(
+        icon, label, detail, NavBarAsk(nameQuestion, nameField, start) { onNavigateToQuickWorkout(cardio, it) }
+    ) { onNavigateToQuickWorkout(cardio, null) }
     NavBarActionEffect(
         page = NavBarPage.Dashboard,
         action = if (uiState.isLoading || inProgress) null else NavBarAction.Menu(
             icon = Icons.Rounded.Bolt, label = quickWorkoutLabel, tip = GuideTip.DashboardQuick,
             items = listOf(
-                NavBarMenuItem(Icons.Rounded.FitnessCenter, normalLabel, normalDetail) { onNavigateToQuickWorkout(false) },
-                NavBarMenuItem(Icons.AutoMirrored.Rounded.DirectionsRun, cardioLabel, cardioDetail) { onNavigateToQuickWorkout(true) }
+                quick(Icons.Rounded.FitnessCenter, normalLabel, normalDetail, cardio = false),
+                quick(Icons.AutoMirrored.Rounded.DirectionsRun, cardioLabel, cardioDetail, cardio = true)
             )
         )
     )
@@ -248,7 +258,8 @@ fun DashboardContent(
                         hiddenOnDashboard = previewed != null,
                         onOpen = { onNavigateToWorkout(running.session.planId, id) },
                         onSkipRest = { actions.adjustRest(id, RestButton.SKIP) },
-                        onSetDone = { token -> onLogSet(running.session.planId, id, token) }
+                        onSetDone = { token -> onLogSet(running.session.planId, id, token) },
+                        onDelete = { actions.deleteSession(id) }
                     )
                 }
             )

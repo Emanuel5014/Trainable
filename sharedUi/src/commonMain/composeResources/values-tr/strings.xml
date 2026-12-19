@@ -2330,6 +2330,8 @@
     <string name="quick_menu_normal">Normal antrenman</string>
     <string name="quick_menu_normal_detail">Birini tekrarla ya da sıfırdan başla</string>
     <string name="quick_menu_cardio_detail">Koşu bandı ve diğer aktiviteler</string>
+    <string name="quick_name_title">Ad vermek ister misin?</string>
+    <string name="quick_name_field">Ad (isteğe bağlı)</string>
     <string name="cardio_start_title">Bugün ne yapıyorsun?</string>
     <string name="cardio_start_text">Aktiviteyi seç: kronometre başlar, süreyi ve mesafeyi kaydedersin.</string>
     <string name="cardio_start_all">Tüm aktiviteler</string>

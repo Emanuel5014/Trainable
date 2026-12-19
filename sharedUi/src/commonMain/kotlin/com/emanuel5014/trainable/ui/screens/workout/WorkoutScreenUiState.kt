@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.emanuel5014.trainable.ui.redesign.PillOrigin
 import com.emanuel5014.trainable.domain.prescription.PrescriptionBlock
 
 /**
@@ -62,6 +63,27 @@ class WorkoutScreenUiState internal constructor(initialSessionName: String) {
 
     /** The exercise (index in the workout) whose equipment is being chosen. */
     var equipmentSheetFor by mutableStateOf<Int?>(null)
+
+    /** The chips under the name of the exercise, and the setup's line in the collapsed header: each opens into its window. */
+    val equipmentOrigin = PillOrigin()
+    val setupOrigin = PillOrigin()
+    val setupLineOrigin = PillOrigin()
+
+    /** True when the setup was opened from its line in the collapsed header. */
+    var setupFromLine by mutableStateOf(false)
+        private set
+
+    fun openEquipment(index: Int) {
+        equipmentSheetFor = index
+        equipmentOrigin.start()
+    }
+
+    fun openSetup(exerciseId: Int, name: String, equipmentId: Int?, fromLine: Boolean) {
+        setupSheetEquipment = equipmentId
+        setupSheetFor = exerciseId to name
+        setupFromLine = fromLine
+        (if (fromLine) setupLineOrigin else setupOrigin).start()
+    }
 }
 
 @Composable

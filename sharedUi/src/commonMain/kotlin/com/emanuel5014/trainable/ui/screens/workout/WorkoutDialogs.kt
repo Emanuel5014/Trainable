@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.translate
@@ -52,7 +53,8 @@ import com.emanuel5014.trainable.sharedui.resources.warmup_timer
 import com.emanuel5014.trainable.sharedui.resources.warmup_timer_description
 import com.emanuel5014.trainable.sharedui.resources.yesterday
 import com.emanuel5014.trainable.ui.components.ExercisePrescriptionSheet
-import com.emanuel5014.trainable.ui.components.ExerciseSetupSheet
+import com.emanuel5014.trainable.ui.components.ExerciseSetupWindow
+import com.emanuel5014.trainable.ui.components.SetupFace
 import com.emanuel5014.trainable.ui.components.LoadPercentSheet
 import com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi
 import com.emanuel5014.trainable.ui.components.PlateCalculatorSheet
@@ -128,14 +130,15 @@ fun WorkoutEarlyDialogs(
         val allEquipment by viewModel.equipment.collectAsState()
         // On a specific piece of equipment the setup is its own (it starts from the exercise's until it has one)
         val equipment = allEquipment.firstOrNull { it.id == ui.setupSheetEquipment }
-        ExerciseSetupSheet(
+        val saved = equipment?.setupNote?.takeIf { it.isNotBlank() } ?: setupNotes[exerciseId]
+        ExerciseSetupWindow(
+            origin = if (ui.setupFromLine) ui.setupLineOrigin else ui.setupOrigin,
+            shape = if (ui.setupFromLine) SetupFace.Line else SetupFace.Pills,
+            note = saved?.takeIf { it.isNotBlank() },
             exerciseName = equipment?.let { "$exerciseName · ${it.name}" } ?: exerciseName,
-            initial = equipment?.setupNote?.takeIf { it.isNotBlank() } ?: setupNotes[exerciseId],
-            onSave = { text ->
-                if (equipment != null) viewModel.setEquipmentSetup(equipment.id, text) else viewModel.setExerciseSetup(exerciseId, text)
-                ui.setupSheetFor = null
-            },
-            onDismiss = { ui.setupSheetFor = null }
+            initial = remember(exerciseId) { saved },
+            onSave = { text -> if (equipment != null) viewModel.setEquipmentSetup(equipment.id, text) else viewModel.setExerciseSetup(exerciseId, text) },
+            onClosed = { ui.setupSheetFor = null }
         )
     }
 
@@ -207,23 +210,18 @@ fun WorkoutDialogs(
         val lastSets by produceState(emptyMap<Int, SetLogEntity>(), exState.exercise.id, items.size) {
             value = viewModel.lastSetsOnEquipment(exState.exercise.id)
         }
-        EquipmentSheet(
-            exerciseName = ExerciseTranslations.translate(exState.exercise.nome, languageCode),
+        EquipmentWindow(
+            origin = ui.equipmentOrigin,
+            chosenName = allEquipment.firstOrNull { it.id == exState.equipmentId }?.name,
             items = items,
             chosenId = exState.equipmentId,
             lastSets = lastSets,
             weightUnit = state.weightUnit,
-            onChoose = { id ->
-                viewModel.chooseEquipment(index, id)
-                ui.equipmentSheetFor = null
-            },
-            onAdd = { name ->
-                viewModel.addEquipmentAndChoose(index, name)
-                ui.equipmentSheetFor = null
-            },
+            onChoose = { id -> viewModel.chooseEquipment(index, id) },
+            onAdd = { name -> viewModel.addEquipmentAndChoose(index, name) },
             onRename = { id, name -> viewModel.renameEquipment(id, name) },
             onDelete = { id -> viewModel.deleteEquipment(id) },
-            onDismiss = { ui.equipmentSheetFor = null }
+            onClosed = { ui.equipmentSheetFor = null }
         )
     }
 

@@ -90,32 +90,3 @@ internal fun isFlat(change: Float): Boolean = abs(change) < SAME_WEIGHT
 
 internal fun toneOf(change: Float): ChangeTone =
     if (isFlat(change)) ChangeTone.Neutral else if (change > 0) ChangeTone.Up else ChangeTone.Down
-
-/** Closes the list of the charts: the place where the next one goes. */
-@Composable
-internal fun AddChartTile(label: String, colors: RedesignColors, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(Redesign.CardRadius)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .redesignPress(role = Role.Button, onClick = onClick)
-            .drawBehind {
-                val line = 1.5.dp.toPx()
-                drawRoundRect(
-                    color = colors.onVariant.copy(alpha = 0.5f),
-                    topLeft = Offset(line / 2, line / 2),
-                    size = Size(size.width - line, size.height - line),
-                    cornerRadius = CornerRadius(Redesign.CardRadius.toPx() - line / 2),
-                    style = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())))
-                )
-            }
-            .heightIn(min = 72.dp)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.Rounded.Add, contentDescription = null, tint = colors.on, modifier = Modifier.size(20.dp))
-        Text(label, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)
-    }
-}

@@ -1,5 +1,14 @@
 package com.emanuel5014.trainable.ui.components
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import com.emanuel5014.trainable.ui.redesign.DialogButtons
+import com.emanuel5014.trainable.ui.redesign.RedesignField
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.pillOrigin
+import com.emanuel5014.trainable.ui.redesign.PillWindow
+import com.emanuel5014.trainable.ui.redesign.PillOrigin
 import com.emanuel5014.trainable.ui.redesign.sheetBody
 import dev.chrisbanes.haze.HazeState
 import androidx.compose.ui.unit.Dp
@@ -314,7 +323,8 @@ internal fun NavActionMenu(
     face: ButtonFace?,
     from: () -> Float,
     colors: RedesignColors,
-    onPick: (NavBarMenuItem) -> Unit,
+    /** One was chosen: the menu closes. */
+    onClose: () -> Unit,
     /** False from the moment it takes the place of the button to the moment it has given it back. */
     onGone: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -343,6 +353,20 @@ internal fun NavActionMenu(
     }
     if (!present || face == null) return
 
+    // The choice that asks for a name, and the menu that becomes its question
+    var asking by remember { mutableStateOf<NavBarMenuItem?>(null) }
+    val origin = remember { PillOrigin() }
+    fun pick(item: NavBarMenuItem) {
+        if (item.ask != null) {
+            asking = item
+            origin.start()
+        } else {
+            onClose()
+            item.onClick()
+        }
+    }
+    asking?.let { item -> item.ask?.let { AskName(origin, item, it, items, colors, onClose) } }
+
     val button = look.fill
     // The button's colour leaves at once on the way out of it and is back before the panel is a button again
     val tint = remember { Animatable(1f) }
@@ -351,45 +375,13 @@ internal fun NavActionMenu(
     val style = buttonStyle()
     val density = LocalDensity.current
     val shape = remember(look.corner) { GrowingShape(look.corner.value) { grown.value } }
-    val detailed = items.any { it.detail != null }
     Layout(
         content = {
-            Column(
-                Modifier.widthIn(if (detailed) MenuDetailWidth else MenuWidth, MenuMaxWidth).width(IntrinsicSize.Max).padding(vertical = if (detailed) 4.dp else 0.dp)
-            ) {
-                items.forEachIndexed { index, item ->
-                    val entrance: () -> Float = { LinearOutSlowInEasing.transform(PivotMath.part(content.value * 420f, 40f * index, 320f)) }
-                    if (index > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(0.5.dp).background(colors.separator))
-                    Row(
-                        modifier = Modifier
-                            .graphicsLayer { alpha = entrance(); translationY = 16.dp.toPx() * (1f - entrance()) }
-                            .fillMaxWidth()
-                            .heightIn(min = if (detailed) MenuDetailRow else MenuRow)
-                            .redesignPress(role = Role.Button) { onPick(item) }
-                            .padding(horizontal = 18.dp, vertical = if (detailed) 10.dp else 0.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            val type = MaterialTheme.typography.bodyLarge
-                            Text(
-                                item.label, style = type.copy(fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
-                                color = colors.on, maxLines = 1, overflow = TextOverflow.Ellipsis
-                            )
-                            item.detail?.let {
-                                Text(
-                                    it, style = type.copy(fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.sp),
-                                    color = colors.onVariant, maxLines = 2, overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Icon(item.icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(if (detailed) 22.dp else 20.dp))
-                    }
-                }
-            }
+            MenuRows(items, colors, entrance = { index -> LinearOutSlowInEasing.transform(PivotMath.part(content.value * 420f, 40f * index, 320f)) }, onPick = ::pick)
             FaceContent(face, from(), look.ink, style, look.icon) { colour }
         },
         modifier = modifier
+            .pillOrigin(origin)
             .shadow(8.dp, shape)
             .clip(shape)
             .then(if (colors.frosted && hazeState != null) Modifier.navFrost(hazeState, colors.sheetBody) else Modifier.background(colors.sheet))
@@ -414,6 +406,69 @@ internal fun NavActionMenu(
                 scaleY = lerp(0.28f, 1f, size)
             }
             words.place(0, h - words.height)
+        }
+    }
+}
+
+/** The choices, one under the other; [entrance] is how much of each is there. */
+@Composable
+private fun MenuRows(items: List<NavBarMenuItem>, colors: RedesignColors, entrance: (Int) -> Float, onPick: (NavBarMenuItem) -> Unit) {
+    val detailed = items.any { it.detail != null }
+    Column(
+        Modifier.widthIn(if (detailed) MenuDetailWidth else MenuWidth, MenuMaxWidth).width(IntrinsicSize.Max).padding(vertical = if (detailed) 4.dp else 0.dp)
+    ) {
+        items.forEachIndexed { index, item ->
+            if (index > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(0.5.dp).background(colors.separator))
+            Row(
+                modifier = Modifier
+                    .graphicsLayer { val shown = entrance(index); alpha = shown; translationY = 16.dp.toPx() * (1f - shown) }
+                    .fillMaxWidth()
+                    .heightIn(min = if (detailed) MenuDetailRow else MenuRow)
+                    .redesignPress(role = Role.Button) { onPick(item) }
+                    .padding(horizontal = 18.dp, vertical = if (detailed) 10.dp else 0.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val type = MaterialTheme.typography.bodyLarge
+                    Text(
+                        item.label, style = type.copy(fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
+                        color = colors.on, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    item.detail?.let {
+                        Text(
+                            it, style = type.copy(fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.sp),
+                            color = colors.onVariant, maxLines = 2, overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Icon(item.icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(if (detailed) 22.dp else 20.dp))
+            }
+        }
+    }
+}
+
+/** The choice that wants a name first: the menu opens into the box that asks for it, and is closed back into when it is not given. */
+@Composable
+private fun AskName(origin: PillOrigin, item: NavBarMenuItem, ask: NavBarAsk, items: List<NavBarMenuItem>, colors: RedesignColors, onDone: () -> Unit) {
+    var name by remember(item) { mutableStateOf("") }
+    PillWindow(
+        origin, colors, radius = MenuRadius, title = ask.title, upwards = true,
+        face = { MenuRows(items, colors, entrance = { 1f }, onPick = {}) },
+        onClosed = { name = "" }
+    ) { window ->
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            SheetTitle(item.label, ask.title, colors, Modifier.padding(horizontal = 8.dp))
+            RedesignField(
+                name, { name = it }, ask.field, colors, labelInside = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done)
+            )
+            DialogButtons(ask.confirm, colors, onDismiss = { window.close() }, onConfirm = {
+                window.leave {
+                    onDone()
+                    ask.onConfirm(name.trim().ifEmpty { null })
+                }
+            })
         }
     }
 }

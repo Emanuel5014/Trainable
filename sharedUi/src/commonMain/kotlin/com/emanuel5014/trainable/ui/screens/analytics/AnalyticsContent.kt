@@ -238,12 +238,6 @@ fun AnalyticsContent(
                             }
                         }
                     }
-                    if (!isEmpty) item(key = KEY_ADD_TILE) {
-                        AddChartTile(newChart, colors, Modifier.pivotItem().then(side).padding(vertical = 8.dp)) {
-                            galleryFromBar = false
-                            showGallery = true
-                        }
-                    }
                 }
 
                 TopBarVeil(top, { bar.veil }, colors)

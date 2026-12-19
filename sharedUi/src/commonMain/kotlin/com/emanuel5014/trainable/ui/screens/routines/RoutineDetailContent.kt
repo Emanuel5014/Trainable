@@ -2,6 +2,8 @@
 
 package com.emanuel5014.trainable.ui.screens.routines
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.FloatingActionButton
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -60,6 +62,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
@@ -129,6 +132,7 @@ import com.emanuel5014.trainable.ui.redesign.TopBarProgress
 import com.emanuel5014.trainable.ui.redesign.TopBarVeil
 import com.emanuel5014.trainable.ui.redesign.redesignSurface
 import com.emanuel5014.trainable.ui.redesign.rememberSectionLook
+import com.emanuel5014.trainable.ui.redesign.sheet
 import com.emanuel5014.trainable.ui.screens.history.displayText
 import com.emanuel5014.trainable.ui.screens.history.title
 import kotlin.uuid.Uuid
@@ -240,26 +244,38 @@ fun RoutineDetailContent(
         containerColor = colors.page,
         snackbarHost = { RedesignSnackbarHost(created, look.solid) },
         floatingActionButton = {
-            if (exercises.isNotEmpty()) ExtendedFloatingActionButton(
-                onClick = ::start,
-                expanded = startExpanded,
-                icon = { Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(Res.string.start)) },
-                // Another week shown than the current one: the button says which week it starts
-                text = {
-                    val label = stringResource(Res.string.start)
-                    Text(
-                        startWeek?.let { "$label · ${stringResource(Res.string.week_short, it)}" } ?: label,
-                        fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp
-                    )
-                },
-                containerColor = actionGlassContainer(actionGlass, colors.action),
-                contentColor = colors.onAction,
-                shape = if (colors.material) RoundedCornerShape(20.dp) else CircleShape,
-                elevation = actionGlassElevation(actionGlass),
-                modifier = Modifier
-                    .guideAnchor(GuideTip.DetailStart)
-                    .actionGlass(actionGlass, colors.action, cornerRadius = if (colors.material) 20.dp else null)
-            )
+            if (exercises.isNotEmpty()) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val shape = if (colors.material) RoundedCornerShape(20.dp) else CircleShape
+                val body = if (colors.material) MaterialTheme.colorScheme.primaryContainer else colors.cardHigh.compositeOver(colors.sheet)
+                FloatingActionButton(
+                    onClick = ::addExercise,
+                    containerColor = actionGlassContainer(actionGlass, body),
+                    contentColor = if (colors.material) MaterialTheme.colorScheme.onPrimaryContainer else colors.on,
+                    shape = shape,
+                    elevation = actionGlassElevation(actionGlass),
+                    modifier = Modifier.size(56.dp).actionGlass(actionGlass, body, cornerRadius = if (colors.material) 20.dp else null)
+                ) { Icon(Icons.Rounded.Add, contentDescription = stringResource(Res.string.exercise_add), modifier = Modifier.size(26.dp)) }
+                ExtendedFloatingActionButton(
+                    onClick = ::start,
+                    expanded = startExpanded,
+                    icon = { Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(Res.string.start)) },
+                    // Another week shown than the current one: the button says which week it starts
+                    text = {
+                        val label = stringResource(Res.string.start)
+                        Text(
+                            startWeek?.let { "$label · ${stringResource(Res.string.week_short, it)}" } ?: label,
+                            fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp
+                        )
+                    },
+                    containerColor = actionGlassContainer(actionGlass, colors.action),
+                    contentColor = colors.onAction,
+                    shape = shape,
+                    elevation = actionGlassElevation(actionGlass),
+                    modifier = Modifier
+                        .guideAnchor(GuideTip.DetailStart)
+                        .actionGlass(actionGlass, colors.action, cornerRadius = if (colors.material) 20.dp else null)
+                )
+            }
         }
     ) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
@@ -280,7 +296,11 @@ fun RoutineDetailContent(
                 } else LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = top + Redesign.TopBarHeight + 12.dp, bottom = paddingValues.calculateBottomPadding() + 100.dp)
+                    contentPadding = PaddingValues(
+                        top = top + Redesign.TopBarHeight + 12.dp,
+                        // The last exercise can be read over the two buttons
+                        bottom = paddingValues.calculateBottomPadding() + if (exercises.isEmpty()) 100.dp else 168.dp
+                    )
                 ) {
                     // The photos run to the edges of the screen: every part keeps its own margin
                     val margin = Modifier.padding(horizontal = Redesign.Margin)
@@ -338,7 +358,7 @@ fun RoutineDetailContent(
                             )
                         }
                     } else {
-                        item(key = "exercises_header") { ExercisesHeader(exercises, if (advancedOn) viewWeek else null, colors, ::addExercise, margin) }
+                        item(key = "exercises_header") { ExercisesHeader(exercises, if (advancedOn) viewWeek else null, colors, margin) }
                         item(key = "exercises") {
                             RoutineExercisesCard(
                                 order = order,
@@ -350,7 +370,6 @@ fun RoutineDetailContent(
                                 colors = colors,
                                 onOpen = { if (it.exercise.isDeleted) deletedTapped = it else editExercise(it) },
                                 onReordered = { items -> state.updateExercisesOrder(items.map { it.planExercise }) },
-                                onAdd = ::addExercise,
                                 modifier = margin
                             )
                         }
@@ -502,10 +521,10 @@ fun RoutineDetailContent(
     scan.Overlays(isDark = isDark, viewWeek = viewWeek)
 }
 
-/** "Exercises", how much there is to do, and the way to add one. [week] counts only what that week has. */
+/** "Exercises" and how much there is to do. [week] counts only what that week has. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ExercisesHeader(exercises: List<PlanExerciseWithDetails>, week: Int?, colors: RedesignColors, onAdd: () -> Unit, modifier: Modifier) {
+private fun ExercisesHeader(exercises: List<PlanExerciseWithDetails>, week: Int?, colors: RedesignColors, modifier: Modifier) {
     var count = 0
     var sets = 0
     exercises.forEach { entry ->
@@ -527,20 +546,12 @@ private fun ExercisesHeader(exercises: List<PlanExerciseWithDetails>, week: Int?
             stringResource(Res.string.routine_exercises_section), fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium, color = colors.on,
             modifier = Modifier.semantics { heading() }
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                pluralStringResource(Res.plurals.routine_exercises_count, count, count) + " · " +
-                    pluralStringResource(Res.plurals.routine_sets_count, sets, sets),
-                fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = colors.on,
-                modifier = Modifier.redesignSurface(CircleShape, colors.cardMid).padding(horizontal = 14.dp, vertical = 8.dp)
-            )
-            Box(
-                modifier = Modifier.size(40.dp).redesignButton(CircleShape, colors.cardMid, frosted = true, onClick = onAdd),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.Add, contentDescription = stringResource(Res.string.exercise_add), tint = colors.on, modifier = Modifier.size(22.dp))
-            }
-        }
+        Text(
+            pluralStringResource(Res.plurals.routine_exercises_count, count, count) + " · " +
+                pluralStringResource(Res.plurals.routine_sets_count, sets, sets),
+            fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = colors.on,
+            modifier = Modifier.redesignSurface(CircleShape, colors.cardMid).padding(horizontal = 14.dp, vertical = 8.dp)
+        )
     }
 }
 

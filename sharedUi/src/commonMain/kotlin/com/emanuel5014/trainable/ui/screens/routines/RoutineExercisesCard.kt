@@ -123,7 +123,6 @@ internal fun RoutineExercisesCard(
     colors: RedesignColors,
     onOpen: (PlanExerciseWithDetails) -> Unit,
     onReordered: (List<PlanExerciseWithDetails>) -> Unit,
-    onAdd: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
@@ -197,9 +196,6 @@ internal fun RoutineExercisesCard(
                 }
             }
         }
-        SheetButton(
-            stringResource(Res.string.exercise_add), colors, Modifier.padding(10.dp).fillMaxWidth(), icon = Icons.Rounded.Add, height = 48.dp, onClick = onAdd
-        )
     }
 }
 

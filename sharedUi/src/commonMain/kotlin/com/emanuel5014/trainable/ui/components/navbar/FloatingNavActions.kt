@@ -1,5 +1,16 @@
 package com.emanuel5014.trainable.ui.components
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.combinedClickable
+import com.emanuel5014.trainable.sharedui.resources.delete
+import com.emanuel5014.trainable.sharedui.resources.cancel_workout_message
+import com.emanuel5014.trainable.sharedui.resources.cancel_workout_title
+import com.emanuel5014.trainable.sharedui.resources.cancel_workout
+import com.emanuel5014.trainable.ui.redesign.DialogButtons
+import com.emanuel5014.trainable.ui.redesign.pillOrigin
+import com.emanuel5014.trainable.ui.redesign.PillWindow
+import com.emanuel5014.trainable.ui.redesign.PillOrigin
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.Density
 import com.emanuel5014.trainable.sharedui.resources.close
@@ -131,7 +142,9 @@ data class LivePill(
     val onOpen: () -> Unit,
     val onSkipRest: () -> Unit,
     /** Opens the workout and ticks the set of this token. */
-    val onSetDone: (token: String) -> Unit
+    val onSetDone: (token: String) -> Unit,
+    /** The workout is cancelled, for good. */
+    val onDelete: () -> Unit
 )
 
 object LivePillManager {
@@ -232,7 +245,7 @@ fun FloatingNavActions(pagerState: PagerState, hazeState: HazeState, modifier: M
                     face = face,
                     from = { buttonWidth[0] },
                     colors = colors,
-                    onPick = { menuExpanded = false; it.onClick() },
+                    onClose = { menuExpanded = false },
                     onGone = { buttonThere = it },
                     hazeState = hazeState,
                     // Over the page without taking room in the row
@@ -281,10 +294,55 @@ fun LivePillOverBar(pagerState: PagerState, hazeState: HazeState, modifier: Modi
     )
 }
 
-/** "ALLENAMENTO · 18:42" and the exercise to do, or the rest and the set after it; its border breathes. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** The pill on the page: a tap goes back to the workout; held down, it opens into the question whether to cancel it. */
 @Composable
 private fun LiveWorkoutPill(pill: LivePill, colors: RedesignColors, hazeState: HazeState) {
+    val haptic = LocalHapticFeedback.current
+    val hapticEnabled by LocalHapticsSetting.current.collectAsState(initial = true)
+    val origin = remember { PillOrigin() }
+    val title = stringResource(Res.string.cancel_workout_title)
+    PillWindow(
+        origin, colors, radius = FloatingNavBar.ActionHeight / 2, title = title, upwards = true,
+        face = { LivePillBody(pill, colors, hazeState = null, onClick = {}, onHold = {}) }
+    ) { window ->
+        Column(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                title, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = colors.on, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 6.dp).semantics { heading() }
+            )
+            Text(
+                stringResource(Res.string.cancel_workout_message), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium,
+                color = colors.onVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 10.dp)
+            )
+            DialogButtons(
+                stringResource(Res.string.delete), colors, danger = true, onDismiss = { window.close() },
+                // The pill is there again for a moment, then it goes with its workout
+                onConfirm = { window.close(after = pill.onDelete) }
+            )
+        }
+    }
+    LivePillBody(
+        pill, colors, hazeState, onClick = pill.onOpen,
+        onHold = {
+            if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            origin.start()
+        },
+        modifier = Modifier.pillOrigin(origin).guideCover("livepill").guideAnchor(GuideTip.DashboardResume, onCover = true)
+    )
+}
+
+/**
+ * "ALLENAMENTO · 18:42" and the exercise to do, or the rest and the set after it; its border breathes. Without a
+ * [hazeState] it has a body of its own: in another window there is nothing to blur.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LivePillBody(
+    pill: LivePill, colors: RedesignColors, hazeState: HazeState?, onClick: () -> Unit, onHold: () -> Unit, modifier: Modifier = Modifier
+) {
     val haptic = LocalHapticFeedback.current
     val hapticEnabled by LocalHapticsSetting.current.collectAsState(initial = true)
     val now = rememberLiveNow(isActive = true, counting = true)
@@ -301,15 +359,15 @@ private fun LiveWorkoutPill(pill: LivePill, colors: RedesignColors, hazeState: H
     )
     val shape = RoundedCornerShape(FloatingNavBar.ActionHeight / 2)
     val back = stringResource(Res.string.live_pill_back, name)
+    val cancel = stringResource(Res.string.cancel_workout)
     Row(
         modifier = Modifier
             .widthIn(max = 274.dp)
             .fillMaxWidth()
             .height(FloatingNavBar.ActionHeight)
-            .guideCover("livepill")
-            .guideAnchor(GuideTip.DashboardResume, onCover = true)
+            .then(modifier)
             .clip(shape)
-            .navFrost(hazeState, navFrost(colors))
+            .then(if (hazeState != null) Modifier.navFrost(hazeState, navFrost(colors)) else Modifier.background(navFrost(colors)))
             .background(colors.accent.copy(alpha = if (colors.dark) 0.18f else 0.12f))
             .drawWithContent {
                 drawContent()
@@ -331,7 +389,7 @@ private fun LiveWorkoutPill(pill: LivePill, colors: RedesignColors, hazeState: H
                 color = colors.accent
                 alpha = GlowAlpha * (breath?.value ?: 0f)
             }
-            .clickable(role = Role.Button, onClickLabel = back) { pill.onOpen() }
+            .combinedClickable(role = Role.Button, onClickLabel = back, onLongClickLabel = cancel, onLongClick = onHold, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
