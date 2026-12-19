@@ -4,7 +4,6 @@ import androidx.compose.runtime.SideEffect
 import com.emanuel5014.trainable.ui.redesign.veil
 import com.emanuel5014.trainable.ui.redesign.sheetBody
 import com.emanuel5014.trainable.ui.redesign.sheetRim
-import com.emanuel5014.trainable.ui.redesign.sheet
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
@@ -12,7 +11,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
@@ -76,6 +74,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.sharedui.resources.Res
@@ -110,12 +119,14 @@ private const val FILL_DELAY_MILLIS = 100
  */
 @Stable
 class ExerciseOverviewState {
-    /** Where the pressed buttons are (centre, root coordinates) while the list is open, null when it is closed. */
-    var anchor by mutableStateOf<Offset?>(null)
+    /** The button that was held (root coordinates) while the list is open, null when it is closed. */
+    var anchor by mutableStateOf<Rect?>(null)
         private set
-    /** The last [anchor], kept so the list can shrink back into the buttons after it closes. */
-    var lastAnchor by mutableStateOf(Offset.Zero)
+    /** The last [anchor], kept so the list can shrink back into the button after it closes. */
+    var lastAnchor by mutableStateOf(Rect.Zero)
         private set
+    /** Where the buttons that open the list are, while they are on screen. */
+    internal val buttons = mutableMapOf<HoldFill, Rect>()
     /** Where the finger is (root coordinates) once it has moved with the list open. */
     var finger by mutableStateOf<Offset?>(null)
         private set
@@ -185,9 +196,13 @@ class ExerciseOverviewState {
         holdFillAlpha = 1f
     }
 
+    /** Opens the list out of the button under the finger, [at]; beside them all, out of the nearest one. */
     fun open(at: Offset) {
-        lastAnchor = at
-        anchor = at
+        val from = buttons.values.minByOrNull { button ->
+            (Offset(at.x.coerceIn(button.left, button.right), at.y.coerceIn(button.top, button.bottom)) - at).getDistanceSquared()
+        } ?: Rect(at, 1f)
+        lastAnchor = from
+        anchor = from
         finger = null
         hovered = null
     }
@@ -245,15 +260,17 @@ class HoldFill internal constructor(
     private val towardsEnd: Boolean,
     private val color: Color
 ) {
-    private var bounds: Rect? = null
+    val modifier: Modifier = Modifier.onGloballyPositioned { overview.buttons[this] = it.boundsInRoot() }
 
-    val modifier: Modifier = Modifier.onGloballyPositioned { bounds = it.boundsInRoot() }
+    internal fun gone() {
+        overview.buttons.remove(this)
+    }
 
     fun draw(scope: DrawScope) {
         val press = overview.holdPress ?: return
         val fraction = overview.holdFill
         if (fraction <= 0f) return
-        val box = bounds ?: return
+        val box = overview.buttons[this] ?: return
         if (!box.contains(press)) return
         with(scope) {
             val width = size.width * fraction
@@ -272,7 +289,9 @@ class HoldFill internal constructor(
 @Composable
 fun rememberHoldFill(towardsEnd: Boolean, color: Color): HoldFill? {
     val overview = LocalExerciseOverview.current ?: return null
-    return remember(overview, towardsEnd, color) { HoldFill(overview, towardsEnd, color) }
+    val fill = remember(overview, towardsEnd, color) { HoldFill(overview, towardsEnd, color) }
+    DisposableEffect(fill) { onDispose { fill.gone() } }
+    return fill
 }
 
 /**
@@ -305,13 +324,9 @@ fun Modifier.holdForExerciseOverview(): Modifier {
     val overview = LocalExerciseOverview.current ?: return this
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val bounds = remember { mutableStateOf(Offset.Zero) }
     val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
     return this
-        .onGloballyPositioned {
-            bounds.value = it.boundsInRoot().center
-            coordinates.value = it
-        }
+        .onGloballyPositioned { coordinates.value = it }
         .pointerInput(overview) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -341,7 +356,7 @@ fun Modifier.holdForExerciseOverview(): Modifier {
 
                 if (overview.hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 overview.finishHold(scope)
-                overview.open(bounds.value)
+                overview.open(coordinates.value?.takeIf { it.isAttached }?.localToRoot(down.position) ?: overview.lastAnchor.center)
                 var lifted = false
                 try {
                     do {
@@ -387,8 +402,8 @@ internal fun WorkoutExerciseState.setsDone(): Int =
 internal fun WorkoutExerciseState.setsTotal(): Int = if (isCardio) cardioSets.size else sets.size
 
 /**
- * The exercise list over the whole screen. It grows out of the buttons that were held into a card in the middle of
- * the screen, its lines coming in one after the other, and shrinks back into them when the finger lifts.
+ * The exercise list over the whole screen. The button that was held opens into a card in the middle of the screen, its
+ * lines coming in one after the other, and the card closes back into it when the finger lifts.
  */
 @Composable
 fun ExerciseOverview(state: WorkoutState, overview: ExerciseOverviewState, languageCode: String) {
@@ -412,7 +427,8 @@ fun ExerciseOverview(state: WorkoutState, overview: ExerciseOverviewState, langu
     val currentGroup = groups.indexOfFirst { group -> group.items.any { it.index == state.currentExerciseIndex } }.coerceAtLeast(0)
     // The list cannot be scrolled with the finger held elsewhere: a long workout opens around the current exercise
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = (currentGroup - 2).coerceAtLeast(0))
-    var center by remember { mutableStateOf(Offset.Zero) }
+    var place by remember { mutableStateOf(Rect.Zero) }
+    var outline by remember { mutableStateOf(CardFromButton(0f, 0f)) }
     val listCoordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
     val density = LocalDensity.current
     val colors = rememberRedesignColors()
@@ -449,7 +465,6 @@ fun ExerciseOverview(state: WorkoutState, overview: ExerciseOverviewState, langu
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .onGloballyPositioned { center = it.boundsInRoot().center }
             .background((if (colors.frosted) colors.veil else Color.Black.copy(alpha = 0.6f)).let { it.copy(alpha = it.alpha * p.coerceIn(0f, 1f)) }),
         contentAlignment = Alignment.Center
     ) {
@@ -459,20 +474,39 @@ fun ExerciseOverview(state: WorkoutState, overview: ExerciseOverviewState, langu
                 .widthIn(max = 440.dp)
                 .fillMaxWidth()
                 .heightIn(max = maxHeight * 0.72f)
+                .onGloballyPositioned { place = Rect(it.positionInRoot(), it.size.toSize()) }
                 .graphicsLayer {
-                    // From the held buttons to the middle of the screen
-                    translationX = (anchor.x - center.x) * (1f - p)
-                    translationY = (anchor.y - center.y) * (1f - p)
-                    val scale = 0.25f + 0.75f * p
+                    if (place.isEmpty) {
+                        alpha = 0f
+                        return@graphicsLayer
+                    }
+                    // The edges of the button travel to those of the card; what is in the card grows with its width
+                    val left = lerp(anchor.left, place.left, p)
+                    val width = lerp(anchor.width, place.width, p)
+                    val scale = width / place.width
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    translationX = left - place.left
+                    translationY = lerp(anchor.top, place.top, p) - place.top
                     scaleX = scale
                     scaleY = scale
-                    alpha = (p * 1.6f).coerceIn(0f, 1f)
-                    shape = RoundedCornerShape(36.dp)
+                    outline = CardFromButton(
+                        lerp(anchor.height, place.height, p) / scale, lerp(anchor.height / 2f, 36.dp.toPx(), p.coerceIn(0f, 1f)) / scale
+                    )
+                    alpha = (p * 5f).coerceIn(0f, 1f)
+                    shape = outline
                     clip = true
                 }
-                .background(colors.sheetBody)
-                .border(1.dp, colors.sheetRim, RoundedCornerShape(36.dp))
+                .drawWithContent {
+                    val edge = 1.dp.toPx()
+                    drawRect(colors.sheetBody, size = Size(size.width, maxOf(size.height, outline.height)))
+                    drawContent()
+                    drawRoundRect(
+                        colors.sheetRim, Offset(edge / 2, edge / 2), Size(size.width - edge, outline.height - edge), CornerRadius(outline.radius - edge / 2), Stroke(edge)
+                    )
+                }
                 .padding(16.dp)
+                // The words come once the button has opened enough for them
+                .graphicsLayer { alpha = ((p - 0.25f) / 0.45f).coerceIn(0f, 1f) }
         ) {
             Text(
                 state.title.displayText(), fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp, color = colors.on,
@@ -504,6 +538,12 @@ fun ExerciseOverview(state: WorkoutState, overview: ExerciseOverviewState, langu
             }
         }
     }
+}
+
+/** The outline of the card of the list on its way from the button and back, in the card's own measures. */
+private data class CardFromButton(val height: Float, val radius: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rounded(RoundRect(0f, 0f, size.width, height, CornerRadius(radius)))
 }
 
 @Composable

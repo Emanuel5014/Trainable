@@ -59,14 +59,10 @@ import com.emanuel5014.trainable.ui.components.rememberHubSheetState
 import com.emanuel5014.trainable.ui.components.rememberPrescriptionLabels
 import com.emanuel5014.trainable.ui.redesign.PageEmpty
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
-import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
-import com.emanuel5014.trainable.ui.redesign.rememberSectionLook
 import com.emanuel5014.trainable.ui.screens.history.displayText
-import com.emanuel5014.trainable.ui.screens.settings.LocalScreenBackground
-import com.emanuel5014.trainable.ui.util.bodyPadding
-import com.emanuel5014.trainable.ui.util.scrollEndInset
+import com.emanuel5014.trainable.ui.util.withoutBottom
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -146,10 +142,12 @@ fun WorkoutExecutionContent(
 
 
 
-    val look = rememberSectionLook(LocalScreenBackground.current)
+    val look = rememberWorkoutLook(state.pageGlow)
+    val panelGlass = platform.rememberPanel()
+    platform.ClearBottomBar(look.colors.dark)
     if (state.isLoading) {
         Box(modifier = Modifier.fillMaxSize()) {
-            ScreenBackgroundLayer(look.background, look.colors, Modifier.fillMaxSize(), look.photo)
+            WorkoutBackground(look, resting = false)
             GymLoadingIndicator(Modifier.align(Alignment.Center))
         }
         return
@@ -246,8 +244,9 @@ fun WorkoutExecutionContent(
                 val radius = underOverview.toPx() * exerciseOverview.presence
                 renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
             }) {
-            ScreenBackgroundLayer(
-                look.background, look.colors, Modifier.fillMaxSize().let { base -> look.cardGlass?.record(base) ?: base }, look.photo
+            WorkoutBackground(
+                look, resting = state.remainingRestSeconds > 0,
+                Modifier.then(look.cardGlass?.record(Modifier) ?: Modifier).then(panelGlass?.recordPage(Modifier) ?: Modifier)
             )
             Scaffold(
                 topBar = {
@@ -264,8 +263,9 @@ fun WorkoutExecutionContent(
                 },
                 containerColor = Color.Transparent
             ) { paddingValues ->
-                val panelGlass = platform.rememberPanel()
-                Box(modifier = Modifier.fillMaxSize().padding(paddingValues.bodyPadding())) {
+                // Everything here runs under the system's bottom bar, as the panel does, and ends above it
+                val bottomInset = paddingValues.calculateBottomPadding()
+                Box(modifier = Modifier.fillMaxSize().padding(paddingValues.withoutBottom())) {
                     if (state.asksCardio) {
                         LaunchedEffect(Unit) {
                             viewModel.loadQuickWorkoutHistory()
@@ -279,7 +279,7 @@ fun WorkoutExecutionContent(
                             lastDone = lastDone,
                             languageCode = languageCode,
                             onPick = viewModel::startCardio,
-                            bottomInset = paddingValues.scrollEndInset()
+                            bottomInset = bottomInset
                         )
                     } else if (state.totalExercises == 0 && state.isQuickWorkout) {
                         // A new quick workout: add exercises, or start again from a past workout
@@ -290,12 +290,12 @@ fun WorkoutExecutionContent(
                             languageCode = languageCode,
                             onAddExercises = { ui.showAddExerciseSheet = true },
                             onRepeat = { viewModel.repeatWorkout(it.sessionId) },
-                            bottomInset = paddingValues.scrollEndInset()
+                            bottomInset = bottomInset
                         )
                     } else if (state.totalExercises == 0) {
                         PageEmpty(
                             Icons.Rounded.FitnessCenter, state.title.displayText(), stringResource(Res.string.no_exercises_in_session), look.colors,
-                            Modifier.fillMaxSize()
+                            Modifier.fillMaxSize().padding(bottom = bottomInset)
                         ) {
                             SheetButton(
                                 stringResource(Res.string.add_exercise), look.colors, icon = Icons.Rounded.Add, main = true, height = 48.dp
@@ -385,7 +385,7 @@ fun WorkoutExecutionContent(
                                     } else if (usesEmomClock(targetExState)) {
                                         val emomIdle = state.emomRun == null
                                         // The content stays above the hub, whatever step it is on
-                                        val emomBottomPadding = if (emomIdle) with(screenDensity) { hubHeightPx.toDp() } + 16.dp else 32.dp + paddingValues.scrollEndInset()
+                                        val emomBottomPadding = if (emomIdle) with(screenDensity) { hubHeightPx.toDp() } + 16.dp else 32.dp + bottomInset
                                         EmomExerciseContent(
                                             exerciseIndex = targetIndex,
                                             exerciseState = targetExState,

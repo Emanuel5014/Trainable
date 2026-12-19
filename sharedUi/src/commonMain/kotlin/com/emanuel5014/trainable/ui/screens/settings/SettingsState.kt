@@ -228,6 +228,8 @@ class SettingsState(
         initialValue = false
     )
 
+    val workoutGlow = userPrefsRepository.workoutGlow.stateIn(scope = scope, started = SharingStarted.WhileSubscribed(5000), initialValue = true)
+
     val workoutTimerEnabled = userPrefsRepository.workoutTimerEnabled.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -825,6 +827,10 @@ class SettingsState(
         scope.launch {
             userPrefsRepository.setWarmupTimerEnabled(enabled)
         }
+    }
+
+    fun setWorkoutGlow(enabled: Boolean) {
+        scope.launch { userPrefsRepository.setWorkoutGlow(enabled) }
     }
 
     fun setWorkoutTimerEnabled(enabled: Boolean) {

@@ -665,6 +665,10 @@ class WorkoutModel(
         }
 
         modelScope.launch {
+            userPreferencesRepository.workoutGlow.collect { glow -> _state.update { it.copy(pageGlow = glow) } }
+        }
+
+        modelScope.launch {
             userPreferencesRepository.workoutTimerEnabled.collect { enabled ->
                 _state.update { it.copy(workoutTimerEnabled = enabled) }
             }

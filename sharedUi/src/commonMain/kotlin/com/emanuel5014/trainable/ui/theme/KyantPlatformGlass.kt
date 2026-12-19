@@ -15,6 +15,7 @@ import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.ui.glass.CardGlassSource
 import com.emanuel5014.trainable.ui.glass.GlassSource
 import com.emanuel5014.trainable.ui.glass.PlatformGlass
+import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 
@@ -109,10 +110,10 @@ private class BackdropCardSource(private val backdrop: LayerBackdrop) : CardGlas
         modifier.cardGlass(backdrop, shape, body)
 }
 
-internal class BackdropFrostSource(private val backdrop: LayerBackdrop) : CardGlassSource {
-    override fun record(modifier: Modifier): Modifier = modifier.actionGlassSource(backdrop)
+internal class BackdropFrostSource(private val backdrop: Backdrop, private val toEdges: Boolean = false) : CardGlassSource {
+    override fun record(modifier: Modifier): Modifier = modifier.actionGlassSource(backdrop as? LayerBackdrop)
 
     @Composable
     override fun frost(modifier: Modifier, shape: () -> androidx.compose.ui.graphics.Shape, body: Color): Modifier =
-        modifier.plainFrost(backdrop, shape, body)
+        modifier.plainFrost(backdrop, shape, body, toEdges)
 }

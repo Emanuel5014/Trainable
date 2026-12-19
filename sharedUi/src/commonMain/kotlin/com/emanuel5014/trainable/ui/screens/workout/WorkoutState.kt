@@ -116,6 +116,8 @@ data class WorkoutState(
     val nextExecutionOrder: Int = 0,
     val categories: List<String> = emptyList(),
     val workoutTimerEnabled: Boolean = false,
+    /** The theme's colours glow behind the page. */
+    val pageGlow: Boolean = true,
     /** A deload workout: left out of statistics and records, weights proposed at [deloadPercent] (see DeloadRules). */
     val isDeload: Boolean = false,
     val deloadPercent: Int = com.emanuel5014.trainable.domain.session.DeloadRules.DEFAULT_PERCENT,

@@ -588,6 +588,8 @@
     <string name="workout_section_timers">Timer &amp; Cardio</string>
     <string name="workout_settings">Training</string>
     <string name="workout_settings_desc">Timer, Auto-Stopp und Übungsoptionen</string>
+    <string name="workout_glow">Leuchten hinter dem Training</string>
+    <string name="workout_glow_desc">Die Farben des Designs bewegen sich langsam hinter den Sätzen und werden in der Pause schwächer. Aus: einfacher Hintergrund</string>
     <string name="workout_timer">Trainingstimer</string>
     <string name="workout_timer_desc">Gesamte Trainingsdauer aufzeichnen</string>
     <string name="add_one_rep_max">1RM hinzufügen</string>

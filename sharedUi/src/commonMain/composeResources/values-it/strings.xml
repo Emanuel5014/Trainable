@@ -591,6 +591,8 @@
     <string name="workout_section_timers">Timer e cardio</string>
     <string name="workout_settings">Allenamento</string>
     <string name="workout_settings_desc">Timer, stop automatici e opzioni esercizi</string>
+    <string name="workout_glow">Bagliore dietro l’allenamento</string>
+    <string name="workout_glow_desc">I colori del tema si muovono piano dietro le serie e si attenuano durante il recupero. Spento, lo sfondo è semplice</string>
     <string name="workout_timer">Timer Allenamento</string>
     <string name="workout_timer_desc">Traccia la durata totale dell'allenamento</string>
     <string name="add_one_rep_max">Aggiungi massimale</string>

@@ -4,13 +4,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 
-/** The exercise content recorded for the platform's existing workout-panel glass. */
+/** What is behind the bottom panel, recorded for its glass: the background of the page and the exercise content on it. */
 interface WorkoutPanel {
+    fun recordPage(modifier: Modifier): Modifier
     fun record(modifier: Modifier): Modifier
 }
 
 /** Platform services used by the shared workout screen; Android preserves its original implementations. */
 interface WorkoutScreenPlatform {
+    /** The system's bottom bar over the panel without a veil of its own, its buttons readable on it. */
+    @Composable
+    fun ClearBottomBar(dark: Boolean) {}
+
     @Composable fun KeepScreenOn(enabled: Boolean) {}
     @Composable fun rememberPanel(): WorkoutPanel? = null
     @Composable fun PanelProvider(panel: WorkoutPanel?, content: @Composable () -> Unit) { content() }

@@ -188,6 +188,7 @@ fun PersonalizationSettingsContent(
     val glassSettings by state.glassSettings.collectAsState()
     val navBarStyle by state.navBarStyle.collectAsState()
     val background by state.screenBackground.collectAsState()
+    val workoutGlow by state.workoutGlow.collectAsState()
     val systemAvailable = dynamicColorSupported && showDynamicColor
 
     val scroll = rememberScrollState()
@@ -218,7 +219,7 @@ fun PersonalizationSettingsContent(
             Column(Modifier.staysUnderBar(scroll, tall).onSizeChanged { pinned = with(density) { it.height.toDp() } }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 AppearancePreview(
                     scene = if (section != LookSection.Glass || !glassSettings.enabled) PreviewScene.Home else group?.scene ?: PreviewScene.Home,
-                    background = liveBackground, bar = navBarStyle, glass = liveGlass, spot = spot
+                    background = liveBackground, bar = navBarStyle, glass = liveGlass, spot = spot, workoutGlow = workoutGlow
                 )
                 RedesignSwitch(sections.map { it to stringResource(it.label) }, section, { chosen = it }, settingsColors(), onPage = true)
             }

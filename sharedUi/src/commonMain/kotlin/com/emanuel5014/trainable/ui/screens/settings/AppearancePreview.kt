@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import com.emanuel5014.trainable.ui.screens.workout.OnWorkoutPage
+import com.emanuel5014.trainable.ui.screens.workout.WorkoutBackground
+import com.emanuel5014.trainable.ui.screens.workout.rememberWorkoutLook
+import com.emanuel5014.trainable.ui.screens.workout.workoutColors
 import com.emanuel5014.trainable.ui.redesign.veil
 import com.emanuel5014.trainable.ui.redesign.sheetBody
 import com.emanuel5014.trainable.ui.redesign.frostRadius
@@ -165,7 +169,7 @@ private val SceneHeight = 250.dp
  * whose glass only shows while they move.
  */
 @Composable
-internal fun AppearancePreview(scene: PreviewScene, background: ScreenBackground, bar: NavBarStyle, glass: GlassSettings, spot: PreviewSpot) {
+internal fun AppearancePreview(scene: PreviewScene, background: ScreenBackground, bar: NavBarStyle, glass: GlassSettings, spot: PreviewSpot, workoutGlow: Boolean) {
     BoxWithConstraints(Modifier.fillMaxWidth().clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         val width = minOf(maxWidth, 460.dp)
         val shape = RoundedRectangle(Redesign.CardRadius)
@@ -181,7 +185,7 @@ internal fun AppearancePreview(scene: PreviewScene, background: ScreenBackground
                         when (shown) {
                             PreviewScene.Home -> HomeScene(background, bar, spot)
                             PreviewScene.Screen -> ScreenScene(background, spot)
-                            PreviewScene.Workout -> WorkoutScene(background, spot)
+                            PreviewScene.Workout -> WorkoutScene(workoutGlow, spot)
                             PreviewScene.Controls -> ControlsScene(background, spot)
                             PreviewScene.Window -> WindowScene(background, bar, glass, spot)
                         }
@@ -336,11 +340,14 @@ private fun ScreenScene(background: ScreenBackground, spot: PreviewSpot) = Scene
 // --- The workout, with its panel ---
 
 @Composable
-private fun WorkoutScene(background: ScreenBackground, spot: PreviewSpot) {
+private fun WorkoutScene(glow: Boolean, spot: PreviewSpot) {
+    val look = rememberWorkoutLook(glow)
     val recorded = rememberPanelGlassSource()
     val source = recorded.takeIf { LocalGlassSettings.current.isOn(GlassPart.WorkoutPanel) }
     Box(Modifier.fillMaxSize()) {
-        ScenePage(background, Modifier.actionGlassSource(recorded)) { colors ->
+        Box(Modifier.fillMaxSize().actionGlassSource(recorded)) { OnWorkoutPage(look) {
+            val colors = workoutColors()
+            WorkoutBackground(look, resting = false, look.cardGlass?.record(Modifier) ?: Modifier)
             Column(Modifier.padding(horizontal = Redesign.Margin).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 repeat(4) { index ->
                     val done = index < 2
@@ -358,14 +365,12 @@ private fun WorkoutScene(background: ScreenBackground, spot: PreviewSpot) {
                     }
                 }
             }
-        }
+        } }
         val colors = rememberRedesignColors()
-        val inset = if (source == null) 0.dp else 8.dp
-        val shape = if (source == null) RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp) else RoundedRectangle(32.dp)
+        val shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(start = inset, end = inset, bottom = inset)
                 .fillMaxWidth()
                 .spot(spot, GlassPart.WorkoutPanel, 32.dp)
                 .then(

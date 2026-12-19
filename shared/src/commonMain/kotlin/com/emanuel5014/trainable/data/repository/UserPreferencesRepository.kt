@@ -160,6 +160,7 @@ class UserPreferencesRepository(
         val PHYSICAL_CHECK_VALIDATION_IV = stringPreferencesKey("physical_check_validation_iv")
         val EDITABLE_PRESET_EXERCISES = booleanPreferencesKey("editable_preset_exercises")
     val WORKOUT_TIMER_ENABLED = booleanPreferencesKey("workout_timer_enabled")
+    val WORKOUT_GLOW = booleanPreferencesKey("workout_glow")
     val INLINE_EXERCISE_MODIFICATIONS_ENABLED = booleanPreferencesKey("inline_exercise_modifications_enabled")
     val AI_SCAN_ENABLED = booleanPreferencesKey("ai_scan_enabled")
     val AI_RESOURCE_ANALYTICS_ENABLED = booleanPreferencesKey("ai_resource_analytics_enabled")
@@ -502,6 +503,13 @@ class UserPreferencesRepository(
         .map { preferences ->
             preferences[EDITABLE_PRESET_EXERCISES] ?: false
         }
+
+    /** Whether the theme's colours glow behind a workout; without them its page is plain. */
+    val workoutGlow: Flow<Boolean> = dataStore.data.map { it[WORKOUT_GLOW] ?: true }.distinctUntilChanged()
+
+    suspend fun setWorkoutGlow(enabled: Boolean) {
+        dataStore.edit { it[WORKOUT_GLOW] = enabled }
+    }
 
     val workoutTimerEnabled: Flow<Boolean> = dataStore.data
         .map { preferences ->

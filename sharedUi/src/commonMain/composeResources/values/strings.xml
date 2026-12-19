@@ -588,6 +588,8 @@
     <string name="workout_section_timers">Timers &amp; cardio</string>
     <string name="workout_settings">Workout</string>
     <string name="workout_settings_desc">Timer, auto-stop and exercise options</string>
+    <string name="workout_glow">Glow behind the workout</string>
+    <string name="workout_glow_desc">The theme’s colours move slowly behind the sets and dim while you rest. Off, the background is plain</string>
     <string name="workout_timer">Workout Timer</string>
     <string name="workout_timer_desc">Track total workout duration</string>
     <string name="add_one_rep_max">Add 1RM</string>

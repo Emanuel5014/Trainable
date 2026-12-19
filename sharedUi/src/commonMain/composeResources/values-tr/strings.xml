@@ -588,6 +588,8 @@
     <string name="workout_section_timers">Sayaçlar ve kardiyo</string>
     <string name="workout_settings">Antrenman</string>
     <string name="workout_settings_desc">Sayaç, otomatik durdurma ve egzersiz seçenekleri</string>
+    <string name="workout_glow">Antrenmanın arkasında parıltı</string>
+    <string name="workout_glow_desc">Temanın renkleri setlerin arkasında yavaşça hareket eder ve dinlenirken söner. Kapalıyken arka plan sadedir</string>
     <string name="workout_timer">Antrenman Sayacı</string>
     <string name="workout_timer_desc">Toplam antrenman süresini takip et</string>
     <string name="add_one_rep_max">1RM Ekle</string>

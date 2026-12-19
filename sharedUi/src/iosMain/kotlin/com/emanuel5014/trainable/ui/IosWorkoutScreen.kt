@@ -86,14 +86,10 @@ private object IosWorkoutScreenPlatform : WorkoutScreenPlatform {
     }
     // Completing a workout returns to the dashboard without any completion message.
 
-    /** The exercise content recorded for the glass panel, as on Android; null while the panel part is off. */
+    /** What is behind the panel recorded for it, as on Android; null while it is solid. */
     @Composable
-    override fun rememberPanel(): com.emanuel5014.trainable.ui.screens.workout.WorkoutPanel? {
-        val source = com.emanuel5014.trainable.ui.theme.rememberPanelGlassSource()
-        return androidx.compose.runtime.remember(source) {
-            source?.let { com.emanuel5014.trainable.ui.theme.KyantWorkoutPanel(it) }
-        }
-    }
+    override fun rememberPanel(): com.emanuel5014.trainable.ui.screens.workout.WorkoutPanel? =
+        com.emanuel5014.trainable.ui.theme.rememberKyantWorkoutPanel()
 
     @Composable
     override fun PanelProvider(panel: com.emanuel5014.trainable.ui.screens.workout.WorkoutPanel?, content: @Composable () -> Unit) =

@@ -591,6 +591,8 @@
     <string name="workout_section_timers">Temporizadores y cardio</string>
     <string name="workout_settings">Entrenamiento</string>
     <string name="workout_settings_desc">Temporizador, paradas automáticas y opciones de ejercicios</string>
+    <string name="workout_glow">Resplandor tras el entrenamiento</string>
+    <string name="workout_glow_desc">Los colores del tema se mueven despacio detrás de las series y se atenúan durante el descanso. Desactivado, el fondo es liso</string>
     <string name="workout_timer">Temporizador de entrenamiento</string>
     <string name="workout_timer_desc">Seguimiento de la duración total del entrenamiento</string>
     <string name="add_one_rep_max">Añadir 1RM</string>

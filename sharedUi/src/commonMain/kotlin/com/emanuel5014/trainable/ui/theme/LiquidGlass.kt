@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
@@ -26,6 +28,7 @@ import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
+import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -258,17 +261,20 @@ fun Modifier.cardGlass(source: Backdrop, shape: () -> Shape, body: Color): Modif
 
 /**
  * The redesign's frost: what is behind, blurred and livened up, under the see-through [body]. Where the system cannot
- * blur (Android before 12) the body turns almost solid instead.
+ * blur (Android before 12) the body turns almost solid instead. At the edge of the screen there is nothing to blur
+ * further out: with [toEdges] the blur stops there too, or it would fade and leave what is under it sharp.
  */
 @Composable
-fun Modifier.plainFrost(source: Backdrop, shape: () -> Shape, body: Color): Modifier {
+fun Modifier.plainFrost(source: Backdrop, shape: () -> Shape, body: Color, toEdges: Boolean = false): Modifier {
     val fill = if (GlassCanBlur) body else body.copy(alpha = maxOf(body.alpha, 0.94f))
     return drawBackdrop(
         backdrop = source,
         shape = shape,
         effects = {
+            // The first effect is clamped at the edges, the next ones reach out of them
+            if (toEdges) blur(24.dp.toPx())
             vibrancy()
-            blur(24.dp.toPx())
+            if (!toEdges) blur(24.dp.toPx())
         },
         highlight = null,
         shadow = null,
@@ -276,13 +282,15 @@ fun Modifier.plainFrost(source: Backdrop, shape: () -> Shape, body: Color): Modi
     )
 }
 
-/** What the workout panel frosts: the exercise content beside it, recorded with [actionGlassSource]. */
-val LocalPanelGlassSource = staticCompositionLocalOf<LayerBackdrop?> { null }
+/** Whether the workout's bottom panel shows what is behind it: as glass, or under the plain frost. */
+@Composable
+private fun panelSeesThrough(): Boolean =
+    LocalGlassSettings.current.isOn(GlassPart.WorkoutPanel) || com.emanuel5014.trainable.ui.redesign.LocalFrost.current
 
-/** A copy of the workout's exercise content for its bottom panel; null when the user has neither this part nor the frost on. */
+/** A copy of a whole page for the workout's bottom panel over it; null when the user has neither this part nor the frost on. */
 @Composable
 fun rememberPanelGlassSource(): LayerBackdrop? {
-    if (!LocalGlassSettings.current.isOn(GlassPart.WorkoutPanel) && !com.emanuel5014.trainable.ui.redesign.LocalFrost.current) return null
+    if (!panelSeesThrough()) return null
     val background = MaterialTheme.colorScheme.surface
     return rememberLayerBackdrop {
         drawRect(background)
@@ -293,10 +301,11 @@ fun rememberPanelGlassSource(): LayerBackdrop? {
 /**
  * Frosted Liquid Glass for a large panel, as iOS and Telegram do for their big surfaces: a strong blur
  * with vibrancy and a lit rim, no lens, so the numbers on it stay calm and readable. Make the panel's own
- * fill and shadow clear when [source] is not null.
+ * fill and shadow clear when [source] is not null. It goes [bleed] past the sides and the bottom of the screen: what is
+ * behind is stretched that little to be there too.
  */
 @Composable
-fun Modifier.panelGlass(source: Backdrop?, shape: Shape, tint: Color): Modifier {
+fun Modifier.panelGlass(source: Backdrop?, shape: Shape, tint: Color, bleed: Dp = 0.dp): Modifier {
     if (source == null) return this
     val amount = LocalGlassSettings.current.intensity
     val blurScale = LocalGlassSettings.current.blurScale
@@ -308,40 +317,54 @@ fun Modifier.panelGlass(source: Backdrop?, shape: Shape, tint: Color): Modifier 
         backdrop = source,
         shape = { shape },
         effects = {
-            vibrancy()
-            // At the default strength the blur is the design's, 24
+            // At the default strength the blur is the design's, 24. It comes first to stop at the edges of the screen
             blur(lerp(18f, 28f, amount).dp.toPx() * blurScale)
+            vibrancy()
             // The rim bends the sets sliding under it, like the bar's lens; the middle stays flat and readable
             lens(lerp(10f, 24f, amount).dp.toPx(), lerp(16f, 40f, amount).dp.toPx())
         },
         highlight = { Highlight.Default.copy(alpha = 0.8f) },
         shadow = { Shadow(radius = 24.dp, color = Color.Black.copy(alpha = 0.25f)) },
         onDrawBehind = { drawRect(background) },
+        onDrawBackdrop = { draw ->
+            val past = bleed.toPx()
+            if (past == 0f) draw()
+            else scale(size.width / (size.width - 2 * past), size.height / (size.height - past), Offset(size.width / 2, 0f)) { draw() }
+        },
         onDrawSurface = { drawRect(body) }
     )
 }
 
-/** The shared workout panel's glass: [panelGlass] over [source], with the continuous-corner outline. */
-class KyantPanelGlass(private val source: LayerBackdrop) : com.emanuel5014.trainable.ui.glass.PanelGlass {
-    override val shape: Shape = com.kyant.shapes.RoundedRectangle(32.dp)
-
+/** The shared workout panel's glass: [panelGlass] over [source]. */
+class KyantPanelGlass(private val source: Backdrop) : com.emanuel5014.trainable.ui.glass.PanelGlass {
     @Composable
-    override fun frost(modifier: Modifier, shape: Shape, tint: Color): Modifier = modifier.panelGlass(source, shape, tint)
+    override fun frost(modifier: Modifier, shape: Shape, tint: Color, bleed: Dp): Modifier = modifier.panelGlass(source, shape, tint, bleed)
 }
 
-/** The workout's exercise content recorded for its bottom panel ([rememberPanelGlassSource]). */
-class KyantWorkoutPanel(val source: LayerBackdrop) : com.emanuel5014.trainable.ui.screens.workout.WorkoutPanel {
-    override fun record(modifier: Modifier): Modifier = modifier.actionGlassSource(source)
+/** What is behind the workout's bottom panel: the page's background and the exercise on it, one over the other in [source]. */
+class KyantWorkoutPanel(private val page: LayerBackdrop, private val content: LayerBackdrop, val source: Backdrop) :
+    com.emanuel5014.trainable.ui.screens.workout.WorkoutPanel {
+    override fun recordPage(modifier: Modifier): Modifier = modifier.actionGlassSource(page)
+    override fun record(modifier: Modifier): Modifier = modifier.actionGlassSource(content)
 }
 
-/** Hands the workout panel's recording to the panel and its glass (LocalPanelGlassSource, LocalPanelGlass). */
+/** Null when the user has neither the glass of the panel nor the frost on. */
+@Composable
+fun rememberKyantWorkoutPanel(): com.emanuel5014.trainable.ui.screens.workout.WorkoutPanel? {
+    if (!panelSeesThrough()) return null
+    val page = rememberLayerBackdrop()
+    val content = rememberLayerBackdrop()
+    val source = rememberCombinedBackdrop(page, content)
+    return remember(page, content, source) { KyantWorkoutPanel(page, content, source) }
+}
+
+/** Hands the workout panel's recording to the panel, as glass (LocalPanelGlass) or as plain frost (LocalPanelFrost). */
 @Composable
 fun KyantPanelProvider(panel: com.emanuel5014.trainable.ui.screens.workout.WorkoutPanel?, content: @Composable () -> Unit) {
     val recorded = (panel as? KyantWorkoutPanel)?.source
     val source = recorded.takeIf { LocalGlassSettings.current.isOn(GlassPart.WorkoutPanel) }
     androidx.compose.runtime.CompositionLocalProvider(
-        LocalPanelGlassSource provides source,
         com.emanuel5014.trainable.ui.glass.LocalPanelGlass provides remember(source) { source?.let { KyantPanelGlass(it) } },
-        com.emanuel5014.trainable.ui.glass.LocalPanelFrost provides remember(recorded, source) { recorded?.takeIf { source == null }?.let { BackdropFrostSource(it) } }
+        com.emanuel5014.trainable.ui.glass.LocalPanelFrost provides remember(recorded, source) { recorded?.takeIf { source == null }?.let { BackdropFrostSource(it, toEdges = true) } }
     ) { content() }
 }

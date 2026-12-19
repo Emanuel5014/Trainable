@@ -591,6 +591,8 @@
     <string name="workout_section_timers">Minuteurs &amp; cardio</string>
     <string name="workout_settings">Entraînement</string>
     <string name="workout_settings_desc">Minuteur, arrêts auto et options d'exercices</string>
+    <string name="workout_glow">Lueur derrière la séance</string>
+    <string name="workout_glow_desc">Les couleurs du thème bougent lentement derrière les séries et s’atténuent pendant le repos. Désactivée, le fond est uni</string>
     <string name="workout_timer">Minuteur d'entraînement</string>
     <string name="workout_timer_desc">Suivre la durée totale de l'entraînement</string>
     <string name="add_one_rep_max">Ajouter un 1RM</string>

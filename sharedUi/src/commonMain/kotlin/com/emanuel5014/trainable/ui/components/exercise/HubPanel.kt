@@ -10,7 +10,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -23,11 +22,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -55,8 +51,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -89,9 +89,6 @@ import com.emanuel5014.trainable.ui.guide.guideAnchor
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.redesign.sheet
 import com.emanuel5014.trainable.ui.redesign.sheetRim
-import com.emanuel5014.trainable.ui.util.bodyRunsToBottomEdge
-import com.emanuel5014.trainable.ui.util.concentricCornerRadius
-import com.emanuel5014.trainable.ui.util.rememberDisplayCornerRadius
 import com.kyant.shapes.UnevenRoundedRectangle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -101,17 +98,13 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 private val GRABBER_HEIGHT = 32.dp
-private val PANEL_SHAPE = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)
+private val PANEL_RADIUS = 36.dp
+/** The panel runs to the sides and to the bottom of the screen, under the system's own bar, whatever it is made of. */
+private val PANEL_SHAPE = RoundedCornerShape(topStart = PANEL_RADIUS, topEnd = PANEL_RADIUS)
+private val GLASS_PANEL_SHAPE = UnevenRoundedRectangle(topStart = PANEL_RADIUS, topEnd = PANEL_RADIUS, bottomEnd = 0.dp, bottomStart = 0.dp)
 
-/**
- * As glass the hub floats like an iOS 26 sheet: inset from the screen sides and from the bottom, rounded on
- * every corner. Flush against the edges its lit rim would run off the screen, and where it ends depends on
- * the device's own corner radius; inset by this much it looks the same on every phone. The screen's own
- * padding already keeps the hub above the system bars.
- */
-private val GLASS_PANEL_INSET = 8.dp
-/** The top corners of the glass panel; the bottom ones follow the screen (concentricCornerRadius). */
-private val GLASS_PANEL_TOP_RADIUS = 36.dp
+/** How far the glass goes past the screen, so that only its top edge is lit. */
+private val GLASS_PANEL_BLEED = 4.dp
 
 /**
  * Where the bottom hub of the workout screen is: [expansion] is 1 when it is open and 0 when it is a thin strip,
@@ -275,67 +268,64 @@ fun HubPanel(
         exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut(),
         modifier = modifier
     ) {
-        val glass = LocalPanelGlass.current
-        val frost = LocalPanelFrost.current
-        // The glass panel floats GLASS_PANEL_INSET above the bottom of the screen's body. Only where that body runs
-        // to the screen's edge (iPhone, an Android without a navigation bar) do its bottom corners follow the
-        // screen's own (concentric); above Android's navigation bar it stays clear of the pill, with even corners.
-        val reachesScreenEdge = bodyRunsToBottomEdge ||
-            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() == 0.dp
-        val displayRadius = rememberDisplayCornerRadius()
-        val bottomRadius = if (reachesScreenEdge) concentricCornerRadius(displayRadius, GLASS_PANEL_INSET) else null
-        val shape = when {
-            glass == null -> PANEL_SHAPE
-            bottomRadius == null -> glass.shape
-            else -> remember(bottomRadius) {
-                UnevenRoundedRectangle(
-                    topStart = GLASS_PANEL_TOP_RADIUS,
-                    topEnd = GLASS_PANEL_TOP_RADIUS,
-                    bottomEnd = bottomRadius,
-                    bottomStart = bottomRadius
-                )
-            }
-        }
-        val colors = rememberRedesignColors()
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("hub_panel")
-                .onSizeChanged {
-                    sheet.onMeasured(it.height)
-                    onHeightChanged(it.height)
-                }
-                .then(
-                    if (glass == null) Modifier
-                    else Modifier.padding(horizontal = GLASS_PANEL_INSET).padding(bottom = GLASS_PANEL_INSET)
-                )
-                .then(glass?.frost(Modifier, shape, colors.sheet) ?: frost?.frost(Modifier, { shape }, colors.sheetBody) ?: Modifier),
-            color = if (glass == null && frost == null) colors.sheet else Color.Transparent,
-            shape = shape,
-            border = if (glass == null) BorderStroke(0.5.dp, colors.sheetRim) else null
-        ) {
-            val inner = if (glass == null) Modifier.navigationBarsPadding() else Modifier
-            Box(Modifier.closesWheel(stage)) {
-                Column(modifier = Modifier.fillMaxWidth().then(inner)) {
-                    HubGrabber(sheet = sheet, hapticEnabled = hapticEnabled, onDismiss = dismiss)
-                    // The open hub takes the room it needs; only when that is more than the screen has does its content scroll under the pill
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f, fill = false)
-                            // A swipe down on the content of a locked hub pulls the hub, once the content is at its top
-                            .nestedScroll(pullToDismiss)
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = if (glass == null) horizontalPadding else (horizontalPadding - GLASS_PANEL_INSET).coerceAtLeast(8.dp))
-                    ) {
-                        CompositionLocalProvider(LocalHubWheelTouch provides wheelTouch, LocalHubStage provides stage) { content(expansion) }
-                        Spacer(modifier = Modifier.hubSpace(expansion, closed = 8.dp, open = 16.dp))
+        Box {
+            val glass = LocalPanelGlass.current
+            val frost = LocalPanelFrost.current
+            val shape = if (glass == null) PANEL_SHAPE else GLASS_PANEL_SHAPE
+            val colors = rememberRedesignColors()
+            if (glass != null) Box(Modifier.matchParentSize().bleeds(GLASS_PANEL_BLEED).then(glass.frost(Modifier, shape, colors.sheet, GLASS_PANEL_BLEED)))
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("hub_panel")
+                    .onSizeChanged {
+                        sheet.onMeasured(it.height)
+                        onHeightChanged(it.height)
                     }
+                    .then(if (glass == null) frost?.frost(Modifier, { shape }, colors.sheetBody) ?: Modifier else Modifier)
+                    .then(if (glass == null) Modifier.topRim(colors.sheetRim) else Modifier),
+                color = if (glass == null && frost == null) colors.sheet else Color.Transparent,
+                shape = shape
+            ) {
+                Box(Modifier.closesWheel(stage)) {
+                    Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+                        HubGrabber(sheet = sheet, hapticEnabled = hapticEnabled, onDismiss = dismiss)
+                        // The open hub takes the room it needs; only when that is more than the screen has does its content scroll under the pill
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = false)
+                                // A swipe down on the content of a locked hub pulls the hub, once the content is at its top
+                                .nestedScroll(pullToDismiss)
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = horizontalPadding)
+                        ) {
+                            CompositionLocalProvider(LocalHubWheelTouch provides wheelTouch, LocalHubStage provides stage) { content(expansion) }
+                            Spacer(modifier = Modifier.hubSpace(expansion, closed = 8.dp, open = 16.dp))
+                        }
+                    }
+                    HubWheels(stage, PANEL_RADIUS, colors, Modifier.matchParentSize().navigationBarsPadding())
                 }
-                HubWheels(stage, bottomRadius?.takeIf { glass != null } ?: GLASS_PANEL_TOP_RADIUS, colors, Modifier.matchParentSize().then(inner))
             }
         }
     }
+}
+
+/** A thin line along the top edge and its corners: the sides and the bottom are those of the screen. */
+private fun Modifier.topRim(color: Color): Modifier = drawWithContent {
+    drawContent()
+    val line = 0.5.dp.toPx()
+    val past = 1.dp.toPx()
+    drawRoundRect(
+        color, Offset(-past, line / 2), Size(size.width + 2 * past, size.height + PANEL_RADIUS.toPx() * 2), CornerRadius(PANEL_RADIUS.toPx()), Stroke(line)
+    )
+}
+
+/** Larger than its place by [by] at the sides and at the bottom. */
+private fun Modifier.bleeds(by: Dp): Modifier = layout { measurable, constraints ->
+    val extra = by.roundToPx()
+    val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth + 2 * extra, constraints.maxHeight + extra))
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-extra, 0) }
 }
 
 /** A touch on the hub outside its open number wheel puts the wheel back, and still does what it is on. */
