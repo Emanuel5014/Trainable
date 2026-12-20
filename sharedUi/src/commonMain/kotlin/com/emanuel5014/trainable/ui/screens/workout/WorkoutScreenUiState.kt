@@ -46,7 +46,8 @@ class WorkoutScreenUiState internal constructor(initialSessionName: String) {
     var showFinishDialog by mutableStateOf(false)
     var showRenameDialog by mutableStateOf(false)
     var newSessionName by mutableStateOf(initialSessionName)
-    var showWarmupTimerDialog by mutableStateOf(false)
+    /** The timer button of the top bar, which opens into the window of the warm-up. */
+    val warmupOrigin = PillOrigin()
     var warmupTimerDuration by mutableStateOf(120)
 
     /** Exercises whose EMOM sets the lifter logs by hand instead of with the minute clock. */

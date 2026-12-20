@@ -10,6 +10,7 @@ import com.emanuel5014.trainable.sharedui.resources.cancel_workout
 import com.emanuel5014.trainable.ui.redesign.DialogButtons
 import com.emanuel5014.trainable.ui.redesign.pillOrigin
 import com.emanuel5014.trainable.ui.redesign.PillWindow
+import com.emanuel5014.trainable.ui.redesign.PillWindowPlace
 import com.emanuel5014.trainable.ui.redesign.PillOrigin
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.Density
@@ -190,7 +191,8 @@ fun FloatingNavActions(pagerState: PagerState, hazeState: HazeState, modifier: M
     var menuExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(page) { menuExpanded = false }
     val menuOpen = menuExpanded && action is NavBarAction.Menu
-    PlatformBackHandler(menuOpen) { menuExpanded = false }
+    // Only while it is open: the last one to come wins, and the pages put theirs again each time they are back on screen
+    if (menuOpen) PlatformBackHandler { menuExpanded = false }
     // The menu is the button grown: while it is there the button is not
     var buttonThere by remember { mutableStateOf(true) }
     val items = (action as? NavBarAction.Menu)?.items.orEmpty()
@@ -302,7 +304,7 @@ private fun LiveWorkoutPill(pill: LivePill, colors: RedesignColors, hazeState: H
     val origin = remember { PillOrigin() }
     val title = stringResource(Res.string.cancel_workout_title)
     PillWindow(
-        origin, colors, radius = FloatingNavBar.ActionHeight / 2, title = title, upwards = true,
+        origin, colors, radius = FloatingNavBar.ActionHeight / 2, title = title, place = PillWindowPlace.Up,
         face = { LivePillBody(pill, colors, hazeState = null, onClick = {}, onHold = {}) }
     ) { window ->
         Column(
@@ -362,7 +364,7 @@ private fun LivePillBody(
     val cancel = stringResource(Res.string.cancel_workout)
     Row(
         modifier = Modifier
-            .widthIn(max = 274.dp)
+            .widthIn(max = 310.dp)
             .fillMaxWidth()
             .height(FloatingNavBar.ActionHeight)
             .then(modifier)
@@ -394,7 +396,7 @@ private fun LivePillBody(
         verticalAlignment = Alignment.CenterVertically
     ) {
         // The number that matters: the time left, or the set to do over how many
-        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
             val progress = when {
                 timed && ui.totalSeconds > 0 -> if (resting) timeGone(ui.seconds, ui.totalSeconds) else ui.seconds.toFloat() / ui.totalSeconds
                 next != null && next.setsInExercise > 0 -> (next.setNumber - 1f) / next.setsInExercise
@@ -403,7 +405,7 @@ private fun LivePillBody(
             if (colors.material) {
                 val stroke = with(LocalDensity.current) { Stroke(3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round) }
                 CircularWavyProgressIndicator(
-                    progress = { progress }, modifier = Modifier.size(36.dp), color = colors.accent, trackColor = colors.track,
+                    progress = { progress }, modifier = Modifier.size(44.dp), color = colors.accent, trackColor = colors.track,
                     stroke = stroke, trackStroke = stroke, gapSize = 2.dp, wavelength = 10.dp,
                     waveSpeed = if (reduceMotion) 0.dp else 10.dp / WaveSeconds,
                     amplitude = { p -> if (p <= 0.02f || p >= 0.98f) 0f else 1f }
@@ -415,7 +417,7 @@ private fun LivePillBody(
                 // Nothing to count (a workout still without exercises, or all done): the minutes are already beside it
                 else -> Icon(
                     if (ui.phase == LiveWorkoutUi.Phase.ALL_DONE) Icons.Rounded.Check else Icons.Rounded.FitnessCenter,
-                    contentDescription = null, tint = colors.on, modifier = Modifier.size(if (colors.material) 16.dp else 20.dp)
+                    contentDescription = null, tint = colors.on, modifier = Modifier.size(if (colors.material) 20.dp else 24.dp)
                 )
             }
         }
@@ -433,7 +435,7 @@ private fun LivePillBody(
                 Text(
                     "${if (colors.material) top else top.uppercaseUi()} · ${clockText(elapsed)}",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight(650), fontFeatureSettings = "tnum",
+                        fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight(650), fontFeatureSettings = "tnum",
                         letterSpacing = if (colors.material) 0.1.sp else 0.5.sp
                     ),
                     color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -445,7 +447,7 @@ private fun LivePillBody(
                     resting -> "${next.setNumber}/${next.setsInExercise} · ${next.loadText()}"
                     else -> next.exerciseName
                 },
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight(650), letterSpacing = 0.sp),
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight(650), letterSpacing = 0.sp),
                 color = colors.on, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
@@ -457,7 +459,7 @@ private fun LivePillBody(
             Spacer(Modifier.width(6.dp))
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(colors.action)
                     .clickable(role = Role.Button) {
@@ -469,7 +471,7 @@ private fun LivePillBody(
             ) {
                 Icon(
                     if (skip) Icons.Rounded.SkipNext else Icons.Rounded.Check, contentDescription = null,
-                    tint = colors.onAction, modifier = Modifier.size(20.dp)
+                    tint = colors.onAction, modifier = Modifier.size(24.dp)
                 )
             }
         }
@@ -479,7 +481,7 @@ private fun LivePillBody(
 @Composable
 private fun PillNumber(main: String, rest: String, colors: RedesignColors, small: Boolean) {
     val long = main.length > 3
-    val size = if (small) (if (long) 9 else 11) else if (long) 14 else 20
+    val size = if (small) (if (long) 11 else 14) else if (long) 16 else 23
     Row(verticalAlignment = Alignment.Bottom) {
         Text(
             main, maxLines = 1, softWrap = false, color = colors.on,
@@ -490,7 +492,7 @@ private fun PillNumber(main: String, rest: String, colors: RedesignColors, small
         )
         if (rest.isNotEmpty()) Text(
             rest, maxLines = 1, softWrap = false, color = if (small) colors.on else colors.onVariant,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 11.sp, fontWeight = FontWeight(600), letterSpacing = (-0.3).sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight(600), letterSpacing = (-0.3).sp),
             modifier = Modifier.alignByBaseline()
         )
     }

@@ -299,11 +299,11 @@ private fun SceneBar(
                     .height(FloatingNavBar.ActionHeight)
                     .actionGlass(action, body, corner)
                     .then(if (action == null) Modifier.background(body, RoundedCornerShape(corner)) else Modifier)
-                    .padding(horizontal = 18.dp),
+                    .padding(horizontal = FloatingNavBar.ActionPadding),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.Bolt, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
-                SceneText(label, 14, ink)
+                Icon(Icons.Rounded.Bolt, contentDescription = null, tint = ink, modifier = Modifier.size(FloatingNavBar.ActionIcon))
+                SceneText(label, 16, ink)
             }
             if (bar == NavBarStyle.Classic) BottomNavBar(controller, pager, systemInset = 0.dp)
             else Box {

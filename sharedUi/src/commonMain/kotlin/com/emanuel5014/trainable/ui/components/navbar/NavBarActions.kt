@@ -85,14 +85,17 @@ private fun livePillRoom(): Dp =
 @Composable
 fun floatingNavSystemInset(): Dp = WindowInsets.tappableElement.asPaddingValues().calculateBottomPadding()
 
-/** The floating bar's measures: 56 high, 20 from the sides and the bottom, its pill 4 inside the rim. */
+/** The floating bar's measures: 64 high, 20 from the sides and the bottom, its pill 4 inside the rim. */
 object FloatingNavBar {
     val Margin = 20.dp
-    val Height = 56.dp
+    val Height = 64.dp
     val PillInset = 4.dp
-    val IconSize = 22.dp
+    val IconSize = 24.dp
     /** The button and the workout pill over the bar. */
-    val ActionHeight = 48.dp
+    val ActionHeight = 56.dp
+    val ActionIcon = 24.dp
+    val ActionText = 16.sp
+    val ActionPadding = 20.dp
     val ActionGap = 16.dp
 }
 

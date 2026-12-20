@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -317,12 +319,12 @@ fun SectionHeader(
     }
 }
 
-/** The small line over a title: what it belongs to. */
+/** The small line over a title: what it belongs to. [large] where it is also something to press. */
 @Composable
-fun PageEyebrow(text: String, colors: RedesignColors, modifier: Modifier = Modifier) = Text(
+fun PageEyebrow(text: String, colors: RedesignColors, modifier: Modifier = Modifier, large: Boolean = false) = Text(
     text = if (colors.material) text else text.uppercaseUi(),
-    fontSize = 12.sp,
-    lineHeight = 16.sp,
+    fontSize = if (large) 15.sp else 12.sp,
+    lineHeight = if (large) 20.sp else 16.sp,
     fontWeight = if (colors.material) FontWeight.Medium else FontWeight(650),
     letterSpacing = if (colors.material) 0.1.sp else 1.4.sp,
     color = colors.accent,
@@ -523,8 +525,10 @@ fun TopCircleButton(
     }
 }
 
-/** One of the actions of [TopActions]. */
-class TopAction(val icon: ImageVector, val description: String?, val tint: Color? = null, val onClick: () -> Unit)
+internal val TopActionIcon = 22.dp
+
+/** One of the actions of [TopActions]; [origin] when it opens into a window of its own. */
+class TopAction(val icon: ImageVector, val description: String?, val tint: Color? = null, val origin: PillOrigin? = null, val onClick: () -> Unit)
 
 /** The actions at the right of a top bar in one capsule, a line between two of them. [themed]: in the colour of the theme, as in a workout. */
 @Composable
@@ -541,7 +545,8 @@ fun TopActions(actions: List<TopAction>, colors: RedesignColors, modifier: Modif
                     .redesignPress(role = Role.Button, onClick = withButtonHaptic(action.onClick)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(action.icon, contentDescription = action.description, tint = action.tint ?: ink, modifier = Modifier.size(22.dp))
+                val place = action.origin?.let { Modifier.fillMaxSize().pillOrigin(it).wrapContentSize() } ?: Modifier
+                Icon(action.icon, contentDescription = action.description, tint = action.tint ?: ink, modifier = place.size(TopActionIcon))
             }
         }
     }

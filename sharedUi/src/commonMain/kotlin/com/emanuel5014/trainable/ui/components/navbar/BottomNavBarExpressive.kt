@@ -161,7 +161,8 @@ fun BottomNavBarExpressive(
     var menuExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(selectedIndex) { menuExpanded = false }
     val menuOpen = menuExpanded && action is NavBarAction.Menu
-    PlatformBackHandler(menuOpen) { menuExpanded = false }
+    // Only while it is open: the last one to come wins, and the pages put theirs again each time they are back on screen
+    if (menuOpen) PlatformBackHandler { menuExpanded = false }
 
     val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold)
     val textMeasurer = rememberTextMeasurer()

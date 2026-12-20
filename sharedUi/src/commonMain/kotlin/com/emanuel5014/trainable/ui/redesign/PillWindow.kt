@@ -86,6 +86,10 @@ private val SideEdge = 4.dp
 /** How far from the sides a window at the bottom of the screen stays. */
 private val FloatingWindowSide = 20.dp
 
+/** The same for one in the middle of it, and as wide as that one gets. */
+private val CenteredWindowSide = 24.dp
+private val MaxCenteredWidth = 360.dp
+
 /** As wide as it gets on a large screen. */
 private val MaxWindowWidth = 480.dp
 
@@ -136,6 +140,21 @@ fun Modifier.pillOrigin(origin: PillOrigin): Modifier {
     return onGloballyPositioned(origin::placed).graphicsLayer { alpha = if (origin.away) 0f else 1f }
 }
 
+/** Where a [PillWindow] is once it is open. */
+enum class PillWindowPlace {
+    /** Over its pill, whose words stay at the top of it. */
+    Over,
+
+    /**
+     * Up from something that floats at the bottom of the screen, frosted as the window is, in the time the bar's button
+     * takes to open.
+     */
+    Up,
+
+    /** In the middle of the screen, as wide as a question, from a button anywhere on it. */
+    Center
+}
+
 /** The ways out of a [PillWindow]. */
 @Stable
 class PillWindowControl internal constructor(
@@ -165,11 +184,7 @@ fun PillWindow(
     title: String,
     face: @Composable () -> Unit,
     onClosed: () -> Unit = {},
-    /**
-     * From something that floats at the bottom of the screen, frosted as the window is: it goes up from there, in the time
-     * the bar's button takes to open.
-     */
-    upwards: Boolean = false,
+    place: PillWindowPlace = PillWindowPlace.Over,
     header: (@Composable (open: () -> Float) -> Unit)? = null,
     content: @Composable ColumnScope.(PillWindowControl) -> Unit
 ) {
@@ -186,20 +201,24 @@ fun PillWindow(
     Dialog(onDismissRequest = { dismiss[0]() }, properties = flyingWindowProperties()) {
         BareWindow()
         LocalPlatformGlass.current.NoOverlayBlur()
-        RedesignText { Grown(origin, start, colors, radius, title, face, onClosed, upwards, header, { dismiss[0] = it }, content) }
+        RedesignText { Grown(origin, start, colors, radius, title, face, onClosed, place, header, { dismiss[0] = it }, content) }
     }
 }
 
 @Composable
 private fun Grown(
     origin: PillOrigin, start: Rect, colors: RedesignColors, radius: Dp, title: String, face: @Composable () -> Unit, onClosed: () -> Unit,
-    upwards: Boolean, header: (@Composable (open: () -> Float) -> Unit)?, onDismiss: (() -> Unit) -> Unit,
+    place: PillWindowPlace, header: (@Composable (open: () -> Float) -> Unit)?, onDismiss: (() -> Unit) -> Unit,
     content: @Composable ColumnScope.(PillWindowControl) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val still = rememberReduceMotion()
     val keyboard = LocalSoftwareKeyboardController.current
     val density = LocalDensity.current
+    val upwards = place == PillWindowPlace.Up
+    val centered = place == PillWindowPlace.Center
+    /** It crosses the screen instead of opening where it is. */
+    val travels = upwards || centered
 
     /** Where this window is on the screen, and the place to go back to. */
     var where by remember { mutableStateOf<Offset?>(null) }
@@ -227,8 +246,8 @@ private fun Grown(
             return@LaunchedEffect
         }
         launch { veil.animateTo(1f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Open)) }
-        launch { words.animateTo(1f, if (upwards) tween(240, delayMillis = 110, easing = LinearEasing) else tween(120, delayMillis = 70, easing = LinearEasing)) }
-        if (upwards) grown.animateTo(1f, tween(RedesignMotion.PAGE, easing = RedesignMotion.spatial(colors.material)))
+        launch { words.animateTo(1f, if (travels) tween(240, delayMillis = 110, easing = LinearEasing) else tween(120, delayMillis = 70, easing = LinearEasing)) }
+        if (travels) grown.animateTo(1f, tween(RedesignMotion.PAGE, easing = RedesignMotion.spatial(colors.material)))
         else grown.animateTo(1f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Open))
     }
     DisposableEffect(Unit) { onDispose { origin.end() } }
@@ -257,11 +276,20 @@ private fun Grown(
                     // What was saved may change the pill a moment later: the window follows it
                     val follow = launch { while (true) { withFrameNanos {}; origin.bounds()?.let { if (it != home) home = it } } }
                     if (!still) coroutineScope {
-                        val length = if (upwards) 260 else RedesignMotion.CLOSE
+                        val length = when (place) {
+                            PillWindowPlace.Over -> RedesignMotion.CLOSE
+                            PillWindowPlace.Up -> 260
+                            PillWindowPlace.Center -> RedesignMotion.BACK
+                        }
+                        val easing = when (place) {
+                            PillWindowPlace.Over -> CloseEasing
+                            PillWindowPlace.Up -> RedesignMotion.Leave
+                            PillWindowPlace.Center -> RedesignMotion.Back
+                        }
                         launch { veil.animateTo(0f, tween(length, easing = RedesignMotion.Leave)) }
                         launch { words.animateTo(0f, tween(100, easing = LinearEasing)) }
                         if (back == null) launch { there.animateTo(0f, tween(length, easing = RedesignMotion.Leave)) }
-                        else launch { grown.animateTo(0f, tween(length, easing = if (upwards) RedesignMotion.Leave else CloseEasing)) }
+                        else launch { grown.animateTo(0f, tween(length, easing = easing)) }
                     }
                     follow.cancel()
                     goAway()
@@ -293,7 +321,7 @@ private fun Grown(
 
     BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { where = it.positionOnScreen() }) {
         val screen = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-        val inset = if (upwards) 0.dp else maxOf(8.dp, OpenRadius - radius)
+        val inset = if (travels) 0.dp else maxOf(8.dp, OpenRadius - radius)
         /** How tall the open window is, as it was last measured. */
         val full = remember { floatArrayOf(0f) }
         // iOS pushes the whole window up for a field the keyboard would cover: the window stays where it is on the screen
@@ -304,15 +332,27 @@ private fun Grown(
         val (left, width) = with(density) {
             val margin = Redesign.Margin.toPx()
             val at = start.translate(-(where ?: Offset.Zero))
-            val side = if (upwards) FloatingWindowSide.toPx() else maxOf(SideEdge.toPx(), minOf(margin, at.left) - inset.toPx())
-            val wide = minOf(screen.width - side * 2, MaxWindowWidth.toPx())
-            val x = if (upwards) at.right - wide else at.left - inset.toPx()
+            val side = when (place) {
+                PillWindowPlace.Over -> maxOf(SideEdge.toPx(), minOf(margin, at.left) - inset.toPx())
+                PillWindowPlace.Up -> FloatingWindowSide.toPx()
+                PillWindowPlace.Center -> CenteredWindowSide.toPx()
+            }
+            val wide = minOf(screen.width - side * 2, (if (centered) MaxCenteredWidth else MaxWindowWidth).toPx())
+            val x = when (place) {
+                PillWindowPlace.Over -> at.left - inset.toPx()
+                PillWindowPlace.Up -> at.right - wide
+                PillWindowPlace.Center -> (screen.width - wide) / 2
+            }
             x.coerceIn(side, maxOf(side, screen.width - side - wide)).let { if (wide >= screen.width - side * 2) side else it } to wide
         }
         fun rect(): Rect {
             val from = home.translate(-(where ?: Offset.Zero))
             val ins = with(density) { inset.toPx() }
-            val y = (if (upwards) from.bottom - full[0] else from.top - ins).coerceAtMost(bottom() - full[0]).coerceAtLeast(top())
+            val y = when (place) {
+                PillWindowPlace.Over -> from.top - ins
+                PillWindowPlace.Up -> from.bottom - full[0]
+                PillWindowPlace.Center -> (screen.height - full[0]) / 2 - pushed()
+            }.coerceAtMost(bottom() - full[0]).coerceAtLeast(top())
             val t = grown.value
             return Rect(lerp(from.left, left, t), lerp(from.top, y, t), lerp(from.right, left + width, t), lerp(from.bottom, y + full[0], t))
         }
@@ -372,7 +412,9 @@ private fun Grown(
             layout(now.width.roundToInt().coerceAtLeast(0), now.height.roundToInt().coerceAtLeast(0)) {
                 val moved = (ins * grown.value).roundToInt()
                 shownBody.place(0, headRoom)
-                shownPill.place(moved, moved)
+                // Going across the screen its words keep to the middle of what is opening
+                if (centered) shownPill.place((now.width.roundToInt() - shownPill.width) / 2, (now.height.roundToInt() - shownPill.height) / 2)
+                else shownPill.place(moved, moved)
                 shownHead?.place(moved, moved)
             }
         }

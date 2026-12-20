@@ -1,11 +1,24 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import com.emanuel5014.trainable.ui.redesign.themedControl
+import com.emanuel5014.trainable.ui.redesign.TopActionIcon
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.PillWindowPlace
+import com.emanuel5014.trainable.ui.redesign.PillWindow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -69,10 +82,7 @@ import com.emanuel5014.trainable.ui.redesign.DialogButtons
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
 import com.emanuel5014.trainable.ui.redesign.RedesignDialog
 import com.emanuel5014.trainable.ui.redesign.RedesignField
-import com.emanuel5014.trainable.ui.redesign.RedesignSheet
-import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.SheetRows
-import com.emanuel5014.trainable.ui.redesign.SheetTitle
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.util.RestSeconds
 import com.emanuel5014.trainable.util.WeightUnitConverter
@@ -225,29 +235,7 @@ fun WorkoutDialogs(
         )
     }
 
-    if (ui.showWarmupTimerDialog) RedesignSheet(
-        colors, { ui.showWarmupTimerDialog = false },
-        header = { SheetTitle(stringResource(Res.string.warmup_timer), colors) },
-        footer = { close ->
-            SheetButton(stringResource(Res.string.start), colors, Modifier.weight(1f), Icons.Rounded.PlayArrow, main = true) {
-                viewModel.startWarmupTimer(ui.warmupTimerDuration)
-                close()
-            }
-        }
-    ) {
-        Text(
-            // One countdown at a time: starting this one ends the rest
-            listOfNotNull(
-                stringResource(Res.string.warmup_timer_description), if (state.restTimerEndTime != null) stringResource(Res.string.warmup_stops_rest) else null
-            ).joinToString("\n"),
-            fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, color = colors.onVariant, modifier = Modifier.padding(horizontal = 6.dp)
-        )
-        SheetRows(colors) {
-            RestStrip(
-                ui.warmupTimerDuration, { ui.warmupTimerDuration = it }, colors, stringResource(Res.string.duration), RestSeconds.WARMUP_STEPS
-            )
-        }
-    }
+    WarmupWindow(state, ui, viewModel, colors)
 
     if (ui.showPlateSheet && activeSet != null) {
         currentExState?.let { exState ->
@@ -497,5 +485,47 @@ internal fun daysAgoText(timestamp: Long): String {
         days <= 0 -> stringResource(Res.string.today)
         days == 1 -> stringResource(Res.string.yesterday)
         else -> pluralStringResource(Res.plurals.days_ago, days, days)
+    }
+}
+
+/** The timer of the warm-up: its button opens into the window in the middle of the screen, which closes back into it. */
+@Composable
+private fun WarmupWindow(state: WorkoutState, ui: WorkoutScreenUiState, viewModel: WorkoutModel, colors: RedesignColors) {
+    val title = stringResource(Res.string.warmup_timer)
+    PillWindow(
+        ui.warmupOrigin, colors, radius = Redesign.TopControl / 2, title = title, place = PillWindowPlace.Center,
+        face = {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Timer, contentDescription = null, tint = colors.themedControl().ink, modifier = Modifier.size(TopActionIcon))
+            }
+        }
+    ) { window ->
+        // One countdown at a time: starting this one ends the rest. As it was on opening: it stays the same while it closes
+        val stopsRest = remember { state.restTimerEndTime != null }
+        Column(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                title, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = colors.on, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 6.dp).semantics { heading() }
+            )
+            Text(
+                listOfNotNull(
+                    stringResource(Res.string.warmup_timer_description), if (stopsRest) stringResource(Res.string.warmup_stops_rest) else null
+                ).joinToString("\n"),
+                fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.onVariant, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 6.dp)
+            )
+            SheetRows(colors, Modifier.padding(vertical = 10.dp)) {
+                RestStrip(
+                    ui.warmupTimerDuration, { ui.warmupTimerDuration = it }, colors, stringResource(Res.string.duration), RestSeconds.WARMUP_STEPS
+                )
+            }
+            DialogButtons(
+                stringResource(Res.string.start), colors, onDismiss = { window.close() },
+                onConfirm = { window.close { viewModel.startWarmupTimer(ui.warmupTimerDuration) } }
+            )
+        }
     }
 }

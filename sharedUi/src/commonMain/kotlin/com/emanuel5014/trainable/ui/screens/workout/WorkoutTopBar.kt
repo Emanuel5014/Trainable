@@ -123,9 +123,9 @@ private fun WorkoutActions(state: WorkoutState, ui: WorkoutScreenUiState, colors
     }
     TopActions(
         listOf(
-            TopAction(Icons.Rounded.Timer, stringResource(Res.string.warmup_timer)) {
+            TopAction(Icons.Rounded.Timer, stringResource(Res.string.warmup_timer), origin = ui.warmupOrigin) {
                 ui.warmupTimerDuration = state.lastWarmupSeconds
-                ui.showWarmupTimerDialog = true
+                ui.warmupOrigin.start()
             },
             TopAction(Icons.Rounded.DeleteOutline, delete, tint = colors.alive, onClick = onDelete)
         ),
@@ -179,7 +179,7 @@ private fun WorkoutName(
 private fun NameLine(state: WorkoutState, open: Boolean, colors: RedesignColors, modifier: Modifier = Modifier) = Row(
     modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
 ) {
-    PageEyebrow(state.title.displayText(), colors, Modifier.weight(1f, fill = false))
+    PageEyebrow(state.title.displayText(), colors, Modifier.weight(1f, fill = false), large = true)
     if (state.isDeload) {
         DeloadBadge(showIcon = false)
         Text(

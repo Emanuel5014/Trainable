@@ -40,6 +40,7 @@ import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -177,6 +178,7 @@ fun BottomNavBarGlass(
         contentAlignment = Alignment.CenterStart
     ) {
         val cellWidth = (maxWidth - GlassBarPadding * 2) / items.size
+        val labels = rememberNavLabelStyle(items, cellWidth).copy(fontWeight = FontWeight(650))
 
         // The bar: the tabs in their neutral colour on a lens of glass
         Row(
@@ -206,6 +208,7 @@ fun BottomNavBarGlass(
                     item = item,
                     tint = OnSurface.copy(alpha = 0.85f),
                     scale = tabScale,
+                    style = labels,
                     modifier = Modifier.clickable(
                         interactionSource = interactionSources[index],
                         indication = null
@@ -244,7 +247,7 @@ fun BottomNavBarGlass(
                 .padding(horizontal = GlassBarPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            items.forEach { item -> GlassTab(item = item, tint = Primary, scale = tabScale) }
+            items.forEach { item -> GlassTab(item = item, tint = Primary, scale = tabScale, style = labels) }
         }
 
         // The capsule on the selected tab, as large as the floating bar's pill; it becomes a drop of glass while held
@@ -286,6 +289,7 @@ private fun RowScope.GlassTab(
     item: LocalizedNavItem,
     tint: Color,
     scale: () -> Float,
+    style: TextStyle,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -309,12 +313,7 @@ private fun RowScope.GlassTab(
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = item.title,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontSize = 11.sp,
-                lineHeight = 13.sp,
-                fontWeight = FontWeight(650),
-                letterSpacing = 0.1.sp
-            ),
+            style = style,
             color = tint,
             maxLines = 1
         )

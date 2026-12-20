@@ -85,6 +85,7 @@ import androidx.compose.ui.util.lerp
 import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.ui.glass.actionGlass
 import com.emanuel5014.trainable.ui.redesign.PivotMath
+import com.emanuel5014.trainable.ui.redesign.PillWindowPlace
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.ui.redesign.pressShrink
@@ -96,8 +97,8 @@ import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import com.emanuel5014.trainable.ui.components.LocalHapticsSetting
 import kotlin.math.roundToInt
 
-private val LabelPadding = 18.dp
-private val IconSize = 20.dp
+private val LabelPadding = FloatingNavBar.ActionPadding
+private val IconSize = FloatingNavBar.ActionIcon
 private val IconGap = 8.dp
 
 /** What the button says; null in a section without an action. */
@@ -217,9 +218,9 @@ private fun FaceContent(face: ButtonFace, full: Float, ink: Color, style: TextSt
 
 @Composable
 private fun buttonStyle(): TextStyle =
-    MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight(650), letterSpacing = 0.sp)
+    MaterialTheme.typography.labelLarge.copy(fontSize = FloatingNavBar.ActionText, lineHeight = 22.sp, fontWeight = FontWeight(650), letterSpacing = 0.sp)
 
-/** 48 high, as wide as its words: full colour in Ritmo, the primary container in Material. [target] null sends it away. */
+/** 56 high, as wide as its words: full colour in Ritmo, the primary container in Material. [target] null sends it away. */
 @Composable
 internal fun NavActionButton(
     target: ButtonFace?,
@@ -453,7 +454,7 @@ private fun MenuRows(items: List<NavBarMenuItem>, colors: RedesignColors, entran
 private fun AskName(origin: PillOrigin, item: NavBarMenuItem, ask: NavBarAsk, items: List<NavBarMenuItem>, colors: RedesignColors, onDone: () -> Unit) {
     var name by remember(item) { mutableStateOf("") }
     PillWindow(
-        origin, colors, radius = MenuRadius, title = ask.title, upwards = true,
+        origin, colors, radius = MenuRadius, title = ask.title, place = PillWindowPlace.Up,
         face = { MenuRows(items, colors, entrance = { 1f }, onPick = {}) },
         onClosed = { name = "" }
     ) { window ->

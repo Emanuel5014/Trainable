@@ -13,6 +13,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -171,81 +172,79 @@ fun BottomNavBarFlo(
                     }
                     .padding(horizontal = BarPadding, vertical = BarPadding)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    items.forEachIndexed { index, item ->
-                        val interactionSource = remember { MutableInteractionSource() }
-                        val isPressed by interactionSource.collectIsPressedAsState()
+                BoxWithConstraints {
+                    val labels = rememberNavLabelStyle(items, maxWidth / items.size)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        items.forEachIndexed { index, item ->
+                            val interactionSource = remember { MutableInteractionSource() }
+                            val isPressed by interactionSource.collectIsPressedAsState()
 
-                        // 1 with the pill right on this item, fading to 0 one item away: tint and weight
-                        // follow it, so the item lights up as the pill passes
-                        val proximity by remember(index) {
-                            derivedStateOf { NavPillMath.proximity(pillState.position, index) }
-                        }
-                        val itemTint = lerpColor(colors.onVariant, pillInk, proximity)
+                            // 1 with the pill right on this item, fading to 0 one item away: tint and weight
+                            // follow it, so the item lights up as the pill passes
+                            val proximity by remember(index) {
+                                derivedStateOf { NavPillMath.proximity(pillState.position, index) }
+                            }
+                            val itemTint = lerpColor(colors.onVariant, pillInk, proximity)
 
-                        // Squeeze feedback on press, snapping back with a spring
-                        val pressScale by animateFloatAsState(
-                            targetValue = if (isPressed) 0.92f else 1f,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessHigh
-                            ),
-                            label = "pressScale"
-                        )
+                            // Squeeze feedback on press, snapping back with a spring
+                            val pressScale by animateFloatAsState(
+                                targetValue = if (isPressed) 0.92f else 1f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = Spring.StiffnessHigh
+                                ),
+                                label = "pressScale"
+                            )
 
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(FloatingNavBar.Height - BarPadding * 2)
-                                .clip(ShapeFull)
-                                .clickable(
-                                    interactionSource = interactionSource,
-                                    indication = null
-                                ) {
-                                    if (!isOnMainTabs || index != pagerState.targetPage) {
-                                        if (hapticEnabled) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        }
-                                        if (!isOnMainTabs) {
-                                            navController.navigate(MainTabs) {
-                                                launchSingleTop = true
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(FloatingNavBar.Height - BarPadding * 2)
+                                    .clip(ShapeFull)
+                                    .clickable(
+                                        interactionSource = interactionSource,
+                                        indication = null
+                                    ) {
+                                        if (!isOnMainTabs || index != pagerState.targetPage) {
+                                            if (hapticEnabled) {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                             }
+                                            if (!isOnMainTabs) {
+                                                navController.navigate(MainTabs) {
+                                                    launchSingleTop = true
+                                                }
+                                            }
+                                            pillState.settleOn(index)
                                         }
-                                        pillState.settleOn(index)
                                     }
-                                }
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.scale(pressScale)
                             ) {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = item.title,
-                                    tint = itemTint,
-                                    modifier = Modifier.size(FloatingNavBar.IconSize)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.scale(pressScale)
+                                ) {
+                                    Icon(
+                                        imageVector = item.icon,
+                                        contentDescription = item.title,
+                                        tint = itemTint,
+                                        modifier = Modifier.size(FloatingNavBar.IconSize)
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(2.dp))
+
+                                Text(
+                                    text = item.title,
+                                    style = labels.copy(fontWeight = FontWeight(lerp(650, 750, proximity))),
+                                    color = itemTint,
+                                    maxLines = 1
                                 )
                             }
-
-                            Spacer(modifier = Modifier.height(2.dp))
-
-                            Text(
-                                text = item.title,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontSize = 11.sp,
-                                    lineHeight = 13.sp,
-                                    fontWeight = FontWeight(lerp(650, 750, proximity)),
-                                    letterSpacing = 0.1.sp
-                                ),
-                                color = itemTint,
-                                maxLines = 1
-                            )
                         }
                     }
                 }
