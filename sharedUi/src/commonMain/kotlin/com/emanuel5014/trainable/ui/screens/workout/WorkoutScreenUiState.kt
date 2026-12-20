@@ -42,7 +42,9 @@ class WorkoutScreenUiState internal constructor(initialSessionName: String) {
     var showOrganizeSheet by mutableStateOf(false)
     /** The set of the cardio exercise on screen is being logged: its time and distance are asked. */
     var showCardioDoneSheet by mutableStateOf(false)
-    var showCancelDialog by mutableStateOf(false)
+
+    /** The bin of the top bar, which opens into its question. */
+    val cancelOrigin = PillOrigin()
     var showFinishDialog by mutableStateOf(false)
     var showRenameDialog by mutableStateOf(false)
     var newSessionName by mutableStateOf(initialSessionName)

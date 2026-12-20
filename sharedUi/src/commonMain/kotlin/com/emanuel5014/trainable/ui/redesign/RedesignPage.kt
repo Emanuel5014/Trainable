@@ -484,6 +484,8 @@ internal fun ThemedCircleButton(
     colors: RedesignColors,
     modifier: Modifier = Modifier,
     tint: Color = colors.themedControl().ink,
+    /** When it opens into a window of its own. */
+    origin: PillOrigin? = null,
     onClick: () -> Unit
 ) {
     val press = rememberRedesignPress()
@@ -494,8 +496,12 @@ internal fun ThemedCircleButton(
             else Modifier.pressShrink(press).themedSurface(colors).redesignClick(press, role = Role.Button, onClick = withButtonHaptic(onClick))
         ),
         contentAlignment = Alignment.Center
-    ) { Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(22.dp)) }
+    ) { Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.actionOrigin(origin).size(TopActionIcon)) }
 }
+
+/** The window takes the place of the whole button, and only the icon leaves the page. */
+@Composable
+private fun Modifier.actionOrigin(origin: PillOrigin?): Modifier = if (origin == null) this else fillMaxSize().pillOrigin(origin).wrapContentSize()
 
 /** A round control of the top bar; [badge], when above zero, sits on its corner. */
 @Composable
@@ -545,8 +551,10 @@ fun TopActions(actions: List<TopAction>, colors: RedesignColors, modifier: Modif
                     .redesignPress(role = Role.Button, onClick = withButtonHaptic(action.onClick)),
                 contentAlignment = Alignment.Center
             ) {
-                val place = action.origin?.let { Modifier.fillMaxSize().pillOrigin(it).wrapContentSize() } ?: Modifier
-                Icon(action.icon, contentDescription = action.description, tint = action.tint ?: ink, modifier = place.size(TopActionIcon))
+                Icon(
+                    action.icon, contentDescription = action.description, tint = action.tint ?: ink,
+                    modifier = Modifier.actionOrigin(action.origin).size(TopActionIcon)
+                )
             }
         }
     }

@@ -203,7 +203,7 @@ private fun RitmoCustomEditor(theme: ThemeSettings, onThemeChange: (ThemeSetting
     HueSlider(stringResource(Res.string.hue), hue, shown, onChange = { hue = it; moved = true }) { write(vivid(hue, vividness).toArgb()) }
     ColorSlider(
         stringResource(Res.string.ritmo_vividness), "${(vividness * 100).toInt()}%", vividness, { vividness = it; moved = true }, 0f..1f,
-        Brush.horizontalGradient(listOf(vivid(hue, 0f), vivid(hue, 1f))), shown, look
+        listOf(vivid(hue, 0f), vivid(hue, 1f)), shown, look
     ) { write(vivid(hue, vividness).toArgb()) }
     HexField(argb, onHex = ::write, modifier = Modifier.fillMaxWidth())
     PickerHint(Res.string.ritmo_custom_hint)

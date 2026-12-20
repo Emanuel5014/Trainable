@@ -116,10 +116,9 @@ fun WorkoutTopBar(
 @Composable
 private fun WorkoutActions(state: WorkoutState, ui: WorkoutScreenUiState, colors: RedesignColors, modifier: Modifier) {
     val delete = stringResource(Res.string.cancel_workout)
-    val onDelete = { ui.showCancelDialog = true }
     // The warm-up runs in the panel below, which comes with the first exercise
     if (state.totalExercises == 0 || !state.warmupTimerEnabled) {
-        return ThemedCircleButton(Icons.Rounded.DeleteOutline, delete, colors, modifier, tint = colors.alive, onClick = onDelete)
+        return ThemedCircleButton(Icons.Rounded.DeleteOutline, delete, colors, modifier, tint = colors.alive, origin = ui.cancelOrigin, onClick = ui.cancelOrigin::start)
     }
     TopActions(
         listOf(
@@ -127,7 +126,7 @@ private fun WorkoutActions(state: WorkoutState, ui: WorkoutScreenUiState, colors
                 ui.warmupTimerDuration = state.lastWarmupSeconds
                 ui.warmupOrigin.start()
             },
-            TopAction(Icons.Rounded.DeleteOutline, delete, tint = colors.alive, onClick = onDelete)
+            TopAction(Icons.Rounded.DeleteOutline, delete, tint = colors.alive, origin = ui.cancelOrigin, onClick = ui.cancelOrigin::start)
         ),
         colors, modifier, themed = true
     )
@@ -191,7 +190,7 @@ private fun NameLine(state: WorkoutState, open: Boolean, colors: RedesignColors,
 }
 
 /** The red of something live, and of what throws it away. */
-private val RedesignColors.alive: Color get() = if (dark) RitmoInk.RedDark else RitmoInk.RedLight
+internal val RedesignColors.alive: Color get() = if (dark) RitmoInk.RedDark else RitmoInk.RedLight
 
 /** How long the workout has been going, in a small capsule that breathes red inside the theme's line. */
 @Composable

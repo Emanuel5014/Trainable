@@ -43,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
@@ -257,11 +256,11 @@ private fun CustomColor(theme: ThemeSettings, start: Int, onThemeChange: (ThemeS
     HueSlider(stringResource(Res.string.hue), hue, color, onChange = { hue = it }, onFinished = ::commit)
     ColorSlider(
         stringResource(Res.string.saturation), "${(saturation * 100).toInt()}%", saturation, { saturation = it }, 0f..1f,
-        Brush.horizontalGradient(listOf(Color.fromHSV(hue, 0f, brightness), Color.fromHSV(hue, 1f, brightness))), color, colors, onFinished = ::commit
+        listOf(Color.fromHSV(hue, 0f, brightness), Color.fromHSV(hue, 1f, brightness)), color, colors, onFinished = ::commit
     )
     ColorSlider(
         stringResource(Res.string.brightness), "${(brightness * 100).toInt()}%", brightness, { brightness = it }, 0.15f..1f,
-        Brush.horizontalGradient(listOf(Color(0xFF111111), Color.fromHSV(hue, saturation, 1f))), color, colors, onFinished = ::commit
+        listOf(Color(0xFF111111), Color.fromHSV(hue, saturation, 1f)), color, colors, onFinished = ::commit
     )
     // The setup keeps to the colour itself; accents, tint and saved themes live in Settings
     if (advanced) {
@@ -318,7 +317,7 @@ private fun AdvancedColors(theme: ThemeSettings, onThemeChange: (ThemeSettings) 
                 ColorSlider(
                     stringResource(Res.string.theme_tint), if (theme.neutralTint == null) stringResource(Res.string.theme_tint_auto) else "${tint.toInt()}",
                     tint, { tint = it }, 0f..24f,
-                    Brush.horizontalGradient(listOf(Color.fromHSV(primaryHue, 0f, 0.35f), Color.fromHSV(primaryHue, 0.6f, 0.45f))),
+                    listOf(Color.fromHSV(primaryHue, 0f, 0.35f), Color.fromHSV(primaryHue, 0.6f, 0.45f)),
                     MaterialTheme.colorScheme.surfaceContainerHighest, colors
                 ) { onThemeChange(current.copy(neutralTint = tint.toInt())) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

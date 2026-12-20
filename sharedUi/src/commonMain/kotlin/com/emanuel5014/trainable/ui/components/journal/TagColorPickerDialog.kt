@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
@@ -68,11 +67,11 @@ fun TagColorPickerDialog(initialColor: Color, onDismiss: () -> Unit, onApply: (a
                 ColorSlider(stringResource(Res.string.hue), "${hue.toInt()}°", hue, { hue = it }, 0f..360f, HueTrack, color, colors)
                 ColorSlider(
                     stringResource(Res.string.saturation), "${(saturation * 100).toInt()}%", saturation, { saturation = it }, MIN_SATURATION..1f,
-                    Brush.horizontalGradient(listOf(Color.fromHSV(hue, MIN_SATURATION, brightness), Color.fromHSV(hue, 1f, brightness))), color, colors
+                    listOf(Color.fromHSV(hue, MIN_SATURATION, brightness), Color.fromHSV(hue, 1f, brightness)), color, colors
                 )
                 ColorSlider(
                     stringResource(Res.string.brightness), "${(brightness * 100).toInt()}%", brightness, { brightness = it }, MIN_BRIGHTNESS..1f,
-                    Brush.horizontalGradient(listOf(Color.fromHSV(hue, saturation, MIN_BRIGHTNESS), Color.fromHSV(hue, saturation, 1f))), color, colors
+                    listOf(Color.fromHSV(hue, saturation, MIN_BRIGHTNESS), Color.fromHSV(hue, saturation, 1f)), color, colors
                 )
             }
         }

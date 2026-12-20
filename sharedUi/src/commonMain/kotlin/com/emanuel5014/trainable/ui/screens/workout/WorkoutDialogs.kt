@@ -1,6 +1,14 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import com.emanuel5014.trainable.ui.redesign.PillWindowControl
+import com.emanuel5014.trainable.ui.redesign.PillOrigin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
 import com.emanuel5014.trainable.ui.redesign.themedControl
 import com.emanuel5014.trainable.ui.redesign.TopActionIcon
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
@@ -451,12 +459,15 @@ fun WorkoutDialogs(
         )
     }
 
-    if (ui.showCancelDialog) RedesignConfirm(
-        stringResource(Res.string.cancel_workout_title), stringResource(Res.string.cancel_workout_message), stringResource(Res.string.delete), colors,
-        onDismiss = { ui.showCancelDialog = false }, danger = true
-    ) {
-        viewModel.cancelWorkout { safeNavigateBack() }
-        ui.showCancelDialog = false
+    ActionWindow(
+        ui.cancelOrigin, Icons.Rounded.DeleteOutline, colors.alive, stringResource(Res.string.cancel_workout_title),
+        { stringResource(Res.string.cancel_workout_message) }, colors
+    ) { window ->
+        Spacer(Modifier.height(2.dp))
+        DialogButtons(
+            stringResource(Res.string.delete), colors, onDismiss = { window.close() },
+            onConfirm = { window.close(after = { viewModel.cancelWorkout { safeNavigateBack() } }) }, danger = true
+        )
     }
 
     if (ui.showFinishDialog) {
@@ -488,44 +499,54 @@ internal fun daysAgoText(timestamp: Long): String {
     }
 }
 
-/** The timer of the warm-up: its button opens into the window in the middle of the screen, which closes back into it. */
+/** The timer of the warm-up. */
 @Composable
-private fun WarmupWindow(state: WorkoutState, ui: WorkoutScreenUiState, viewModel: WorkoutModel, colors: RedesignColors) {
-    val title = stringResource(Res.string.warmup_timer)
-    PillWindow(
-        ui.warmupOrigin, colors, radius = Redesign.TopControl / 2, title = title, place = PillWindowPlace.Center,
-        face = {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Timer, contentDescription = null, tint = colors.themedControl().ink, modifier = Modifier.size(TopActionIcon))
-            }
-        }
-    ) { window ->
+private fun WarmupWindow(state: WorkoutState, ui: WorkoutScreenUiState, viewModel: WorkoutModel, colors: RedesignColors) = ActionWindow(
+    ui.warmupOrigin, Icons.Rounded.Timer, colors.themedControl().ink, stringResource(Res.string.warmup_timer),
+    text = {
         // One countdown at a time: starting this one ends the rest. As it was on opening: it stays the same while it closes
         val stopsRest = remember { state.restTimerEndTime != null }
-        Column(
-            Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                title, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = colors.on, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 6.dp).semantics { heading() }
-            )
-            Text(
-                listOfNotNull(
-                    stringResource(Res.string.warmup_timer_description), if (stopsRest) stringResource(Res.string.warmup_stops_rest) else null
-                ).joinToString("\n"),
-                fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.onVariant, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 6.dp)
-            )
-            SheetRows(colors, Modifier.padding(vertical = 10.dp)) {
-                RestStrip(
-                    ui.warmupTimerDuration, { ui.warmupTimerDuration = it }, colors, stringResource(Res.string.duration), RestSeconds.WARMUP_STEPS
-                )
-            }
-            DialogButtons(
-                stringResource(Res.string.start), colors, onDismiss = { window.close() },
-                onConfirm = { window.close { viewModel.startWarmupTimer(ui.warmupTimerDuration) } }
-            )
-        }
+        listOfNotNull(
+            stringResource(Res.string.warmup_timer_description), if (stopsRest) stringResource(Res.string.warmup_stops_rest) else null
+        ).joinToString("\n")
+    },
+    colors
+) { window ->
+    SheetRows(colors, Modifier.padding(vertical = 10.dp)) {
+        RestStrip(ui.warmupTimerDuration, { ui.warmupTimerDuration = it }, colors, stringResource(Res.string.duration), RestSeconds.WARMUP_STEPS)
+    }
+    DialogButtons(
+        stringResource(Res.string.start), colors, onDismiss = { window.close() },
+        onConfirm = { window.close { viewModel.startWarmupTimer(ui.warmupTimerDuration) } }
+    )
+}
+
+/** A button of the top bar that opens into a window in the middle of the screen, which closes back into it. */
+@Composable
+private fun ActionWindow(
+    origin: PillOrigin,
+    icon: ImageVector,
+    tint: Color,
+    title: String,
+    text: @Composable () -> String,
+    colors: RedesignColors,
+    content: @Composable ColumnScope.(PillWindowControl) -> Unit
+) = PillWindow(
+    origin, colors, radius = Redesign.TopControl / 2, title = title, place = PillWindowPlace.Center,
+    face = { Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(TopActionIcon)) } }
+) { window ->
+    Column(
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            title, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = colors.on, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 6.dp).semantics { heading() }
+        )
+        Text(
+            text(), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.onVariant, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 6.dp)
+        )
+        content(window)
     }
 }
