@@ -100,6 +100,7 @@ class ModelDownloadService : Service() {
                     stopSelf()
                     return@launch
                 }
+                modelFileManager.deleteIfStale(variant)
 
                 val request = Request.Builder()
                     .url(variant.downloadUrl)

@@ -138,6 +138,7 @@ class ModelDownloadManager @Inject constructor(
             userPrefsRepository.setAiModelVariant(variant.id)
             return
         }
+        modelFileManager.deleteIfStale(variant)
 
         if (!modelFileManager.hasRoomFor(sizeBytes)) {
             _importError.value = ModelImportError.NotEnoughSpace(modelFileManager.spaceNeededFor(sizeBytes))
