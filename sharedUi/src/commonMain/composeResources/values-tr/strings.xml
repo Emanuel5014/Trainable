@@ -693,7 +693,6 @@
     <string name="timer_notifications">Sayaç Bildirimleri</string>
     <string name="timer_notifications_desc">Dinlenme sayacını ve EMOM turlarını sistem bildirimlerinde göster</string>
     <string name="vibration_default">Varsayılan</string>
-    <string name="vibration_seconds">%1$d saniye</string>
     <string name="warmup_timer">Isınma Sayacı</string>
     <string name="warmup_timer_settings_desc">Antrenman sırasında ısınma sayacı düğmesini göster</string>
 
@@ -1464,7 +1463,6 @@
     <string name="nextcloud_wifi_only">Yalnızca Wi-Fi</string>
     <string name="nextcloud_wifi_only_desc">Yedekleri Nextcloud'a yalnızca Wi-Fi bağlıyken yükle</string>
     <string name="onboarding_nextcloud_desc">İsteğe bağlı: verilerinin bir kopyasını telefonun dışında tutmak veya yeni bir cihaza geri yüklemek için kendi Nextcloud hesabını bağla.</string>
-    <string name="onboarding_nextcloud_title">Senin bulutun,\nsenin yedeklerin.</string>
     <string name="restore_action">Geri Yükle</string>
     <string name="storage_location">Depolama Konumu</string>
     <string name="with_images">Görsellerle</string>
@@ -1499,7 +1497,6 @@
     <string name="onboarding_group_exercises">Egzersizler ve jestler</string>
     <string name="onboarding_group_journal">Günlük</string>
     <string name="onboarding_group_active">%1$d açık</string>
-    <string name="onboarding_rpe_scale">Ölçek</string>
     <string name="onboarding_step_seconds">Adım</string>
     <string name="onboarding_media_size_small">Küçük</string>
     <string name="onboarding_media_size_large">Büyük</string>
@@ -1526,9 +1523,6 @@
     <string name="onboarding_ai_toggle_title">Yapay Zeka Program Tarayıcıyı Etkinleştir</string>
     <string name="onboarding_ai_toggle_desc">Fotoğraflardan setleri, tekrarları ve egzersizleri ayrıştırmak için yerel bir model kullanır.</string>
     <string name="onboarding_ai_download_note">Modeli şimdi veya daha sonra istediğin zaman Ayarlar'dan indirebilirsin.</string>
-    <string name="backup_enabled_short">Açık</string>
-    <string name="onboarding_goal_less">Bir antrenman az</string>
-    <string name="onboarding_goal_more">Bir antrenman fazla</string>
     <string name="onboarding_goal_label">Haftalık antrenman sayısı</string>
     <string name="onboarding_ai_scan_title">Antrenman\nkağıtlarını tara.</string>
     <string name="onboarding_ai_scan_desc">Bir fotoğraftan setleri, tekrarları ve egzersizleri okur; bu telefonda ya da kendi sağlayıcınla.</string>
@@ -2335,4 +2329,15 @@
     <string name="cardio_start_title">Bugün ne yapıyorsun?</string>
     <string name="cardio_start_text">Aktiviteyi seç: kronometre başlar, süreyi ve mesafeyi kaydedersin.</string>
     <string name="cardio_start_all">Tüm aktiviteler</string>
+    <string name="onboarding_eyebrow_features">Özellikler</string>
+    <string name="onboarding_eyebrow_summary">Özet</string>
+    <string name="onboarding_alerts_desc">Zamanlayıcılar, süren antrenman ve üyelik bitiş tarihi.</string>
+    <string name="onboarding_backup_desc">Telefonunda bir kopya ve istersen kendi bulutunda bir tane daha.</string>
+    <string name="onboarding_ready_desc">O adıma dönmek için bir satıra dokun.</string>
+    <string name="look_notice_title">Stilini seç</string>
+    <string name="look_notice_text">Trainable yeniden tasarlandı. Renklerin eskisi gibi kaldı: böyle devam edebilir ya da yeni stil Ritmo'ya geçebilirsin.</string>
+    <string name="look_notice_hint">Uygulama varsayılan ayarları etrafında tasarlandı ama senin: %1$s › %2$s bölümünden istediğin zaman her şeyi değiştir.</string>
+    <string name="look_notice_new">Yeni</string>
+    <string name="look_notice_kept">Şu anki stilin</string>
+    <string name="look_notice_use">%1$s kullan</string>
 </resources>

@@ -111,6 +111,8 @@ class UserPreferencesRepository(
         val THEME_SAVED = stringPreferencesKey("theme_saved")
         /** [LookMigration] has looked at what the app looked like before the two styles. */
         val LOOK_CHECKED = booleanPreferencesKey("look_checked")
+        // Only while whoever comes from before the two styles has still to be told about them (LookMigration); not in backups
+        val NEW_LOOK_NOTICE = booleanPreferencesKey("new_look_notice")
         // Ritmo or Material 3 (2026-12): unset reads as Ritmo
         val APP_STYLE = intPreferencesKey("app_style")
         val RITMO_PALETTE = intPreferencesKey("ritmo_palette")
@@ -511,6 +513,13 @@ class UserPreferencesRepository(
         }
 
     /** Whether the theme's colours glow behind a workout; without them its page is plain. */
+    /** Whether to tell about the new style, once, whoever had the app before it. */
+    val newLookNotice: Flow<Boolean> = dataStore.data.map { it[NEW_LOOK_NOTICE] ?: false }.distinctUntilChanged()
+
+    suspend fun newLookNoticeSeen() {
+        dataStore.edit { it.remove(NEW_LOOK_NOTICE) }
+    }
+
     val workoutGlow: Flow<Boolean> = dataStore.data.map { it[WORKOUT_GLOW] ?: true }.distinctUntilChanged()
 
     suspend fun setWorkoutGlow(enabled: Boolean) {

@@ -4,7 +4,6 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -13,14 +12,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.emanuel5014.trainable.MainActivity
 import com.emanuel5014.trainable.R
 import com.emanuel5014.trainable.data.ai.AiModelVariant
 import com.emanuel5014.trainable.data.remote.nextcloud.NextcloudBackupFile
-import com.emanuel5014.trainable.ui.components.shared.ModelImportOption
+import com.emanuel5014.trainable.ui.components.shared.message
+import com.emanuel5014.trainable.ui.components.shared.rememberModelPicker
 import com.emanuel5014.trainable.ui.screens.settings.AiProvidersViewModel
 import com.emanuel5014.trainable.ui.screens.settings.LanguageSheet
 import com.emanuel5014.trainable.ui.screens.settings.languageName
@@ -124,6 +123,9 @@ fun OnboardingScreen(
         disconnect = { viewModel.disconnectNextcloud() }
     )
 
+    val pickModel = rememberModelPicker { viewModel.importAiModel(it) }
+    // An error left by an earlier visit is no news now
+    LaunchedEffect(Unit) { viewModel.clearAiModelImportError() }
     val local = if (viewModel.aiDeviceSupported) {
         OnboardingLocalAi(
             variants = AiModelVariant.entries,
@@ -132,16 +134,12 @@ fun OnboardingScreen(
             status = aiModelStatus,
             onDownload = { viewModel.downloadAiModel() },
             onCancel = { viewModel.cancelAiModelDownload() },
-            importOption = {
-                // An error left by an earlier visit is no news now
-                LaunchedEffect(Unit) { viewModel.clearAiModelImportError() }
-                ModelImportOption(
-                    error = aiModelImportError,
-                    onPicked = { viewModel.importAiModel(it) },
-                    onClearError = { viewModel.clearAiModelImportError() },
-                    centered = true
-                )
-            }
+            onImport = {
+                viewModel.clearAiModelImportError()
+                pickModel()
+            },
+            importNote = stringResource(R.string.ai_model_import_note),
+            importError = aiModelImportError?.message()
         )
     } else null
     // The check allows 5.0 GB because a "6 GB" phone reports about 5.5; the user reads the box size
@@ -168,7 +166,6 @@ fun OnboardingScreen(
                 viewModel.loadNextcloudBackups()
             }
         ),
-        nextcloudConnected = connectedNextcloudUser != null,
         dataLocal = {
             LocalBackupBody(
                 autoBackupEnabled = autoBackupEnabled,
@@ -199,7 +196,6 @@ fun OnboardingScreen(
                 onWifiOnlyChange = { nextcloudWifiOnly = it }
             )
         },
-        logo = { modifier, tint -> Icon(painterResource(R.drawable.ic_app_logo), null, modifier, tint = tint) },
         onNotificationsPageLeft = { timer, membership ->
             if ((timer || membership) && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
                 context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED

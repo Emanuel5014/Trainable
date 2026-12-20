@@ -696,7 +696,6 @@
     <string name="timer_notifications">Notifiche Timer</string>
     <string name="timer_notifications_desc">Mostra il timer di riposo e i round EMOM nelle notifiche di sistema</string>
     <string name="vibration_default">Predefinita</string>
-    <string name="vibration_seconds">%1$d secondi</string>
     <string name="warmup_timer">Timer riscaldamento</string>
     <string name="warmup_timer_settings_desc">Mostra il pulsante timer riscaldamento durante l'allenamento</string>
 
@@ -1468,7 +1467,6 @@
     <string name="nextcloud_wifi_only">Solo Wi-Fi</string>
     <string name="nextcloud_wifi_only_desc">Carica i backup su Nextcloud solo se connesso a una rete Wi-Fi</string>
     <string name="onboarding_nextcloud_desc">Facoltativo: collega il tuo Nextcloud per tenere una copia dei dati fuori da questo telefono o per ripristinarli su uno nuovo.</string>
-    <string name="onboarding_nextcloud_title">Il tuo cloud,\ni tuoi backup.</string>
     <string name="restore_action">Ripristina</string>
     <string name="storage_location">Posizione Archiviazione</string>
     <string name="with_images">Con immagini</string>
@@ -1503,7 +1501,6 @@
     <string name="onboarding_group_exercises">Esercizi e gesti</string>
     <string name="onboarding_group_journal">Diario</string>
     <string name="onboarding_group_active">%1$d attive</string>
-    <string name="onboarding_rpe_scale">Scala</string>
     <string name="onboarding_step_seconds">Passo</string>
     <string name="onboarding_media_size_small">Piccole</string>
     <string name="onboarding_media_size_large">Grandi</string>
@@ -1530,9 +1527,6 @@
     <string name="onboarding_ai_toggle_title">Abilita Scanner Schede IA</string>
     <string name="onboarding_ai_toggle_desc">Usa un modello locale per estrarre serie, ripetizioni ed esercizi dalle foto.</string>
     <string name="onboarding_ai_download_note">Puoi scaricare il modello ora oppure in qualsiasi momento dalle Impostazioni.</string>
-    <string name="backup_enabled_short">Attivo</string>
-    <string name="onboarding_goal_less">Un allenamento in meno</string>
-    <string name="onboarding_goal_more">Un allenamento in più</string>
     <string name="onboarding_goal_label">Allenamenti a settimana</string>
     <string name="onboarding_ai_scan_title">Scansiona\nle tue schede.</string>
     <string name="onboarding_ai_scan_desc">Legge serie, ripetizioni ed esercizi da una foto, sul telefono o con un tuo provider.</string>
@@ -2364,4 +2358,15 @@
     <string name="cardio_start_title">Cosa fai oggi?</string>
     <string name="cardio_start_text">Scegli l'attività: parte il cronometro e registri durata e distanza.</string>
     <string name="cardio_start_all">Tutte le attività</string>
+    <string name="onboarding_eyebrow_features">Funzioni</string>
+    <string name="onboarding_eyebrow_summary">Riepilogo</string>
+    <string name="onboarding_alerts_desc">Timer, allenamento in corso e scadenza dell'abbonamento.</string>
+    <string name="onboarding_backup_desc">Una copia sul telefono e, se vuoi, una sul tuo cloud.</string>
+    <string name="onboarding_ready_desc">Tocca una riga per tornare a quel passo.</string>
+    <string name="look_notice_title">Scegli il tuo stile</string>
+    <string name="look_notice_text">Trainable è stata ridisegnata. I tuoi colori sono rimasti quelli di prima: puoi restare così o passare a Ritmo, il nuovo stile.</string>
+    <string name="look_notice_hint">L'app è disegnata attorno alle impostazioni predefinite, ma è tua: cambi tutto quando vuoi in %1$s › %2$s.</string>
+    <string name="look_notice_new">Nuovo</string>
+    <string name="look_notice_kept">Quello che hai ora</string>
+    <string name="look_notice_use">Usa %1$s</string>
 </resources>

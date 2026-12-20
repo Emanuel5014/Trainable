@@ -5,6 +5,7 @@ import com.emanuel5014.trainable.ui.redesign.LocalFrost
 import com.emanuel5014.trainable.data.model.ScreenBackground
 import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
 import com.emanuel5014.trainable.ui.screens.settings.LocalScreenBackground
+import com.emanuel5014.trainable.ui.screens.settings.NewLookNotice
 import com.emanuel5014.trainable.ui.guide.guideCover
 import com.emanuel5014.trainable.ui.guide.LocalGuide
 import com.emanuel5014.trainable.ui.guide.GuideLayer
@@ -482,6 +483,9 @@ class MainActivity : FragmentActivity() {
                             guide = guide,
                             pagerState = pagerState
                         )
+
+                        // Over the Dashboard only, and one window at a time
+                        if (showBottomBar && !updateUi.dialogOpen && plansToImport == null) NewLookNotice(userPreferencesRepository)
                     } else {
                         OnboardingScreen(
                             onFinished = {

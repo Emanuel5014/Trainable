@@ -16,7 +16,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -310,7 +312,10 @@ private fun TrainableIosApp() {
                 IosNavGraph(dashboard = state, dashboardUi = uiState, routines = routines, history = history, analytics = analytics, navBarStyle = style, isDark = isDark)
                 IosBackupDialogs()
                 IosRoutineImportDialogs()
-                IosWhatsNewAfterUpdate()
+                // One after the other: what is new in this version, then the new style
+                var newsRead by remember { mutableStateOf(!IosWhatsNew.isUnseen()) }
+                if (newsRead) com.emanuel5014.trainable.ui.screens.settings.NewLookNotice(preferences)
+                else IosWhatsNewAfterUpdate(onDone = { newsRead = true })
             }
         }
     }

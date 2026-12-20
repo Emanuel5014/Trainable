@@ -39,19 +39,22 @@ internal object IosWhatsNew {
         ?.takeIf { releaseCoreVersion(it.version) == releaseCoreVersion(versionName) }
 }
 
-/** The sheet on the first launch after an update; nothing when this build was seen or has no notes. */
+/** The sheet on the first launch after an update; nothing when this build has no notes. [onDone] once there is nothing left to read. */
 @Composable
-internal fun IosWhatsNewAfterUpdate() {
+internal fun IosWhatsNewAfterUpdate(onDone: () -> Unit) {
     var notes by remember { mutableStateOf<ReleaseNotes?>(null) }
     LaunchedEffect(Unit) {
-        if (!IosWhatsNew.isUnseen()) return@LaunchedEffect
         val bundled = IosWhatsNew.notes()
-        if (bundled == null) IosWhatsNew.markSeen() else notes = bundled
+        if (bundled == null) {
+            IosWhatsNew.markSeen()
+            onDone()
+        } else notes = bundled
     }
     notes?.let { shown ->
         IosWhatsNewSheet(shown, onDismiss = {
             IosWhatsNew.markSeen()
             notes = null
+            onDone()
         })
     }
 }

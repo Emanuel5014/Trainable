@@ -693,7 +693,6 @@
     <string name="timer_notifications">Timer Notifications</string>
     <string name="timer_notifications_desc">Show the rest timer and EMOM rounds in system notifications</string>
     <string name="vibration_default">Default</string>
-    <string name="vibration_seconds">%1$d seconds</string>
     <string name="warmup_timer">Warmup Timer</string>
     <string name="warmup_timer_settings_desc">Show warmup timer button during workout</string>
 
@@ -1464,7 +1463,6 @@
     <string name="nextcloud_wifi_only">Wi-Fi Only</string>
     <string name="nextcloud_wifi_only_desc">Upload backups to Nextcloud only when connected to Wi-Fi</string>
     <string name="onboarding_nextcloud_desc">Optional: connect your own Nextcloud to keep a copy of your data off this phone, or to restore it on a new one.</string>
-    <string name="onboarding_nextcloud_title">Your cloud,\nyour backups.</string>
     <string name="restore_action">Restore</string>
     <string name="storage_location">Storage Location</string>
     <string name="with_images">With images</string>
@@ -1499,7 +1497,6 @@
     <string name="onboarding_group_exercises">Exercises and gestures</string>
     <string name="onboarding_group_journal">Journal</string>
     <string name="onboarding_group_active">%1$d on</string>
-    <string name="onboarding_rpe_scale">Scale</string>
     <string name="onboarding_step_seconds">Step</string>
     <string name="onboarding_media_size_small">Small</string>
     <string name="onboarding_media_size_large">Large</string>
@@ -1526,9 +1523,6 @@
     <string name="onboarding_ai_toggle_title">Enable AI Routine Scanner</string>
     <string name="onboarding_ai_toggle_desc">Uses a local model to parse sets, reps, and exercises from photos.</string>
     <string name="onboarding_ai_download_note">You can download the model now or anytime later in Settings.</string>
-    <string name="backup_enabled_short">On</string>
-    <string name="onboarding_goal_less">One workout fewer</string>
-    <string name="onboarding_goal_more">One workout more</string>
     <string name="onboarding_goal_label">Workouts per week</string>
     <string name="onboarding_ai_scan_title">Scan your\nworkout sheets.</string>
     <string name="onboarding_ai_scan_desc">Reads sets, reps and exercises from a photo, on this phone or with your own provider.</string>
@@ -2337,4 +2331,15 @@
     <string name="cardio_start_title">What are you doing today?</string>
     <string name="cardio_start_text">Choose the activity: the timer starts and you log time and distance.</string>
     <string name="cardio_start_all">All activities</string>
+    <string name="onboarding_eyebrow_features">Features</string>
+    <string name="onboarding_eyebrow_summary">Summary</string>
+    <string name="onboarding_alerts_desc">Timers, the workout in progress and your membership expiry.</string>
+    <string name="onboarding_backup_desc">A copy on your phone and, if you like, one on your own cloud.</string>
+    <string name="onboarding_ready_desc">Tap a row to go back to that step.</string>
+    <string name="look_notice_title">Choose your style</string>
+    <string name="look_notice_text">Trainable has been redesigned. Your colours are still the ones you had: stay like this, or switch to Ritmo, the new style.</string>
+    <string name="look_notice_hint">The app is designed around its default settings, but it's yours: change everything whenever you like in %1$s › %2$s.</string>
+    <string name="look_notice_new">New</string>
+    <string name="look_notice_kept">The one you have</string>
+    <string name="look_notice_use">Use %1$s</string>
 </resources>

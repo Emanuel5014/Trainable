@@ -33,6 +33,11 @@ class OnboardingModel(
         }
     }
 
+    /** The look the app was designed with, as from Settings › Appearance. */
+    fun restoreOriginalLook() {
+        scope.launch { userPrefsRepository.restoreOriginalLook() }
+    }
+
     val navBarStyle = userPrefsRepository.navBarStyle
     val glassSettings = userPrefsRepository.glassSettings
     val screenBackground = userPrefsRepository.screenBackground

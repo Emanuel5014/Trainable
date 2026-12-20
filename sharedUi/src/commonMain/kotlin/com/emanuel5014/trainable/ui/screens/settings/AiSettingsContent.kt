@@ -102,7 +102,7 @@ fun AiSettingsContent(
 }
 
 @Composable
-private fun BetaNote() {
+internal fun BetaNote() {
     val colors = settingsColors()
     Row(
         Modifier.fillMaxWidth().padding(12.dp).background(colors.track, RoundedCornerShape(20.dp)).padding(12.dp),
@@ -118,7 +118,7 @@ private fun BetaNote() {
 
 /**
  * Which model runs on the phone, and getting it onto the phone (download or import), then deleting it. Both platforms
- * hand in their own state; [onCancel] is null for what cannot be stopped.
+ * hand in their own state; [onCancel] is null for what cannot be stopped, [onDelete] where the model only gets onto the phone.
  */
 @Composable
 fun LocalModelRow(
@@ -129,7 +129,7 @@ fun LocalModelRow(
     status: AiModelStatus,
     onDownload: () -> Unit,
     onCancel: (() -> Unit)?,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)?,
     onImport: () -> Unit,
     importNote: String,
     importError: String?
@@ -149,7 +149,7 @@ fun LocalModelRow(
                         stringResource(Res.string.ai_model_ready), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on,
                         modifier = Modifier.weight(1f)
                     )
-                    SettingsTextAction(stringResource(Res.string.ai_model_delete), danger = true) { confirmDelete = true }
+                    if (onDelete != null) SettingsTextAction(stringResource(Res.string.ai_model_delete), danger = true) { confirmDelete = true }
                 }
                 else -> {
                     val failed = status as? AiModelStatus.Error
@@ -165,7 +165,7 @@ fun LocalModelRow(
             }
         }
     }
-    if (confirmDelete) RedesignConfirm(
+    if (confirmDelete && onDelete != null) RedesignConfirm(
         stringResource(Res.string.ai_model_delete_confirm_title), stringResource(Res.string.ai_model_delete_confirm_desc), stringResource(Res.string.delete),
         rememberRedesignColors(), onDismiss = { confirmDelete = false }, danger = true
     ) {

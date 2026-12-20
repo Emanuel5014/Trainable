@@ -162,6 +162,7 @@ internal class PreviewSpot {
 private val FrameWidth = 390.dp
 private val FrameHeight = 780.dp
 private val SceneHeight = 250.dp
+internal val PreviewRatio = FrameWidth / SceneHeight
 
 /**
  * The lower part of a screen of the app, drawn by the app's own pieces (background, cards, bars, glass) with the choices

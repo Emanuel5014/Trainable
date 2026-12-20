@@ -210,7 +210,7 @@ fun BackupSettingsCards(
         BackupUi.LocalSetup -> LocalBackupSheet(state, actions, onPickFolder, close)
         BackupUi.CloudSetup -> NextcloudSetupSheet(state, actions, close)
         BackupUi.CloudAutoSetup -> NextcloudAutoBackupSheet(state, actions, close)
-        BackupUi.CloudList -> NextcloudBackupsSheet(state, actions, dateText, sizeText, onPick = { toRestore = it }, onDismiss = close)
+        BackupUi.CloudList -> NextcloudBackupsSheet(state.nextcloudBackups, state.isLoadingNextcloudBackups, actions::loadNextcloudBackups, dateText, sizeText, onPick = { toRestore = it }, onDismiss = close)
         BackupUi.CloudImages -> IncludeImagesDialog(close) { images ->
             close()
             actions.backupToNextcloud(includeImages = images)
@@ -307,12 +307,12 @@ private fun NextcloudCard(state: BackupSettingsUiState, actions: BackupSettingsA
 
 /** How often and how many: the two strips both automatic backups are set with, then whether the photos go too. */
 @Composable
-private fun BackupRhythm(
+internal fun BackupRhythmRows(
     frequency: Int, onFrequency: (Int) -> Unit,
     count: Int, onCount: (Int) -> Unit,
     images: Boolean, onImages: (Boolean) -> Unit,
     colors: RedesignColors
-) = SettingsSheetRows {
+) {
     val everyLabel = stringResource(Res.string.frequency)
     Column {
         StripTitle(everyLabel, colors, trailing = stringResource(Res.string.day_s, frequency))
@@ -352,7 +352,7 @@ private fun LocalBackupSheet(state: BackupSettingsUiState, actions: BackupSettin
         }
     ) { _ ->
         SheetText(stringResource(Res.string.configure_backup), colors)
-        BackupRhythm(frequency, { frequency = it }, count, { count = it }, images, { images = it }, colors)
+        SettingsSheetRows { BackupRhythmRows(frequency, { frequency = it }, count, { count = it }, images, { images = it }, colors) }
         FieldLabel(stringResource(Res.string.storage_location), colors)
         SheetButton(
             if (hasFolder) state.autoBackupFolderLabel.orEmpty() else stringResource(Res.string.choose_folder), colors,
@@ -383,7 +383,7 @@ private fun NextcloudAutoBackupSheet(state: BackupSettingsUiState, actions: Back
         }
     ) { _ ->
         SheetText(stringResource(Res.string.nextcloud_auto_backup_desc), colors)
-        BackupRhythm(frequency, { frequency = it }, count, { count = it }, images, { images = it }, colors)
+        SettingsSheetRows { BackupRhythmRows(frequency, { frequency = it }, count, { count = it }, images, { images = it }, colors) }
         SettingsSheetRows {
             SettingsToggleRow(
                 stringResource(Res.string.nextcloud_wifi_only), wifiOnly, { wifiOnly = it }, description = stringResource(Res.string.nextcloud_wifi_only_desc)
@@ -498,9 +498,11 @@ fun SheetResult(text: String, ok: Boolean, colors: RedesignColors) {
 }
 
 @Composable
-private fun NextcloudBackupsSheet(
-    state: BackupSettingsUiState,
-    actions: BackupSettingsActions,
+internal fun NextcloudBackupsSheet(
+    backups: List<NextcloudBackupFile>,
+    loading: Boolean,
+    /** Null where the list is read only once. */
+    onRefresh: (() -> Unit)?,
     dateText: (NextcloudBackupFile) -> String,
     sizeText: (Long) -> String,
     onPick: (NextcloudBackupFile) -> Unit,
@@ -513,19 +515,19 @@ private fun NextcloudBackupsSheet(
     ) { _ ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { SheetText(stringResource(Res.string.nextcloud_restore_picker_desc), colors) }
-            Box(
-                Modifier.size(Redesign.TopControl).redesignButton(CircleShape, colors.track, onClick = { actions.loadNextcloudBackups() }),
+            if (onRefresh != null) Box(
+                Modifier.size(Redesign.TopControl).redesignButton(CircleShape, colors.track, onClick = onRefresh),
                 contentAlignment = Alignment.Center
             ) { Icon(Icons.Rounded.Refresh, contentDescription = stringResource(Res.string.refresh), tint = colors.on, modifier = Modifier.size(22.dp)) }
         }
         when {
-            state.isLoadingNextcloudBackups -> Column(
+            loading -> Column(
                 Modifier.fillMaxWidth().padding(vertical = 56.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 CircularProgressIndicator(color = colors.accent)
                 SheetText(stringResource(Res.string.nextcloud_loading_backups), colors)
             }
-            state.nextcloudBackups.isEmpty() -> Column(
+            backups.isEmpty() -> Column(
                 Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 DialogMark(Icons.Rounded.CloudOff, colors)
@@ -534,7 +536,7 @@ private fun NextcloudBackupsSheet(
                     color = colors.on, textAlign = TextAlign.Center
                 )
             }
-            else -> state.nextcloudBackups.forEach { backup ->
+            else -> backups.forEach { backup ->
                 val date = remember(backup.name, backup.lastModifiedMillis) { dateText(backup) }
                 BackupCard(backup, date, sizeText(backup.sizeBytes), colors) { onPick(backup) }
             }
@@ -566,7 +568,7 @@ private fun BackupCard(backup: NextcloudBackupFile, date: String, size: String, 
 }
 
 @Composable
-private fun RestoreDialog(backup: NextcloudBackupFile, date: String, size: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun RestoreDialog(backup: NextcloudBackupFile, date: String, size: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     val colors = rememberRedesignColors()
     RedesignDialog(
         title = stringResource(Res.string.nextcloud_restore_confirm_title), colors = colors, onDismiss = onDismiss,

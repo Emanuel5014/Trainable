@@ -153,6 +153,7 @@ import com.emanuel5014.trainable.sharedui.resources.theme_section_mode
 import com.emanuel5014.trainable.sharedui.resources.theme_section_scheme
 import com.emanuel5014.trainable.sharedui.resources.theme_section_style
 import com.emanuel5014.trainable.sharedui.resources.theme_source_system
+import com.emanuel5014.trainable.ui.redesign.GradientLogo
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
@@ -298,18 +299,27 @@ internal fun WorkoutGlowRows(on: Boolean, intensity: Float, onSwitch: (Boolean) 
 
 /** The app was made around its defaults, and everything can be changed all the same; from here they come back. */
 @Composable
-private fun OriginalLookCard(inUse: Boolean, onRestore: () -> Unit) {
+internal fun OriginalLookCard(
+    inUse: Boolean, onRestore: () -> Unit,
+    /** The first time it is read, in the setup: larger, with the logo as it is on the first page. */
+    prominent: Boolean = false
+) {
     val colors = settingsColors()
     var asking by remember { mutableStateOf(false) }
     SettingsPanel {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(Res.drawable.ic_app_logo), contentDescription = null, colorFilter = ColorFilter.tint(colors.on), modifier = Modifier.size(28.dp))
+            if (prominent) GradientLogo(colors, Modifier.size(44.dp))
+            else Image(painterResource(Res.drawable.ic_app_logo), contentDescription = null, colorFilter = ColorFilter.tint(colors.on), modifier = Modifier.size(28.dp))
             Text(
-                stringResource(Res.string.appearance_original), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = colors.on,
+                stringResource(Res.string.appearance_original), fontSize = if (prominent) 20.sp else 17.sp, lineHeight = if (prominent) 26.sp else 22.sp,
+                fontWeight = FontWeight.Bold, color = colors.on,
                 modifier = Modifier.weight(1f)
             )
         }
-        Text(stringResource(Res.string.appearance_intro), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.onVariant)
+        Text(
+            stringResource(Res.string.appearance_intro), fontSize = if (prominent) 16.sp else 14.sp, lineHeight = if (prominent) 22.sp else 20.sp,
+            fontWeight = FontWeight.Medium, color = if (prominent) colors.on else colors.onVariant
+        )
         if (inUse) Row(Modifier.heightIn(min = Redesign.TopControl), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             PickedMark()
             Text(stringResource(Res.string.appearance_original_on), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)

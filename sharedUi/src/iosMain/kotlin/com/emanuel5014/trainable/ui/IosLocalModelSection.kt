@@ -2,28 +2,13 @@ package com.emanuel5014.trainable.ui
 
 import com.emanuel5014.trainable.ui.screens.settings.LocalModelRow
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FileOpen
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.interop.LocalUIViewController
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.data.ai.AiModelStatus
 import com.emanuel5014.trainable.data.ai.IosLocalAiDevice
 import com.emanuel5014.trainable.data.ai.IosModelStore
@@ -34,12 +19,8 @@ import com.emanuel5014.trainable.sharedui.resources.ai_import_error_format
 import com.emanuel5014.trainable.sharedui.resources.ai_import_error_read
 import com.emanuel5014.trainable.sharedui.resources.ai_import_error_space
 import com.emanuel5014.trainable.sharedui.resources.ai_import_error_unsupported_ios
-import com.emanuel5014.trainable.sharedui.resources.ai_model_import
 import com.emanuel5014.trainable.sharedui.resources.ai_model_import_note_ios
 import com.emanuel5014.trainable.sharedui.resources.delete
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
 import org.jetbrains.compose.resources.stringResource
 import platform.Foundation.NSByteCountFormatter
 import platform.Foundation.NSByteCountFormatterCountStyleFile
@@ -105,30 +86,8 @@ internal fun rememberIosModelPicker(store: IosModelStore): () -> Unit {
     }
 }
 
-/** "Import a model you already have" of the onboarding, with what it takes and why the last one was refused. */
 @Composable
-internal fun ImportOption(error: ModelImportError?, store: IosModelStore) {
-    val pick = rememberIosModelPicker(store)
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        TextButton(onClick = pick) {
-            Icon(Icons.Rounded.FileOpen, contentDescription = null, tint = Primary, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.ai_model_import), color = Primary, fontWeight = FontWeight.ExtraBold)
-        }
-        Text(
-            stringResource(Res.string.ai_model_import_note_ios),
-            style = MaterialTheme.typography.bodySmall,
-            color = OnSurfaceVariant,
-            modifier = Modifier.fillMaxWidth()
-        )
-        if (error != null) {
-            Text(error.message(), style = MaterialTheme.typography.bodySmall, color = Error, modifier = Modifier.fillMaxWidth())
-        }
-    }
-}
-
-@Composable
-private fun ModelImportError.message(): String = when (this) {
+internal fun ModelImportError.message(): String = when (this) {
     ModelImportError.NotLiteRtLm -> stringResource(Res.string.ai_import_error_format)
     ModelImportError.UnsupportedModel -> stringResource(Res.string.ai_import_error_unsupported_ios)
     is ModelImportError.NotEnoughSpace -> stringResource(
