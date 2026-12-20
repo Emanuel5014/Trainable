@@ -12,7 +12,6 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import platform.CoreGraphics.CGSizeMake
@@ -47,16 +46,16 @@ object IosMusicControls : MusicControls {
                 last = read
                 emit(read)
             }
-            delay(400)
+            delay(500)
         }
-    }.distinctUntilChanged().flowOn(Dispatchers.Main)
+    }.flowOn(Dispatchers.Main)
 
     private fun MusicNow.follows(before: MusicNow): Boolean {
         val a = track
         val b = before.track
         if (playing != before.playing || missing != before.missing || (a == null) != (b == null)) return false
         if (a == null || b == null) return true
-        return a.title == b.title && a.artist == b.artist && a.lengthMs == b.lengthMs && a.cover === b.cover &&
+        return a.title == b.title && a.artist == b.artist && a.album == b.album && a.lengthMs == b.lengthMs && a.cover === b.cover &&
             kotlin.math.abs(a.positionMs - b.positionNow(playing)) < 1500
     }
 
@@ -67,7 +66,7 @@ object IosMusicControls : MusicControls {
         return MusicNow(
             playing,
             Track(
-                title = item.title ?: return MusicNow(playing), artist = item.artist, cover = coverOf(item),
+                title = item.title ?: return MusicNow(playing), artist = item.artist, album = item.albumTitle, cover = coverOf(item),
                 lengthMs = (item.playbackDuration * 1000).roundToLong(),
                 positionMs = player.currentPlaybackTime.takeIf { it.isFinite() }?.let { (it * 1000).roundToLong() } ?: 0L, canSeek = true
             )

@@ -18,6 +18,7 @@ import org.jetbrains.compose.resources.StringResource
 data class Track(
     val title: String,
     val artist: String?,
+    val album: String?,
     val cover: ImageBitmap?,
     /** 0 when the player does not say. */
     val lengthMs: Long,
@@ -55,7 +56,7 @@ enum class MusicReach(internal val description: StringResource, internal val mis
 
 /** The music of the phone, whatever app plays it, as far as the system lets this one command it. */
 interface MusicControls {
-    /** Followed only while somebody collects it. */
+    /** Followed only while it is collected, by one at a time. */
     val now: Flow<MusicNow>
 
     val reach: MusicReach

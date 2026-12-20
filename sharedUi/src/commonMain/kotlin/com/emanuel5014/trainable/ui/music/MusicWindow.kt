@@ -3,6 +3,15 @@ package com.emanuel5014.trainable.ui.music
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.border
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +32,6 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -59,19 +67,22 @@ import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.ui.redesign.RedesignSlider
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.redesignButton
+import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import com.emanuel5014.trainable.ui.screens.workout.TimerToggle
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * The music of the phone under the pill it opens out of, which stays at the top of it: the cover, the title, where it is
- * and the three buttons. [face] is the pill on the page, [header] the same one in the window.
+ * and the three buttons. [heard] is null until the player is known. [face] is the pill on the page, [header] the same one in the window.
  */
 @Composable
-fun MusicWindow(origin: PillOrigin, music: MusicControls, colors: RedesignColors, face: @Composable () -> Unit, header: @Composable () -> Unit) = PillWindow(
+fun MusicWindow(
+    origin: PillOrigin, music: MusicControls, heard: MusicNow?, colors: RedesignColors, face: @Composable () -> Unit, header: @Composable () -> Unit
+) = PillWindow(
     origin, colors, radius = 16.dp, title = stringResource(Res.string.music_controls), place = PillWindowPlace.Island, face = face, header = { header() }
 ) {
-    val heard by music.now.collectAsState(initial = null)
     val now = heard ?: MusicNow()
     // A tap shows at once; what the player answers comes a moment later and has the last word
     var asked by remember { mutableStateOf<Boolean?>(null) }
@@ -95,6 +106,11 @@ fun MusicWindow(origin: PillOrigin, music: MusicControls, colors: RedesignColors
                     Text(
                         it, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
                         maxLines = if (now.track != null) 1 else 5, overflow = TextOverflow.Ellipsis
+                    )
+                }
+                now.track?.album?.let {
+                    Text(
+                        it, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -121,10 +137,60 @@ fun MusicWindow(origin: PillOrigin, music: MusicControls, colors: RedesignColors
 private val CoverShape = RoundedCornerShape(16.dp)
 
 @Composable
-private fun Cover(cover: ImageBitmap?, colors: RedesignColors) = Crossfade(cover, animationSpec = tween(RedesignMotion.BACK), label = "cover") { image ->
-    if (image != null) Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp).clip(CoverShape))
-    else Box(Modifier.size(64.dp).background(colors.track, CoverShape), contentAlignment = Alignment.Center) {
-        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.on, modifier = Modifier.size(28.dp))
+private fun Cover(cover: ImageBitmap?, colors: RedesignColors, size: Dp = 72.dp, shape: Shape = CoverShape) =
+    Crossfade(cover, animationSpec = tween(RedesignMotion.BACK), label = "cover") { image ->
+        if (image != null) Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size).clip(shape))
+        else Box(Modifier.size(size).background(colors.track, shape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.on, modifier = Modifier.size(size * 0.44f))
+        }
+    }
+
+private val BubbleGap = 6.dp
+
+/** How long the music may be silent, from one track to the next, before its bubble goes. */
+private const val SILENCE_MS = 1200L
+
+/**
+ * The cover of what is playing, in a small circle that comes out of the pill on its left and goes back into it when the
+ * music stops. It takes its room from the row as it comes, so that the pill makes way.
+ */
+@Composable
+fun MusicBubble(now: MusicNow?, size: Dp, colors: RedesignColors, line: Color, modifier: Modifier = Modifier) {
+    var track by remember { mutableStateOf<Track?>(null) }
+    var shown by remember { mutableStateOf(false) }
+    val playing = now?.playing == true && now.track != null
+    LaunchedEffect(now) { now?.track?.let { track = it } }
+    LaunchedEffect(playing) {
+        if (!playing) delay(SILENCE_MS)
+        shown = playing
+    }
+    val out by animateFloatAsState(
+        if (shown) 1f else 0f,
+        if (rememberReduceMotion()) snap() else tween(if (shown) RedesignMotion.PAGE else RedesignMotion.BACK, easing = if (shown) RedesignMotion.bouncy(colors.material) else RedesignMotion.Back),
+        label = "bubble"
+    )
+    val seen = track ?: return
+    // Gone, it is not there for a screen reader either
+    val there by remember { derivedStateOf { out > 0f } }
+    if (there) Box(
+        modifier
+            .layout { measurable, constraints ->
+                val bubble = measurable.measure(Constraints())
+                val gap = BubbleGap.roundToPx()
+                // No room for it beside the buttons of a very narrow screen
+                if (constraints.maxWidth < bubble.width + gap) return@layout layout(0, 0) {}
+                layout(((bubble.width + gap) * out).roundToInt().coerceIn(0, constraints.maxWidth), bubble.height) {
+                    bubble.placeWithLayer(((gap + bubble.width) * out).roundToInt() - bubble.width, 0) {
+                        scaleX = 0.5f + 0.5f * out
+                        scaleY = scaleX
+                        alpha = (out * 1.6f).coerceIn(0f, 1f)
+                    }
+                }
+            }
+            .semantics { contentDescription = listOfNotNull(seen.title, seen.artist).joinToString(", ") }
+    ) {
+        Cover(seen.cover, colors, size, CircleShape)
+        Box(Modifier.size(size).border(1.dp, line, CircleShape))
     }
 }
 

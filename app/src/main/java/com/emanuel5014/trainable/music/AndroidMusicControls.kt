@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -16,6 +17,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.KeyEvent
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.emanuel5014.trainable.ui.music.MusicControls
 import com.emanuel5014.trainable.ui.music.MusicNow
@@ -26,7 +28,6 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
@@ -43,6 +44,22 @@ class AndroidMusicControls(context: Context) : MusicControls {
 
     /** The player [now] is about, while it is followed. */
     private var player: MediaController? = null
+
+    /** The last cover and what it is of. Every look at a player makes a new copy of it, which would be taken for another picture. */
+    private var cover: Pair<String, Bitmap>? = null
+
+    /** The same, as Compose draws it. */
+    private var drawn: Pair<Bitmap, ImageBitmap>? = null
+
+    private fun coverOf(about: MediaMetadata, title: String): Bitmap? {
+        val track = listOf(title, about.text(MediaMetadata.METADATA_KEY_ARTIST), about.text(MediaMetadata.METADATA_KEY_ALBUM)).joinToString("\n")
+        val last = cover?.takeIf { it.first == track }?.second
+        val new = about.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: about.getBitmap(MediaMetadata.METADATA_KEY_ART)
+            ?: about.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+        if (new == null || last?.sameAs(new) == true) return last
+        cover = track to new
+        return new
+    }
 
     override val reach get() = MusicReach.AnyPlayer
 
@@ -64,11 +81,11 @@ class AndroidMusicControls(context: Context) : MusicControls {
         fun follow(all: List<MediaController>) {
             // The most recent comes first; one that plays goes before one left paused
             val next = all.firstOrNull { it.playbackState?.state.isPlaying } ?: all.firstOrNull()
-            if (next?.sessionToken != player?.sessionToken) {
-                player?.unregisterCallback(changes)
-                player = next
-                next?.registerCallback(changes, main)
-            }
+            // The same one says by itself what changes in it
+            if (next?.sessionToken == player?.sessionToken) return
+            player?.unregisterCallback(changes)
+            player = next
+            next?.registerCallback(changes, main)
             tell()
         }
 
@@ -94,8 +111,11 @@ class AndroidMusicControls(context: Context) : MusicControls {
         launch {
             // The permission is given in the system's settings and says nothing; without it nor does the music
             while (true) {
-                delay(500)
-                if (allowed != following) if (following) stop() else start()
+                delay(1000)
+                if (allowed != following) {
+                    if (following) stop() else start()
+                    tell()
+                }
                 if (following) {
                     // Another player has started while the one followed is paused
                     if (player?.playbackState?.state.isPlaying != true) runCatching { follow(sessions.getActiveSessions(listener)) }
@@ -103,7 +123,7 @@ class AndroidMusicControls(context: Context) : MusicControls {
             }
         }
         awaitClose { stop() }
-    }.distinctUntilChanged().flowOn(Dispatchers.Main.immediate)
+    }.flowOn(Dispatchers.Main.immediate)
 
     private fun MediaController?.read(): MusicNow {
         val state = this?.playbackState
@@ -111,8 +131,10 @@ class AndroidMusicControls(context: Context) : MusicControls {
         val title = about?.text(MediaMetadata.METADATA_KEY_TITLE) ?: about?.text(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
         val playing = state?.state.isPlaying
         if (about == null || title == null) return MusicNow(playing = playing || (this == null && audio.isMusicActive))
-        val cover = about.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: about.getBitmap(MediaMetadata.METADATA_KEY_ART)
-            ?: about.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+        val image = coverOf(about, title).let { bitmap ->
+            if (bitmap !== drawn?.first) drawn = bitmap?.let { it to it.asImageBitmap() }
+            drawn?.second
+        }
         // The player says where it was when it last changed, not where it is
         val late = if (playing && state != null && state.lastPositionUpdateTime > 0) SystemClock.elapsedRealtime() - state.lastPositionUpdateTime else 0L
         return MusicNow(
@@ -121,7 +143,8 @@ class AndroidMusicControls(context: Context) : MusicControls {
                 title = title,
                 artist = about.text(MediaMetadata.METADATA_KEY_ARTIST) ?: about.text(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
                     ?: about.text(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE),
-                cover = cover?.asImageBitmap(),
+                album = about.text(MediaMetadata.METADATA_KEY_ALBUM),
+                cover = image,
                 lengthMs = about.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0L),
                 positionMs = ((state?.position ?: 0L) + (late * (state?.playbackSpeed ?: 1f)).toLong()).coerceAtLeast(0L),
                 canSeek = ((state?.actions ?: 0L) and PlaybackState.ACTION_SEEK_TO) != 0L,
@@ -132,7 +155,12 @@ class AndroidMusicControls(context: Context) : MusicControls {
 
     private fun MediaMetadata.text(key: String): String? = getText(key)?.toString()?.takeIf { it.isNotBlank() }
 
-    private val Int?.isPlaying get() = this == PlaybackState.STATE_PLAYING || this == PlaybackState.STATE_BUFFERING
+    /** From one track to the next it has not stopped. */
+    private val Int?.isPlaying get() = when (this) {
+        PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING, PlaybackState.STATE_SKIPPING_TO_NEXT, PlaybackState.STATE_SKIPPING_TO_PREVIOUS,
+        PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM -> true
+        else -> false
+    }
 
     override fun toggle() {
         val player = player ?: return press(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
