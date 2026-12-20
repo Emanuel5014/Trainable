@@ -103,6 +103,9 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import com.emanuel5014.trainable.ui.redesign.PillOrigin
+import androidx.compose.material.icons.rounded.EditNote
+import com.emanuel5014.trainable.sharedui.resources.cardio_set_note
 import org.jetbrains.compose.resources.stringResource
 
 private val COMPACT_HEIGHT = 56.dp
@@ -449,7 +452,10 @@ fun ExerciseTools(
     state: WorkoutState,
     ui: WorkoutScreenUiState,
     viewModel: WorkoutModel,
-    onOpenDetail: (Int) -> Unit
+    onOpenDetail: (Int) -> Unit,
+    /** A cardio exercise has no rows with a note each: the note of the set to do opens from here. */
+    noteOrigin: PillOrigin? = null,
+    noted: Boolean = false
 ) {
     val colors = rememberRedesignColors()
     val groupLabel = stringResource(Res.string.exercise_tools_group)
@@ -462,6 +468,9 @@ fun ExerciseTools(
             .padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (noteOrigin != null) Box(Modifier.pillOrigin(noteOrigin)) {
+            ToolButton(CardioNoteIcon, stringResource(Res.string.cardio_set_note), colors, marked = noted, onClick = noteOrigin::start)
+        }
         if (!targetExState.isCardio && targetIndex < state.exercises.lastIndex) {
             val nextEx = state.exercises[targetIndex + 1]
             val isLinked = targetExState.supersetId != null && targetExState.supersetId == nextEx.supersetId
@@ -494,6 +503,8 @@ fun ExerciseTools(
         )
     }
 }
+
+internal val CardioNoteIcon get() = Icons.Rounded.EditNote
 
 internal val WorkoutExerciseState.canEditProgram: Boolean get() = isAdvanced && !isCardio && !isTimed
 

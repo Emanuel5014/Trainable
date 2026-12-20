@@ -70,18 +70,21 @@ import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.set_mark_done
 import com.emanuel5014.trainable.sharedui.resources.set_mark_to_do
 import com.emanuel5014.trainable.sharedui.resources.set_note_edit_cd
-import com.emanuel5014.trainable.sharedui.resources.set_note_placeholder
+import com.emanuel5014.trainable.sharedui.resources.set_number
 import com.emanuel5014.trainable.sharedui.resources.set_timer_collapse
 import com.emanuel5014.trainable.sharedui.resources.set_timer_expand
 import com.emanuel5014.trainable.sharedui.resources.warmup_label
 import com.emanuel5014.trainable.ui.components.motion.RollingText
 import com.emanuel5014.trainable.ui.components.motion.WorkoutMotion
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
-import com.emanuel5014.trainable.ui.redesign.RedesignField
+import com.emanuel5014.trainable.ui.redesign.NoteText
+import com.emanuel5014.trainable.ui.redesign.NoteWindow
+import com.emanuel5014.trainable.ui.redesign.PillOrigin
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.ui.redesign.RedesignText
 import com.emanuel5014.trainable.ui.redesign.SmallBadge
 import com.emanuel5014.trainable.ui.redesign.openRing
+import com.emanuel5014.trainable.ui.redesign.pillOrigin
 import com.emanuel5014.trainable.ui.redesign.pressShrink
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.redesign.redesignClick
@@ -161,7 +164,7 @@ fun SetLogRow(
     val from by animateColorAsState(if (previousDone) colors.done else colors.track, tween(RedesignMotion.PAGE, easing = RedesignMotion.Fade), label = "lineAbove")
     val onward by animateColorAsState(if (isCompleted) colors.done else colors.track, tween(RedesignMotion.PAGE, easing = RedesignMotion.Fade), label = "lineBelow")
     val ink by animateColorAsState(if (isCompleted || isActive || isEditing) colors.on else colors.onVariant, tween(RedesignMotion.PAGE, easing = RedesignMotion.Fade), label = "setInk")
-    var noteOpen by remember { mutableStateOf(false) }
+    val noteOrigin = remember { PillOrigin() }
     val top = if (first) SetCardRadius else 0.dp
     val bottom = if (last) SetCardRadius else 0.dp
     // The number and the check stand in the middle of the set, however tall it is, and follow it as it grows
@@ -192,8 +195,8 @@ fun SetLogRow(
                     val x = (CircleStart + CircleSize / 2).toPx()
                     val circleTop = (if (middle.value == 0f) RowHeight.toPx() / 2 else middle.value) - CircleSize.toPx() / 2
                     if (!first) drawLine(from, Offset(x, 0f), Offset(x, circleTop), 2.dp.toPx())
-                    // What opens across the whole row (its timer, the field of the note) is see-through: the line stops over it
-                    val covered = noteOpen || (isExpanded && expandedContent != null)
+                    // The timer that opens across the whole row is see-through: the line stops over it
+                    val covered = isExpanded && expandedContent != null
                     if (!last && !covered) drawLine(onward, Offset(x, circleTop + CircleSize.toPx()), Offset(x, size.height), 2.dp.toPx())
                     if (!last && lined > 0f) drawLine(
                         colors.separator.copy(alpha = colors.separator.alpha * lined), Offset((TextStart - RowInset).toPx(), size.height),
@@ -225,6 +228,18 @@ fun SetLogRow(
                         modifier = centred
                     )
                     Column(Modifier.weight(1f).padding(start = TextStart - CircleStart - CircleSize)) {
+                        val value = valueText ?: setValueText(
+                            kind = when {
+                                isTimeAndReps -> SetLogKind.TIME_AND_REPS
+                                timeSeconds != null -> SetLogKind.TIME_AND_WEIGHT
+                                else -> SetLogKind.STRENGTH
+                            },
+                            weightKg = weight,
+                            reps = reps,
+                            seconds = timeSeconds,
+                            weightUnit = weightUnit,
+                            repsText = repsLabel?.takeIf { !isCompleted }
+                        )
                         Row(Modifier.fillMaxWidth().heightIn(min = RowHeight), verticalAlignment = Alignment.CenterVertically) {
                             FlowRow(
                                 modifier = Modifier.weight(1f).padding(vertical = 5.dp),
@@ -232,18 +247,6 @@ fun SetLogRow(
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                                 itemVerticalAlignment = Alignment.CenterVertically
                             ) {
-                                val value = valueText ?: setValueText(
-                                    kind = when {
-                                        isTimeAndReps -> SetLogKind.TIME_AND_REPS
-                                        timeSeconds != null -> SetLogKind.TIME_AND_WEIGHT
-                                        else -> SetLogKind.STRENGTH
-                                    },
-                                    weightKg = weight,
-                                    reps = reps,
-                                    seconds = timeSeconds,
-                                    weightUnit = weightUnit,
-                                    repsText = repsLabel?.takeIf { !isCompleted }
-                                )
                                 SetValue(value, valueUnit, rolls = valueText == null && timeSeconds == null && !isTimeAndReps, ink, colors)
                                 if (isWarmup) SmallBadge(stringResource(Res.string.warmup_label), colors)
                             }
@@ -252,10 +255,13 @@ fun SetLogRow(
                                 stringResource(if (isExpanded) Res.string.set_timer_collapse else Res.string.set_timer_expand), colors.onVariant, onToggleExpanded
                             )
                             val hasNote = !note.isNullOrBlank()
-                            RowIcon(
-                                if (hasNote) Icons.AutoMirrored.Rounded.Notes else Icons.Rounded.EditNote, stringResource(Res.string.set_note_edit_cd),
-                                if (hasNote) colors.on else colors.onVariant.copy(alpha = if (previousNote.isNullOrBlank() || isCompleted) 0.7f else 0.4f)
-                            ) { noteOpen = !noteOpen }
+                            val noteIcon = if (hasNote) Icons.AutoMirrored.Rounded.Notes else Icons.Rounded.EditNote
+                            val noteInk = if (hasNote) colors.on else colors.onVariant.copy(alpha = if (previousNote.isNullOrBlank() || isCompleted) 0.7f else 0.4f)
+                            RowIcon(noteIcon, stringResource(Res.string.set_note_edit_cd), noteInk, noteOrigin::start, Modifier.pillOrigin(noteOrigin))
+                            NoteWindow(
+                                noteOrigin, note.orEmpty(), onNoteChange, stringResource(Res.string.set_note_edit_cd),
+                                stringResource(Res.string.set_number, setNumber) + " · " + value, colors, previousNote.takeIf { !isCompleted }
+                            ) { Icon(noteIcon, contentDescription = null, tint = noteInk, modifier = Modifier.size(20.dp)) }
                         }
                         // What the set asks on top of its weight and reps
                         if (intensityBadge != null || badges.isNotEmpty()) FlowRow(
@@ -266,19 +272,12 @@ fun SetLogRow(
                             intensityBadge?.let { SmallBadge(it, colors, strong = true) }
                             badges.forEach { SmallBadge(it, colors) }
                         }
-                        if (!noteOpen) SetNote(note, previousNote.takeIf { !isCompleted }, { noteOpen = true }, onNoteChange, colors)
+                        SetNote(note, previousNote.takeIf { !isCompleted }, noteOrigin::start, onNoteChange, colors)
                     }
                     SetCheck(setNumber, isCompleted, colors, centred, onToggleComplete)
                 }
 
                 if (isExpanded && expandedContent != null) Box(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) { expandedContent() }
-
-                if (noteOpen) Box(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
-                    RedesignField(
-                        note.orEmpty(), onNoteChange, stringResource(Res.string.set_note_edit_cd), colors, placeholder = stringResource(Res.string.set_note_placeholder),
-                        singleLine = false, labelInside = true
-                    )
-                }
             }
         }
     }
@@ -311,21 +310,22 @@ internal fun withSmallUnit(value: String, unit: String, colors: RedesignColors):
 }
 
 @Composable
-private fun RowIcon(icon: ImageVector, description: String, tint: Color, onClick: () -> Unit) = Box(
+private fun RowIcon(icon: ImageVector, description: String, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier) = Box(
     Modifier.size(width = 36.dp, height = RowHeight).redesignPress(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center
-) { Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(20.dp)) }
+) { Box(modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(20.dp)) } }
 
 /** The note of the set; while it has none, the one of last time is a faint hint that a tap copies. */
 @Composable
 private fun SetNote(note: String?, previousNote: String?, onOpen: () -> Unit, onChange: (String) -> Unit, colors: RedesignColors) {
     val written = note?.takeIf { it.isNotBlank() }
     val text = written ?: previousNote?.takeIf { it.isNotBlank() } ?: return
-    Text(
-        text, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = if (written != null) colors.on else colors.onVariant.copy(alpha = 0.6f),
-        modifier = Modifier.fillMaxWidth().padding(end = 6.dp, bottom = 12.dp).redesignPress(role = Role.Button) {
+    NoteText(
+        text, colors,
+        Modifier.padding(end = 6.dp, bottom = 12.dp).redesignPress(role = Role.Button) {
             if (written == null) onChange(text)
             onOpen()
-        }
+        },
+        hint = written == null
     )
 }
 

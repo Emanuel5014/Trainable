@@ -58,7 +58,7 @@ import com.emanuel5014.trainable.sharedui.resources.journal_note
 import com.emanuel5014.trainable.sharedui.resources.journal_tag_name
 import com.emanuel5014.trainable.sharedui.resources.journal_tags
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
-import com.emanuel5014.trainable.ui.redesign.RedesignField
+import com.emanuel5014.trainable.ui.redesign.NoteField
 import com.emanuel5014.trainable.ui.redesign.SheetLabel
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.redesign.redesignPress
@@ -123,10 +123,9 @@ fun JournalEditor(
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SheetLabel(stringResource(Res.string.journal_note), colors)
-            RedesignField(
+            NoteField(
                 journal.note.orEmpty(), { onJournalChange(journal.copy(note = it.take(SessionJournal.MAX_NOTE))) },
-                stringResource(Res.string.journal_note), colors, placeholder = stringResource(Res.string.journal_add_note), singleLine = false, minLines = 2,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+                stringResource(Res.string.journal_note), colors, placeholder = stringResource(Res.string.journal_add_note)
             )
         }
     }

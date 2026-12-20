@@ -50,7 +50,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -95,6 +94,7 @@ import com.emanuel5014.trainable.ui.components.deload.DeloadBadge
 import com.emanuel5014.trainable.ui.components.distanceLocalText
 import com.emanuel5014.trainable.ui.components.journal.JournalDetail
 import com.emanuel5014.trainable.ui.components.setValueText
+import com.emanuel5014.trainable.ui.redesign.NoteText
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
@@ -482,10 +482,7 @@ private fun SetRead(number: Int, value: String, note: String?, colors: RedesignC
                 badges()
             }
         }
-        if (!note.isNullOrBlank()) Text(
-            note, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, fontStyle = FontStyle.Italic, color = colors.onVariant,
-            modifier = Modifier.padding(start = 26.dp)
-        )
+        if (!note.isNullOrBlank()) NoteText(note, colors, Modifier.padding(start = 26.dp, top = 4.dp))
     }
 
 /** The icon of a cardio activity: bike, walk, or run for everything else. */

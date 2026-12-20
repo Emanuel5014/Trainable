@@ -112,8 +112,9 @@ fun BoxScope.WorkoutHub(
 ) {
     val isCardioActive = currentExState?.isCardio == true
     val isEmomActive = currentExState != null && usesEmomClock(currentExState)
-    // While the minute clock runs, its screen has everything the lifter needs.
-    val showBottomHub = !(isEmomActive && state.emomRun != null)
+    // While the minute clock or the cardio timer is on, its screen has everything the lifter needs.
+    val showBottomHub = !(isEmomActive && state.emomRun != null) &&
+        (!isCardioActive || currentExState.isCardioCompleted || !state.cardioOnTimer)
     val isDone = if (isCardioActive) currentExState.isCardioCompleted else isExerciseCompleted
     val isResting = state.remainingRestSeconds > 0
     val hubMode = when {
@@ -124,8 +125,8 @@ fun BoxScope.WorkoutHub(
         // The next set can be prepared while the rest runs: its editor wins too, the countdown stays on its card
         ui.isEditingValues && !isCardioActive && !isEmomActive && activeSet != null && !activeSet.isCompleted -> HubMode.Editing
         isResting -> HubMode.Resting
+        // Cardio and the EMOM clock start from their own screens: the hub only navigates
         isCardioActive && !isDone -> HubMode.Cardio
-        // The EMOM clock starts from its own screen: the hub only navigates
         isEmomActive -> HubMode.Emom
         activeSet == null || activeSet.isCompleted -> HubMode.Completed
         else -> HubMode.Logging
@@ -149,7 +150,6 @@ fun BoxScope.WorkoutHub(
     val shownSet = if (tapped) currentExState?.sets?.getOrNull(editedIndex) else activeSet
     val action = when (hubMode) {
         HubMode.Resting -> restAction(restSteps, colors, viewModel::skipRestTimer)
-        HubMode.Cardio -> currentExState?.let { cardioAction(it, state, viewModel, ui, colors) }
         HubMode.EditingSet -> HubAction(stringResource(Res.string.done), Icons.Rounded.Check) { ui.editingSetIndex = null }
         HubMode.Logging, HubMode.Editing -> HubAction(
             stringResource(Res.string.next_set_done), Icons.Rounded.Check, modifier = Modifier.guideAnchor(GuideTip.WorkoutSetDone)
@@ -165,7 +165,7 @@ fun BoxScope.WorkoutHub(
                 ui.isEditingValues = false
             }
         }
-        HubMode.MiniSet, HubMode.Completed, HubMode.Emom -> null
+        HubMode.MiniSet, HubMode.Completed, HubMode.Emom, HubMode.Cardio -> null
     }
     // After the last exercise of a quick workout the next step is another exercise: adding is the main action and
     // finishing stays one quiet tap away
@@ -215,7 +215,11 @@ fun BoxScope.WorkoutHub(
         HubMorph(expansion, action, colors) {
             HubSwap(hubKey) { mode ->
                 when (mode) {
-                    HubMode.Cardio -> currentExState?.let { CardioPanel(it, colors) }
+                    HubMode.Cardio -> if (state.allowsExerciseChanges) HubSlot(expansion = expansion, from = 0.55f, to = 0.8f, gapBelow = 10.dp) {
+                        SheetButton(
+                            stringResource(Res.string.add_exercise), colors, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add, height = 48.dp
+                        ) { ui.showAddExerciseSheet = true }
+                    }
                     HubMode.Emom -> {}
                     HubMode.Resting -> Column {
                         val miniSet = state.miniSet
@@ -284,7 +288,7 @@ fun BoxScope.WorkoutHub(
 
         // Always the same two buttons: they leave last as the hub shrinks, or stay on the strip when there is nothing else in it
         val alone by animateFloatAsState(
-            if (hubMode == HubMode.Completed || hubMode == HubMode.Emom) 1f else 0f, tween(RedesignMotion.PAGE, easing = RedesignMotion.Smooth), label = "navAlone"
+            if (hubMode == HubMode.Completed || hubMode == HubMode.Emom || hubMode == HubMode.Cardio) 1f else 0f, tween(RedesignMotion.PAGE, easing = RedesignMotion.Smooth), label = "navAlone"
         )
         AnimatedVisibility(
             hubMode == HubMode.Completed || isEmomActive || !isDone || isResting,

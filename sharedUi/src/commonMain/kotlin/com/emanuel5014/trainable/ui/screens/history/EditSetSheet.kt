@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -28,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.data.local.entity.SetLogEntity
 import com.emanuel5014.trainable.data.local.entity.SetLogKind
@@ -66,6 +64,7 @@ import com.emanuel5014.trainable.ui.redesign.FieldProblem
 import com.emanuel5014.trainable.ui.redesign.IntStrip
 import com.emanuel5014.trainable.ui.redesign.NumberStrip
 import com.emanuel5014.trainable.ui.redesign.RedesignChip
+import com.emanuel5014.trainable.ui.redesign.NoteField
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
 import com.emanuel5014.trainable.ui.redesign.RedesignField
@@ -165,10 +164,7 @@ fun EditSetSheet(
         }
         if (showExtras && !kind.isTimed) ExtrasFields(extras, set, colors)
         editableRpeScale(hasValue = set.rpe != null)?.let { scale -> RpeSelector(rpe, { rpe = it }, scale) }
-        RedesignField(
-            note, { note = it }, stringResource(Res.string.routine_notes), colors, labelInside = true, singleLine = false, minLines = 2,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
-        )
+        NoteField(note, { note = it }, stringResource(Res.string.routine_notes), colors, labelInside = true)
     }
     // Deleting a set asks first, as it does in the open workout
     if (confirmDelete) RedesignConfirm(

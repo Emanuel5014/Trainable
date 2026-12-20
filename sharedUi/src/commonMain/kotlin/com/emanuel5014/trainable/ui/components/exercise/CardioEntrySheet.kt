@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.outlined.Delete
@@ -28,7 +27,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,9 +60,9 @@ import com.emanuel5014.trainable.ui.redesign.ClockStrip
 import com.emanuel5014.trainable.ui.redesign.DayCalendarDialog
 import com.emanuel5014.trainable.ui.redesign.DecimalStrip
 import com.emanuel5014.trainable.ui.redesign.FieldProblem
+import com.emanuel5014.trainable.ui.redesign.NoteField
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
-import com.emanuel5014.trainable.ui.redesign.RedesignField
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
@@ -206,10 +204,7 @@ fun CardioEntrySheet(
             }
         }
         if (showMissing && missing) FieldProblem(stringResource(Res.string.cardio_missing_values)) else PaceLine(seconds, km, distanceUnit, colors)
-        RedesignField(
-            note, { note = it }, stringResource(Res.string.routine_notes), colors, labelInside = true, singleLine = false, minLines = 2,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
-        )
+        NoteField(note, { note = it }, stringResource(Res.string.routine_notes), colors, labelInside = true)
         if (mode == CardioEntryMode.EDIT_SET && rpeScale != null) RpeSelector(rpe, { rpe = it }, rpeScale)
     }
 

@@ -1053,6 +1053,8 @@
     <string name="progression_suggestion_setting_desc">Wenn du beim letzten Training in jedem Satz das obere Ende des Wiederholungsbereichs erreicht hast, schlägt die Übung vor dem Start mehr Gewicht vor.</string>
     <string name="cancel_workout">Training abbrechen</string>
     <string name="cardio_add_set">Satz hinzufügen</string>
+    <string name="cardio_mark_completed">Als erledigt markieren</string>
+    <string name="cardio_stop_save">Stoppen und speichern</string>
     <string name="cardio_set_note">Satznotiz</string>
     <string name="cardio_target_label">ZIEL</string>
     <string name="cardio_timer_paused">Pausiert</string>

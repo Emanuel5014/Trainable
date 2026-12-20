@@ -125,13 +125,15 @@ fun RedesignField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    /** The filled field in Material too ([NoteField]). */
+    soft: Boolean = !colors.material,
     trailing: (@Composable () -> Unit)? = null
 ) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(if (colors.material) 4.dp else 22.dp)
+    val shape = RoundedCornerShape(if (soft) 22.dp else 4.dp)
     val line = when {
         focused -> colors.accent
-        colors.material -> MaterialTheme.colorScheme.outline
+        !soft -> MaterialTheme.colorScheme.outline
         else -> Color.Transparent
     }
     // The cursor starts after what is already written, ready to go on
@@ -157,8 +159,8 @@ fun RedesignField(
         Row(
             modifier = Modifier
                 .clip(shape)
-                .background(if (colors.material) Color.Transparent else colors.track)
-                .border(if (focused && colors.material) 2.dp else 1.dp, line, shape)
+                .background(if (soft) colors.track else Color.Transparent)
+                .border(if (focused && !soft) 2.dp else 1.dp, line, shape)
                 .heightIn(min = if (labelInside) 56.dp else 48.dp)
                 .padding(horizontal = 16.dp, vertical = if (labelInside) 9.dp else 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

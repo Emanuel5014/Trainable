@@ -506,3 +506,6 @@ data class NextSetInfo(
  * starting weight the first time it is done on a new one.
  */
 data class EquipmentStart(val fromEquipmentId: Int?, val weightKg: Float, val reps: Int)
+
+/** The cardio timer is on a set, running or paused. */
+internal val WorkoutState.cardioOnTimer: Boolean get() = cardioTimerRunning || cardioTimerPaused

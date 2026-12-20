@@ -120,8 +120,10 @@ fun WorkoutExecutionContent(
     val pickMedia = exercisePlatform.rememberMediaPicker { exerciseId, uri -> viewModel.setExerciseMedia(exerciseId, uri) }
     exercisePlatform.ImportMessages(viewModel.mediaMessages)
     val currentCardio = state.currentExercise?.takeIf { it.isCardio }
-    if (ui.showCardioDoneSheet && currentCardio?.activeCardioSet != null) CardioDoneSheet(
-        currentCardio, if (state.cardioTimerRunning || state.cardioTimerPaused) state.cardioTimerSeconds else 0, languageCode,
+    // The set it was opened on: saved, it is no longer the one to do, and the sheet still has to close
+    val cardioBeingDone = remember(ui.showCardioDoneSheet) { currentCardio?.takeIf { ui.showCardioDoneSheet && it.activeCardioSet != null } }
+    if (cardioBeingDone != null) CardioDoneSheet(
+        cardioBeingDone, if (state.cardioTimerRunning || state.cardioTimerPaused) state.cardioTimerSeconds else 0, languageCode,
         onDone = viewModel::completeCardio, onDismiss = { ui.showCardioDoneSheet = false }
     )
 
@@ -380,7 +382,8 @@ fun WorkoutExecutionContent(
                                             ui = ui,
                                             viewModel = viewModel,
                                             onOpenDetail = { detailExerciseId = it },
-                                            bottomPadding = with(screenDensity) { hubHeightPx.toDp() } + 8.dp
+                                            bottomPadding = with(screenDensity) { hubHeightPx.toDp() } + 8.dp,
+                                            alonePadding = 16.dp + bottomInset
                                         )
                                     } else if (usesEmomClock(targetExState)) {
                                         val emomIdle = state.emomRun == null

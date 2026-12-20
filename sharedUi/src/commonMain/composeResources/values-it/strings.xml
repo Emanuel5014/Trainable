@@ -1056,6 +1056,8 @@
     <string name="progression_suggestion_setting_desc">Quando in ogni serie dell'ultimo allenamento hai raggiunto il massimo del range di ripetizioni, prima di iniziare l'esercizio ti propone un peso maggiore.</string>
     <string name="cancel_workout">Annulla allenamento</string>
     <string name="cardio_add_set">Aggiungi serie</string>
+    <string name="cardio_mark_completed">Segna come completato</string>
+    <string name="cardio_stop_save">Stop e salva</string>
     <string name="cardio_set_note">Nota della serie</string>
     <string name="cardio_target_label">TARGET</string>
     <string name="cardio_timer_paused">In pausa</string>

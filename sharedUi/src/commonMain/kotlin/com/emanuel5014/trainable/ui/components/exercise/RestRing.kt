@@ -17,6 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.util.lerp
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -28,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.ui.redesign.TimerRing
 import com.emanuel5014.trainable.ui.redesign.rememberBreath
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
@@ -52,29 +59,57 @@ private const val DISC = 84f / 124f
  * The ring of a rest, [progress] of it full. In Ritmo it is the trail of a comet, thin where it starts and thick at
  * its head, with a glow that breathes around it and a thin circle inside that lights up with it; in Material it is
  * Google's wave.
+ *
+ * A timer that can be paused is not always [moving]: its light goes round the ring as it starts, twice and slower and
+ * slower until it is the head of the arc, once as it stops, and then the glow rests too.
  */
 @Composable
-internal fun RestRing(progress: Float, size: Dp, colors: RedesignColors, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun RestRing(
+    progress: Float, size: Dp, colors: RedesignColors, modifier: Modifier = Modifier, moving: Boolean = true, content: @Composable () -> Unit
+) {
     if (colors.material) {
         Box(modifier.size(size), contentAlignment = Alignment.Center) {
-            TimerRing(progress, size * 0.9f, size * 0.05f, colors, content = content)
+            TimerRing(progress, size * 0.9f, size * 0.05f, colors, moving = moving, content = content)
         }
         return
     }
     val still = rememberReduceMotion()
-    val shown by animateFloatAsState(progress.coerceIn(0f, 1f), if (still) snap() else tween(1000, easing = LinearEasing), label = "restRing")
-    val breath = rememberBreath()
+    val before = remember { floatArrayOf(progress) }
+    val shown by animateFloatAsState(
+        progress.coerceIn(0f, 1f),
+        when {
+            still -> snap()
+            // Back for the next minute of a timer without an end, or for more rest: it does not take a whole second
+            progress < before[0] -> tween(RedesignMotion.BACK, easing = RedesignMotion.Smooth)
+            else -> tween(if (moving) 1000 else 300, easing = LinearEasing)
+        }, label = "restRing"
+    )
+    SideEffect { before[0] = progress }
+    val alive by animateFloatAsState(if (moving) 1f else 0f, if (still) snap() else tween(RedesignMotion.PAGE, easing = RedesignMotion.Fade), label = "restRingAlive")
+    val breath = rememberBreath(moving || alive > 0f)
     val path = remember { Path() }
+    val lap = remember { Animatable(1f) }
+    val lapPath = remember { Path() }
+    var was by remember { mutableStateOf(moving) }
+    LaunchedEffect(moving) {
+        if (was == moving) return@LaunchedEffect
+        was = moving
+        if (still) return@LaunchedEffect
+        lap.snapTo(0f)
+        lap.animateTo(1f, tween(if (moving) START_MS else STOP_MS, easing = LinearEasing))
+    }
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val side = this.size.width
-            val breathing = if (breath != null) BreathEasing.transform(breath.value) else 0f
+            val breathing = if (breath != null) BreathEasing.transform(breath.value) * alive else 0f
             drawCircle(colors.on.copy(alpha = 0.14f), side * RING_RADIUS, style = Stroke(side * TRACK_WIDTH))
             drawCircle(Color.Black.copy(alpha = if (colors.dark) 0.2f else 0.03f), side * DISC / 2)
-            if (shown <= 0.002f) return@Canvas
-            glow(shown, if (breath != null) 0.18f + 0.57f * breathing else 0.35f, colors.accent)
-            comet(path, shown, side * BREATH_WIDTH * breathing, colors.accent)
-            if (breathing > 0f) innerCircle(shown, breathing, colors.accent)
+            if (shown > 0.002f) {
+                glow(shown, (if (breath != null) 0.18f + 0.57f * breathing else 0.35f) * lerp(0.5f, 1f, alive), colors.accent)
+                comet(path, shown, side * BREATH_WIDTH * breathing, colors.accent)
+                if (breathing > 0f) innerCircle(shown, breathing, colors.accent)
+            }
+            if (lap.value < 1f) lap(lapPath, lap.value, if (moving) 2 else 1, shown, colors)
         }
         content()
     }
@@ -82,12 +117,29 @@ internal fun RestRing(progress: Float, size: Dp, colors: RedesignColors, modifie
 
 private val BreathEasing = CubicBezierEasing(0.45f, 0f, 0.55f, 1f)
 
-/** An arc clockwise from the top, [shown] of the whole circle: its tail is at the top, its head where the time is. */
-private fun DrawScope.comet(path: Path, shown: Float, more: Float, color: Color) {
+private const val START_MS = 1500
+private const val STOP_MS = 900
+private val StartEasing = CubicBezierEasing(0.3f, 0f, 0.15f, 1f)
+
+/** The light of a timer that starts or stops, at [t] of its [laps]: it ends on the head of the arc, where the time is. */
+private fun DrawScope.lap(path: Path, t: Float, laps: Int, shown: Float, colors: RedesignColors) {
+    val round = StartEasing.transform(t)
+    val tail = lerp(0.42f, 0.06f, round)
+    val light = lerp(colors.accent, if (colors.dark) Color.White else colors.accent, 0.35f)
+    rotate(360f * (shown - tail - (1f - round) * laps)) {
+        comet(path, tail, 0f, light.copy(alpha = minOf(t / 0.08f, (1f - t) / 0.3f, 1f)), span = tail)
+    }
+}
+
+/**
+ * An arc clockwise from the top, [shown] of the whole circle: its tail is at the top, its head where the time is. It
+ * gets as thin as it can be [span] of the circle behind the head.
+ */
+private fun DrawScope.comet(path: Path, shown: Float, more: Float, color: Color, span: Float = 1f) {
     val side = size.width
     val radius = side * RING_RADIUS
     // As thick as the head there, and thinner the further behind it
-    fun half(behind: Float) = (side * (HEAD_WIDTH - (HEAD_WIDTH - TAIL_WIDTH) * behind) + more) / 2
+    fun half(behind: Float) = (side * (HEAD_WIDTH - (HEAD_WIDTH - TAIL_WIDTH) * (behind / span)) + more) / 2
     fun at(part: Float, distance: Float): Offset {
         val angle = (part * 2 * PI - PI / 2).toFloat()
         return Offset(center.x + distance * cos(angle), center.y + distance * sin(angle))

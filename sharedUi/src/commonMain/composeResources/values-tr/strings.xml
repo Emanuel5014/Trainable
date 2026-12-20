@@ -1053,6 +1053,8 @@
     <string name="progression_suggestion_setting_desc">Son antrenmanda her sette tekrar aralığının üst sınırına ulaştıysan, egzersize başlamadan önce daha ağır bir ağırlık önerir.</string>
     <string name="cancel_workout">Antrenmanı İptal Et</string>
     <string name="cardio_add_set">Set ekle</string>
+    <string name="cardio_mark_completed">Tamamlandı olarak işaretle</string>
+    <string name="cardio_stop_save">Durdur ve kaydet</string>
     <string name="cardio_set_note">Set notu</string>
     <string name="cardio_target_label">HEDEF</string>
     <string name="cardio_timer_paused">Duraklatıldı</string>

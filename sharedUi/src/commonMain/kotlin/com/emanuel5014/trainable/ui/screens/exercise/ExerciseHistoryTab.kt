@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,6 +94,7 @@ import com.emanuel5014.trainable.ui.components.SetLogBadges
 import com.emanuel5014.trainable.ui.components.cardioSetValueText
 import com.emanuel5014.trainable.ui.components.distanceValueText
 import com.emanuel5014.trainable.ui.components.setValueText
+import com.emanuel5014.trainable.ui.redesign.NoteText
 import com.emanuel5014.trainable.ui.redesign.PageChips
 import com.emanuel5014.trainable.ui.redesign.RedesignChip
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
@@ -467,9 +467,6 @@ internal fun SetLine(
     }
     Column(Modifier.padding(start = 38.dp)) {
         badges()
-        if (!note.isNullOrBlank()) Text(
-            note, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, fontStyle = FontStyle.Italic, color = colors.onVariant,
-            modifier = Modifier.padding(top = 4.dp)
-        )
+        if (!note.isNullOrBlank()) NoteText(note, colors, Modifier.padding(top = 4.dp))
     }
 }

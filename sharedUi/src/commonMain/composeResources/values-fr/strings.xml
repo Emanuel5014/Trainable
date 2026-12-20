@@ -1056,6 +1056,8 @@
     <string name="progression_suggestion_setting_desc">Quand chaque série de la dernière séance a atteint le haut de la fourchette de répétitions, l'exercice te propose une charge plus lourde avant de le commencer.</string>
     <string name="cancel_workout">Annuler l'Entraînement</string>
     <string name="cardio_add_set">Ajouter une série</string>
+    <string name="cardio_mark_completed">Marquer comme terminé</string>
+    <string name="cardio_stop_save">Arrêter et enregistrer</string>
     <string name="cardio_set_note">Note de la série</string>
     <string name="cardio_target_label">OBJECTIF</string>
     <string name="cardio_timer_paused">En pause</string>
