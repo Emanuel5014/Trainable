@@ -116,7 +116,8 @@ fun SettingsSectionPage(
     val look = rememberSectionLook(LocalScreenBackground.current)
     val density = LocalDensity.current
     val bar = remember(density, scroll) { TopBarProgress { with(density) { scroll.value.toDp().value } } }
-    Scaffold(containerColor = Color.Transparent, snackbarHost = snackbarHost) { paddingValues ->
+    // The tab's bar and the pill of the workout in progress float over this page: what it says goes over them too
+    Scaffold(containerColor = Color.Transparent, snackbarHost = { Box(Modifier.padding(bottom = bottom)) { snackbarHost() } }) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
         PageFrame(look, bar, top, sections = true, footer = null, topBar = { modifier ->
             SectionTopBar(title, { bar.smallTitle }, look.colors, modifier) {}
