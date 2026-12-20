@@ -72,11 +72,11 @@ class RoutineDetailState(
         initialValue = "kg"
     )
 
-    /** Whether the top of the screen is open or compact; one choice for every routine. */
-    val headerExpanded = userPreferencesRepository.routineHeaderExpanded.stateIn(
+    /** Whether the top of the screen is open or compact; one choice for every routine. Null until it has been read. */
+    val headerExpanded: StateFlow<Boolean?> = userPreferencesRepository.routineHeaderExpanded.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = false
+        initialValue = null
     )
 
     fun setHeaderExpanded(expanded: Boolean) {

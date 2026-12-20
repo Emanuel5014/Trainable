@@ -164,7 +164,7 @@ fun RoutineDetailContent(
     val startingWeights by state.startingWeightEnabled.collectAsState()
     val oneRepMaxes by state.oneRepMaxes.collectAsState()
     val rememberedTypes by state.exerciseTypes.collectAsState()
-    val headerExpanded by state.headerExpanded.collectAsState()
+    val headerExpanded = state.headerExpanded.collectAsState().value
     val labels = rememberPrescriptionLabels(weightUnit)
 
     val weeksCount = plan?.weeksCount ?: 1
@@ -289,7 +289,8 @@ fun RoutineDetailContent(
                 LocalCardGlass provides look.cardGlass,
                 LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)
             ) {
-                if (details == null) Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
+                // Drawn once the open or closed top is known, or it would close in front of whoever left it closed
+                if (details == null || headerExpanded == null) Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
                     if (uiState.isLoading) GymLoadingIndicator()
                     else Text(uiState.error.orEmpty(), fontSize = 15.sp, color = colors.onVariant, textAlign = TextAlign.Center)
                 } else LazyColumn(

@@ -214,8 +214,11 @@ class UserPreferencesRepository(
     /** Ids of the tips already read and of the first steps already done, comma separated. */
     val GUIDE_SEEN_TIPS = stringPreferencesKey("guide_seen_tips")
     val GUIDE_DONE_STEPS = stringPreferencesKey("guide_done_steps")
-    /** The top of the routine screen (photos, note, muscle groups, big day pills) is open. Compact by default. */
-    val ROUTINE_HEADER_EXPANDED = booleanPreferencesKey("routine_header_expanded")
+    /**
+     * The top of the routine screen (photos, note, muscle groups, big day pills) is open. Open by default.
+     * Not the older "routine_header_expanded", from when it started compact: what was left there does not count.
+     */
+    val ROUTINE_HEADER_EXPANDED = booleanPreferencesKey("routine_header_open")
     /**
      * Set details: mini-sets after a short pause, assisted and partial reps and the technique a set was really done
      * with. Off by default, sets then carry only their note.
@@ -992,7 +995,7 @@ class UserPreferencesRepository(
     }
 
     val routineHeaderExpanded: Flow<Boolean> = dataStore.data
-        .map { preferences -> preferences[ROUTINE_HEADER_EXPANDED] ?: false }
+        .map { preferences -> preferences[ROUTINE_HEADER_EXPANDED] ?: true }
 
     suspend fun setRoutineHeaderExpanded(expanded: Boolean) {
         dataStore.edit { preferences ->
