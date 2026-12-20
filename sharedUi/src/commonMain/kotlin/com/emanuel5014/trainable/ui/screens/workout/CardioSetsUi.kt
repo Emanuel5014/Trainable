@@ -16,8 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.data.ExerciseTranslations
@@ -170,8 +168,6 @@ internal fun cardioAction(
     exercise: WorkoutExerciseState, state: WorkoutState, viewModel: WorkoutModel, ui: WorkoutScreenUiState, colors: RedesignColors
 ): HubAction? {
     val set = exercise.activeCardioSet ?: return null
-    val haptic = LocalHapticFeedback.current
-    val buzz = { if (state.hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
     return HubAction(
         stringResource(
             when {
@@ -183,13 +179,11 @@ internal fun cardioAction(
         if (state.cardioTimerRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, strip = 48.dp,
         end = HubSide(48.dp) {
             SheetRoundButton(Icons.Rounded.Check, stringResource(Res.string.set_mark_done, set.setNumber), colors, size = 48.dp) {
-                buzz()
                 if (state.cardioTimerRunning) viewModel.pauseCardioTimer()
                 ui.showCardioDoneSheet = true
             }
         }
     ) {
-        buzz()
         if (state.cardioTimerRunning) viewModel.pauseCardioTimer() else viewModel.startCardioTimer()
     }
 }

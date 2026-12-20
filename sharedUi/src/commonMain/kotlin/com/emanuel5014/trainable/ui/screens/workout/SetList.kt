@@ -467,11 +467,9 @@ private fun SetTimerPanel(
         }
         if (running || (isActive && state.setTimerPaused) || seconds > 0) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SheetRoundButton(Icons.Rounded.Replay, stringResource(Res.string.time_weight_reset_timer), colors, size = 48.dp) {
-                buzz()
                 viewModel.resetSetTimer()
             }
             SheetButton(stringResource(Res.string.time_weight_finish_set), colors, Modifier.weight(1f), icon = Icons.Rounded.Check, main = true, height = 48.dp) {
-                buzz()
                 viewModel.finishSetTimer(exerciseIndex, index, set.weight)
             }
         }

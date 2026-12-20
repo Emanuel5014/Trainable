@@ -584,7 +584,6 @@ internal fun LiveWorkoutPanel(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptic = LocalHapticFeedback.current
     val next = ui.next
     val moving = wavesMove(isActive, ui)
     val bigRing = if (ResponsiveSize.isCompact) 140.dp else 164.dp
@@ -620,12 +619,12 @@ internal fun LiveWorkoutPanel(
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (buttons.showSubtract) PanelPill("−${buttons.subtractSeconds}s") { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onRest(RestButton.SUBTRACT) }
-                    if (buttons.showAdd) PanelPill("+${buttons.addSeconds}s") { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onRest(RestButton.ADD) }
+                    if (buttons.showSubtract) PanelPill("−${buttons.subtractSeconds}s") { onRest(RestButton.SUBTRACT) }
+                    if (buttons.showAdd) PanelPill("+${buttons.addSeconds}s") { onRest(RestButton.ADD) }
                     if (buttons.showSkip) {
                         val skip = stringResource(Res.string.dashboard_live_skip_rest)
                         Box(
-                            Modifier.size(48.dp).redesignButton(CircleShape, ResumeInk) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onRest(RestButton.SKIP) }
+                            Modifier.size(48.dp).redesignButton(CircleShape, ResumeInk) { onRest(RestButton.SKIP) }
                                 .semantics { contentDescription = skip },
                             contentAlignment = Alignment.Center
                         ) { Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = ResumeAmber) }
@@ -677,7 +676,7 @@ internal fun LiveWorkoutPanel(
                     val token = next.keyToken
                     if (buttons.showSetDone && token != null) {
                         InkButton(Icons.Rounded.Check, stringResource(Res.string.next_set_done).uppercaseUi()) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress); onSetDone(token)
+                            onSetDone(token)
                         }
                     } else {
                         // A timed set, a cardio set or an EMOM is started on its own screen

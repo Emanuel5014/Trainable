@@ -241,6 +241,9 @@ class SectionPivot internal constructor(private val pager: PagerState, private v
     /** Ends every swipe: it decides the section at once and takes the pager there out of sight. */
     val fling: TargetedFlingBehavior = object : TargetedFlingBehavior {
         override suspend fun ScrollScope.performFling(initialVelocity: Float, onRemainingDistanceUpdated: (Float) -> Unit): Float {
+            // A list that stops at its top or bottom offers the pager what is left of its fling, and springs back only once
+            // the pager is done: with the pages in their place there is nothing to wait for
+            if (!held && pager.currentPage == shown && abs(pager.currentPageOffsetFraction) * pageWidth < 0.5f) return initialVelocity
             flinging = true
             try {
                 // Without a finger on the pages this only finishes a move that was stopped

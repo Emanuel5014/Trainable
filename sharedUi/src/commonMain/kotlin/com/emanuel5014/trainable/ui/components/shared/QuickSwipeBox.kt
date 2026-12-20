@@ -124,19 +124,22 @@ enum class QuickSwipeRelease { ACTION, PAGE, BACK }
 /**
  * The rules that tell a tab-changing flick from a quick action, in dp so they can be tested without a screen.
  *
- * A page swipe is a fast flick, long or short; a quick action is a drag that is followed with the finger and stopped
- * where it is. So the speed of the first few dp decides, and the action needs a real distance and fires only when the
- * finger is lifted, and not while it is still running: that is a page swipe that started slowly.
+ * A page swipe is a fast flick; a quick action is a drag that is followed with the finger, at any natural pace. So the
+ * speed of the first few dp decides, and the action needs a real distance and fires only when the finger is lifted. Past
+ * that distance only a finger thrown off the screen still changes tab: a page swipe that started slowly.
  */
 object QuickSwipeMath {
     /** Distance past the touch slop over which the opening speed is judged. */
     const val DECISION_DP = 24f
 
-    /** Opening speed that means "change tab" (a deliberate drag is well under it). */
-    const val PAGE_FLICK_DP_PER_S = 500f
+    /** Average speed from touch down that means "change tab" (a deliberate drag is well under it). */
+    const val PAGE_FLICK_DP_PER_S = 900f
 
-    /** Release speed that still means "change tab", however far the row has gone. */
-    const val LATE_FLICK_DP_PER_S = 600f
+    /** Release speed that still means "change tab" when the row has not gone far. */
+    const val LATE_FLICK_DP_PER_S = 1000f
+
+    /** Release speed that means "change tab" even past the distance of the action: a brisk drag lifts well under it. */
+    const val THROW_DP_PER_S = 2000f
 
     /** Share of the row width the row must be dragged for the action. */
     const val ACTION_FRACTION = 0.4f
@@ -147,14 +150,8 @@ object QuickSwipeMath {
     fun actionThresholdDp(rowWidthDp: Float): Float = maxOf(MIN_ACTION_DP, rowWidthDp * ACTION_FRACTION)
 
     /**
-     * The speed of an opening, in dp/s: the better of the average since the finger came down ([totalDp] in [totalMs]) and
-     * that of the part past the touch slop alone ([movedDp] in [movedMs]), since a finger often rests a moment before it goes.
-     */
-    fun openingSpeed(totalDp: Float, totalMs: Long, movedDp: Float, movedMs: Long): Float =
-        maxOf(totalDp / (totalMs.coerceAtLeast(1L) / 1000f), if (movedMs > 0L) movedDp / (movedMs / 1000f) else 0f)
-
-    /**
-     * Decides the gesture while it opens. [travelDp] is the distance past the touch slop, [speedDpPerS] its [openingSpeed], [directionHasAction] whether the row has an action that way and [canPage] whether a
+     * Decides the gesture while it opens. [travelDp] is the distance past the touch slop, [speedDpPerS] the average
+     * speed since touch down, [directionHasAction] whether the row has an action that way and [canPage] whether a
      * pager can take the gesture.
      */
     fun opening(travelDp: Float, speedDpPerS: Float, directionHasAction: Boolean, canPage: Boolean): QuickSwipeIntent =
@@ -177,8 +174,9 @@ object QuickSwipeMath {
     fun release(offsetDp: Float, thresholdDp: Float, velocityDpPerS: Float, canPage: Boolean): QuickSwipeRelease =
         when {
             offsetDp != 0f && abs(velocityDpPerS) >= LATE_FLICK_DP_PER_S && (velocityDpPerS > 0f) != (offsetDp > 0f) -> QuickSwipeRelease.BACK
-            canPage && abs(velocityDpPerS) >= LATE_FLICK_DP_PER_S -> QuickSwipeRelease.PAGE
+            canPage && abs(velocityDpPerS) >= THROW_DP_PER_S -> QuickSwipeRelease.PAGE
             offsetDp != 0f && abs(offsetDp) >= thresholdDp -> QuickSwipeRelease.ACTION
+            canPage && abs(velocityDpPerS) >= LATE_FLICK_DP_PER_S -> QuickSwipeRelease.PAGE
             else -> QuickSwipeRelease.BACK
         }
 }
@@ -342,10 +340,8 @@ private fun rememberQuickSwipe(
             fun handle(dx: Float, uptime: Long) {
                 if (intent == QuickSwipeIntent.UNDECIDED) {
                     travel += abs(dx)
-                    val speed = QuickSwipeMath.openingSpeed(
-                        totalDp = (abs(start.position.x - down.position.x) + travel).toDp(), totalMs = uptime - down.uptimeMillis,
-                        movedDp = (travel - abs(overSlop)).toDp(), movedMs = uptime - start.uptimeMillis
-                    )
+                    val elapsed = (uptime - down.uptimeMillis).coerceAtLeast(1L)
+                    val speed = (abs(start.position.x - down.position.x) + travel).toDp() / (elapsed / 1000f)
                     intent = QuickSwipeMath.opening(travel.toDp(), speed, hasAction(openingDirection), canPage)
                     if (intent == QuickSwipeIntent.PAGE) {
                         movePager(pendingPagerDelta + dx)

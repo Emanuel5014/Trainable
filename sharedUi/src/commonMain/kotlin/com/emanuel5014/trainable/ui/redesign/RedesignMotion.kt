@@ -5,12 +5,13 @@ import androidx.compose.animation.core.Easing
 
 /**
  * The motion of the redesign: pages and presses move in [PAGE] ms, what opens takes [OPEN] and closes in [CLOSE],
- * what is alive breathes every [BREATH].
+ * what is alive breathes every [BREATH]. A sheet takes [BACK] to become the bar's button again.
  */
 object RedesignMotion {
     const val PAGE = 600
     const val OPEN = 220
     const val CLOSE = 180
+    const val BACK = 340
     const val BREATH = 2800
 
     /** What moves from a place to another. */
@@ -28,6 +29,9 @@ object RedesignMotion {
     /** Windows: menus, sheets, dialogs, previews and their veils. */
     val Open = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
     val Close = CubicBezierEasing(0.4f, 0f, 1f, 1f)
+
+    /** A sheet that closes into its button: it lets go gently and lands slowly. */
+    val Back = CubicBezierEasing(0.3f, 0f, 0.1f, 1f)
 
     /** Material's springs over a fixed time, as the design plays them. */
     private val MaterialSpatial = sampled(

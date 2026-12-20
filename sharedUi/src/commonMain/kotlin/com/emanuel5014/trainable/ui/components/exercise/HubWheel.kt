@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -283,7 +282,7 @@ private fun WheelTicks(wheel: NumberWheel) {
     val ticks by rememberUpdatedState(on)
     LaunchedEffect(wheel) {
         snapshotFlow { wheel.at.roundToInt() }.distinctUntilChanged().drop(1).collect {
-            if (ticks && wheel.turning) haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+            if (ticks && wheel.turning) haptic.performHapticFeedback(WheelTick)
         }
     }
 }

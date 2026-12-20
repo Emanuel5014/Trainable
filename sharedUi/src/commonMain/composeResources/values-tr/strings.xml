@@ -2235,7 +2235,6 @@
     <string name="history_select">Seç</string>
     <string name="history_best_set">en iyi %1$s</string>
     <string name="history_volume_vs">%2$s gününe göre %1$s hacim</string>
-    <string name="history_pr_count">%1$d PR</string>
     <string name="history_hide_sets">Setleri gizle</string>
     <string name="history_save_as_routine">Program olarak kaydet</string>
     <string name="overview_one_rm">1RM %1$s</string>

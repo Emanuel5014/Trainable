@@ -37,6 +37,7 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import com.emanuel5014.trainable.data.model.AppStyle
 import com.emanuel5014.trainable.ui.components.motion.toComposePath
+import com.emanuel5014.trainable.ui.components.withButtonHaptic
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import com.emanuel5014.trainable.ui.theme.LocalAppLook
 import com.kyant.shapes.RoundedRectangle
@@ -207,7 +208,7 @@ fun Modifier.redesignPress(
 
 /**
  * The surface and the touch of a button, a field or a chip: [shape] filled with [body], which gives way under the finger.
- * [frosted] for what lies on the page, like the cards.
+ * [frosted] for what lies on the page, like the cards. A plain button also vibrates; what is chosen (a chip, a box to tick) does not.
  */
 @Composable
 fun Modifier.redesignButton(
@@ -235,5 +236,7 @@ fun Modifier.redesignButton(
         )
         .then(if (border != null) Modifier.border(border, deformed) else Modifier)
         .clip(deformed)
-        .redesignClick(press, role = role, onClickLabel = onClickLabel, enabled = enabled, onClick = onClick)
+        .redesignClick(
+            press, role = role, onClickLabel = onClickLabel, enabled = enabled, onClick = if (role == Role.Button) withButtonHaptic(onClick) else onClick
+        )
 }

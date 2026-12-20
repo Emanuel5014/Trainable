@@ -327,7 +327,6 @@ fun HistoryContent(
             sessionDetails = details,
             planName = details.title.displayText(),
             summary = remember(details) { historyRowSummary(details) },
-            records = uiState.records[details.session.id]?.size ?: 0,
             colors = lineColors,
             weightUnit = uiState.weightUnit,
             languageCode = languageCode,

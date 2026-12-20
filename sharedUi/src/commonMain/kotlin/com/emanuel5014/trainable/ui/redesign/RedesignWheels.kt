@@ -42,7 +42,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -75,6 +74,7 @@ import com.emanuel5014.trainable.sharedui.resources.hours
 import com.emanuel5014.trainable.sharedui.resources.minutes
 import com.emanuel5014.trainable.sharedui.resources.remove
 import com.emanuel5014.trainable.ui.components.LocalHapticsSetting
+import com.emanuel5014.trainable.ui.components.WheelTick
 import com.emanuel5014.trainable.ui.util.fullDate
 import com.emanuel5014.trainable.ui.util.shortMonthName
 import com.emanuel5014.trainable.ui.util.uppercaseUi
@@ -133,7 +133,7 @@ private fun rememberWheelState(selected: Int, count: Int, onSelect: (Int) -> Uni
         snapshotFlow { list.centred() }.distinctUntilChanged().drop(1).collect { index ->
             // Only what the finger turns: a scroll to a value set from outside is not a choice
             if (index in 0..last && index != current && list.isScrollInProgress) {
-                if (ticks) haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                if (ticks) haptic.performHapticFeedback(WheelTick)
                 select(index)
             }
         }

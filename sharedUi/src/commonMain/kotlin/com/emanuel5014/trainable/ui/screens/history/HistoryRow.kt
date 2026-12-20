@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
@@ -49,7 +48,6 @@ import com.emanuel5014.trainable.domain.exercise.CardioNames
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.exercise_history_pr
 import com.emanuel5014.trainable.sharedui.resources.history_deload_count
-import com.emanuel5014.trainable.sharedui.resources.history_pr_count
 import com.emanuel5014.trainable.sharedui.resources.home_preview
 import com.emanuel5014.trainable.sharedui.resources.import_history_workouts_count
 import com.emanuel5014.trainable.sharedui.resources.routine_sets_count
@@ -135,7 +133,7 @@ private fun SelectionMark(isSelected: Boolean, colors: RedesignColors) {
 }
 
 /**
- * What a workout's card says: the day in a tile, the name with its records, the numbers and the journal or the
+ * What a workout's card says: the day in a tile, the name, the numbers and the journal or the
  * muscles. The preview window starts from the same line.
  */
 @Composable
@@ -143,7 +141,6 @@ internal fun HistoryRowLine(
     sessionDetails: SessionWithDetails,
     planName: String,
     summary: HistoryRowSummary,
-    records: Int,
     colors: RedesignColors,
     weightUnit: String,
     languageCode: String,
@@ -184,7 +181,6 @@ internal fun HistoryRowLine(
                         emphasized = true
                     )
                 }
-                if (records > 0) RecordPill(stringResource(Res.string.history_pr_count, records), colors)
             }
             val stats = workoutNumbers(summary, weightUnit)
             if (stats.isNotEmpty()) {
@@ -257,25 +253,22 @@ internal fun DayTile(timestamp: Long, languageCode: String, colors: RedesignColo
     }
 }
 
-/** A record of a workout ("2 PR") or, with [trophy], of one exercise of it. */
+/** The record of one exercise of a workout. */
 @Composable
 internal fun RecordPill(
-    text: String = stringResource(Res.string.exercise_history_pr),
-    colors: RedesignColors,
-    trophy: Boolean = false,
-    height: Dp = if (trophy) 26.dp else 22.dp
+    colors: RedesignColors
 ) {
     val ink = if (colors.material) colors.onDone else colors.accent
     Row(
         modifier = Modifier
-            .height(height)
+            .height(26.dp)
             .background(if (colors.material) colors.done else colors.accent.copy(alpha = 0.14f), CircleShape)
             .padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (trophy) Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = ink, modifier = Modifier.size(14.dp))
-        Text(text, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.ExtraBold, color = ink, maxLines = 1)
+        Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = ink, modifier = Modifier.size(14.dp))
+        Text(stringResource(Res.string.exercise_history_pr), fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.ExtraBold, color = ink, maxLines = 1)
     }
 }
 

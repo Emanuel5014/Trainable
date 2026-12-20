@@ -2260,7 +2260,6 @@
     <string name="history_select">Seleziona</string>
     <string name="history_best_set">migliore %1$s</string>
     <string name="history_volume_vs">%1$s di volume vs %2$s</string>
-    <string name="history_pr_count">%1$d PR</string>
     <string name="history_hide_sets">Nascondi le serie</string>
     <string name="history_save_as_routine">Salva come scheda</string>
     <string name="overview_one_rm">1RM %1$s</string>

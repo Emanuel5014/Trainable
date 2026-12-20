@@ -140,7 +140,7 @@ class BarButtonOrigin(
         covered = true
         // Not under the finger any more
         corner = cornerNow()
-        grown.animateTo(0f, tween(RedesignMotion.CLOSE, easing = RedesignMotion.Leave))
+        grown.animateTo(0f, tween(RedesignMotion.BACK, easing = RedesignMotion.Back))
         givenBack = true
         buttonIsDrawn()
     }

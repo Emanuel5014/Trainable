@@ -439,7 +439,7 @@ private fun ExerciseLineCard(
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
-            if (record) RecordPill(colors = colors, trophy = true)
+            if (record) RecordPill(colors)
             Icon(
                 Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = colors.onVariant,
                 modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = turn }

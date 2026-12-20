@@ -77,6 +77,7 @@ import com.emanuel5014.trainable.sharedui.resources.close
 import com.emanuel5014.trainable.sharedui.resources.ic_app_logo
 import com.emanuel5014.trainable.sharedui.resources.workouts_selected
 import com.emanuel5014.trainable.ui.components.motion.RollingText
+import com.emanuel5014.trainable.ui.components.withButtonHaptic
 import com.emanuel5014.trainable.ui.glass.CardGlassSource
 import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.ui.profile.ProfilePhoto
@@ -452,7 +453,7 @@ internal fun Modifier.topControl(
     onClick: () -> Unit
 ): Modifier =
     if (LocalGlassSettings.current.isOn(GlassPart.HeaderButtons)) headerGlass().clip(CircleShape)
-        .redesignClick(rememberRedesignPress(), role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+        .redesignClick(rememberRedesignPress(), role = Role.Button, onClickLabel = onClickLabel, onClick = withButtonHaptic(onClick))
     else redesignButton(CircleShape, body, border = border, polygon = polygon, onClickLabel = onClickLabel, onClick = onClick)
 
 /**
@@ -488,7 +489,7 @@ internal fun ThemedCircleButton(
     Box(
         modifier = modifier.size(Redesign.TopControl).then(
             if (colors.material && !glass) Modifier.redesignButton(CircleShape, colors.themedControl().body, polygon = MaterialShapes.Cookie4Sided, onClick = onClick)
-            else Modifier.pressShrink(press).themedSurface(colors).redesignClick(press, role = Role.Button, onClick = onClick)
+            else Modifier.pressShrink(press).themedSurface(colors).redesignClick(press, role = Role.Button, onClick = withButtonHaptic(onClick))
         ),
         contentAlignment = Alignment.Center
     ) { Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(22.dp)) }
@@ -537,7 +538,7 @@ fun TopActions(actions: List<TopAction>, colors: RedesignColors, modifier: Modif
                 modifier = Modifier
                     .width(if (index == 0 || index == actions.lastIndex) 46.dp else 42.dp)
                     .fillMaxHeight()
-                    .redesignPress(role = Role.Button, onClick = action.onClick),
+                    .redesignPress(role = Role.Button, onClick = withButtonHaptic(action.onClick)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(action.icon, contentDescription = action.description, tint = action.tint ?: ink, modifier = Modifier.size(22.dp))

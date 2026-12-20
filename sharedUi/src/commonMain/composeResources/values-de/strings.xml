@@ -2236,7 +2236,6 @@
     <string name="history_select">Auswählen</string>
     <string name="history_best_set">beste %1$s</string>
     <string name="history_volume_vs">%1$s Volumen vs. %2$s</string>
-    <string name="history_pr_count">%1$d PR</string>
     <string name="history_hide_sets">Sätze ausblenden</string>
     <string name="history_save_as_routine">Als Routine speichern</string>
     <string name="overview_one_rm">1RM %1$s</string>

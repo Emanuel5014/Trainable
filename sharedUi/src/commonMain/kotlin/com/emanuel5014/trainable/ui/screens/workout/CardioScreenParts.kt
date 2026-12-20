@@ -140,7 +140,6 @@ fun CardioExerciseContent(
                             ui.showCardioDoneSheet = true
                         },
                         onAdd = {
-                            buzz()
                             viewModel.addCardioSet(exerciseIndex)
                         }
                     )

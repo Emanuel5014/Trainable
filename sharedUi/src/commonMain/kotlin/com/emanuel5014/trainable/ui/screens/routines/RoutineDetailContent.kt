@@ -55,9 +55,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -100,7 +98,6 @@ import com.emanuel5014.trainable.sharedui.resources.week_short
 import com.emanuel5014.trainable.ui.components.ExercisePickerBottomSheet
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
 import com.emanuel5014.trainable.ui.components.LocalAdvancedProgramming
-import com.emanuel5014.trainable.ui.components.LocalHapticsSetting
 import com.emanuel5014.trainable.ui.components.LocalRoutineImagePicker
 import com.emanuel5014.trainable.ui.components.LocalShowMessage
 import com.emanuel5014.trainable.ui.components.RestoreExerciseDialog
@@ -153,8 +150,6 @@ fun RoutineDetailContent(
     val uiState by state.uiState.collectAsState()
     val details = uiState.planDetails
     val plan = details?.plan
-    val haptic = LocalHapticFeedback.current
-    val hapticEnabled by LocalHapticsSetting.current.collectAsState(initial = true)
     val themeMode by state.themeMode.collectAsState()
     val isDark = when (themeMode) {
         1 -> false
@@ -446,7 +441,6 @@ fun RoutineDetailContent(
                     exercises[index] = current.copy(planExercise = current.planExercise.copy(supersetId = id))
                     exercises[index + 1] = next.copy(planExercise = next.planExercise.copy(supersetId = id))
                     state.toggleSupersetWithNext(current.planExercise, id)
-                    if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 }
             },
             onDeleteWeek = { week -> state.deleteWeek(week) },
@@ -460,7 +454,6 @@ fun RoutineDetailContent(
     ) {
         removing = false
         exerciseSheet = false
-        if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         state.removeExercise(current.planExercise)
     }
     if (picking && draft != null) ExercisePickerBottomSheet(
