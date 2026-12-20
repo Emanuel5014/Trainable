@@ -1620,6 +1620,16 @@
     <string name="history_filter_previous_year">Anno precedente</string>
     <string name="history_filter_next_year">Anno successivo</string>
     <string name="history_filter_reset">Azzera</string>
+    <string name="music_controls">Controlli musica</string>
+    <string name="music_controls_desc">Tieni premuto l'orologio dell'allenamento per comandare la musica che ascolti</string>
+    <string name="music_controls_desc_ios">Tieni premuto l'orologio dell'allenamento per comandare Musica di Apple, l'unica app che iOS lascia comandare</string>
+    <string name="music_access_android">Per mostrare titolo e copertina Android chiede l'accesso alle notifiche. Trainable non legge le tue notifiche.</string>
+    <string name="music_access_ios">Consenti l'accesso ad Apple Music per vedere e comandare ciò che suona nell'app Musica.</string>
+    <string name="music_nothing">Nessuna musica in riproduzione</string>
+    <string name="music_play">Riproduci</string>
+    <string name="music_next">Brano successivo</string>
+    <string name="music_previous">Brano precedente</string>
+    <string name="music_position">Punto del brano</string>
     <string name="exercise_setup_setting">Regolazioni macchina</string>
     <string name="exercise_setup_setting_desc">Mostra sopra le serie come imposti ogni macchina (sedile, schienale, perni)</string>
     <string name="exercise_setup_title">Regolazioni</string>

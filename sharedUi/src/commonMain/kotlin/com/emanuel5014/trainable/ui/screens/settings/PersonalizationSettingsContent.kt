@@ -223,7 +223,7 @@ fun PersonalizationSettingsContent(
             val section = chosen
             val scene = when (section) {
                 LookSection.Glass -> group?.scene?.takeIf { glassSettings.enabled } ?: PreviewScene.Home
-                LookSection.Background -> if (showGlow || theme.appStyle != AppStyle.Ritmo) PreviewScene.Workout else PreviewScene.Home
+                LookSection.Background -> if (showGlow) PreviewScene.Workout else PreviewScene.Home
                 else -> PreviewScene.Home
             }
 
@@ -247,8 +247,7 @@ fun PersonalizationSettingsContent(
                         ModePanel(theme, themeMode, state::setThemeMode, state::setThemeSettings)
                     }
                     LookSection.Background -> {
-                        // Only Ritmo draws something behind the screens: Material keeps its tonal surface
-                        if (theme.appStyle == AppStyle.Ritmo) ScreenBackgroundPanel(
+                        ScreenBackgroundPanel(
                             background, { showGlow = false; state.setScreenBackgroundStyle(it) }, state::setScreenBackgroundIntensity,
                             state::setScreenBackgroundBlur, onPhotoSaved = { showGlow = false; state.setScreenBackgroundPhoto(it) },
                             onLive = { showGlow = false; liveBackground = it }

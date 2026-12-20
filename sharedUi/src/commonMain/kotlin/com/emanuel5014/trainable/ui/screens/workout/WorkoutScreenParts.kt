@@ -50,6 +50,7 @@ import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import kotlin.math.ceil
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.StringResource
 
 enum class HubMode { Logging, Editing, EditingSet, Resting, MiniSet, Completed, Cardio, Emom }
 
@@ -58,8 +59,10 @@ enum class HubMode { Logging, Editing, EditingSet, Resting, MiniSet, Completed, 
  * as the time starts, turns slowly while it runs and comes to rest; in Ritmo a disc that gives a beat.
  */
 @Composable
-fun TimerToggle(isRunning: Boolean, onToggle: () -> Unit, colors: RedesignColors, modifier: Modifier = Modifier, size: Dp = 80.dp) {
-    val label = stringResource(if (isRunning) Res.string.emom_action_pause else Res.string.start)
+fun TimerToggle(
+    isRunning: Boolean, onToggle: () -> Unit, colors: RedesignColors, modifier: Modifier = Modifier, size: Dp = 80.dp, startLabel: StringResource = Res.string.start
+) {
+    val label = stringResource(if (isRunning) Res.string.emom_action_pause else startLabel)
     val press = rememberRedesignPress()
     val swap by animateFloatAsState(
         if (isRunning) 1f else 0f, if (rememberReduceMotion()) snap() else tween(RedesignMotion.BACK, easing = RedesignMotion.Open), label = "timerToggleIcon"

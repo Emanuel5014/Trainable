@@ -121,6 +121,9 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import kotlinx.datetime.number
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.material.icons.rounded.MusicNote
+import com.emanuel5014.trainable.sharedui.resources.music_controls
+import com.emanuel5014.trainable.ui.music.LocalMusicControls
 
 /** Settings › Workout: what the workout offers, its timers, how routines are written, deloads and the journal. */
 @Composable
@@ -141,6 +144,7 @@ fun WorkoutSettingsContent(
 @Composable
 private fun DuringWorkoutCard(state: SettingsState) {
     val workoutTimerEnabled by state.workoutTimerEnabled.collectAsState()
+    val musicControls by state.musicControls.collectAsState()
     val inlineExerciseModificationsEnabled by state.inlineExerciseModificationsEnabled.collectAsState()
     val setPerformanceEnabled by state.setPerformanceEnabled.collectAsState()
     val plateCalculatorEnabled by state.plateCalculatorEnabled.collectAsState()
@@ -152,6 +156,12 @@ private fun DuringWorkoutCard(state: SettingsState) {
             stringResource(Res.string.workout_timer), workoutTimerEnabled, state::setWorkoutTimerEnabled,
             icon = Icons.Rounded.Timer, description = stringResource(Res.string.workout_timer_desc)
         )
+        LocalMusicControls.current?.let { music ->
+            SettingsToggleRow(
+                stringResource(Res.string.music_controls), musicControls, state::setMusicControls,
+                icon = Icons.Rounded.MusicNote, description = stringResource(music.reach.description)
+            )
+        }
         SettingsToggleRow(
             stringResource(Res.string.inline_exercise_modifications), inlineExerciseModificationsEnabled, state::setInlineExerciseModificationsEnabled,
             icon = Icons.Rounded.Add, description = stringResource(Res.string.inline_exercise_modifications_desc)

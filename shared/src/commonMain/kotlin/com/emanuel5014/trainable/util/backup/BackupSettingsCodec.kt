@@ -62,6 +62,7 @@ object BackupSettingsCodec {
         prefs[UserPreferencesRepository.GLASS_JIGGLE]?.let { json.put("glass_jiggle", it) }
         prefs[UserPreferencesRepository.FROSTED_WINDOWS]?.let { json.put("frosted_windows", it) }
         prefs[UserPreferencesRepository.WORKOUT_GLOW]?.let { json.put("workout_glow", it) }
+        prefs[UserPreferencesRepository.MUSIC_CONTROLS]?.let { json.put("music_controls", it) }
         prefs[UserPreferencesRepository.WORKOUT_GLOW_INTENSITY]?.let { json.put("workout_glow_intensity", it.toDouble()) }
         GlassPart.entries.forEach { part ->
             val key = UserPreferencesRepository.glassPartKey(part)
@@ -195,6 +196,8 @@ object BackupSettingsCodec {
             prefs[UserPreferencesRepository.GLASS_JIGGLE] = jsonObject.getBoolean("glass_jiggle")
         if (jsonObject.has("frosted_windows"))
             prefs[UserPreferencesRepository.FROSTED_WINDOWS] = jsonObject.getBoolean("frosted_windows")
+        if (jsonObject.has("music_controls"))
+            prefs[UserPreferencesRepository.MUSIC_CONTROLS] = jsonObject.getBoolean("music_controls")
         if (jsonObject.has("workout_glow"))
             prefs[UserPreferencesRepository.WORKOUT_GLOW] = jsonObject.getBoolean("workout_glow")
         if (jsonObject.has("workout_glow_intensity"))

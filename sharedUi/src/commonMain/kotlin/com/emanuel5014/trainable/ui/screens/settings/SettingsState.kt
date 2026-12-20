@@ -449,6 +449,8 @@ class SettingsState(
         initialValue = false
     )
 
+    val musicControls = userPrefsRepository.musicControls.stateIn(scope = scope, started = SharingStarted.WhileSubscribed(5000), initialValue = true)
+
     val exerciseSetupVisible = userPrefsRepository.exerciseSetupVisible.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -868,6 +870,10 @@ class SettingsState(
         scope.launch {
             userPrefsRepository.setAutoAdvanceTimedSets(enabled)
         }
+    }
+
+    fun setMusicControls(enabled: Boolean) {
+        scope.launch { userPrefsRepository.setMusicControls(enabled) }
     }
 
     fun setExerciseSetupVisible(visible: Boolean) {

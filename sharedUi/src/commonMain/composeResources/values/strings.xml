@@ -1615,6 +1615,16 @@
     <string name="history_filter_previous_year">Previous year</string>
     <string name="history_filter_next_year">Next year</string>
     <string name="history_filter_reset">Reset</string>
+    <string name="music_controls">Music controls</string>
+    <string name="music_controls_desc">Hold the workout clock to control the music you are listening to</string>
+    <string name="music_controls_desc_ios">Hold the workout clock to control Apple's Music app, the only one iOS lets other apps control</string>
+    <string name="music_access_android">To show the title and cover, Android asks for notification access. Trainable doesn't read your notifications.</string>
+    <string name="music_access_ios">Allow access to Apple Music to see and control what the Music app is playing.</string>
+    <string name="music_nothing">Nothing is playing</string>
+    <string name="music_play">Play</string>
+    <string name="music_next">Next track</string>
+    <string name="music_previous">Previous track</string>
+    <string name="music_position">Position in the track</string>
     <string name="exercise_setup_setting">Machine setup</string>
     <string name="exercise_setup_setting_desc">Show how you set up each machine (seat, backrest, pins) above its sets</string>
     <string name="exercise_setup_title">Setup</string>

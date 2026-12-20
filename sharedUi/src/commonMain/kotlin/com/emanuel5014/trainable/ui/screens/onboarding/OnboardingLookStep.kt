@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
-import com.emanuel5014.trainable.data.model.AppStyle
 import com.emanuel5014.trainable.data.model.GlassSettings
 import com.emanuel5014.trainable.data.model.NavBarStyle
 import com.emanuel5014.trainable.data.model.ScreenBackground
@@ -40,11 +39,10 @@ import com.emanuel5014.trainable.ui.screens.settings.SettingsNote
 import com.emanuel5014.trainable.ui.screens.settings.SettingsToggleRow
 import com.emanuel5014.trainable.ui.screens.settings.staysUnderBar
 import com.emanuel5014.trainable.ui.theme.GlassCanBlur
-import com.emanuel5014.trainable.ui.theme.LocalAppLook
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * "Rifinisci l'aspetto": what is behind the screens (Ritmo only, as in Settings), the navigation bar and the effects,
+ * "Rifinisci l'aspetto": what is behind the screens, the navigation bar and the effects,
  * written at once. The style and its colours come just before ([ColorsStep]).
  */
 @Composable
@@ -63,7 +61,7 @@ internal fun LookStep(model: OnboardingModel, hero: @Composable () -> Unit) = On
     var liveGlow by remember(glow, glowIntensity) { mutableStateOf<Float?>(null) }
 
     LivePreview(model, scene, scroll, live, liveGlow)
-    stored?.takeIf { LocalAppLook.current.appStyle == AppStyle.Ritmo }?.let { background ->
+    stored?.let { background ->
         ScreenBackgroundPanel(
             background, { scene = PreviewScene.Home; model.setScreenBackgroundStyle(it) }, model::setScreenBackgroundIntensity,
             model::setScreenBackgroundBlur, onPhotoSaved = { scene = PreviewScene.Home; model.setScreenBackgroundPhoto(it) },

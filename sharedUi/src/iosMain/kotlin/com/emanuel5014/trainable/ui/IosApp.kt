@@ -294,6 +294,7 @@ private fun TrainableIosApp() {
             com.emanuel5014.trainable.ui.components.LocalDistanceUnit provides distanceUnit,
             com.emanuel5014.trainable.ui.components.LocalShowMessage provides rememberIosShowMessage(),
             LocalHapticsSetting provides preferences.hapticEnabled,
+            com.emanuel5014.trainable.ui.music.LocalMusicControls provides IosMusicControls,
             com.emanuel5014.trainable.ui.screens.settings.LocalScreenBackground provides screenBackground,
             com.emanuel5014.trainable.ui.guide.LocalGuide provides IosAppGraph.guide,
             LocalAdvancedProgramming provides advancedProgramming,

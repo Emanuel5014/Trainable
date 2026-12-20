@@ -188,6 +188,7 @@ class UserPreferencesRepository(
     /** With exercise media on: also fill the free space under the sets with a large preview when there is room. */
     val EXERCISE_MEDIA_LARGE = booleanPreferencesKey("exercise_media_large")
     /** Shows the machine setup of each exercise above its sets, or a chip to add one (issue #67). On by default. */
+    val MUSIC_CONTROLS = booleanPreferencesKey("music_controls")
     val EXERCISE_SETUP_VISIBLE = booleanPreferencesKey("exercise_setup_visible")
     /** Offers a heavier weight once every set of the last workout reached the top of the rep range. Off by default. */
     val PROGRESSION_SUGGESTION_ENABLED = booleanPreferencesKey("progression_suggestion_enabled")
@@ -687,6 +688,13 @@ class UserPreferencesRepository(
         dataStore.edit { preferences ->
             preferences[EXERCISE_MEDIA_ENABLED] = enabled
         }
+    }
+
+    /** Holding the clock of the workout opens the music of the phone. */
+    val musicControls: Flow<Boolean> = dataStore.data.map { it[MUSIC_CONTROLS] ?: true }.distinctUntilChanged()
+
+    suspend fun setMusicControls(enabled: Boolean) {
+        dataStore.edit { it[MUSIC_CONTROLS] = enabled }
     }
 
     val exerciseSetupVisible: Flow<Boolean> = dataStore.data

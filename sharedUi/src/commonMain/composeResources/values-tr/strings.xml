@@ -1615,6 +1615,16 @@
     <string name="history_filter_previous_year">Önceki yıl</string>
     <string name="history_filter_next_year">Sonraki yıl</string>
     <string name="history_filter_reset">Sıfırla</string>
+    <string name="music_controls">Müzik kontrolleri</string>
+    <string name="music_controls_desc">Dinlediğin müziği kontrol etmek için antrenman saatini basılı tut</string>
+    <string name="music_controls_desc_ios">iOS'un kontrol edilmesine izin verdiği tek uygulama olan Apple Müzik'i kontrol etmek için antrenman saatini basılı tut</string>
+    <string name="music_access_android">Başlığı ve kapağı göstermek için Android bildirim erişimi ister. Trainable bildirimlerini okumaz.</string>
+    <string name="music_access_ios">Müzik uygulamasında çalanı görmek ve kontrol etmek için Apple Music erişimine izin ver.</string>
+    <string name="music_nothing">Çalan müzik yok</string>
+    <string name="music_play">Oynat</string>
+    <string name="music_next">Sonraki parça</string>
+    <string name="music_previous">Önceki parça</string>
+    <string name="music_position">Parçadaki konum</string>
     <string name="exercise_setup_setting">Makine ayarı</string>
     <string name="exercise_setup_setting_desc">Her makineyi nasıl ayarladığını (koltuk, sırtlık, pimler) setlerinin üstünde göster</string>
     <string name="exercise_setup_title">Ayar</string>

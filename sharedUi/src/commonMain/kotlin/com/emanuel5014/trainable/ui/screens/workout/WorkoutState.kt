@@ -77,6 +77,8 @@ data class WorkoutState(
     val exerciseMediaEnabled: Boolean = false,
     val exerciseMediaLarge: Boolean = true,
     /** The machine setup (or a chip to add one) shows above the sets (issue #67). */
+    /** Holding the clock opens the music. */
+    val musicControls: Boolean = false,
     val exerciseSetupVisible: Boolean = true,
     /** The "Try 42.5 kg" card of double progression shows before an exercise starts (Workout settings). */
     val progressionSuggestionEnabled: Boolean = false,

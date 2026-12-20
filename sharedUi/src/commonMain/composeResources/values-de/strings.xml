@@ -1614,6 +1614,16 @@
     <string name="history_filter_previous_year">Vorheriges Jahr</string>
     <string name="history_filter_next_year">Nächstes Jahr</string>
     <string name="history_filter_reset">Zurücksetzen</string>
+    <string name="music_controls">Musiksteuerung</string>
+    <string name="music_controls_desc">Halte die Trainingsuhr gedrückt, um deine Musik zu steuern</string>
+    <string name="music_controls_desc_ios">Halte die Trainingsuhr gedrückt, um Apples Musik-App zu steuern, die einzige, die iOS steuern lässt</string>
+    <string name="music_access_android">Für Titel und Cover verlangt Android den Zugriff auf Benachrichtigungen. Trainable liest deine Benachrichtigungen nicht.</string>
+    <string name="music_access_ios">Erlaube den Zugriff auf Apple Music, um die Wiedergabe der Musik-App zu sehen und zu steuern.</string>
+    <string name="music_nothing">Es läuft keine Musik</string>
+    <string name="music_play">Abspielen</string>
+    <string name="music_next">Nächster Titel</string>
+    <string name="music_previous">Vorheriger Titel</string>
+    <string name="music_position">Position im Titel</string>
     <string name="exercise_setup_setting">Geräteeinstellung</string>
     <string name="exercise_setup_setting_desc">Zeigt über den Sätzen, wie du jedes Gerät einstellst (Sitz, Lehne, Stifte)</string>
     <string name="exercise_setup_title">Einstellung</string>

@@ -557,6 +557,8 @@ class WorkoutModel(
             }
         }
 
+        modelScope.launch { userPreferencesRepository.musicControls.collect { on -> _state.update { it.copy(musicControls = on) } } }
+
         modelScope.launch {
             userPreferencesRepository.exerciseSetupVisible.collect { visible ->
                 _state.update { it.copy(exerciseSetupVisible = visible) }

@@ -115,6 +115,8 @@ import com.emanuel5014.trainable.ui.components.LocalShowMessage
 import com.emanuel5014.trainable.ui.components.AndroidRoutineImagePicker
 import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.ui.theme.AndroidPlatformGlass
+import com.emanuel5014.trainable.music.AndroidMusicControls
+import com.emanuel5014.trainable.ui.music.LocalMusicControls
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
@@ -332,6 +334,7 @@ class MainActivity : FragmentActivity() {
                   LocalFrost provides (glassSettings.frost && GlassCanBlur),
                   LocalPlatformGlass provides AndroidPlatformGlass,
                   LocalHapticsSetting provides userPreferencesRepository.hapticEnabled,
+                  LocalMusicControls provides LocalContext.current.let { context -> remember(context) { AndroidMusicControls(context) } },
                   LocalPlanImage provides AndroidPlanImage,
                   LocalPrescriptionText provides LocalContext.current.let { remember(it) { AndroidPrescriptionText(it) } },
                   LocalExercisePlatformUi provides AndroidExercisePlatformUi,

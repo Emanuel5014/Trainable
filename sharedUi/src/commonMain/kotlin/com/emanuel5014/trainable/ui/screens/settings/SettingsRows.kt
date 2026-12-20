@@ -111,7 +111,7 @@ fun SettingsLabel(text: String, modifier: Modifier = Modifier) {
     val colors = settingsColors()
     Text(
         text, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold,
-        color = if (colors.material) colors.accent else look?.note ?: colors.onVariant,
+        color = if (colors.material && !colors.drawn) colors.accent else look?.note ?: colors.onVariant,
         modifier = modifier.padding(horizontal = 4.dp).semantics { heading() }
     )
 }

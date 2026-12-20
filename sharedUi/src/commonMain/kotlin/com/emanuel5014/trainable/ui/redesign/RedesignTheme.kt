@@ -90,8 +90,12 @@ data class RedesignColors(
     /** Rows grouped inside a sheet. */
     val rowBackground: Color,
     /** What opens over a page is see-through, over a page that is blurred ([LocalFrost]). */
-    val frosted: Boolean = false
+    val frosted: Boolean = false,
+    /** The page has a drawing or a photo behind it. */
+    val drawn: Boolean = false
 ) {
+    /** The small lines written straight on the page. The tone of Google's scheme is too close to a logo in the same colours. */
+    val onPage: Color get() = if (material && drawn) on.copy(alpha = 0.85f) else accent
     val gradient: Brush get() = Brush.linearGradient(listOf(gradientStart, gradientEnd))
     val middle: Color get() = lerp(gradientStart, gradientEnd, 0.5f)
 }
@@ -136,7 +140,7 @@ private fun materialRedesignColors(scheme: ColorScheme, dark: Boolean): Redesign
         onDone = scheme.onSecondaryContainer,
         cardMid = if (dark) scheme.surfaceContainer else scheme.surfaceContainerLowest,
         cardHigh = if (dark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest,
-        cardVeil = if (dark) scheme.surfaceContainer else scheme.surfaceContainerLowest,
+        cardVeil = if (dark) scheme.surfaceContainerHigh.copy(alpha = 0.72f) else scheme.surfaceContainerLowest.copy(alpha = 0.76f),
         track = scheme.surfaceContainerHighest,
         separator = scheme.outlineVariant,
         rowBackground = scheme.onSurface.copy(alpha = if (dark) 0.06f else 0.04f)

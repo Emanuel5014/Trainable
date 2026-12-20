@@ -90,6 +90,10 @@ private val FloatingWindowSide = 20.dp
 private val CenteredWindowSide = 24.dp
 private val MaxCenteredWidth = 360.dp
 
+/** One that opens around a pill at the top of the screen. */
+private val IslandSide = 16.dp
+private val MaxIslandWidth = 400.dp
+
 /** As wide as it gets on a large screen. */
 private val MaxWindowWidth = 480.dp
 
@@ -152,7 +156,10 @@ enum class PillWindowPlace {
     Up,
 
     /** In the middle of the screen, as wide as a question, from a button anywhere on it. */
-    Center
+    Center,
+
+    /** Down from a pill at the top of the screen, which stays in the middle of its upper edge: the phone's own island, as it opens. */
+    Island
 }
 
 /** The ways out of a [PillWindow]. */
@@ -219,6 +226,7 @@ private fun Grown(
     val centered = place == PillWindowPlace.Center
     /** It crosses the screen instead of opening where it is. */
     val travels = upwards || centered
+    val island = place == PillWindowPlace.Island
 
     /** Where this window is on the screen, and the place to go back to. */
     var where by remember { mutableStateOf<Offset?>(null) }
@@ -246,8 +254,8 @@ private fun Grown(
             return@LaunchedEffect
         }
         launch { veil.animateTo(1f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Open)) }
-        launch { words.animateTo(1f, if (travels) tween(240, delayMillis = 110, easing = LinearEasing) else tween(120, delayMillis = 70, easing = LinearEasing)) }
-        if (travels) grown.animateTo(1f, tween(RedesignMotion.PAGE, easing = RedesignMotion.spatial(colors.material)))
+        launch { words.animateTo(1f, if (travels || island) tween(240, delayMillis = 110, easing = LinearEasing) else tween(120, delayMillis = 70, easing = LinearEasing)) }
+        if (travels || island) grown.animateTo(1f, tween(RedesignMotion.PAGE, easing = RedesignMotion.spatial(colors.material)))
         else grown.animateTo(1f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Open))
     }
     DisposableEffect(Unit) { onDispose { origin.end() } }
@@ -279,12 +287,12 @@ private fun Grown(
                         val length = when (place) {
                             PillWindowPlace.Over -> RedesignMotion.CLOSE
                             PillWindowPlace.Up -> 260
-                            PillWindowPlace.Center -> RedesignMotion.BACK
+                            PillWindowPlace.Center, PillWindowPlace.Island -> RedesignMotion.BACK
                         }
                         val easing = when (place) {
                             PillWindowPlace.Over -> CloseEasing
                             PillWindowPlace.Up -> RedesignMotion.Leave
-                            PillWindowPlace.Center -> RedesignMotion.Back
+                            PillWindowPlace.Center, PillWindowPlace.Island -> RedesignMotion.Back
                         }
                         launch { veil.animateTo(0f, tween(length, easing = RedesignMotion.Leave)) }
                         launch { words.animateTo(0f, tween(100, easing = LinearEasing)) }
@@ -321,7 +329,7 @@ private fun Grown(
 
     BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { where = it.positionOnScreen() }) {
         val screen = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-        val inset = if (travels) 0.dp else maxOf(8.dp, OpenRadius - radius)
+        val inset = if (travels) 0.dp else if (island) 12.dp else maxOf(8.dp, OpenRadius - radius)
         /** How tall the open window is, as it was last measured. */
         val full = remember { floatArrayOf(0f) }
         // iOS pushes the whole window up for a field the keyboard would cover: the window stays where it is on the screen
@@ -336,12 +344,14 @@ private fun Grown(
                 PillWindowPlace.Over -> maxOf(SideEdge.toPx(), minOf(margin, at.left) - inset.toPx())
                 PillWindowPlace.Up -> FloatingWindowSide.toPx()
                 PillWindowPlace.Center -> CenteredWindowSide.toPx()
+                PillWindowPlace.Island -> IslandSide.toPx()
             }
-            val wide = minOf(screen.width - side * 2, (if (centered) MaxCenteredWidth else MaxWindowWidth).toPx())
+            val wide = minOf(screen.width - side * 2, (if (centered) MaxCenteredWidth else if (island) MaxIslandWidth else MaxWindowWidth).toPx())
             val x = when (place) {
                 PillWindowPlace.Over -> at.left - inset.toPx()
                 PillWindowPlace.Up -> at.right - wide
                 PillWindowPlace.Center -> (screen.width - wide) / 2
+                PillWindowPlace.Island -> at.center.x - wide / 2
             }
             x.coerceIn(side, maxOf(side, screen.width - side - wide)).let { if (wide >= screen.width - side * 2) side else it } to wide
         }
@@ -349,7 +359,7 @@ private fun Grown(
             val from = home.translate(-(where ?: Offset.Zero))
             val ins = with(density) { inset.toPx() }
             val y = when (place) {
-                PillWindowPlace.Over -> from.top - ins
+                PillWindowPlace.Over, PillWindowPlace.Island -> from.top - ins
                 PillWindowPlace.Up -> from.bottom - full[0]
                 PillWindowPlace.Center -> (screen.height - full[0]) / 2 - pushed()
             }.coerceAtMost(bottom() - full[0]).coerceAtLeast(top())
@@ -414,8 +424,9 @@ private fun Grown(
                 shownBody.place(0, headRoom)
                 // Going across the screen its words keep to the middle of what is opening
                 if (centered) shownPill.place((now.width.roundToInt() - shownPill.width) / 2, (now.height.roundToInt() - shownPill.height) / 2)
+                else if (island) shownPill.place((now.width.roundToInt() - shownPill.width) / 2, moved)
                 else shownPill.place(moved, moved)
-                shownHead?.place(moved, moved)
+                shownHead?.place(if (island) (now.width.roundToInt() - shownHead.width) / 2 else moved, moved)
             }
         }
     }

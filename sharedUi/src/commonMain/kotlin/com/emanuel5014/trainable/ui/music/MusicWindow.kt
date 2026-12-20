@@ -1,0 +1,168 @@
+package com.emanuel5014.trainable.ui.music
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.domain.exercise.DurationDigits
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.heart_allow
+import com.emanuel5014.trainable.sharedui.resources.music_controls
+import com.emanuel5014.trainable.sharedui.resources.music_next
+import com.emanuel5014.trainable.sharedui.resources.music_nothing
+import com.emanuel5014.trainable.sharedui.resources.music_play
+import com.emanuel5014.trainable.sharedui.resources.music_position
+import com.emanuel5014.trainable.sharedui.resources.music_previous
+import com.emanuel5014.trainable.ui.redesign.PillOrigin
+import com.emanuel5014.trainable.ui.redesign.PillWindow
+import com.emanuel5014.trainable.ui.redesign.PillWindowPlace
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.RedesignSlider
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.redesignButton
+import com.emanuel5014.trainable.ui.screens.workout.TimerToggle
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The music of the phone under the pill it opens out of, which stays at the top of it: the cover, the title, where it is
+ * and the three buttons. [face] is the pill on the page, [header] the same one in the window.
+ */
+@Composable
+fun MusicWindow(origin: PillOrigin, music: MusicControls, colors: RedesignColors, face: @Composable () -> Unit, header: @Composable () -> Unit) = PillWindow(
+    origin, colors, radius = 16.dp, title = stringResource(Res.string.music_controls), place = PillWindowPlace.Island, face = face, header = { header() }
+) {
+    val heard by music.now.collectAsState(initial = null)
+    val now = heard ?: MusicNow()
+    // A tap shows at once; what the player answers comes a moment later and has the last word
+    var asked by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(asked, now.playing) {
+        if (asked == now.playing) asked = null
+        if (asked != null) {
+            delay(1500)
+            asked = null
+        }
+    }
+    val playing = asked ?: now.playing
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Cover(now.track?.cover, colors)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    now.track?.title ?: stringResource(if (now.missing || heard == null) Res.string.music_controls else Res.string.music_nothing),
+                    fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = colors.on, maxLines = 2, overflow = TextOverflow.Ellipsis
+                )
+                (now.track?.artist ?: if (now.missing) stringResource(music.reach.missing) else null)?.let {
+                    Text(
+                        it, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.onVariant,
+                        maxLines = if (now.track != null) 1 else 5, overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        if (now.missing) SheetButton(stringResource(Res.string.heart_allow), colors, Modifier.fillMaxWidth(), onClick = music::allow)
+        now.track?.takeIf { it.lengthMs > 0 }?.let { Position(it, playing, colors, music::seek) }
+        if (now.commands) Row(
+            Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally)
+        ) {
+            Skip(Icons.Rounded.SkipPrevious, stringResource(Res.string.music_previous), colors, music::previous)
+            TimerToggle(
+                playing,
+                onToggle = {
+                    asked = !playing
+                    music.toggle()
+                },
+                colors = colors, size = 68.dp, startLabel = Res.string.music_play
+            )
+            Skip(Icons.Rounded.SkipNext, stringResource(Res.string.music_next), colors, music::next)
+        }
+    }
+}
+
+private val CoverShape = RoundedCornerShape(16.dp)
+
+@Composable
+private fun Cover(cover: ImageBitmap?, colors: RedesignColors) = Crossfade(cover, animationSpec = tween(RedesignMotion.BACK), label = "cover") { image ->
+    if (image != null) Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp).clip(CoverShape))
+    else Box(Modifier.size(64.dp).background(colors.track, CoverShape), contentAlignment = Alignment.Center) {
+        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.on, modifier = Modifier.size(28.dp))
+    }
+}
+
+@Composable
+private fun Skip(icon: ImageVector, label: String, colors: RedesignColors, onClick: () -> Unit) = Box(
+    Modifier.redesignButton(CircleShape, colors.track, onClick = onClick).size(52.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center
+) { Icon(icon, contentDescription = null, tint = colors.on, modifier = Modifier.size(28.dp)) }
+
+/** Where the track is, moved with a finger when the player lets it. */
+@Composable
+private fun Position(track: Track, playing: Boolean, colors: RedesignColors, onSeek: (Long) -> Unit) {
+    var at by remember { mutableLongStateOf(track.positionNow(playing)) }
+    var held by remember { mutableFloatStateOf(-1f) }
+    LaunchedEffect(track, playing) {
+        at = track.positionNow(playing)
+        // Moved by the finger, it stays there until the player says where it is
+        held = -1f
+        while (playing) {
+            delay(250)
+            at = track.positionNow(true)
+        }
+    }
+    val shown = if (held >= 0f) (held * track.lengthMs).toLong() else at
+    val label = stringResource(Res.string.music_position)
+    Column(Modifier.fillMaxWidth()) {
+        RedesignSlider(
+            shown.toFloat() / track.lengthMs, { held = it }, colors, Modifier.fillMaxWidth().semantics { contentDescription = label }, enabled = track.canSeek,
+            onFinished = { if (held >= 0f) onSeek((held * track.lengthMs).toLong()) }
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Moment(shown, colors)
+            Moment(track.lengthMs, colors)
+        }
+    }
+}
+
+@Composable
+private fun Moment(ms: Long, colors: RedesignColors) = Text(
+    DurationDigits.format((ms / 1000).toInt()), style = LocalTextStyle.current.merge(fontFeatureSettings = "tnum"), fontSize = 13.sp, lineHeight = 17.sp,
+    fontWeight = FontWeight.SemiBold, color = colors.onVariant, maxLines = 1
+)

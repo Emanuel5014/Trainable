@@ -108,17 +108,17 @@ class SectionLook(
     val note: Color get() = if (background.style != ScreenBackgroundStyle.None) colors.on.copy(alpha = 0.85f) else colors.onVariant
 }
 
-/** Material draws nothing behind its tonal cards; the cards frost a copy of the drawing only when there is one. */
+/** The cards frost a copy of the drawing behind them only when there is one. */
 @Composable
-fun rememberSectionLook(chosen: ScreenBackground): SectionLook {
+fun rememberSectionLook(background: ScreenBackground): SectionLook {
     val solid = rememberRedesignColors()
-    val background = if (solid.material) chosen.copy(style = ScreenBackgroundStyle.None) else chosen
     val glass = LocalGlassSettings.current
     val drawn = LocalPlatformGlass.current.hasSurfaceGlass
+    val onDrawing = background.style != ScreenBackgroundStyle.None
     val lens = if (drawn && glass.isOn(GlassPart.Cards)) CardLens(glass) else null
-    val frosted = drawn && lens == null && background.style != ScreenBackgroundStyle.None
-    val colors = if (!frosted) solid else remember(solid) {
-        solid.copy(cardMid = solid.cardVeil, cardHigh = solid.cardVeil, tile = solid.tile.copy(alpha = 0.86f))
+    val frosted = drawn && lens == null && onDrawing
+    val colors = if (!onDrawing) solid else remember(solid, frosted) {
+        if (frosted) solid.copy(cardMid = solid.cardVeil, cardHigh = solid.cardVeil, tile = solid.tile.copy(alpha = 0.86f), drawn = true) else solid.copy(drawn = true)
     }
     // The photo is read only while it is in use
     val photo = rememberProfilePhoto(ProfilePhoto.Background, if (background.style == ScreenBackgroundStyle.Photo) background.photo else 0L)
@@ -290,7 +290,7 @@ fun SectionHeader(
 ) {
     val page = LocalPivotPage.current
     Column(modifier) {
-        PageEyebrow(eyebrow, colors, Modifier.staysWhileFading(bar).pivotItem(still = true))
+        PageEyebrow(eyebrow, colors, Modifier.staysWhileFading(bar).pivotItem(still = true), color = colors.onPage)
         Row(
             // As wide as it needs: the next title runs past the margin and off the screen. The layers come after, as wide as
             // the titles: one that fades is cut at its bounds, and would show "Schec" until it is opaque
@@ -321,13 +321,13 @@ fun SectionHeader(
 
 /** The small line over a title: what it belongs to. [large] where it is also something to press. */
 @Composable
-fun PageEyebrow(text: String, colors: RedesignColors, modifier: Modifier = Modifier, large: Boolean = false) = Text(
+fun PageEyebrow(text: String, colors: RedesignColors, modifier: Modifier = Modifier, large: Boolean = false, color: Color = colors.accent) = Text(
     text = if (colors.material) text else text.uppercaseUi(),
     fontSize = if (large) 15.sp else 12.sp,
     lineHeight = if (large) 20.sp else 16.sp,
     fontWeight = if (colors.material) FontWeight.Medium else FontWeight(650),
     letterSpacing = if (colors.material) 0.1.sp else 1.4.sp,
-    color = colors.accent,
+    color = color,
     maxLines = 1,
     overflow = TextOverflow.Ellipsis,
     modifier = modifier
@@ -362,7 +362,7 @@ fun PageHeader(
     dimmed: Boolean = false
 ) {
     Column(modifier) {
-        PageEyebrow(eyebrow, colors, Modifier.staysWhileFading(bar).pivotItem(still = true))
+        PageEyebrow(eyebrow, colors, Modifier.staysWhileFading(bar).pivotItem(still = true), color = colors.onPage)
         BasicText(
             text = title,
             style = LocalTextStyle.current.merge(fontWeight = FontWeight.Medium, letterSpacing = (-0.9).sp, lineHeight = 1.14.em, color = if (dimmed) colors.on.copy(alpha = 0.55f) else colors.on),

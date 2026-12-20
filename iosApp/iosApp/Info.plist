@@ -71,6 +71,8 @@
 	<string>Save the workout images you choose to export to Photos.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos for your routines, sheet scans, and physical checks.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Show and control what the Music app is playing during your workout.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock your physical checks with Face ID.</string>
 	<!-- A HealthKit workout session keeps the app running during the workout (WorkoutKeepAwakeService) -->

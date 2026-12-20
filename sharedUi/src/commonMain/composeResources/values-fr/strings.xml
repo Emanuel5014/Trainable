@@ -1620,6 +1620,16 @@
     <string name="history_filter_previous_year">Année précédente</string>
     <string name="history_filter_next_year">Année suivante</string>
     <string name="history_filter_reset">Réinitialiser</string>
+    <string name="music_controls">Commandes de musique</string>
+    <string name="music_controls_desc">Maintiens l'horloge de l'entraînement appuyée pour contrôler ta musique</string>
+    <string name="music_controls_desc_ios">Maintiens l'horloge de l'entraînement appuyée pour contrôler Musique d'Apple, la seule app qu'iOS laisse contrôler</string>
+    <string name="music_access_android">Pour afficher le titre et la pochette, Android demande l'accès aux notifications. Trainable ne lit pas tes notifications.</string>
+    <string name="music_access_ios">Autorise l'accès à Apple Music pour voir et contrôler ce que joue l'app Musique.</string>
+    <string name="music_nothing">Aucune musique en cours</string>
+    <string name="music_play">Lecture</string>
+    <string name="music_next">Titre suivant</string>
+    <string name="music_previous">Titre précédent</string>
+    <string name="music_position">Position dans le titre</string>
     <string name="exercise_setup_setting">Réglages de la machine</string>
     <string name="exercise_setup_setting_desc">Affiche au-dessus des séries comment tu règles chaque machine (siège, dossier, goupilles)</string>
     <string name="exercise_setup_title">Réglages</string>
