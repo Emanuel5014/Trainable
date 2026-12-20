@@ -32,6 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.data.model.AppStyle
+import com.emanuel5014.trainable.data.model.ColorSource
 import com.emanuel5014.trainable.data.model.RitmoCustom
 import com.emanuel5014.trainable.data.model.RitmoPalette
 import com.emanuel5014.trainable.data.model.ThemeSettings
@@ -150,6 +152,17 @@ internal fun ritmoFrom(seed: Int): RitmoCustom {
     val strong = if (saturation < 0.12f) saturation else saturation.coerceAtLeast(0.55f)
     val accent = Color.fromHSV(hue, strong, brightness.coerceIn(0.72f, 0.95f)).toArgb()
     return RitmoCustom(accent, Color.fromHSV((hue + 36f) % 360f, strong * 0.85f, 1f).toArgb(), accent)
+}
+
+/**
+ * This theme in Ritmo, with the colour it has in Material: [primary] is the one on the screen, which tells the greys from
+ * the rest and stands for the colours of the phone's wallpaper.
+ */
+internal fun ThemeSettings.inRitmo(primary: Color): ThemeSettings {
+    val ritmo = copy(appStyle = AppStyle.Ritmo)
+    if (primary.toHSV().toList()[1] < 0.12f) return ritmo.copy(ritmoPalette = RitmoPalette.Monochrome)
+    val seed = (materialSource(systemAvailable = true) as? ColorSource.Seed)?.seed ?: primary.toArgb()
+    return ritmo.copy(ritmoPalette = RitmoPalette.Custom, ritmoCustom = ritmoFrom(seed))
 }
 
 /** Three wells (start, end, accent): the chosen one takes the hue, the vividness or a hex code. */

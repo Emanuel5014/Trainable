@@ -2381,7 +2381,10 @@
     <string name="onboarding_ready_desc">Touche une ligne pour revenir à cette étape.</string>
     <string name="look_notice_title">Choisis ton style</string>
     <string name="look_notice_text">Trainable a été redessinée. Tes couleurs sont restées les mêmes : garde-les ou passe à Ritmo, le nouveau style.</string>
-    <string name="look_notice_hint">L'app est conçue autour de ses réglages par défaut, mais elle est à toi : change tout quand tu veux dans %1$s › %2$s.</string>
+    <string name="look_notice_defaults">Tout par défaut, sauf les couleurs</string>
+    <string name="look_notice_defaults_text">La barre, le fond, le verre et la lueur tels que nous les avons conçus, dans le style choisi ci-dessus et avec tes couleurs</string>
+    <string name="look_notice_open">Ouvrir %1$s</string>
+    <string name="look_notice_open_text">Choisis toi-même chaque détail, maintenant ou quand tu veux dans %1$s › %2$s</string>
     <string name="look_notice_new">Nouveau</string>
     <string name="look_notice_kept">Celui que tu as</string>
     <string name="look_notice_use">Utiliser %1$s</string>

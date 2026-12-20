@@ -310,12 +310,15 @@ private fun TrainableIosApp() {
         ) {
             // Blurred behind sheets and dialogs when the overlays glass part is on (IosOverlayGlass.kt)
             Box(modifier = Modifier.fillMaxSize().iosOverlayGlassBlur().pageBlur()) {
-                IosNavGraph(dashboard = state, dashboardUi = uiState, routines = routines, history = history, analytics = analytics, navBarStyle = style, isDark = isDark)
+                val navController = androidx.navigation.compose.rememberNavController()
+                IosNavGraph(dashboard = state, dashboardUi = uiState, routines = routines, history = history, analytics = analytics, navBarStyle = style, isDark = isDark, navController = navController)
                 IosBackupDialogs()
                 IosRoutineImportDialogs()
                 // One after the other: what is new in this version, then the new style
                 var newsRead by remember { mutableStateOf(!IosWhatsNew.isUnseen()) }
-                if (newsRead) com.emanuel5014.trainable.ui.screens.settings.NewLookNotice(preferences)
+                if (newsRead) com.emanuel5014.trainable.ui.screens.settings.NewLookNotice(preferences) {
+                    navController.navigate(com.emanuel5014.trainable.ui.navigation.PersonalizationSettings)
+                }
                 else IosWhatsNewAfterUpdate(onDone = { newsRead = true })
             }
         }

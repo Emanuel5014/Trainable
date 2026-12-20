@@ -110,9 +110,9 @@ internal fun IosNavGraph(
     history: HistoryState,
     analytics: AnalyticsState,
     navBarStyle: NavBarStyle,
-    isDark: Boolean
+    isDark: Boolean,
+    navController: NavHostController = rememberNavController()
 ) {
-    val navController = rememberNavController()
     val uriHandler = LocalUriHandler.current
     val pagerState = rememberPagerState(pageCount = { com.emanuel5014.trainable.ui.components.NavBarPage.Count })
     val hazeState = rememberHazeState()

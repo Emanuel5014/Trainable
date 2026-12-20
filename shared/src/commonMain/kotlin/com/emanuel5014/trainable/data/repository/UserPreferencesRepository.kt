@@ -3,6 +3,7 @@ package com.emanuel5014.trainable.data.repository
 import kotlinx.coroutines.flow.combine
 import com.emanuel5014.trainable.data.model.WorkoutGlow
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -972,11 +973,27 @@ class UserPreferencesRepository(
         dataStore.edit { p ->
             listOf(
                 APP_STYLE, RITMO_PALETTE, THEME_MODE, THEME_SOURCE, DYNAMIC_COLOR, DYNAMIC_COLOR_SEED, THEME_PALETTE, THEME_STYLE, THEME_SECONDARY_HUE,
-                THEME_TERTIARY_HUE, THEME_NEUTRAL_TINT, THEME_CONTRAST, THEME_PURE_BLACK, SCREEN_BACKGROUND_STYLE, SCREEN_BACKGROUND_INTENSITY,
-                SCREEN_BACKGROUND_BLUR, WORKOUT_GLOW, WORKOUT_GLOW_INTENSITY, FROSTED_WINDOWS, NAV_BAR_STYLE, FLOATING_NAV_BAR, LIQUID_GLASS_ENABLED, GLASS_INTENSITY, GLASS_BLUR, GLASS_STRETCH, GLASS_JIGGLE
+                THEME_TERTIARY_HUE, THEME_NEUTRAL_TINT, THEME_CONTRAST, THEME_PURE_BLACK
             ).forEach { p.remove(it) }
-            GlassPart.entries.forEach { p.remove(glassPartKey(it)) }
+            p.removeLookBesidesColors()
         }
+    }
+
+    /** Back to [OriginalLook] in all that is not a colour: the style and the colours become those of [theme], light or dark stays. */
+    suspend fun restoreOriginalLook(theme: ThemeSettings) {
+        dataStore.edit { p ->
+            p.removeLookBesidesColors()
+            p.put(theme)
+        }
+    }
+
+    /** The background, the glow, the bar and the glass. */
+    private fun MutablePreferences.removeLookBesidesColors() {
+        listOf(
+            SCREEN_BACKGROUND_STYLE, SCREEN_BACKGROUND_INTENSITY, SCREEN_BACKGROUND_BLUR, WORKOUT_GLOW, WORKOUT_GLOW_INTENSITY, FROSTED_WINDOWS,
+            NAV_BAR_STYLE, FLOATING_NAV_BAR, LIQUID_GLASS_ENABLED, GLASS_INTENSITY, GLASS_BLUR, GLASS_STRETCH, GLASS_JIGGLE
+        ).forEach { remove(it) }
+        GlassPart.entries.forEach { remove(glassPartKey(it)) }
     }
 
     val homeWidgets: Flow<List<HomeWidget>> = dataStore.data
@@ -1366,27 +1383,29 @@ class UserPreferencesRepository(
      * opened by an older version still shows the wallpaper or palette part of it.
      */
     suspend fun setThemeSettings(theme: ThemeSettings) {
-        dataStore.edit { p ->
-            fun <T> put(key: Preferences.Key<T>, value: T?) { if (value != null) p[key] = value else p.remove(key) }
-            put(THEME_SOURCE, theme.source?.id)
-            p[DYNAMIC_COLOR] = theme.source?.let { it == ThemeSource.System } ?: theme.dynamicColor
-            // Only ever the wallpaper colour picked under System: the photo and custom seeds have keys of their own
-            put(DYNAMIC_COLOR_SEED, theme.dynamicColorSeed)
-            p[THEME_PALETTE] = theme.palette
-            p[THEME_STYLE] = theme.style
-            put(THEME_PHOTO_SEED, theme.photoSeed)
-            put(THEME_PHOTO_COLORS, theme.photoColors.takeIf { it.isNotEmpty() }?.let(ThemeSettings::encodeColors))
-            put(THEME_CUSTOM_SEED, theme.customSeed)
-            put(THEME_SECONDARY_HUE, theme.secondaryHue)
-            put(THEME_TERTIARY_HUE, theme.tertiaryHue)
-            put(THEME_NEUTRAL_TINT, theme.neutralTint)
-            put(THEME_CONTRAST, theme.contrast.takeIf { it != 0 })
-            put(THEME_PURE_BLACK, theme.pureBlack.takeIf { it })
-            put(THEME_SAVED, theme.saved.takeIf { it.isNotEmpty() }?.let(ThemeSettings::encodeSaved))
-            p[APP_STYLE] = theme.appStyle.id
-            p[RITMO_PALETTE] = theme.ritmoPalette.id
-            put(RITMO_CUSTOM, theme.ritmoCustom?.encode())
-        }
+        dataStore.edit { it.put(theme) }
+    }
+
+    private fun MutablePreferences.put(theme: ThemeSettings) {
+        fun <T> write(key: Preferences.Key<T>, value: T?) { if (value != null) this[key] = value else remove(key) }
+        write(THEME_SOURCE, theme.source?.id)
+        this[DYNAMIC_COLOR] = theme.source?.let { it == ThemeSource.System } ?: theme.dynamicColor
+        // Only ever the wallpaper colour picked under System: the photo and custom seeds have keys of their own
+        write(DYNAMIC_COLOR_SEED, theme.dynamicColorSeed)
+        this[THEME_PALETTE] = theme.palette
+        this[THEME_STYLE] = theme.style
+        write(THEME_PHOTO_SEED, theme.photoSeed)
+        write(THEME_PHOTO_COLORS, theme.photoColors.takeIf { it.isNotEmpty() }?.let(ThemeSettings::encodeColors))
+        write(THEME_CUSTOM_SEED, theme.customSeed)
+        write(THEME_SECONDARY_HUE, theme.secondaryHue)
+        write(THEME_TERTIARY_HUE, theme.tertiaryHue)
+        write(THEME_NEUTRAL_TINT, theme.neutralTint)
+        write(THEME_CONTRAST, theme.contrast.takeIf { it != 0 })
+        write(THEME_PURE_BLACK, theme.pureBlack.takeIf { it })
+        write(THEME_SAVED, theme.saved.takeIf { it.isNotEmpty() }?.let(ThemeSettings::encodeSaved))
+        this[APP_STYLE] = theme.appStyle.id
+        this[RITMO_PALETTE] = theme.ritmoPalette.id
+        write(RITMO_CUSTOM, theme.ritmoCustom?.encode())
     }
 
     /** Onboarding writes the old keys; this makes them the ones that count again. */

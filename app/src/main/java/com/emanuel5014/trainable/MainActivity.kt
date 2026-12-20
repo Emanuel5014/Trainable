@@ -488,7 +488,9 @@ class MainActivity : FragmentActivity() {
                         )
 
                         // Over the Dashboard only, and one window at a time
-                        if (showBottomBar && !updateUi.dialogOpen && plansToImport == null) NewLookNotice(userPreferencesRepository)
+                        if (showBottomBar && !updateUi.dialogOpen && plansToImport == null) NewLookNotice(userPreferencesRepository) {
+                            navController.navigate(com.emanuel5014.trainable.ui.navigation.PersonalizationSettings)
+                        }
                     } else {
                         OnboardingScreen(
                             onFinished = {

@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,9 +46,12 @@ import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.app_style_material
 import com.emanuel5014.trainable.sharedui.resources.app_style_ritmo
-import com.emanuel5014.trainable.sharedui.resources.look_notice_hint
+import com.emanuel5014.trainable.sharedui.resources.look_notice_defaults
+import com.emanuel5014.trainable.sharedui.resources.look_notice_defaults_text
 import com.emanuel5014.trainable.sharedui.resources.look_notice_kept
 import com.emanuel5014.trainable.sharedui.resources.look_notice_new
+import com.emanuel5014.trainable.sharedui.resources.look_notice_open
+import com.emanuel5014.trainable.sharedui.resources.look_notice_open_text
 import com.emanuel5014.trainable.sharedui.resources.look_notice_text
 import com.emanuel5014.trainable.sharedui.resources.look_notice_title
 import com.emanuel5014.trainable.sharedui.resources.look_notice_use
@@ -66,30 +73,47 @@ import com.emanuel5014.trainable.ui.theme.AppColorSchemes
 import com.emanuel5014.trainable.ui.theme.LocalAppLook
 import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
 import com.kyant.shapes.RoundedRectangle
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Shown once to whoever had the app before the two styles, on the first launch with them: their look was kept (Material 3,
  * [com.emanuel5014.trainable.data.repository.LookMigration]), here they see the new one beside it and take it or not.
- * Closing it in any way is an answer too: it never comes back.
+ * They can also take everything else of the design and keep their colours, or go and choose for themselves in the appearance
+ * page ([onOpenAppearance]). Closing it in any way is an answer too: it never comes back.
  */
 @Composable
-fun NewLookNotice(preferences: UserPreferencesRepository) {
+fun NewLookNotice(preferences: UserPreferencesRepository, onOpenAppearance: () -> Unit) {
     val pending by preferences.newLookNotice.collectAsState(initial = false)
     val stored by preferences.themeSettings.collectAsState(initial = null)
     val theme = stored
     if (!pending || theme == null) return
     val scope = rememberCoroutineScope()
+    val openAppearance by rememberUpdatedState(onOpenAppearance)
+    var leaving by remember { mutableStateOf(false) }
     NewLookSheet(
         theme,
-        onDismiss = { scope.launch { preferences.newLookNoticeSeen() } },
-        onUse = { style -> if (style != theme.appStyle) scope.launch { preferences.setThemeSettings(theme.copy(appStyle = style)) } }
+        onDismiss = {
+            scope.launch {
+                // Once seen it leaves the screen, and this with it
+                withContext(NonCancellable) {
+                    preferences.newLookNoticeSeen()
+                    if (leaving) openAppearance()
+                }
+            }
+        },
+        onUse = { style -> if (style != theme.appStyle) scope.launch { preferences.setThemeSettings(theme.copy(appStyle = style)) } },
+        onDefaults = { look -> scope.launch { preferences.restoreOriginalLook(look) } },
+        onAppearance = { leaving = true }
     )
 }
 
 @Composable
-private fun NewLookSheet(theme: ThemeSettings, onDismiss: () -> Unit, onUse: (AppStyle) -> Unit) {
+private fun NewLookSheet(
+    theme: ThemeSettings, onDismiss: () -> Unit, onUse: (AppStyle) -> Unit, onDefaults: (ThemeSettings) -> Unit, onAppearance: () -> Unit
+) {
     val colors = rememberRedesignColors()
     var picked by remember { mutableStateOf(AppStyle.Ritmo) }
     // Material's colours are the ones on screen, the phone's wallpaper included; they stay so while the sheet goes away over the new style
@@ -111,9 +135,24 @@ private fun NewLookSheet(theme: ThemeSettings, onDismiss: () -> Unit, onUse: (Ap
                 picked = AppStyle.Material
             }
         }
-        NoticeText(
-            stringResource(Res.string.look_notice_hint, stringResource(Res.string.tab_settings), stringResource(Res.string.personalization_title)), colors
-        )
+        val appearance = stringResource(Res.string.personalization_title)
+        SettingsCard {
+            SettingsRow(
+                stringResource(Res.string.look_notice_defaults), icon = Icons.Rounded.RestartAlt, description = stringResource(Res.string.look_notice_defaults_text),
+                onClick = {
+                    onDefaults(if (picked == AppStyle.Ritmo) theme.inRitmo(material.primary) else theme.copy(appStyle = AppStyle.Material))
+                    close()
+                }
+            )
+            SettingsRow(
+                stringResource(Res.string.look_notice_open, appearance), icon = Icons.Rounded.Palette,
+                description = stringResource(Res.string.look_notice_open_text, stringResource(Res.string.tab_settings), appearance),
+                onClick = {
+                    onAppearance()
+                    close()
+                }
+            )
+        }
         DialogButtons(
             stringResource(Res.string.look_notice_use, if (picked == AppStyle.Ritmo) ritmoName else materialName), colors,
             onDismiss = close, onConfirm = { onUse(picked); close() }, dismissLabel = stringResource(Res.string.not_now)
