@@ -62,7 +62,10 @@ android {
                 "String", "RELEASE_CERT_SHA256",
                 "\"e7410df96be8deec8243dce02f58da247ca086c31a8a5254ea8b668fbc8be479\""
             )
-            isMinifyEnabled = false
+            // R8 removes unused code and resources (about 120 -> 40 MB). Debug and fast builds never go through it, so
+            // what it can break shows only here: see proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
             manifestPlaceholders["appName"] = "Trainable"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
