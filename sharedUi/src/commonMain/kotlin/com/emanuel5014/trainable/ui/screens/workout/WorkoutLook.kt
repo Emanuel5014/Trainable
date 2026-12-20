@@ -39,19 +39,19 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 
-/** How the page of a workout looks: its [colors], and what its cards frost; they are plain without the [glow]. */
-internal class WorkoutLook(val colors: RedesignColors, val glow: Boolean, val cardGlass: CardGlassSource?)
+/** How the page of a workout looks: its [colors], and what its cards frost; they are plain without the [glow] (0). */
+internal class WorkoutLook(val colors: RedesignColors, val glow: Float, val cardGlass: CardGlassSource?)
 
 /**
  * The page of a workout has a background of its own, a [glow] of the theme's colours, or nothing at all. Its cards let
  * the glow through: there is nothing in it to blur, so only the glass of the cards costs more than a see-through body.
  */
 @Composable
-internal fun rememberWorkoutLook(glow: Boolean): WorkoutLook {
+internal fun rememberWorkoutLook(glow: Float): WorkoutLook {
     val solid = rememberRedesignColors()
     val lens = LocalPlatformGlass.current.rememberCardSource()
     return remember(solid, lens, glow) {
-        val veiled = glow && lens == null
+        val veiled = glow > 0f && lens == null
         val colors = when {
             !veiled -> solid
             solid.material -> solid.copy(cardMid = solid.cardMid.copy(alpha = MaterialVeil), cardHigh = solid.cardHigh.copy(alpha = MaterialVeil))
@@ -86,7 +86,7 @@ internal fun workoutColors(): RedesignColors = LocalWorkoutLook.current?.colors 
 @Composable
 internal fun WorkoutBackground(look: WorkoutLook, resting: Boolean, modifier: Modifier = Modifier) {
     val colors = look.colors
-    if (!look.glow) {
+    if (look.glow <= 0f) {
         Spacer(modifier.fillMaxSize().background(colors.page))
         return
     }
@@ -105,9 +105,10 @@ internal fun WorkoutBackground(look: WorkoutLook, resting: Boolean, modifier: Mo
     val bright = if (colors.dark) GlowDark else GlowLight
     val low = if (colors.dark) GlowDarkResting else GlowLightResting
     // A light theme colour, the white of a theme of greys above all, shines more than the others in the dark
-    val calm = if (colors.dark) lerp(1f, 0.5f, colors.gradientStart.luminance()) else 1f
+    val calm = if (colors.dark) lerp(1f, GlowCalm, colors.gradientStart.luminance()) else 1f
+    val force = look.glow * GlowMost * calm
     Spacer(modifier.fillMaxSize().background(colors.page).clipToBounds().drawBehind {
-        drawGlow(colors, seconds) { lerp(bright[it], low[it], rest) * calm }
+        drawGlow(colors, seconds) { (lerp(bright[it], low[it], rest) * force).coerceAtMost(1f) }
     })
 }
 
@@ -139,7 +140,13 @@ private fun DrawScope.light(color: Color, strength: Float, center: Offset, radiu
 private const val GlowRestMillis = 600
 private const val GlowStepMillis = 40L
 
-/** How strong the three lights are. */
+/** What the lights below are multiplied by at the strongest the user can ask for. */
+private const val GlowMost = 2.4f
+
+/** What is left of them in the dark with a white theme colour. */
+private const val GlowCalm = 0.65f
+
+/** How strong the three lights are, one to the other. */
 private val GlowDark = floatArrayOf(0.30f, 0.18f, 0.24f)
 private val GlowDarkResting = floatArrayOf(0.13f, 0.14f, 0.14f)
 private val GlowLight = floatArrayOf(0.22f, 0.15f, 0.18f)

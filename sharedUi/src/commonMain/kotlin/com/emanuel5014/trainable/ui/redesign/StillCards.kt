@@ -178,8 +178,13 @@ private data class StillSurface(val cards: StillCards?, val shape: () -> Shape, 
     }
 }
 
-private class StillSurfaceNode(var cards: StillCards?, var shape: () -> Shape, var body: Color) :
+private class StillSurfaceNode(cards: StillCards?, shape: () -> Shape, body: Color) :
     Modifier.Node(), LayoutModifierNode, DrawModifierNode, GlobalPositionAwareModifierNode {
+    // Read while drawing, or a new colour would not show: Compose redraws the layer around a node that also lays out, and
+    // the surface is drawn in the one it places
+    var cards by mutableStateOf(cards)
+    var shape by mutableStateOf(shape)
+    var body by mutableStateOf(body)
     private var place by mutableStateOf<Place?>(null)
 
     /** New each time the card moves, so that its surface is drawn again and nothing else. */

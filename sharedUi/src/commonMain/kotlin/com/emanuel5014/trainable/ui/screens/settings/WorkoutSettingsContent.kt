@@ -18,7 +18,6 @@ import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.MoreTime
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Scale
@@ -106,8 +105,6 @@ import com.emanuel5014.trainable.sharedui.resources.workout_section_programming
 import com.emanuel5014.trainable.sharedui.resources.workout_section_session
 import com.emanuel5014.trainable.sharedui.resources.workout_section_timers
 import com.emanuel5014.trainable.sharedui.resources.workout_settings
-import com.emanuel5014.trainable.sharedui.resources.workout_glow
-import com.emanuel5014.trainable.sharedui.resources.workout_glow_desc
 import com.emanuel5014.trainable.sharedui.resources.workout_timer
 import com.emanuel5014.trainable.sharedui.resources.workout_timer_desc
 import com.emanuel5014.trainable.ui.components.heart.rememberHealthAccess
@@ -150,12 +147,7 @@ private fun DuringWorkoutCard(state: SettingsState) {
     val rpeEnabled by state.rpeEnabled.collectAsState()
     val rpeScale by state.rpeScale.collectAsState()
     val exerciseSetupVisible by state.exerciseSetupVisible.collectAsState()
-    val workoutGlow by state.workoutGlow.collectAsState()
     SettingsCard {
-        SettingsToggleRow(
-            stringResource(Res.string.workout_glow), workoutGlow, state::setWorkoutGlow,
-            icon = Icons.Rounded.Palette, description = stringResource(Res.string.workout_glow_desc)
-        )
         SettingsToggleRow(
             stringResource(Res.string.workout_timer), workoutTimerEnabled, state::setWorkoutTimerEnabled,
             icon = Icons.Rounded.Timer, description = stringResource(Res.string.workout_timer_desc)

@@ -37,7 +37,7 @@ import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.dashboard_date
 import com.emanuel5014.trainable.sharedui.resources.expired
 import com.emanuel5014.trainable.sharedui.resources.gym_membership
-import com.emanuel5014.trainable.sharedui.resources.home_gym
+import com.emanuel5014.trainable.sharedui.resources.membership_title
 import com.emanuel5014.trainable.sharedui.resources.membership_until
 import com.emanuel5014.trainable.sharedui.resources.tap_to_set
 import com.emanuel5014.trainable.ui.guide.GuideTip
@@ -189,7 +189,7 @@ private fun MembershipChip(
             CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.2f))) {
                 Column(Modifier.weight(1f).alpha(textAlpha)) {
                     Text(
-                        text = stringResource(Res.string.home_gym).let { if (colors.material) it else it.uppercaseUi() },
+                        text = stringResource(Res.string.membership_title).let { if (colors.material) it else it.uppercaseUi() },
                         fontSize = 12.sp,
                         lineHeight = 15.sp,
                         fontWeight = FontWeight(650),

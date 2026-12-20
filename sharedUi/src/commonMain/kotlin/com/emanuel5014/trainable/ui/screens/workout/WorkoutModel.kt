@@ -665,7 +665,7 @@ class WorkoutModel(
         }
 
         modelScope.launch {
-            userPreferencesRepository.workoutGlow.collect { glow -> _state.update { it.copy(pageGlow = glow) } }
+            userPreferencesRepository.workoutGlowShown.collect { glow -> _state.update { it.copy(pageGlow = glow) } }
         }
 
         modelScope.launch {

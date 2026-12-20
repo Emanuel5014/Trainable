@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import com.emanuel5014.trainable.data.model.WorkoutGlow
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import com.emanuel5014.trainable.data.repository.UserRepository
 import com.emanuel5014.trainable.data.model.GlassPart
@@ -229,6 +230,8 @@ class SettingsState(
     )
 
     val workoutGlow = userPrefsRepository.workoutGlow.stateIn(scope = scope, started = SharingStarted.WhileSubscribed(5000), initialValue = true)
+    val workoutGlowIntensity = userPrefsRepository.workoutGlowIntensity
+        .stateIn(scope = scope, started = SharingStarted.WhileSubscribed(5000), initialValue = WorkoutGlow.DEFAULT_INTENSITY)
 
     val workoutTimerEnabled = userPrefsRepository.workoutTimerEnabled.stateIn(
         scope = scope,
@@ -831,6 +834,10 @@ class SettingsState(
 
     fun setWorkoutGlow(enabled: Boolean) {
         scope.launch { userPrefsRepository.setWorkoutGlow(enabled) }
+    }
+
+    fun setWorkoutGlowIntensity(intensity: Float) {
+        scope.launch { userPrefsRepository.setWorkoutGlowIntensity(intensity) }
     }
 
     fun setWorkoutTimerEnabled(enabled: Boolean) {

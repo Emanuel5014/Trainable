@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import com.emanuel5014.trainable.sharedui.resources.workout_glow_desc
+import com.emanuel5014.trainable.sharedui.resources.workout_glow
+import com.emanuel5014.trainable.sharedui.resources.screen_background_intensity
+import com.emanuel5014.trainable.data.model.WorkoutGlow
 import com.emanuel5014.trainable.sharedui.resources.frosted_windows_unavailable
 import com.emanuel5014.trainable.sharedui.resources.frosted_windows_desc
 import com.emanuel5014.trainable.sharedui.resources.frosted_windows
@@ -189,6 +193,7 @@ fun PersonalizationSettingsContent(
     val navBarStyle by state.navBarStyle.collectAsState()
     val background by state.screenBackground.collectAsState()
     val workoutGlow by state.workoutGlow.collectAsState()
+    val glowIntensity by state.workoutGlowIntensity.collectAsState()
     val systemAvailable = dynamicColorSupported && showDynamicColor
 
     val scroll = rememberScrollState()
@@ -197,6 +202,9 @@ fun PersonalizationSettingsContent(
     // What is under the finger shows in the preview only, until it is kept
     var liveBackground by remember(background) { mutableStateOf(background) }
     var liveGlass by remember(glassSettings) { mutableStateOf(glassSettings) }
+    var liveGlow by remember(glowIntensity) { mutableStateOf(glowIntensity) }
+    // The preview of the background turns to a workout while its glow is the thing that changes
+    var showGlow by remember { mutableStateOf(false) }
     val spot = remember { PreviewSpot() }
     // The preview and its tabs take over a third of a phone: on a shorter window they scroll away with the rest
     val density = LocalDensity.current
@@ -211,17 +219,23 @@ fun PersonalizationSettingsContent(
         themeSettings?.let { stored ->
             // A theme from before this section is shown (and first written) in its terms
             val theme = remember(stored, systemAvailable, wallpaperColors) { stored.migrated(systemAvailable, wallpaperColors) }
-            // Only Ritmo draws something behind the screens: Material keeps its tonal surface
-            val sections = LookSection.entries.filter { it != LookSection.Background || theme.appStyle == AppStyle.Ritmo }
-            val section = chosen.takeIf { it in sections } ?: LookSection.Style
+            val section = chosen
+            val scene = when (section) {
+                LookSection.Glass -> group?.scene?.takeIf { glassSettings.enabled } ?: PreviewScene.Home
+                LookSection.Background -> if (showGlow || theme.appStyle != AppStyle.Ritmo) PreviewScene.Workout else PreviewScene.Home
+                else -> PreviewScene.Home
+            }
 
-            OriginalLookCard(OriginalLook.isInUse(theme, themeMode, background, navBarStyle, glassSettings), state::restoreOriginalLook)
+            OriginalLookCard(
+                OriginalLook.isInUse(theme, themeMode, background, navBarStyle, glassSettings, if (workoutGlow) glowIntensity else 0f),
+                state::restoreOriginalLook
+            )
             Column(Modifier.staysUnderBar(scroll, tall).onSizeChanged { pinned = with(density) { it.height.toDp() } }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 AppearancePreview(
-                    scene = if (section != LookSection.Glass || !glassSettings.enabled) PreviewScene.Home else group?.scene ?: PreviewScene.Home,
-                    background = liveBackground, bar = navBarStyle, glass = liveGlass, spot = spot, workoutGlow = workoutGlow
+                    scene = scene,
+                    background = liveBackground, bar = navBarStyle, glass = liveGlass, spot = spot, workoutGlow = if (workoutGlow) liveGlow else 0f, workoutPanel = section != LookSection.Background
                 )
-                RedesignSwitch(sections.map { it to stringResource(it.label) }, section, { chosen = it }, settingsColors(), onPage = true)
+                RedesignSwitch(LookSection.entries.map { it to stringResource(it.label) }, section, { chosen = it }, settingsColors(), onPage = true)
             }
             Column(Modifier.heightIn(min = if (tall) room.coerceAtLeast(0.dp) else 0.dp), verticalArrangement = Arrangement.spacedBy(GroupGap)) {
                 when (section) {
@@ -231,10 +245,20 @@ fun PersonalizationSettingsContent(
                         else MaterialPanels(theme, systemAvailable, wallpaperColors, state::setThemeSettings)
                         ModePanel(theme, themeMode, state::setThemeMode, state::setThemeSettings)
                     }
-                    LookSection.Background -> ScreenBackgroundPanel(
-                        background, state::setScreenBackgroundStyle, state::setScreenBackgroundIntensity, state::setScreenBackgroundBlur,
-                        onPhotoSaved = state::setScreenBackgroundPhoto, onLive = { liveBackground = it }
-                    )
+                    LookSection.Background -> {
+                        // Only Ritmo draws something behind the screens: Material keeps its tonal surface
+                        if (theme.appStyle == AppStyle.Ritmo) ScreenBackgroundPanel(
+                            background, { showGlow = false; state.setScreenBackgroundStyle(it) }, state::setScreenBackgroundIntensity,
+                            state::setScreenBackgroundBlur, onPhotoSaved = { showGlow = false; state.setScreenBackgroundPhoto(it) },
+                            onLive = { showGlow = false; liveBackground = it }
+                        )
+                        SettingsCard {
+                            WorkoutGlowRows(
+                                workoutGlow, glowIntensity, { showGlow = true; state.setWorkoutGlow(it) }, state::setWorkoutGlowIntensity,
+                                onSlide = { showGlow = true; liveGlow = it }
+                            )
+                        }
+                    }
                     LookSection.Bar -> NavBarChoice(navBarStyle) {
                         state.setNavBarStyle(it)
                         spot.show(GlassPart.NavBar)
@@ -255,6 +279,21 @@ private val LookSection.label: StringResource
         LookSection.Background -> Res.string.screen_background
         LookSection.Bar -> Res.string.appearance_tab_bar
         LookSection.Glass -> Res.string.appearance_tab_glass
+    }
+
+/** The glow behind a workout and, while it is on, how strong it is, by twentieths; [onSlide] is for the preview that follows the finger. */
+@Composable
+internal fun WorkoutGlowRows(on: Boolean, intensity: Float, onSwitch: (Boolean) -> Unit, onIntensity: (Float) -> Unit, onSlide: (Float) -> Unit) =
+    SettingsNest(on, parent = {
+        SettingsToggleRow(
+            stringResource(Res.string.workout_glow), on, onSwitch,
+            icon = Icons.Rounded.FitnessCenter, description = stringResource(Res.string.workout_glow_desc)
+        )
+    }) {
+        SettingsSliderRow(
+            stringResource(Res.string.screen_background_intensity), intensity, onIntensity, label = { "${(it * 100).roundToInt()}%" },
+            range = WorkoutGlow.MIN_INTENSITY..1f, steps = ((1f - WorkoutGlow.MIN_INTENSITY) * 20).roundToInt() - 1, nested = true, onSlide = onSlide
+        )
     }
 
 /** The app was made around its defaults, and everything can be changed all the same; from here they come back. */
@@ -339,16 +378,18 @@ internal fun MaterialPanels(
     SettingsPanel {
         PickerHeader(stringResource(Res.string.theme_section_scheme), theme.schemeName(systemAvailable))
         SchemeGrid(theme, systemAvailable, wallpaperColors, onThemeChange)
-        Box(Modifier.fillMaxWidth().height(1.dp).background(settingsColors().separator))
-        PickerHeader(stringResource(Res.string.theme_section_contrast))
-        RedesignSwitch(
-            listOf(
-                0 to stringResource(Res.string.theme_contrast_standard), 1 to stringResource(Res.string.theme_contrast_medium),
-                2 to stringResource(Res.string.theme_contrast_high)
-            ),
-            theme.contrast, { onThemeChange(theme.copy(contrast = it)) }, settingsColors()
-        )
-        PickerHint(Res.string.theme_contrast_desc)
+        if (theme.takesContrast(systemAvailable)) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(settingsColors().separator))
+            PickerHeader(stringResource(Res.string.theme_section_contrast))
+            RedesignSwitch(
+                listOf(
+                    0 to stringResource(Res.string.theme_contrast_standard), 1 to stringResource(Res.string.theme_contrast_medium),
+                    2 to stringResource(Res.string.theme_contrast_high)
+                ),
+                theme.contrast, { onThemeChange(theme.copy(contrast = it)) }, settingsColors()
+            )
+            PickerHint(Res.string.theme_contrast_desc)
+        }
     }
 }
 

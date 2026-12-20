@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.data.repository
 
+import kotlinx.coroutines.flow.combine
+import com.emanuel5014.trainable.data.model.WorkoutGlow
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -107,6 +109,8 @@ class UserPreferencesRepository(
         val THEME_CONTRAST = intPreferencesKey("theme_contrast")
         val THEME_PURE_BLACK = booleanPreferencesKey("theme_pure_black")
         val THEME_SAVED = stringPreferencesKey("theme_saved")
+        /** [LookMigration] has looked at what the app looked like before the two styles. */
+        val LOOK_CHECKED = booleanPreferencesKey("look_checked")
         // Ritmo or Material 3 (2026-12): unset reads as Ritmo
         val APP_STYLE = intPreferencesKey("app_style")
         val RITMO_PALETTE = intPreferencesKey("ritmo_palette")
@@ -115,9 +119,10 @@ class UserPreferencesRepository(
         /** Every theme preference read at once; the splash screens read the raw preferences with it. */
         fun themeSettings(preferences: Preferences): ThemeSettings {
             val theme = storedTheme(preferences)
-            // Never chosen a colour: Material starts from the greys of the design too. The wallpaper switch on says
-            // nothing, it was the default, and backups write it
-            val untouched = theme.source == null && theme.dynamicColor && theme.dynamicColorSeed == null && theme.palette == 0 && theme.style == 0
+            // Never chosen a colour: Material starts from the greys of the design too. The wallpaper switch on says nothing, it
+            // was the default, and backups write it. In Material already, it is a look from before the styles, whose
+            // colours were the wallpaper's (see LookMigration)
+            val untouched = theme.appStyle != AppStyle.Material && theme.source == null && theme.dynamicColor && theme.dynamicColorSeed == null && theme.palette == 0 && theme.style == 0
             return if (untouched) theme.copy(source = OriginalLook.theme.source, palette = OriginalLook.theme.palette) else theme
         }
 
@@ -161,6 +166,7 @@ class UserPreferencesRepository(
         val EDITABLE_PRESET_EXERCISES = booleanPreferencesKey("editable_preset_exercises")
     val WORKOUT_TIMER_ENABLED = booleanPreferencesKey("workout_timer_enabled")
     val WORKOUT_GLOW = booleanPreferencesKey("workout_glow")
+    val WORKOUT_GLOW_INTENSITY = floatPreferencesKey("workout_glow_intensity")
     val INLINE_EXERCISE_MODIFICATIONS_ENABLED = booleanPreferencesKey("inline_exercise_modifications_enabled")
     val AI_SCAN_ENABLED = booleanPreferencesKey("ai_scan_enabled")
     val AI_RESOURCE_ANALYTICS_ENABLED = booleanPreferencesKey("ai_resource_analytics_enabled")
@@ -510,6 +516,16 @@ class UserPreferencesRepository(
     suspend fun setWorkoutGlow(enabled: Boolean) {
         dataStore.edit { it[WORKOUT_GLOW] = enabled }
     }
+
+    /** How strong the glow is when it is on, see [WorkoutGlow]. */
+    val workoutGlowIntensity: Flow<Float> = dataStore.data.map { WorkoutGlow.intensity(it[WORKOUT_GLOW_INTENSITY]) }.distinctUntilChanged()
+
+    suspend fun setWorkoutGlowIntensity(intensity: Float) {
+        dataStore.edit { it[WORKOUT_GLOW_INTENSITY] = WorkoutGlow.intensity(intensity) }
+    }
+
+    /** The glow as it is drawn: 0 when it is off. */
+    val workoutGlowShown: Flow<Float> = combine(workoutGlow, workoutGlowIntensity) { on, intensity -> if (on) intensity else 0f }.distinctUntilChanged()
 
     val workoutTimerEnabled: Flow<Boolean> = dataStore.data
         .map { preferences ->
@@ -937,7 +953,7 @@ class UserPreferencesRepository(
             listOf(
                 APP_STYLE, RITMO_PALETTE, THEME_MODE, THEME_SOURCE, DYNAMIC_COLOR, DYNAMIC_COLOR_SEED, THEME_PALETTE, THEME_STYLE, THEME_SECONDARY_HUE,
                 THEME_TERTIARY_HUE, THEME_NEUTRAL_TINT, THEME_CONTRAST, THEME_PURE_BLACK, SCREEN_BACKGROUND_STYLE, SCREEN_BACKGROUND_INTENSITY,
-                SCREEN_BACKGROUND_BLUR, FROSTED_WINDOWS, NAV_BAR_STYLE, FLOATING_NAV_BAR, LIQUID_GLASS_ENABLED, GLASS_INTENSITY, GLASS_BLUR, GLASS_STRETCH, GLASS_JIGGLE
+                SCREEN_BACKGROUND_BLUR, WORKOUT_GLOW, WORKOUT_GLOW_INTENSITY, FROSTED_WINDOWS, NAV_BAR_STYLE, FLOATING_NAV_BAR, LIQUID_GLASS_ENABLED, GLASS_INTENSITY, GLASS_BLUR, GLASS_STRETCH, GLASS_JIGGLE
             ).forEach { p.remove(it) }
             GlassPart.entries.forEach { p.remove(glassPartKey(it)) }
         }

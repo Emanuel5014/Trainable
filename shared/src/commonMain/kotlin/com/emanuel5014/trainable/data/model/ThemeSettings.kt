@@ -81,6 +81,10 @@ data class ThemeSettings(
         else -> ColorSource.Ritmo(ritmoPalette.accent, ritmoPalette.start, ritmoPalette.end)
     }
 
+    /** Whether the contrast changes anything in Material: the fixed greys have theirs built in. */
+    fun takesContrast(systemAvailable: Boolean): Boolean =
+        materialSource(systemAvailable).let { it is ColorSource.Seed || it is ColorSource.SystemDynamic }
+
     val contrastLevel: Double get() = when (contrast) { 1 -> 0.5; 2 -> 1.0; else -> 0.0 }
 
     /** The colours to paint with. [systemAvailable] is false on iOS and on Android before 12. */

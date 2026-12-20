@@ -37,6 +37,8 @@ class OnboardingModel(
     val glassSettings = userPrefsRepository.glassSettings
     val screenBackground = userPrefsRepository.screenBackground
     val workoutGlow = userPrefsRepository.workoutGlow
+    val workoutGlowIntensity = userPrefsRepository.workoutGlowIntensity
+    val workoutGlowShown = userPrefsRepository.workoutGlowShown
 
     /** Written at once, like the theme, so the Look preview and the setup itself follow the choice. */
     fun setNavBarStyle(style: NavBarStyle) {
@@ -53,6 +55,10 @@ class OnboardingModel(
 
     fun setWorkoutGlow(on: Boolean) {
         scope.launch { userPrefsRepository.setWorkoutGlow(on) }
+    }
+
+    fun setWorkoutGlowIntensity(intensity: Float) {
+        scope.launch { userPrefsRepository.setWorkoutGlowIntensity(intensity) }
     }
 
     fun setScreenBackgroundStyle(style: ScreenBackgroundStyle) {

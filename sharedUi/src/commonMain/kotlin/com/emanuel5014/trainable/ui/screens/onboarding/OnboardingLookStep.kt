@@ -1,12 +1,13 @@
 package com.emanuel5014.trainable.ui.screens.onboarding
 
+import com.emanuel5014.trainable.ui.screens.settings.WorkoutGlowRows
+import com.emanuel5014.trainable.data.model.WorkoutGlow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,8 +27,6 @@ import com.emanuel5014.trainable.sharedui.resources.liquid_glass
 import com.emanuel5014.trainable.sharedui.resources.liquid_glass_desc
 import com.emanuel5014.trainable.sharedui.resources.onboarding_details_glass
 import com.emanuel5014.trainable.sharedui.resources.onboarding_details_title
-import com.emanuel5014.trainable.sharedui.resources.workout_glow
-import com.emanuel5014.trainable.sharedui.resources.workout_glow_desc
 import com.emanuel5014.trainable.ui.redesign.RedesignText
 import com.emanuel5014.trainable.ui.screens.settings.AppearancePreview
 import com.emanuel5014.trainable.ui.screens.settings.NavBarChoice
@@ -51,15 +50,17 @@ fun LookStep(model: OnboardingModel, hero: @Composable () -> Unit) {
     val navBarStyle by model.navBarStyle.collectAsState(initial = NavBarStyle.Floating)
     val glass by model.glassSettings.collectAsState(initial = GlassSettings())
     val glow by model.workoutGlow.collectAsState(initial = true)
+    val glowIntensity by model.workoutGlowIntensity.collectAsState(initial = WorkoutGlow.DEFAULT_INTENSITY)
     // The preview turns to the part of the app the last choice shows in
     var scene by remember { mutableStateOf(PreviewScene.Home) }
     // What is under the finger, until it is kept
     var live by remember(stored) { mutableStateOf(stored) }
+    var liveGlow by remember(glow, glowIntensity) { mutableStateOf<Float?>(null) }
 
     OnboardingPage(underTopRow = true) {
         hero()
         OnboardingTitle(stringResource(Res.string.onboarding_details_title))
-        LivePreview(model, scene, live)
+        LivePreview(model, scene, live, liveGlow)
         RedesignText {
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 stored?.takeIf { LocalAppLook.current.appStyle == AppStyle.Ritmo }?.let { background ->
@@ -71,9 +72,9 @@ fun LookStep(model: OnboardingModel, hero: @Composable () -> Unit) {
                 }
                 NavBarChoice(navBarStyle) { scene = PreviewScene.Home; model.setNavBarStyle(it) }
                 SettingsCard {
-                    SettingsToggleRow(
-                        stringResource(Res.string.workout_glow), glow, { scene = PreviewScene.Workout; model.setWorkoutGlow(it) },
-                        icon = Icons.Rounded.FitnessCenter, description = stringResource(Res.string.workout_glow_desc)
+                    WorkoutGlowRows(
+                        glow, glowIntensity, { scene = PreviewScene.Workout; model.setWorkoutGlow(it) }, model::setWorkoutGlowIntensity,
+                        onSlide = { scene = PreviewScene.Workout; liveGlow = it }
                     )
                     SettingsToggleRow(
                         stringResource(Res.string.frosted_windows), glass.frost && GlassCanBlur, { scene = PreviewScene.Window; model.setFrostedWindows(it) },
@@ -93,11 +94,11 @@ fun LookStep(model: OnboardingModel, hero: @Composable () -> Unit) {
 
 /** The piece of the app of Settings › Appearance, with the choices as they are now; it stays in sight while the rest scrolls. */
 @Composable
-internal fun ColumnScope.LivePreview(model: OnboardingModel, scene: PreviewScene, live: ScreenBackground? = null) {
+internal fun ColumnScope.LivePreview(model: OnboardingModel, scene: PreviewScene, live: ScreenBackground? = null, liveGlow: Float? = null) {
     val background by model.screenBackground.collectAsState(initial = ScreenBackground())
     val bar by model.navBarStyle.collectAsState(initial = NavBarStyle.Floating)
     val glass by model.glassSettings.collectAsState(initial = GlassSettings())
-    val glow by model.workoutGlow.collectAsState(initial = true)
+    val glow by model.workoutGlowShown.collectAsState(initial = WorkoutGlow.DEFAULT_INTENSITY)
     val spot = remember { PreviewSpot() }
-    StaysInSight { RedesignText { AppearancePreview(scene, live ?: background, bar, glass, spot, glow) } }
+    StaysInSight { RedesignText { AppearancePreview(scene, live ?: background, bar, glass, spot, liveGlow ?: glow, workoutPanel = false) } }
 }

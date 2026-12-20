@@ -166,10 +166,10 @@ private val SceneHeight = 250.dp
 /**
  * The lower part of a screen of the app, drawn by the app's own pieces (background, cards, bars, glass) with the choices
  * as they are now, so it changes exactly as the app does. It says nothing and cannot be touched, but for the controls,
- * whose glass only shows while they move.
+ * whose glass only shows while they move. Without its [workoutPanel] a workout shows all of its page.
  */
 @Composable
-internal fun AppearancePreview(scene: PreviewScene, background: ScreenBackground, bar: NavBarStyle, glass: GlassSettings, spot: PreviewSpot, workoutGlow: Boolean) {
+internal fun AppearancePreview(scene: PreviewScene, background: ScreenBackground, bar: NavBarStyle, glass: GlassSettings, spot: PreviewSpot, workoutGlow: Float, workoutPanel: Boolean = true) {
     BoxWithConstraints(Modifier.fillMaxWidth().clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         val width = minOf(maxWidth, 460.dp)
         val shape = RoundedRectangle(Redesign.CardRadius)
@@ -185,7 +185,7 @@ internal fun AppearancePreview(scene: PreviewScene, background: ScreenBackground
                         when (shown) {
                             PreviewScene.Home -> HomeScene(background, bar, spot)
                             PreviewScene.Screen -> ScreenScene(background, spot)
-                            PreviewScene.Workout -> WorkoutScene(workoutGlow, spot)
+                            PreviewScene.Workout -> WorkoutScene(workoutGlow, spot, workoutPanel)
                             PreviewScene.Controls -> ControlsScene(background, spot)
                             PreviewScene.Window -> WindowScene(background, bar, glass, spot)
                         }
@@ -340,7 +340,7 @@ private fun ScreenScene(background: ScreenBackground, spot: PreviewSpot) = Scene
 // --- The workout, with its panel ---
 
 @Composable
-private fun WorkoutScene(glow: Boolean, spot: PreviewSpot) {
+private fun WorkoutScene(glow: Float, spot: PreviewSpot, panel: Boolean) {
     val look = rememberWorkoutLook(glow)
     val recorded = rememberPanelGlassSource()
     val source = recorded.takeIf { LocalGlassSettings.current.isOn(GlassPart.WorkoutPanel) }
@@ -366,6 +366,7 @@ private fun WorkoutScene(glow: Boolean, spot: PreviewSpot) {
                 }
             }
         } }
+        if (!panel) return@Box
         val colors = rememberRedesignColors()
         val shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
         Column(

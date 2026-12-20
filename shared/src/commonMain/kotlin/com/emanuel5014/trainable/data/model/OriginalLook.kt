@@ -14,8 +14,8 @@ object OriginalLook {
     const val MODE = 2
     val navBar = NavBarStyle.Floating
 
-    /** Whether the app looks as designed. Material's colours do not count: they do not show in Ritmo. */
-    fun isInUse(theme: ThemeSettings, mode: Int, background: ScreenBackground, navBar: NavBarStyle, glass: GlassSettings): Boolean =
+    /** Whether the app looks as designed; [workoutGlow] is 0 when it is off. Material's colours do not count: they do not show in Ritmo. */
+    fun isInUse(theme: ThemeSettings, mode: Int, background: ScreenBackground, navBar: NavBarStyle, glass: GlassSettings, workoutGlow: Float): Boolean =
         theme.appStyle == this.theme.appStyle && theme.ritmoPalette == this.theme.ritmoPalette && mode == MODE &&
-            background.style == ScreenBackgroundStyle.Default && navBar == this.navBar && !glass.enabled && glass.frost
+            background.style == ScreenBackgroundStyle.Default && navBar == this.navBar && !glass.enabled && glass.frost && workoutGlow == WorkoutGlow.DEFAULT_INTENSITY
 }

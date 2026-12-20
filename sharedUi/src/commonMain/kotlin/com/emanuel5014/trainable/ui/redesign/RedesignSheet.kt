@@ -245,9 +245,9 @@ private fun SheetWindow(
         // Nor does it blur, the button with it, before the sheet starts out of it
         else if (origin?.waiting == true) LocalPlatformGlass.current.NoOverlayBlur(lingers = false)
         val frost = rememberFrostLayer { (origin?.presence ?: 1f) * risen() }
-        MaterialTheme(motionScheme = theme) { RedesignText {
+        MaterialTheme(motionScheme = theme) { RedesignText { SheetEdge { edge ->
             Column(
-                Modifier
+                edge
                     .fillMaxWidth()
                     .onSizeChanged { tall = it.height }
                     .then(if (frost != null) Modifier.frostedUnder(frost) else Modifier)
@@ -310,7 +310,7 @@ private fun SheetWindow(
                     }
                 }
             }
-        } }
+        } } }
     }
 }
 

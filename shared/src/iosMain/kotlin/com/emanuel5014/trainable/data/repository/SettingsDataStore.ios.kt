@@ -12,7 +12,7 @@ import platform.Foundation.NSUserDomainMask
 /** The settings file of the iOS app, in its Documents folder, named like the Android one. Open it once per process. */
 @OptIn(ExperimentalForeignApi::class)
 fun createSettingsDataStore(): DataStore<Preferences> = PreferenceDataStoreFactory.createWithPath(
-    migrations = listOf(RpePreferenceMigration()),
+    migrations = listOf(RpePreferenceMigration(), LookMigration()),
     produceFile = {
         val documents = NSFileManager.defaultManager.URLForDirectory(
             directory = NSDocumentDirectory,

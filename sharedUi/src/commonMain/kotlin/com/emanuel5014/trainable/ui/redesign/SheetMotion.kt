@@ -16,6 +16,9 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.VectorizedFiniteAnimationSpec
+import androidx.compose.animation.core.TwoWayConverter
+import androidx.compose.animation.core.AnimationVector
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
@@ -46,12 +49,26 @@ internal class SheetMotionScheme(private val inPlace: Boolean) : MotionScheme {
     private fun <T> opens(): FiniteAnimationSpec<T> = tween(RedesignMotion.OPEN, easing = RedesignMotion.Open)
     private fun <T> closes(): FiniteAnimationSpec<T> = tween(RedesignMotion.CLOSE, easing = RedesignMotion.Close)
 
-    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = if (inPlace) snap() else opens()
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = if (inPlace) snap() else NoTimeInPlace(opens())
     override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = opens()
     override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = opens()
     override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = opens()
     override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = closes()
     override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = opens()
+}
+
+/**
+ * [spec] for what has somewhere to go, no time at all otherwise: the sheet runs its movement at the end of every fling of
+ * what is in it, also when it is in its place, and the list waits for it before it springs back.
+ */
+private data class NoTimeInPlace<T>(val spec: FiniteAnimationSpec<T>) : FiniteAnimationSpec<T> {
+    override fun <V : AnimationVector> vectorize(converter: TwoWayConverter<T, V>): VectorizedFiniteAnimationSpec<V> {
+        val moves = spec.vectorize(converter)
+        return object : VectorizedFiniteAnimationSpec<V> by moves {
+            override fun getDurationNanos(initialValue: V, targetValue: V, initialVelocity: V): Long =
+                if (initialValue == targetValue) 0L else moves.getDurationNanos(initialValue, targetValue, initialVelocity)
+        }
+    }
 }
 
 /** The button a sheet grows out of and goes back into. */

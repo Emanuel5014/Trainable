@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.data.model.WorkoutGlow
 import com.emanuel5014.trainable.domain.session.WorkoutTitle
 import com.emanuel5014.trainable.data.local.entity.straightReps
 import com.emanuel5014.trainable.data.local.entity.parts
@@ -116,8 +117,8 @@ data class WorkoutState(
     val nextExecutionOrder: Int = 0,
     val categories: List<String> = emptyList(),
     val workoutTimerEnabled: Boolean = false,
-    /** The theme's colours glow behind the page. */
-    val pageGlow: Boolean = true,
+    /** How strong the theme's colours glow behind the page; 0 is a plain one. */
+    val pageGlow: Float = WorkoutGlow.DEFAULT_INTENSITY,
     /** A deload workout: left out of statistics and records, weights proposed at [deloadPercent] (see DeloadRules). */
     val isDeload: Boolean = false,
     val deloadPercent: Int = com.emanuel5014.trainable.domain.session.DeloadRules.DEFAULT_PERCENT,

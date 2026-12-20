@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.onboarding
 
+import com.emanuel5014.trainable.ui.redesign.SheetEdge
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.widthIn
@@ -156,9 +157,9 @@ private fun RestoreSheet(restore: OnboardingRestore, onConnectedForRestore: () -
     LaunchedEffect(nextcloud, restore.connection.state) {
         if (nextcloud && restore.connection.state is NextcloudConnectionResult.Success) onConnectedForRestore()
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) { SheetEdge { edge ->
         Column(
-            modifier = Modifier
+            modifier = edge
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
@@ -196,7 +197,7 @@ private fun RestoreSheet(restore: OnboardingRestore, onConnectedForRestore: () -
             }
             Spacer(Modifier.height(8.dp))
         }
-    }
+    } }
 }
 
 @Composable

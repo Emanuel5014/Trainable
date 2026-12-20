@@ -1,7 +1,9 @@
 package com.emanuel5014.trainable.util.backup
 
+import com.emanuel5014.trainable.data.model.WorkoutGlow
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import com.emanuel5014.trainable.data.model.AppStyle
 import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.data.model.OriginalLook
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
@@ -45,7 +47,8 @@ object BackupSettingsCodec {
         prefs[UserPreferencesRepository.THEME_CONTRAST]?.let { json.put("theme_contrast", it) }
         prefs[UserPreferencesRepository.THEME_PURE_BLACK]?.let { json.put("theme_pure_black", it) }
         prefs[UserPreferencesRepository.THEME_SAVED]?.let { json.put("theme_saved", it) }
-        prefs[UserPreferencesRepository.APP_STYLE]?.let { json.put("app_style", it) }
+        // Always: a backup without it is from before the two styles
+        json.put("app_style", prefs[UserPreferencesRepository.APP_STYLE] ?: AppStyle.Default.id)
         prefs[UserPreferencesRepository.RITMO_PALETTE]?.let { json.put("ritmo_palette", it) }
         prefs[UserPreferencesRepository.RITMO_CUSTOM]?.let { json.put("ritmo_custom", it) }
         json.put("haptic_enabled", prefs[UserPreferencesRepository.HAPTIC_ENABLED] ?: true)
@@ -59,6 +62,7 @@ object BackupSettingsCodec {
         prefs[UserPreferencesRepository.GLASS_JIGGLE]?.let { json.put("glass_jiggle", it) }
         prefs[UserPreferencesRepository.FROSTED_WINDOWS]?.let { json.put("frosted_windows", it) }
         prefs[UserPreferencesRepository.WORKOUT_GLOW]?.let { json.put("workout_glow", it) }
+        prefs[UserPreferencesRepository.WORKOUT_GLOW_INTENSITY]?.let { json.put("workout_glow_intensity", it.toDouble()) }
         GlassPart.entries.forEach { part ->
             val key = UserPreferencesRepository.glassPartKey(part)
             prefs[key]?.let { json.put(key.name, it) }
@@ -160,8 +164,9 @@ object BackupSettingsCodec {
         // A backup from before the Themes section has no source: its old keys are the theme again
         if (jsonObject.has("dynamic_color") || jsonObject.has("theme_palette") || jsonObject.has("theme_source"))
             restoreThemeSection(jsonObject, prefs)
-        // A backup from before the two styles says nothing about them: the phone keeps the one it has
+        // A backup from before the two styles is of an app in Material's colours: they come back as they were
         if (jsonObject.has("app_style")) prefs[UserPreferencesRepository.APP_STYLE] = jsonObject.getInt("app_style")
+        else if (jsonObject.has("dynamic_color")) prefs[UserPreferencesRepository.APP_STYLE] = AppStyle.Material.id
         if (jsonObject.has("ritmo_palette")) prefs[UserPreferencesRepository.RITMO_PALETTE] = jsonObject.getInt("ritmo_palette")
         if (jsonObject.has("ritmo_custom")) prefs[UserPreferencesRepository.RITMO_CUSTOM] = jsonObject.getString("ritmo_custom")
         if (jsonObject.has("haptic_enabled"))
@@ -192,6 +197,8 @@ object BackupSettingsCodec {
             prefs[UserPreferencesRepository.FROSTED_WINDOWS] = jsonObject.getBoolean("frosted_windows")
         if (jsonObject.has("workout_glow"))
             prefs[UserPreferencesRepository.WORKOUT_GLOW] = jsonObject.getBoolean("workout_glow")
+        if (jsonObject.has("workout_glow_intensity"))
+            prefs[UserPreferencesRepository.WORKOUT_GLOW_INTENSITY] = WorkoutGlow.intensity(jsonObject.getDouble("workout_glow_intensity").toFloat())
         if (jsonObject.has("glass_blur"))
             prefs[UserPreferencesRepository.GLASS_BLUR] =
                 jsonObject.getDouble("glass_blur").toFloat().coerceIn(0f, 1f)
