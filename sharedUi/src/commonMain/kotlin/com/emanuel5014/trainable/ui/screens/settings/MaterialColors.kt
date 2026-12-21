@@ -119,6 +119,7 @@ import com.emanuel5014.trainable.ui.theme.fromHSV
 import com.emanuel5014.trainable.ui.theme.toHSV
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 private val SchemeNames = listOf(
@@ -316,7 +317,8 @@ private fun AdvancedColors(theme: ThemeSettings, onThemeChange: (ThemeSettings) 
             Column {
                 ColorSlider(
                     stringResource(Res.string.theme_tint), if (theme.neutralTint == null) stringResource(Res.string.theme_tint_auto) else "${tint.toInt()}",
-                    tint, { tint = it }, 0f..24f,
+                    // Whole steps under the finger too: what is written is a whole number, and the knob would jump to it
+                    tint, { tint = it.roundToInt().toFloat() }, 0f..24f,
                     listOf(Color.fromHSV(primaryHue, 0f, 0.35f), Color.fromHSV(primaryHue, 0.6f, 0.45f)),
                     MaterialTheme.colorScheme.surfaceContainerHighest, colors
                 ) { onThemeChange(current.copy(neutralTint = tint.toInt())) }

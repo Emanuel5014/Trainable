@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
@@ -73,6 +74,7 @@ import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 
 private val SliderHeight = 40.dp
@@ -110,7 +112,14 @@ fun RedesignSlider(
     }
     val pressed by touch.collectIsPressedAsState()
     val dragged by touch.collectIsDraggedAsState()
-    val held = pressed || dragged
+    // When the finger starts to move, Material ends the press a moment before the drag begins: in between the knob is
+    // not let go of, or it would start to shrink back and grow again
+    var held by remember { mutableStateOf(false) }
+    val touched = pressed || dragged
+    LaunchedEffect(touched) {
+        if (!touched) delay(LET_GO_MS)
+        held = touched
+    }
     val grown by animateFloatAsState(if (held) 1f else 0f, tween(RedesignMotion.PAGE, easing = RedesignMotion.bouncy(colors.material)), label = "knob")
     val clear by animateFloatAsState(if (held && !colors.material) 1f else 0f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Fade), label = "glass")
     val bar = colors.material && track == null
@@ -159,6 +168,9 @@ fun RedesignSlider(
 }
 
 private val KnobSize = 28.dp
+
+/** How long the knob must be left alone to count as let go of. */
+private const val LET_GO_MS = 90L
 private val WaveKnobHeight = 20.dp
 private val WaveLine = 4.dp
 private val WaveHeight = 3.dp

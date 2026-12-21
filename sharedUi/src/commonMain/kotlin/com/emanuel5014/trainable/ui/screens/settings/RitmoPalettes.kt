@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -174,10 +175,19 @@ private fun RitmoCustomEditor(theme: ThemeSettings, onThemeChange: (ThemeSetting
     var well by remember { mutableIntStateOf(2) }
     val argb = when (well) { 0 -> colors.start; 1 -> colors.end; else -> colors.accent }
     // The sliders move a local colour; the theme is written when a finger lifts, not at every frame
-    var hue by remember(argb) { mutableFloatStateOf(Color(argb).toHSV()[0]) }
-    var vividness by remember(argb) { mutableFloatStateOf(vividnessOf(argb)) }
-    var moved by remember(argb) { mutableStateOf(false) }
+    var hue by remember { mutableFloatStateOf(Color(argb).toHSV()[0]) }
+    var vividness by remember { mutableFloatStateOf(vividnessOf(argb)) }
+    var moved by remember { mutableStateOf(false) }
     val shown = if (moved) vivid(hue, vividness) else Color(argb)
+    // Another well, a hex code: the sliders go to its colour. Not the one they have just written, which read back
+    // through 8 bits would move the knobs a little after the finger left them
+    LaunchedEffect(argb) {
+        if (!moved || vivid(hue, vividness).toArgb() != argb) {
+            hue = Color(argb).toHSV()[0]
+            vividness = vividnessOf(argb)
+            moved = false
+        }
+    }
 
     fun write(value: Int) {
         val base = current.ritmoCustom ?: RitmoCustom.Default

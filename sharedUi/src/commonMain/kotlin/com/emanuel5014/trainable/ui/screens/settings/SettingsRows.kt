@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -348,6 +349,8 @@ fun SettingsSliderRow(
 ) {
     val colors = settingsColors()
     var dragged by remember { mutableStateOf<Float?>(null) }
+    // The value written comes back a few frames later: until then the knob stays where the finger left it
+    LaunchedEffect(value) { dragged = null }
     val shown = dragged ?: value
     SettingsRow(
         title, modifier, icon = icon, description = description, enabled = enabled, nested = nested, trailing = { RowValue(label(shown)) }
@@ -355,10 +358,7 @@ fun SettingsSliderRow(
         RedesignSlider(
             value = shown, onValueChange = { dragged = it; onSlide(it) }, colors = colors, range = range, steps = steps, enabled = enabled,
             modifier = Modifier.semantics { contentDescription = title; stateDescription = label(shown) },
-            onFinished = {
-                dragged?.let(onValueChange)
-                dragged = null
-            }
+            onFinished = { dragged?.let(onValueChange) }
         )
     }
 }

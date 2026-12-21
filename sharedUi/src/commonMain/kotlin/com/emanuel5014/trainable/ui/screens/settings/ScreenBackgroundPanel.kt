@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -115,6 +116,8 @@ internal fun ScreenBackgroundPanel(
 private fun BackgroundAmount(name: String, value: Float, enabled: Boolean, onSlide: (Float) -> Unit, onChange: (Float) -> Unit) {
     val colors = settingsColors()
     var dragged by remember { mutableStateOf<Float?>(null) }
+    // Until the value written comes back, the knob stays where the finger left it
+    LaunchedEffect(value) { dragged = null }
     val shown = dragged ?: value
     val percent = "${(shown * 100).roundToInt()}%"
     Column(Modifier.alpha(if (enabled) 1f else 0.4f)) {
@@ -132,10 +135,7 @@ private fun BackgroundAmount(name: String, value: Float, enabled: Boolean, onSli
                 }
             },
             colors, Modifier.semantics { contentDescription = name; stateDescription = percent }, enabled = enabled,
-            onFinished = {
-                dragged?.let(onChange)
-                dragged = null
-            }
+            onFinished = { dragged?.let(onChange) }
         )
     }
 }
