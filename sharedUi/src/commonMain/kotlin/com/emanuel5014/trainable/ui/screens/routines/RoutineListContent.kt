@@ -175,6 +175,8 @@ import com.emanuel5014.trainable.ui.util.PlatformBackHandler
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import com.emanuel5014.trainable.ui.navigation.PageGrowth
+import com.emanuel5014.trainable.ui.navigation.pageOrigin
 
 /** The routines: active or archived, the week on top, and the rows in one card or in a card per group. */
 @Composable
@@ -362,7 +364,14 @@ fun RoutineListContent(
                             SwipeToDismissBoxValue.Settled -> {}
                         }
                     },
-                    onClick = { if (selecting) state.togglePlanSelection(plan.id) else onNavigateToDetail(plan.id) },
+                    onClick = {
+                        if (selecting) state.togglePlanSelection(plan.id)
+                        else {
+                            // The routine opens out of its row and closes back into it (PageGrowth)
+                            PageGrowth.launch(routineRowKey(plan.id), RoutineRowRadius, colors.cardHigh, colors.page, colors.material, closesBack = true)
+                            onNavigateToDetail(plan.id)
+                        }
+                    },
                     onLongClick = {
                         if (!selecting) {
                             if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -383,6 +392,7 @@ fun RoutineListContent(
                             scaleY = scaleX
                         }
                         .onGloballyPositioned { rowPlaces[plan.id] = it }
+                        .pageOrigin(routineRowKey(plan.id))
                         .then(
                             if (!reordering) Modifier else Modifier
                                 .background(
@@ -904,3 +914,6 @@ private enum class GroupAction(
     RESTORE(Res.string.routine_group_restore_confirm, Res.string.routine_group_restore_hint, Res.string.routine_group_restore),
     DISSOLVE(Res.string.routine_group_dissolve_confirm, Res.string.routine_group_dissolve_message, Res.string.routine_group_dissolve)
 }
+
+/** What a routine in the list is marked with, for its page that opens out of it and closes back into it. */
+private fun routineRowKey(planId: Int) = "routine-row-$planId"

@@ -16,6 +16,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import com.emanuel5014.trainable.ui.navigation.PageGrowth
+import com.emanuel5014.trainable.ui.navigation.PageGrowth.GrowingPage
 import com.emanuel5014.trainable.ui.screens.MainPagerScreen
 import com.emanuel5014.trainable.ui.screens.compare.CompareSessionsScreen
 import com.emanuel5014.trainable.ui.screens.history.EditWorkoutScreen
@@ -46,10 +48,11 @@ fun MainNavGraph(
         navController = navController,
         startDestination = startDestination,
         modifier = modifier,
-        enterTransition = { fadeIn() + slideInHorizontally { it } },
-        exitTransition = { fadeOut() + slideOutHorizontally { -it } },
-        popEnterTransition = { fadeIn() + slideInHorizontally { -it } },
-        popExitTransition = { fadeOut() + slideOutHorizontally { it } }
+        // A routine opens out of its card (PageGrowth); every other page slides in
+        enterTransition = { with(PageGrowth) { enter(fadeIn() + slideInHorizontally { it }) } },
+        exitTransition = { with(PageGrowth) { exit(fadeOut() + slideOutHorizontally { -it }) } },
+        popEnterTransition = { with(PageGrowth) { popEnter(fadeIn() + slideInHorizontally { -it }) } },
+        popExitTransition = { with(PageGrowth) { popExit(fadeOut() + slideOutHorizontally { it }) } }
     ) {
         composable<MainTabs> {
             MainPagerScreen(
@@ -110,12 +113,14 @@ fun MainNavGraph(
             )
         }
         composable<WorkoutExecution> { entry ->
-            WorkoutExecutionScreen(
-                onNavigateBack = { navController.popOnce(entry) },
-                onNavigateToRoutine = { planId ->
-                    navController.navigate(RoutineDetail(planId = planId))
-                }
-            )
+            GrowingPage(entry) {
+                WorkoutExecutionScreen(
+                    onNavigateBack = { navController.popOnce(entry) },
+                    onNavigateToRoutine = { planId ->
+                        navController.navigate(RoutineDetail(planId = planId))
+                    }
+                )
+            }
         }
         composable<EditWorkoutSession> {
             EditWorkoutScreen(
@@ -131,13 +136,15 @@ fun MainNavGraph(
             )
         }
         composable<RoutineDetail> { backStackEntry ->
-            val detail = backStackEntry.toRoute<RoutineDetail>()
-            RoutineDetailScreen(
-                onNavigateBack = { navController.popBackStack() },
-                onStartWorkout = { planId, sessionId, week ->
-                    navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId, programWeek = week))
-                }
-            )
+            GrowingPage(backStackEntry) {
+                val detail = backStackEntry.toRoute<RoutineDetail>()
+                RoutineDetailScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onStartWorkout = { planId, sessionId, week ->
+                        navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId, programWeek = week))
+                    }
+                )
+            }
         }
         composable<PhysicalCheck> {
             PhysicalCheckScreen(

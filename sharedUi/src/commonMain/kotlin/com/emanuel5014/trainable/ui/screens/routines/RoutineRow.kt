@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
@@ -105,6 +106,9 @@ internal fun RowCorners.toShape(): RoundedCornerShape =
 /** From the edge of the card that holds the rows to the rows, and from a row's edge to its cover: all concentric. */
 internal val RoutineRowInset = 6.dp
 private val RowRadius = 26.dp
+
+/** The corners of a routine row, for the page that opens out of it. */
+internal val RoutineRowRadius: Dp get() = RowRadius
 private val CoverRadius = 20.dp
 private val CoverWidth = 80.dp
 

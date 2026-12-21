@@ -78,4 +78,5 @@ class DashboardViewModel @Inject constructor(
     override fun adjustRest(sessionId: Int, button: RestButton) = state.adjustRest(sessionId, button)
 
     override fun setWidgetOnHome(widget: HomeWidget, onHome: Boolean) = state.setWidgetOnHome(widget, onHome)
+    override fun moveWidgets(order: List<HomeWidget>) = state.moveWidgets(order)
 }

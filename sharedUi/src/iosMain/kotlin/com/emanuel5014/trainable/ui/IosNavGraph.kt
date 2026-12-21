@@ -88,6 +88,8 @@ import com.emanuel5014.trainable.ui.navigation.RoutineDetail
 import com.emanuel5014.trainable.ui.navigation.WorkoutExecution
 import com.emanuel5014.trainable.ui.navigation.openWorkout
 import com.emanuel5014.trainable.ui.navigation.popOnce
+import com.emanuel5014.trainable.ui.navigation.PageGrowth
+import com.emanuel5014.trainable.ui.navigation.PageGrowth.GrowingPage
 import com.emanuel5014.trainable.ui.screens.dashboard.DashboardContent
 import com.emanuel5014.trainable.ui.screens.dashboard.DashboardState
 import com.emanuel5014.trainable.ui.screens.dashboard.DashboardUiState
@@ -137,10 +139,11 @@ internal fun IosNavGraph(
             startDestination = MainTabs,
             modifier = Modifier.fillMaxSize().hazeSource(state = hazeState)
                 .then(if (recordScreens) Modifier.layerBackdrop(glassBackdrop) else Modifier),
-            enterTransition = { fadeIn() + slideInHorizontally { it } },
-            exitTransition = { fadeOut() + slideOutHorizontally { -it } },
-            popEnterTransition = { fadeIn() + slideInHorizontally { -it } },
-            popExitTransition = { fadeOut() + slideOutHorizontally { it } }
+            // A routine opens out of its card (PageGrowth); every other page slides in
+            enterTransition = { with(PageGrowth) { enter(fadeIn() + slideInHorizontally { it }) } },
+            exitTransition = { with(PageGrowth) { exit(fadeOut() + slideOutHorizontally { -it }) } },
+            popEnterTransition = { with(PageGrowth) { popEnter(fadeIn() + slideInHorizontally { -it }) } },
+            popExitTransition = { with(PageGrowth) { popExit(fadeOut() + slideOutHorizontally { it }) } }
         ) {
             composable<MainTabs> {
                 IosMainTabs(navController, pagerState, dashboard, dashboardUi, routines, history, analytics)
@@ -216,11 +219,13 @@ internal fun IosNavGraph(
                 IosNotificationSettings(state, onNavigateBack = { navController.popBackStack() })
             }
             composable<WorkoutExecution> { entry ->
-                val route = entry.toRoute<WorkoutExecution>()
-                IosWorkoutScreen(entry, route.planId, route.sessionId, route.quickStart, route.workoutName, route.logSet,
-                    onNavigateBack = { navController.popOnce(entry) },
-                    onNavigateToRoutine = { id -> navController.navigate(RoutineDetail(id)) },
-                    programWeek = route.programWeek, repeatSessionId = route.repeatSessionId, cardio = route.cardio)
+                GrowingPage(entry) {
+                    val route = entry.toRoute<WorkoutExecution>()
+                    IosWorkoutScreen(entry, route.planId, route.sessionId, route.quickStart, route.workoutName, route.logSet,
+                        onNavigateBack = { navController.popOnce(entry) },
+                        onNavigateToRoutine = { id -> navController.navigate(RoutineDetail(id)) },
+                        programWeek = route.programWeek, repeatSessionId = route.repeatSessionId, cardio = route.cardio)
+                }
             }
             composable<PhysicalCheck> { entry ->
                 IosPhysicalCheckScreen(entry) { model ->
@@ -247,19 +252,21 @@ internal fun IosNavGraph(
                 }
             }
             composable<RoutineDetail> { entry ->
-                val planId = entry.toRoute<RoutineDetail>().planId
-                val scope = rememberCoroutineScope()
-                val detail = remember(planId) { IosAppGraph.routineDetail(planId, scope) }
-                val language = com.emanuel5014.trainable.platform.IosAppLocale.language()
-                RoutineDetailContent(
-                    state = detail,
-                    languageCode = language,
-                    scan = rememberIosRoutineScanUi(planId, detail, language),
-                    onNavigateBack = { navController.popBackStack() },
-                    onStartWorkout = { id, sessionId, week ->
-                        navController.openWorkout(WorkoutExecution(planId = id, sessionId = sessionId, programWeek = week))
-                    }
-                )
+                GrowingPage(entry) {
+                    val planId = entry.toRoute<RoutineDetail>().planId
+                    val scope = rememberCoroutineScope()
+                    val detail = remember(planId) { IosAppGraph.routineDetail(planId, scope) }
+                    val language = com.emanuel5014.trainable.platform.IosAppLocale.language()
+                    RoutineDetailContent(
+                        state = detail,
+                        languageCode = language,
+                        scan = rememberIosRoutineScanUi(planId, detail, language),
+                        onNavigateBack = { navController.popBackStack() },
+                        onStartWorkout = { id, sessionId, week ->
+                            navController.openWorkout(WorkoutExecution(planId = id, sessionId = sessionId, programWeek = week))
+                        }
+                    )
+                }
             }
             composable<Report> { entry ->
                 IosReportScreen(entry.toRoute<Report>().planIdsString, onNavigateBack = { navController.popBackStack() })

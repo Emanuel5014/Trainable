@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -85,6 +86,8 @@ import com.emanuel5014.trainable.ui.redesign.previewBlur
 import com.emanuel5014.trainable.ui.redesign.PreviewFinger
 import com.emanuel5014.trainable.ui.redesign.IconButtonOrigin
 import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.navigation.PageGrowth
+import com.emanuel5014.trainable.ui.navigation.pageOrigin
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
 import com.emanuel5014.trainable.ui.redesign.RedesignText
@@ -214,16 +217,21 @@ fun DashboardContent(
                     stringResource(Res.string.week_short, plan.currentWeek) + "/" + plan.weeksCount
                 } else null
             }
-            val startPlan: (WorkoutPlanEntity) -> Unit = { plan ->
-                val existing = unfinishedSessionForPlan(uiState, plan.id)
-                if (existing != null) existingSessionForPlan = existing else onNavigateToWorkout(plan.id, null)
-            }
             val liveSession = uiState.liveSession
 
             val section = rememberSectionLook(uiState.background)
             val look = section.solid
             val colors = section.colors
             val cardGlass = section.cardGlass
+            // The workout opens out of the routine that was tapped (PageGrowth)
+            val startPlan: (WorkoutPlanEntity, Dp, Color) -> Unit = { plan, corner, fill ->
+                val existing = unfinishedSessionForPlan(uiState, plan.id)
+                if (existing != null) existingSessionForPlan = existing
+                else {
+                    PageGrowth.launch(homeRoutineKey(plan.id), corner, fill, colors.page, colors.material, closesBack = false)
+                    onNavigateToWorkout(plan.id, null)
+                }
+            }
             val scroll = rememberScrollState()
             val density = LocalDensity.current
             val bar = remember(density, scroll) { TopBarProgress { with(density) { scroll.value.toDp().value } } }
@@ -355,12 +363,14 @@ fun DashboardContent(
                                             nextRoutine.planOrNull?.let { plan ->
                                                 routineLine(
                                                     nextRoutine, plan,
-                                                    Modifier.redesignPress(
-                                                        onClickLabel = stringResource(Res.string.start),
-                                                        onLongClickLabel = stringResource(Res.string.home_preview),
-                                                        onLongClick = { openPreview(nextRoutine) },
-                                                        onClick = { startPlan(plan) }
-                                                    )
+                                                    Modifier
+                                                        .pageOrigin(homeRoutineKey(plan.id))
+                                                        .redesignPress(
+                                                            onClickLabel = stringResource(Res.string.start),
+                                                            onLongClickLabel = stringResource(Res.string.home_preview),
+                                                            onLongClick = { openPreview(nextRoutine) },
+                                                            onClick = { startPlan(plan, Redesign.RowRadius, colors.cardHigh) }
+                                                        )
                                                 )
                                             }
                                         }
@@ -375,9 +385,9 @@ fun DashboardContent(
                                 val plan = action.planOrNull ?: return@forEach
                                 RedesignCard(
                                     body = colors.cardMid,
-                                    onClick = { startPlan(plan) },
+                                    onClick = { startPlan(plan, Redesign.CardRadius, colors.cardMid) },
                                     onLongClick = { openPreview(action) },
-                                    modifier = Modifier.pivotItem().fillMaxWidth()
+                                    modifier = Modifier.pivotItem().fillMaxWidth().pageOrigin(homeRoutineKey(plan.id))
                                 ) { routineLine(action, plan, Modifier) }
                             }
 
@@ -388,6 +398,7 @@ fun DashboardContent(
                                 weightUnit = uiState.weightUnit,
                                 colors = colors,
                                 openedInto = widgetsOrigin,
+                                onMove = actions::moveWidgets,
                                 onManage = {
                                     widgetsOrigin = it
                                     showWidgetsSheet = true
@@ -432,7 +443,7 @@ fun DashboardContent(
                                 labels = labels,
                                 colors = look,
                                 line = { DashboardActionLine(action, metaFor(plan), look) },
-                                onStart = { startPlan(plan) },
+                                onStart = { startPlan(plan, Redesign.RowRadius, colors.cardHigh) },
                                 onOpen = { onNavigateToRoutine(plan.id) },
                                 onShare = { onShareRoutine(plan.id) },
                                 onClosed = { previewed = null },
@@ -505,3 +516,6 @@ private fun renewedExpiry(current: Long?, months: Int): Long {
         .atStartOfDayIn(TimeZone.UTC)
         .toEpochMilliseconds()
 }
+
+/** What a routine on the Dashboard is marked with, for the workout that opens out of it. */
+private fun homeRoutineKey(planId: Int) = "home-routine-$planId"

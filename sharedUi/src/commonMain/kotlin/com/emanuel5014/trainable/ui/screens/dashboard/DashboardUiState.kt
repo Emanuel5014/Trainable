@@ -64,4 +64,6 @@ interface DashboardActions {
     fun adjustRest(sessionId: Int, button: RestButton)
     /** Puts [widget] on the Dashboard (at the end) or, with [onHome] false, takes it off. */
     fun setWidgetOnHome(widget: HomeWidget, onHome: Boolean)
+    /** The widgets on the Dashboard in this order, as the finger left them. */
+    fun moveWidgets(order: List<HomeWidget>)
 }

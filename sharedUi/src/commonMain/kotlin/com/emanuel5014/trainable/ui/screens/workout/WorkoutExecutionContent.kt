@@ -51,6 +51,7 @@ import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.add_exercise
 import com.emanuel5014.trainable.sharedui.resources.no_exercises_in_session
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
+import com.emanuel5014.trainable.ui.navigation.PageGrowth
 import com.emanuel5014.trainable.ui.components.LoadPercentChip
 import com.emanuel5014.trainable.ui.components.LocalExercisePlatformUi
 import com.emanuel5014.trainable.ui.components.PlateChip
@@ -147,6 +148,7 @@ fun WorkoutExecutionContent(
     val look = rememberWorkoutLook(state.pageGlow)
     val panelGlass = platform.rememberPanel()
     platform.ClearBottomBar(look.colors.dark)
+    PageGrowth.Loading(state.isLoading)
     if (state.isLoading) {
         Box(modifier = Modifier.fillMaxSize()) {
             WorkoutBackground(look, resting = false)

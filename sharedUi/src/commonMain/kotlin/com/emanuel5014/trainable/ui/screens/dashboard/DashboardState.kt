@@ -304,6 +304,14 @@ class DashboardState(
         }
     }
 
+    override fun moveWidgets(order: List<HomeWidget>) {
+        scope.launch {
+            // Only an order of the same widgets: one added or taken away meanwhile is not undone
+            val current = userPrefsRepository.homeWidgets.first()
+            if (order.toSet() == current.toSet() && order != current) userPrefsRepository.setHomeWidgets(order)
+        }
+    }
+
     override fun clearSelection() {
         _selectedSessionIds.value = emptySet()
     }

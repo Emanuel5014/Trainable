@@ -213,6 +213,8 @@ internal fun WidgetsSection(
     /** The sheet the + has opened into, while it is there. */
     openedInto: IconButtonOrigin?,
     onManage: (IconButtonOrigin?) -> Unit,
+    /** The widgets in a new order, held and moved with the finger. */
+    onMove: (List<HomeWidget>) -> Unit,
     modifier: Modifier = Modifier,
     note: Color = colors.onVariant
 ) {
@@ -266,13 +268,8 @@ internal fun WidgetsSection(
                 )
             }
         } else {
-            widgets.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    pair.forEach { widget ->
-                        key(widget) { WidgetCard(widget, stats[widget], weightUnit, colors, Modifier.weight(1f).pivotItem().growsIn(colors.material)) }
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
+            WidgetGrid(widgets, onMove = onMove) { widget, place ->
+                WidgetCard(widget, stats[widget], weightUnit, colors, place.pivotItem().growsIn(colors.material))
             }
         }
     }
