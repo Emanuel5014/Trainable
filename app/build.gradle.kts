@@ -9,7 +9,7 @@ plugins {
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 /** The app version; versionCode follows from it, so a release only changes this line. */
-val appVersionName = "4.0.0"
+val appVersionName = "4.0.0-beta1"
 
 /**
  * versionCode from a versionName such as "3.0.0", "3.0.0-beta2" or "3.0.0-rc1":
@@ -119,6 +119,18 @@ android {
         jniLibs {
             useLegacyPackaging = true
         }
+    }
+}
+
+// Debug and fast builds take the highest code of their version (4.0.0-beta1 → 4000099, as 4.0.0): they go on the
+// developer's phone over whatever build of that version is there, and a beta after the final of its version never
+// refuses to install. Releases keep the code of their own stage.
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.outputs.forEach { it.versionCode.set(versionCodeOf(appVersionName.substringBefore('-'))) }
+    }
+    onVariants(selector().withBuildType("fast")) { variant ->
+        variant.outputs.forEach { it.versionCode.set(versionCodeOf(appVersionName.substringBefore('-'))) }
     }
 }
 

@@ -1,469 +1,361 @@
 {
-  "version": "3.2.0",
+  "version": "4.0.0-beta1",
   "headline": {
-    "en": "Trainable 3.2: equipment for each exercise, a new web dashboard with a live screen, a guided start and a cleaner exercise detail.",
-    "it": "Trainable 3.2: un attrezzo per ogni esercizio, una nuova web dashboard con schermo live, un avvio guidato e un dettaglio esercizio più pulito.",
-    "de": "Trainable 3.2: Geräte für jede Übung, ein neues Web-Dashboard mit Live-Bildschirm, ein geführter Start und ein aufgeräumtes Übungsdetail.",
-    "es": "Trainable 3.2: un equipo para cada ejercicio, un nuevo panel web con pantalla en vivo, un inicio guiado y un detalle de ejercicio más limpio.",
-    "fr": "Trainable 3.2 : un équipement par exercice, un nouveau tableau de bord web avec écran en direct, un démarrage guidé et un détail d'exercice plus clair.",
-    "pt": "Trainable 3.2: um equipamento para cada exercício, um novo painel web com tela ao vivo, um início guiado e um detalhe de exercício mais limpo."
+    "en": "Trainable 4.0: the whole app redrawn, in two styles to choose from, with a new workout screen.",
+    "it": "Trainable 4.0: tutta l'app ridisegnata, in due stili a scelta, con una nuova schermata di allenamento.",
+    "de": "Trainable 4.0: die ganze App neu gestaltet, in zwei Stilen zur Wahl, mit einem neuen Trainingsbildschirm.",
+    "es": "Trainable 4.0: toda la app rediseñada, en dos estilos a elegir, con una nueva pantalla de entrenamiento.",
+    "fr": "Trainable 4.0 : toute l'app redessinée, en deux styles au choix, avec un nouvel écran de séance.",
+    "pt": "Trainable 4.0: o app inteiro redesenhado, em dois estilos à escolha, com uma nova tela de treino."
   },
   "notice": {
-    "en": "Trainable offers this update by itself: keep the app open until the download ends and the installer appears. Your workouts, routines and settings are kept. On a 3.2.0 beta you get this release too. Going back to 3.1.0 afterwards needs an uninstall, which deletes your data: back up first."
+    "en": "Beta of Trainable 4.0, the redesign. On 3.2.0, turn on \"Beta updates\" in Settings > About to get it from the app, and keep the app open until the installer appears. Your workouts, routines and settings are kept, and the app keeps your current look until you pick a style. Going back to 3.2.0 afterwards needs an uninstall, which deletes your data: back up first."
   },
   "items": [
     {
       "type": "new",
-      "area": "workouts",
+      "area": "appearance",
       "title": {
-        "en": "Equipment for each exercise",
-        "it": "Un attrezzo per ogni esercizio",
-        "de": "Geräte für jede Übung",
-        "es": "Un equipo para cada ejercicio",
-        "fr": "Un équipement par exercice",
-        "pt": "Um equipamento para cada exercício"
+        "en": "Two styles: Ritmo and Material 3",
+        "it": "Due stili: Ritmo e Material 3",
+        "de": "Zwei Stile: Ritmo und Material 3",
+        "es": "Dos estilos: Ritmo y Material 3",
+        "fr": "Deux styles : Ritmo et Material 3",
+        "pt": "Dois estilos: Ritmo e Material 3"
       },
       "summary": {
-        "en": "Log an exercise on a specific cable or machine: each keeps its own weights, setup and progress",
-        "it": "Segna un esercizio su un cavo o una macchina precisa: ognuno ha i suoi pesi, il suo setup e i suoi progressi",
-        "de": "Erfasse eine Übung an einem bestimmten Kabel oder Gerät: jedes behält eigene Gewichte, Setup und Fortschritt",
-        "es": "Registra un ejercicio en un cable o máquina concreta: cada uno guarda sus pesos, ajustes y progreso",
-        "fr": "Notez un exercice sur un câble ou une machine précise : chacun garde ses charges, ses réglages et ses progrès",
-        "pt": "Registre um exercício num cabo ou máquina específica: cada um guarda seus pesos, ajustes e progresso"
+        "en": "The whole app is redrawn: pick Ritmo, black or white with one colour, or Material 3 in Settings > Appearance",
+        "it": "Tutta l'app è ridisegnata: scegli Ritmo, nero o bianco con un colore, o Material 3 in Impostazioni > Aspetto",
+        "de": "Die ganze App ist neu: wähle Ritmo, Schwarz oder Weiß mit einer Farbe, oder Material 3 in Darstellung",
+        "es": "Toda la app está rediseñada: elige Ritmo, negro o blanco con un color, o Material 3 en Ajustes > Apariencia",
+        "fr": "Toute l'app est redessinée : Ritmo, noir ou blanc avec une couleur, ou Material 3 dans Apparence",
+        "pt": "O app inteiro foi redesenhado: Ritmo, preto ou branco com uma cor, ou Material 3 em Aparência"
       },
       "details": {
-        "en": "Tap the chip under the exercise name during a workout to choose, add, rename or delete a piece of equipment (\"Straight cable\", \"Smith machine 2\"). The sets to do take the weights of the last time on it, and the first time on a new one offers the last weight done on another. The exercise detail and the Statistics charts filter by equipment, and the history CSV gets an Equipment column.",
-        "it": "Durante l'allenamento tocca il chip sotto il nome dell'esercizio per scegliere, aggiungere, rinominare o eliminare un attrezzo (\"Cavo dritto\", \"Multipower 2\"). Le serie da fare prendono i pesi dell'ultima volta su quell'attrezzo, e la prima volta su uno nuovo l'app propone l'ultimo peso fatto su un altro. Il dettaglio dell'esercizio e i grafici delle Statistiche si filtrano per attrezzo, e il CSV dello storico ha una colonna Attrezzo.",
-        "de": "Tippe im Training auf den Chip unter dem Übungsnamen, um ein Gerät zu wählen, hinzuzufügen, umzubenennen oder zu löschen (\"Gerader Kabelzug\", \"Multipresse 2\"). Die geplanten Sätze übernehmen die Gewichte vom letzten Mal an diesem Gerät, und beim ersten Mal an einem neuen wird das letzte Gewicht von einem anderen angeboten. Übungsdetail und Statistik-Diagramme lassen sich nach Gerät filtern, und die Verlaufs-CSV bekommt eine Spalte Gerät.",
-        "es": "Durante el entrenamiento toca el chip bajo el nombre del ejercicio para elegir, añadir, renombrar o eliminar un equipo (\"Cable recto\", \"Multipower 2\"). Las series por hacer toman los pesos de la última vez en ese equipo, y la primera vez en uno nuevo la app propone el último peso hecho en otro. El detalle del ejercicio y los gráficos de Estadísticas se filtran por equipo, y el CSV del historial tiene una columna Equipo.",
-        "fr": "Pendant la séance, touchez la puce sous le nom de l'exercice pour choisir, ajouter, renommer ou supprimer un équipement (\"Câble droit\", \"Multipower 2\"). Les séries à faire reprennent les charges de la dernière fois sur cet équipement, et la première fois sur un nouveau, l'app propose la dernière charge faite sur un autre. Le détail de l'exercice et les graphiques des Statistiques se filtrent par équipement, et le CSV de l'historique gagne une colonne Équipement.",
-        "pt": "Durante o treino toque no chip abaixo do nome do exercício para escolher, adicionar, renomear ou excluir um equipamento (\"Cabo reto\", \"Multipower 2\"). As séries a fazer pegam os pesos da última vez nesse equipamento, e na primeira vez em um novo o app sugere o último peso feito em outro. O detalhe do exercício e os gráficos das Estatísticas filtram por equipamento, e o CSV do histórico ganha uma coluna Equipamento."
+        "en": "Dashboard, Routines, History, Stats, Settings, Exercises, Physical Checks and the workout all follow the new design. Ritmo comes with palettes or a colour of your own; Material 3 is the theme the app had. If you update from 3.2, the app keeps your current look and asks you once which style you want. Appearance has a live preview, a screen background (logo, your photo or none, blurred as much as you like) and resets to the original look.",
+        "it": "Dashboard, Schede, Storico, Analisi, Impostazioni, Esercizi, Check Fisici e l'allenamento seguono tutti il nuovo design. Ritmo ha delle palette o un colore tuo; Material 3 è il tema che l'app aveva. Se aggiorni dalla 3.2, l'app tiene il tuo aspetto attuale e ti chiede una volta quale stile vuoi. Aspetto ha un'anteprima dal vivo, uno sfondo (logo, una tua foto o niente, sfocato quanto vuoi) e torna all'aspetto originale.",
+        "de": "Dashboard, Routinen, Verlauf, Analyse, Einstellungen, Übungen, Checks und das Training folgen dem neuen Design. Ritmo bietet Paletten oder eine eigene Farbe; Material 3 ist das bisherige Design der App. Beim Update von 3.2 behält die App dein Aussehen und fragt dich einmal, welchen Stil du willst. Darstellung hat eine Live-Vorschau, einen Hintergrund (Logo, eigenes Foto oder keiner, beliebig unscharf) und lässt sich auf das Original zurücksetzen.",
+        "es": "Panel, Rutinas, Historial, Análisis, Ajustes, Ejercicios, Chequeos Físicos y el entrenamiento siguen el nuevo diseño. Ritmo trae paletas o un color propio; Material 3 es el tema que tenía la app. Si actualizas desde la 3.2, la app mantiene tu aspecto y te pregunta una vez qué estilo quieres. Apariencia tiene una vista previa en vivo, un fondo (logo, tu foto o ninguno, tan desenfocado como quieras) y vuelve al aspecto original.",
+        "fr": "Tableau de Bord, Routines, Historique, Analyses, Paramètres, Exercices, Check Physiques et la séance suivent le nouveau design. Ritmo propose des palettes ou votre propre couleur ; Material 3 est le thème qu'avait l'app. En passant de la 3.2, l'app garde votre apparence et vous demande une fois quel style vous voulez. Apparence a un aperçu en direct, un fond (logo, votre photo ou rien, flou à volonté) et revient à l'apparence d'origine.",
+        "pt": "Painel, Rotinas, Histórico, Análises, Configurações, Exercícios, Checagens Físicas e o treino seguem o novo design. Ritmo traz paletas ou uma cor sua; Material 3 é o tema que o app tinha. Se você atualizar da 3.2, o app mantém sua aparência e pergunta uma vez qual estilo você quer. Aparência tem uma prévia ao vivo, um fundo (logo, sua foto ou nenhum, desfocado como quiser) e volta à aparência original."
       }
     },
     {
       "type": "new",
-      "area": "other",
+      "area": "settings",
       "title": {
-        "en": "A new web dashboard",
-        "it": "Una nuova web dashboard",
-        "de": "Ein neues Web-Dashboard",
-        "es": "Un nuevo panel web",
-        "fr": "Un nouveau tableau de bord web",
-        "pt": "Um novo painel web"
+        "en": "Settings in the tab bar, one floating button",
+        "it": "Impostazioni nella barra, un solo pulsante flottante",
+        "de": "Einstellungen in der Leiste, ein schwebender Knopf",
+        "es": "Ajustes en la barra, un solo botón flotante",
+        "fr": "Paramètres dans la barre, un seul bouton flottant",
+        "pt": "Configurações na barra, um só botão flutuante"
       },
       "summary": {
-        "en": "Your training on the computer, in the app's look: history, statistics, exercises, routines and data",
-        "it": "I tuoi allenamenti sul computer, con l'aspetto dell'app: storico, statistiche, esercizi, schede e dati",
-        "de": "Dein Training am Computer im Look der App: Verlauf, Statistiken, Übungen, Routinen und Daten",
-        "es": "Tus entrenamientos en el ordenador, con el aspecto de la app: historial, estadísticas, rutinas y datos",
-        "fr": "Vos séances sur l'ordinateur, avec l'apparence de l'app : historique, statistiques, routines et données",
-        "pt": "Seus treinos no computador, com a cara do app: histórico, estatísticas, exercícios, rotinas e dados"
+        "en": "Settings is the fifth tab (Options); one button starts a quick workout, adds a routine or a chart",
+        "it": "Impostazioni è la quinta voce della barra (Opzioni); un solo pulsante avvia, crea o aggiunge",
+        "de": "Einstellungen ist der fünfte Tab (Optionen); ein Knopf startet, legt an oder fügt hinzu",
+        "es": "Ajustes es la quinta pestaña; un solo botón inicia un entrenamiento rápido, crea o añade",
+        "fr": "Paramètres est le cinquième onglet (Options) ; un seul bouton lance, crée ou ajoute",
+        "pt": "Configurações é a quinta aba (Opções); um só botão inicia, cria ou adiciona"
       },
       "details": {
-        "en": "Turn it on in Settings > Web Dashboard and open the address shown from a browser on the same Wi-Fi. A browser must type the 6-digit code shown on the phone before it sees anything; you choose whether it can only read or also edit, body photos are a separate permission, and the phone lists the paired browsers so you can disconnect them. From the computer you can edit routines, past workouts and exercises, download a backup, export or import the history as CSV and open routine reports; restoring a backup must be confirmed on the phone. It uses your theme's colours, light or dark. Routines show their photos and groups, and the weekly goal and statistics look like the app's.",
-        "it": "Attivala in Impostazioni > Web Dashboard e apri l'indirizzo mostrato da un browser sulla stessa Wi-Fi. Un browser deve scrivere il codice a 6 cifre mostrato sul telefono prima di vedere qualcosa; scegli tu se può solo leggere o anche modificare, le foto del corpo sono un permesso a parte, e il telefono elenca i browser collegati per scollegarli. Dal computer puoi modificare schede, allenamenti passati ed esercizi, scaricare un backup, esportare o importare lo storico in CSV e aprire i report delle schede; il ripristino di un backup va confermato sul telefono. Usa i colori del tuo tema, chiaro o scuro. Le schede mostrano foto e gruppi, e obiettivo settimanale e statistiche sono come nell'app.",
-        "de": "Schalte es unter Einstellungen > Web Dashboard ein und öffne die angezeigte Adresse in einem Browser im selben WLAN. Ein Browser muss erst den 6-stelligen Code vom Handy eingeben, bevor er etwas sieht; du entscheidest, ob er nur lesen oder auch bearbeiten darf, Körperfotos sind eine eigene Berechtigung, und das Handy listet die verbundenen Browser zum Trennen auf. Am Computer kannst du Routinen, vergangene Trainings und Übungen bearbeiten, ein Backup herunterladen, den Verlauf als CSV exportieren oder importieren und Routinen-Berichte öffnen; eine Wiederherstellung muss am Handy bestätigt werden. Es nutzt die Farben deines Themes, hell oder dunkel. Routinen zeigen ihre Fotos und Gruppen, Wochenziel und Statistiken sehen aus wie in der App.",
-        "es": "Actívalo en Ajustes > Web Dashboard y abre la dirección mostrada desde un navegador en la misma Wi-Fi. Un navegador debe escribir el código de 6 cifras que muestra el teléfono antes de ver nada; tú eliges si solo puede leer o también editar, las fotos del cuerpo son un permiso aparte, y el teléfono lista los navegadores vinculados para desconectarlos. Desde el ordenador puedes editar rutinas, entrenamientos pasados y ejercicios, descargar una copia, exportar o importar el historial en CSV y abrir los informes de las rutinas; restaurar una copia se confirma en el teléfono. Usa los colores de tu tema, claro u oscuro. Las rutinas muestran sus fotos y grupos, y el objetivo semanal y las estadísticas son como en la app.",
-        "fr": "Activez-le dans Paramètres > Web Dashboard et ouvrez l'adresse affichée depuis un navigateur sur le même Wi-Fi. Un navigateur doit saisir le code à 6 chiffres affiché sur le téléphone avant de voir quoi que ce soit ; vous choisissez s'il peut seulement lire ou aussi modifier, les photos du corps sont une autorisation à part, et le téléphone liste les navigateurs associés pour les déconnecter. Depuis l'ordinateur, vous pouvez modifier routines, séances passées et exercices, télécharger une sauvegarde, exporter ou importer l'historique en CSV et ouvrir les rapports des routines ; la restauration d'une sauvegarde se confirme sur le téléphone. Il reprend les couleurs de votre thème, clair ou sombre. Les routines affichent leurs photos et leurs groupes, objectif hebdomadaire et statistiques sont comme dans l'app.",
-        "pt": "Ative em Configurações > Web Dashboard e abra o endereço mostrado em um navegador na mesma Wi-Fi. Um navegador precisa digitar o código de 6 dígitos mostrado no celular antes de ver qualquer coisa; você escolhe se ele só lê ou também edita, as fotos do corpo são uma permissão à parte, e o celular lista os navegadores pareados para desconectá-los. Do computador você pode editar rotinas, treinos passados e exercícios, baixar um backup, exportar ou importar o histórico em CSV e abrir os relatórios das rotinas; restaurar um backup precisa ser confirmado no celular. Usa as cores do seu tema, claro ou escuro. As rotinas mostram fotos e grupos, e a meta semanal e as estatísticas são como no app."
-      },
-      "platforms": [
-        "android"
-      ]
+        "en": "The gear is gone. The floating button changes its words from tab to tab and opens into its menu or sheet. While a workout is running, a pill with it stays over the other tabs: tap it to go back, hold it to cancel the workout.",
+        "it": "L'ingranaggio non c'è più. Il pulsante flottante cambia testo da una scheda all'altra e si apre nel suo menu o nel suo pannello. Durante un allenamento, una pillola con l'allenamento resta sopra le altre schede: toccala per tornarci, tienila premuta per annullarlo.",
+        "de": "Das Zahnrad ist weg. Der schwebende Knopf ändert seinen Text je Tab und öffnet sich in sein Menü oder Blatt. Während eines Trainings bleibt eine Pille damit über den anderen Tabs: Tippen bringt dich zurück, Halten bricht das Training ab.",
+        "es": "El engranaje ya no está. El botón flotante cambia su texto en cada pestaña y se abre en su menú o panel. Durante un entrenamiento, una píldora con él queda sobre las demás pestañas: tócala para volver, mantenla para cancelarlo.",
+        "fr": "L'engrenage a disparu. Le bouton flottant change de texte d'un onglet à l'autre et s'ouvre en son menu ou sa feuille. Pendant une séance, une pastille reste au-dessus des autres onglets : touchez-la pour y revenir, maintenez-la pour l'annuler.",
+        "pt": "A engrenagem sumiu. O botão flutuante muda o texto de aba em aba e se abre no seu menu ou painel. Durante um treino, uma pílula com ele fica sobre as outras abas: toque para voltar, segure para cancelar o treino."
+      }
     },
     {
       "type": "new",
-      "area": "other",
+      "area": "workouts",
       "title": {
-        "en": "Live screen for a tablet or a TV",
-        "it": "Schermo live per tablet o TV",
-        "de": "Live-Bildschirm für Tablet oder TV",
-        "es": "Pantalla en vivo para tableta o TV",
-        "fr": "Écran en direct pour tablette ou TV",
-        "pt": "Tela ao vivo para tablet ou TV"
+        "en": "A new workout screen",
+        "it": "Una nuova schermata di allenamento",
+        "de": "Ein neuer Trainingsbildschirm",
+        "es": "Una nueva pantalla de entrenamiento",
+        "fr": "Un nouvel écran de séance",
+        "pt": "Uma nova tela de treino"
       },
       "summary": {
-        "en": "The web dashboard shows the workout open on the phone full screen: set, load, rest timer and what comes next",
-        "it": "La web dashboard mostra a tutto schermo l'allenamento del telefono: serie, carico, riposo e cosa viene dopo",
-        "de": "Das Web-Dashboard zeigt das Training vom Handy im Vollbild: Satz, Gewicht, Pause und was als Nächstes kommt",
-        "es": "El panel web muestra a pantalla completa el entrenamiento del teléfono: serie, carga, descanso y lo que sigue",
-        "fr": "Le tableau de bord web affiche en plein écran la séance du téléphone : série, charge, repos et la suite",
-        "pt": "O painel web mostra em tela cheia o treino aberto no celular: série, carga, descanso e o que vem depois"
+        "en": "Weight and reps turn on wheels, \"Set done\" turns into \"Skip\" with -10/+30, and a rest ring that breathes",
+        "it": "Peso e ripetizioni girano su delle rotelle, \"Serie fatta\" diventa \"Salta\" con -10/+30, e un anello di recupero",
+        "de": "Gewicht und Wdh. auf Rädern, \"Satz erledigt\" wird zu \"Überspringen\" mit -10/+30, ein Pausenring",
+        "es": "Peso y repeticiones giran en ruedas, \"Serie hecha\" pasa a \"Saltar\" con -10/+30, y un anillo de descanso",
+        "fr": "Poids et répétitions sur des roues, « Série faite » devient « Passer » avec -10/+30, un anneau de repos",
+        "pt": "Peso e repetições giram em rodas, \"Série feita\" vira \"Pular\" com -10/+30, e um anel de descanso"
+      },
+      "details": {
+        "en": "Typed weights and reps fly over the keyboard. New previous, next, Finish and Go to pills; the exercise list opens out of the button you hold. The set card and the bottom panel are frosted, and the page glows softly in the theme's colours (Settings > Workout). Cardio is back to its layout, with the ring as its timer, and set notes open in a window of their own. The weekly goal and the progress bars are wavy again in Material 3.",
+        "it": "Peso e ripetizioni scritti volano sopra la tastiera. Nuove pillole precedente, successivo, Termina e Vai a; la lista degli esercizi si apre dal pulsante che tieni premuto. La scheda delle serie e il pannello in basso sono sfocati, e la pagina si illumina piano nei colori del tema (Impostazioni > Allenamento). Il cardio torna alla sua struttura, con l'anello come timer, e le note delle serie si aprono in una finestra. L'obiettivo settimanale e le barre di avanzamento tornano a onda in Material 3.",
+        "de": "Getippte Gewichte und Wdh. fliegen über die Tastatur. Neue Pillen für zurück, weiter, Beenden und Gehe zu; die Übungsliste öffnet sich aus dem gehaltenen Knopf. Satzkarte und unteres Feld sind mattiert, und die Seite leuchtet sanft in den Farben des Designs (Einstellungen > Training). Cardio hat wieder sein Layout mit dem Ring als Timer, Satznotizen öffnen sich in einem eigenen Fenster. Wochenziel und Fortschrittsbalken sind in Material 3 wieder wellig.",
+        "es": "El peso y las repeticiones escritas vuelan sobre el teclado. Nuevas píldoras de anterior, siguiente, Finalizar e Ir a; la lista de ejercicios se abre del botón que mantienes. La tarjeta de series y el panel inferior son esmerilados, y la página brilla suave en los colores del tema (Ajustes > Entrenamiento). El cardio vuelve a su estructura con el anillo como temporizador, y las notas de serie se abren en una ventana. El objetivo semanal y las barras de progreso vuelven a ser onduladas en Material 3.",
+        "fr": "Les poids et répétitions saisis volent au-dessus du clavier. Nouvelles pastilles précédent, suivant, Terminer et Aller à ; la liste des exercices s'ouvre du bouton maintenu. La carte des séries et le panneau du bas sont givrés, et la page luit doucement aux couleurs du thème (Paramètres > Entraînement). Le cardio retrouve sa structure avec l'anneau comme minuteur, et les notes de série s'ouvrent dans une fenêtre. L'objectif hebdomadaire et les barres de progression redeviennent ondulées en Material 3.",
+        "pt": "Peso e repetições digitados voam sobre o teclado. Novas pílulas de anterior, próximo, Finalizar e Ir para; a lista de exercícios se abre do botão que você segura. O cartão das séries e o painel de baixo são foscos, e a página brilha suave nas cores do tema (Configurações > Treino). O cardio volta à sua estrutura com o anel como timer, e as notas da série abrem numa janela. O objetivo semanal e as barras de progresso voltam a ser onduladas no Material 3."
+      }
+    },
+    {
+      "type": "new",
+      "area": "workouts",
+      "title": {
+        "en": "Music from the workout",
+        "it": "La musica dall'allenamento",
+        "de": "Musik aus dem Training",
+        "es": "La música desde el entrenamiento",
+        "fr": "La musique depuis la séance",
+        "pt": "A música no treino"
+      },
+      "summary": {
+        "en": "Hold the workout clock to control what the phone is playing; its cover sits beside the clock",
+        "it": "Tieni premuto l'orologio dell'allenamento per controllare cosa suona il telefono; la copertina è accanto",
+        "de": "Halte die Trainingsuhr, um zu steuern, was das Handy spielt; das Cover steht neben der Uhr",
+        "es": "Mantén el reloj del entrenamiento para controlar lo que suena en el teléfono; la portada va al lado",
+        "fr": "Maintenez l'horloge de la séance pour piloter ce que joue le téléphone ; la pochette est à côté",
+        "pt": "Segure o relógio do treino para controlar o que o celular está tocando; a capa fica ao lado"
+      },
+      "details": {
+        "en": "Play, pause, previous and next, with the title, artist and album. In Material 3 the song's position is a wave that moves while it plays, as in Android's own player. On iOS it works with Apple Music.",
+        "it": "Play, pausa, precedente e successiva, con titolo, artista e album. In Material 3 la posizione della canzone è un'onda che si muove mentre suona, come nel player di Android. Su iOS funziona con Apple Music.",
+        "de": "Abspielen, Pause, zurück und weiter, mit Titel, Interpret und Album. In Material 3 ist die Position des Songs eine Welle, die sich beim Abspielen bewegt, wie im Player von Android. Unter iOS klappt es mit Apple Music.",
+        "es": "Reproducir, pausa, anterior y siguiente, con título, artista y álbum. En Material 3 la posición de la canción es una onda que se mueve mientras suena, como en el reproductor de Android. En iOS funciona con Apple Music.",
+        "fr": "Lecture, pause, précédent et suivant, avec titre, artiste et album. En Material 3 la position du morceau est une vague qui avance pendant la lecture, comme dans le lecteur d'Android. Sur iOS, cela marche avec Apple Music.",
+        "pt": "Tocar, pausar, anterior e próxima, com título, artista e álbum. No Material 3 a posição da música é uma onda que se move enquanto toca, como no player do Android. No iOS funciona com o Apple Music."
+      }
+    },
+    {
+      "type": "new",
+      "area": "dashboard",
+      "title": {
+        "en": "Profile and membership",
+        "it": "Profilo e abbonamento",
+        "de": "Profil und Mitgliedschaft",
+        "es": "Perfil y membresía",
+        "fr": "Profil et abonnement",
+        "pt": "Perfil e assinatura"
+      },
+      "summary": {
+        "en": "A Profile page with photo and nickname; the membership chip opens a sheet with quick renewals",
+        "it": "Una pagina Profilo con foto e nickname; il chip dell'abbonamento apre un pannello con rinnovi veloci",
+        "de": "Eine Profilseite mit Foto und Spitzname; der Chip der Mitgliedschaft öffnet schnelle Verlängerungen",
+        "es": "Una página de Perfil con foto y apodo; el chip de membresía abre un panel con renovaciones rápidas",
+        "fr": "Une page Profil avec photo et pseudo ; la puce d'abonnement ouvre une feuille avec renouvellements rapides",
+        "pt": "Uma página de Perfil com foto e apelido; o chip da assinatura abre um painel com renovações rápidas"
+      },
+      "details": {
+        "en": "Renew by 1, 3 or 6 months or a year, or pick a date. The card can have the default shapes, the logo or your own photo behind it. Photos stay on the device; the choices travel with the backup.",
+        "it": "Rinnova di 1, 3 o 6 mesi o un anno, o scegli una data. La tessera può avere dietro le forme predefinite, il logo o una tua foto. Le foto restano sul telefono; le scelte viaggiano con il backup.",
+        "de": "Verlängere um 1, 3 oder 6 Monate oder ein Jahr, oder wähle ein Datum. Hinter der Karte können die Standardformen, das Logo oder dein Foto stehen. Fotos bleiben auf dem Gerät; die Auswahl reist mit dem Backup.",
+        "es": "Renueva 1, 3 o 6 meses o un año, o elige una fecha. La tarjeta puede llevar detrás las formas por defecto, el logo o tu foto. Las fotos se quedan en el dispositivo; las elecciones viajan con la copia de seguridad.",
+        "fr": "Renouvelez de 1, 3 ou 6 mois ou d'un an, ou choisissez une date. La carte peut avoir derrière elle les formes par défaut, le logo ou votre photo. Les photos restent sur l'appareil ; les choix suivent la sauvegarde.",
+        "pt": "Renove por 1, 3 ou 6 meses ou um ano, ou escolha uma data. O cartão pode ter atrás as formas padrão, o logo ou sua foto. As fotos ficam no aparelho; as escolhas vão com o backup."
+      }
+    },
+    {
+      "type": "new",
+      "area": "routines",
+      "title": {
+        "en": "Quick actions on a held routine",
+        "it": "Azioni rapide tenendo premuta una scheda",
+        "de": "Schnellaktionen auf einer gehaltenen Routine",
+        "es": "Acciones rápidas al mantener una rutina",
+        "fr": "Actions rapides sur une routine maintenue",
+        "pt": "Ações rápidas ao segurar uma rotina"
+      },
+      "summary": {
+        "en": "Hold a routine to see its first exercises and start, edit, select, reorder, archive or delete it",
+        "it": "Tieni premuta una scheda per vederne gli esercizi e avviarla, modificarla, riordinarla o eliminarla",
+        "de": "Halte eine Routine, um ihre Übungen zu sehen und sie zu starten, bearbeiten, sortieren oder löschen",
+        "es": "Mantén una rutina para ver sus primeros ejercicios e iniciarla, editarla, reordenarla, archivarla o borrarla",
+        "fr": "Maintenez une routine pour voir ses exercices et la lancer, modifier, réordonner ou supprimer",
+        "pt": "Segure uma rotina para ver os primeiros exercícios e iniciá-la, editá-la, reordená-la, arquivá-la ou excluí-la"
+      },
+      "details": {
+        "en": "Reordering is a mode of its own, with a drag or the arrows. On the Dashboard a tap on the routine still starts it, and holding it opens the same window.",
+        "it": "Riordinare è una modalità a sé, trascinando o con le frecce. Nella Dashboard un tocco sulla scheda la avvia ancora, e tenerla premuta apre la stessa finestra.",
+        "de": "Sortieren ist ein eigener Modus, per Ziehen oder mit den Pfeilen. Auf dem Dashboard startet ein Tippen die Routine weiterhin, Halten öffnet dasselbe Fenster.",
+        "es": "Reordenar es un modo propio, arrastrando o con las flechas. En el Panel un toque en la rutina la sigue iniciando, y mantenerla abre la misma ventana.",
+        "fr": "Réordonner est un mode à part, en glissant ou avec les flèches. Sur le Tableau de Bord, toucher la routine la lance toujours, la maintenir ouvre la même fenêtre.",
+        "pt": "Reordenar é um modo próprio, arrastando ou com as setas. No Painel um toque na rotina ainda a inicia, e segurá-la abre a mesma janela."
+      }
+    },
+    {
+      "type": "new",
+      "area": "history",
+      "title": {
+        "en": "Workout summary and Repeat workout",
+        "it": "Riepilogo dell'allenamento e Ripeti allenamento",
+        "de": "Trainingsübersicht und Training wiederholen",
+        "es": "Resumen del entrenamiento y Repetir entrenamiento",
+        "fr": "Résumé de séance et Refaire la séance",
+        "pt": "Resumo do treino e Repetir treino"
+      },
+      "summary": {
+        "en": "Months with their totals, a summary sheet for each workout and a button to do it again",
+        "it": "Mesi con i loro totali, un riepilogo per ogni allenamento e un pulsante per rifarlo",
+        "de": "Monate mit ihren Summen, eine Übersicht für jedes Training und ein Knopf, um es zu wiederholen",
+        "es": "Meses con sus totales, un resumen de cada entrenamiento y un botón para repetirlo",
+        "fr": "Des mois avec leurs totaux, un résumé de chaque séance et un bouton pour la refaire",
+        "pt": "Meses com seus totais, um resumo de cada treino e um botão para refazê-lo"
+      },
+      "details": {
+        "en": "The summary shows the figures, the exercises with their sets and the volume against the last time of the same routine, with compare and save as routine. Repeat starts the same routine, or a quick workout with the same exercises. Hold a row for a preview.",
+        "it": "Il riepilogo mostra i numeri, gli esercizi con le loro serie e il volume rispetto all'ultima volta della stessa scheda, con confronta e salva come scheda. Ripeti avvia la stessa scheda, o un allenamento veloce con gli stessi esercizi. Tieni premuta una riga per l'anteprima.",
+        "de": "Die Übersicht zeigt die Zahlen, die Übungen mit ihren Sätzen und das Volumen gegenüber dem letzten Mal derselben Routine, mit Vergleichen und Als Routine speichern. Training wiederholen startet dieselbe Routine oder ein Schnelltraining mit denselben Übungen. Halte eine Zeile für eine Vorschau.",
+        "es": "El resumen muestra las cifras, los ejercicios con sus series y el volumen frente a la última vez de la misma rutina, con comparar y guardar como rutina. Repetir inicia la misma rutina, o un entrenamiento rápido con los mismos ejercicios. Mantén una fila para una vista previa.",
+        "fr": "Le résumé montre les chiffres, les exercices avec leurs séries et le volume par rapport à la dernière fois de la même routine, avec comparer et enregistrer comme routine. Refaire la séance lance la même routine, ou une séance rapide avec les mêmes exercices. Maintenez une ligne pour un aperçu.",
+        "pt": "O resumo mostra os números, os exercícios com suas séries e o volume em relação à última vez da mesma rotina, com comparar e salvar como rotina. Repetir treino inicia a mesma rotina, ou um treino rápido com os mesmos exercícios. Segure uma linha para uma prévia."
+      }
+    },
+    {
+      "type": "improved",
+      "area": "analytics",
+      "title": {
+        "en": "Stats holds what you add",
+        "it": "Analisi contiene quello che aggiungi",
+        "de": "Analyse zeigt, was du hinzufügst",
+        "es": "Análisis muestra lo que añades",
+        "fr": "Analyses contient ce que vous ajoutez",
+        "pt": "Análises mostra o que você adiciona"
+      },
+      "summary": {
+        "en": "Charts are added one at a time and redrawn, with readable ticks and the value under your finger",
+        "it": "I grafici si aggiungono uno alla volta e sono ridisegnati, con tacche leggibili e il valore sotto il dito",
+        "de": "Diagramme werden einzeln hinzugefügt und neu gezeichnet, mit lesbaren Achsen und dem Wert unter dem Finger",
+        "es": "Los gráficos se añaden de uno en uno y están redibujados, con marcas legibles y el valor bajo el dedo",
+        "fr": "Les graphiques s'ajoutent un par un, redessinés, avec des graduations lisibles et la valeur au doigt",
+        "pt": "Os gráficos são adicionados um de cada vez e redesenhados, com marcas legíveis e o valor sob o dedo"
+      },
+      "details": {
+        "en": "Crowded lines show the best of each week. The one rep max page, the exercise progress card and the heart rate card follow the same style. The Dashboard widgets live here too.",
+        "it": "Le linee troppo fitte mostrano il meglio di ogni settimana. La pagina dei massimali, la scheda dei progressi dell'esercizio e quella del battito seguono lo stesso stile. Anche i widget della Dashboard stanno qui.",
+        "de": "Dichte Linien zeigen das Beste jeder Woche. Die 1RM-Seite, die Fortschrittskarte der Übung und die Herzfrequenzkarte folgen demselben Stil. Auch die Dashboard-Widgets leben hier.",
+        "es": "Las líneas muy densas muestran lo mejor de cada semana. La página de 1RM, la tarjeta de progreso del ejercicio y la de frecuencia cardíaca siguen el mismo estilo. Los widgets del Panel también están aquí.",
+        "fr": "Les courbes trop denses montrent le meilleur de chaque semaine. La page 1RM, la carte de progrès de l'exercice et celle de la fréquence cardiaque suivent le même style. Les widgets du Tableau de Bord vivent ici aussi.",
+        "pt": "Linhas muito densas mostram o melhor de cada semana. A página de 1RM, o cartão de progresso do exercício e o de frequência cardíaca seguem o mesmo estilo. Os widgets do Painel também ficam aqui."
+      }
+    },
+    {
+      "type": "improved",
+      "area": "liquid_glass",
+      "title": {
+        "en": "Frosted windows",
+        "it": "Finestre sfocate",
+        "de": "Mattierte Fenster",
+        "es": "Ventanas esmeriladas",
+        "fr": "Fenêtres givrées",
+        "pt": "Janelas foscas"
+      },
+      "summary": {
+        "en": "Sheets, dialogs, menus and previews are see-through over a blurred page, and open out of what you tap",
+        "it": "Pannelli, finestre, menu e anteprime sono trasparenti su una pagina sfocata, e si aprono da ciò che tocchi",
+        "de": "Blätter, Dialoge, Menüs und Vorschauen zeigen die Seite unscharf dahinter und öffnen sich aus dem Getippten",
+        "es": "Paneles, diálogos, menús y vistas previas se ven sobre una página desenfocada, y se abren desde lo que tocas",
+        "fr": "Feuilles, dialogues, menus et aperçus laissent voir une page floutée, et s'ouvrent depuis ce que vous touchez",
+        "pt": "Painéis, diálogos, menus e prévias deixam ver uma página desfocada, e se abrem a partir do que você toca"
+      },
+      "details": {
+        "en": "\"Frosted panels\" in Appearance > Glass turns it off. Cards are drawn in one pass, so lists stay as smooth as before with Liquid Glass on.",
+        "it": "\"Pannelli sfocati\" in Aspetto > Vetro lo spegne. Le card sono disegnate in un solo passaggio, così le liste restano fluide come prima con il Liquid Glass acceso.",
+        "de": "\"Unscharfe Fenster\" unter Darstellung > Glas schaltet es ab. Karten werden in einem Durchgang gezeichnet, so bleiben Listen mit Liquid Glass so flüssig wie vorher.",
+        "es": "\"Paneles difuminados\" en Apariencia > Cristal lo desactiva. Las tarjetas se dibujan de una pasada, así las listas siguen tan fluidas como antes con Liquid Glass.",
+        "fr": "« Panneaux floutés » dans Apparence > Verre le désactive. Les cartes sont dessinées en une passe, les listes restent aussi fluides qu'avant avec Liquid Glass.",
+        "pt": "\"Painéis desfocados\" em Aparência > Vidro desliga isso. Os cartões são desenhados de uma vez, então as listas ficam tão fluidas quanto antes com o Liquid Glass."
+      }
+    },
+    {
+      "type": "improved",
+      "area": "updates",
+      "title": {
+        "en": "A much smaller app",
+        "it": "Un'app molto più leggera",
+        "de": "Eine viel kleinere App",
+        "es": "Una app mucho más ligera",
+        "fr": "Une app bien plus légère",
+        "pt": "Um app bem mais leve"
+      },
+      "summary": {
+        "en": "The download goes from about 120 to 42 MB",
+        "it": "Il download passa da circa 120 a 42 MB",
+        "de": "Der Download schrumpft von etwa 120 auf 42 MB",
+        "es": "La descarga pasa de unos 120 a 42 MB",
+        "fr": "Le téléchargement passe d'environ 120 à 42 Mo",
+        "pt": "O download passa de cerca de 120 para 42 MB"
       },
       "platforms": [
         "android"
       ],
       "details": {
-        "en": "Open it from the web dashboard on a tablet or TV browser. A wavy ring fills up during the rest, and a bar with one segment per exercise fills set by set.",
-        "it": "Aprilo dalla web dashboard nel browser di un tablet o di una TV. Un anello ondulato si riempie durante il riposo e una barra con un tratto per esercizio si riempie serie dopo serie.",
-        "de": "Öffne ihn im Web-Dashboard im Browser eines Tablets oder Fernsehers. Ein welliger Ring füllt sich während der Pause, und ein Balken mit einem Abschnitt pro Übung füllt sich Satz für Satz.",
-        "es": "Ábrela desde el panel web en el navegador de una tableta o una TV. Un anillo ondulado se llena durante el descanso y una barra con un tramo por ejercicio se llena serie a serie.",
-        "fr": "Ouvrez-le depuis le tableau de bord web dans le navigateur d'une tablette ou d'une TV. Un anneau ondulé se remplit pendant le repos, et une barre avec un segment par exercice se remplit série après série.",
-        "pt": "Abra pelo painel web no navegador de um tablet ou de uma TV. Um anel ondulado enche durante o descanso, e uma barra com um trecho por exercício enche série a série."
-      }
-    },
-    {
-      "type": "new",
-      "area": "onboarding",
-      "title": {
-        "en": "A guided start for newcomers",
-        "it": "Un avvio guidato per chi inizia",
-        "de": "Ein geführter Start für Neue",
-        "es": "Un inicio guiado para quien empieza",
-        "fr": "Un démarrage guidé pour les débutants",
-        "pt": "Um início guiado para quem começa"
-      },
-      "summary": {
-        "en": "A First steps card on the Dashboard and short tips next to the things that are easy to miss",
-        "it": "Una card Primi passi nella Dashboard e brevi consigli accanto alle cose che si notano meno",
-        "de": "Eine Karte Erste Schritte im Dashboard und kurze Tipps neben dem, was man leicht übersieht",
-        "es": "Una tarjeta Primeros pasos en el Panel y consejos breves junto a lo que es fácil pasar por alto",
-        "fr": "Une carte Premiers pas sur le Tableau de Bord et de courts conseils près de ce qui passe inaperçu",
-        "pt": "Um cartão Primeiros passos no Painel e dicas curtas ao lado do que passa despercebido"
-      },
-      "details": {
-        "en": "At the end of the setup the app asks whether you want a guided start. The First steps card ticks six real steps, from the first routine to the first backup. The tips appear next to what they talk about, one at a time and without blocking the screen: long presses, swipes, the progress strip, the widgets, features that start switched off. Already using the app? Turn them on in Settings > Guide.",
-        "it": "Alla fine della configurazione l'app chiede se vuoi un avvio guidato. La card Primi passi spunta sei passi veri, dalla prima scheda al primo backup. I consigli compaiono accanto a ciò di cui parlano, uno alla volta e senza bloccare lo schermo: pressioni prolungate, swipe, la barra di avanzamento, i widget, le funzioni che partono spente. Usi già l'app? Attivali in Impostazioni > Guida.",
-        "de": "Am Ende der Einrichtung fragt die App, ob du einen geführten Start möchtest. Die Karte Erste Schritte hakt sechs echte Schritte ab, von der ersten Routine bis zum ersten Backup. Die Tipps erscheinen neben dem, worum es geht, einer nach dem anderen und ohne den Bildschirm zu blockieren: langes Drücken, Wischen, der Fortschrittsstreifen, die Widgets, Funktionen, die ausgeschaltet starten. Du nutzt die App schon? Schalte sie unter Einstellungen > Anleitung ein.",
-        "es": "Al final de la configuración la app pregunta si quieres un inicio guiado. La tarjeta Primeros pasos marca seis pasos reales, de la primera rutina a la primera copia. Los consejos aparecen junto a aquello de lo que hablan, de uno en uno y sin bloquear la pantalla: pulsaciones largas, deslizamientos, la barra de progreso, los widgets, funciones que empiezan apagadas. ¿Ya usas la app? Actívalos en Ajustes > Guía.",
-        "fr": "À la fin de la configuration, l'app demande si vous voulez un démarrage guidé. La carte Premiers pas coche six vraies étapes, de la première routine à la première sauvegarde. Les conseils apparaissent près de ce dont ils parlent, un à la fois et sans bloquer l'écran : appuis longs, balayages, la barre de progression, les widgets, les fonctions désactivées au départ. Vous utilisez déjà l'app ? Activez-les dans Paramètres > Guide.",
-        "pt": "No fim da configuração o app pergunta se você quer um início guiado. O cartão Primeiros passos marca seis passos reais, da primeira rotina ao primeiro backup. As dicas aparecem ao lado do que explicam, uma de cada vez e sem bloquear a tela: toques longos, deslizes, a barra de progresso, os widgets, funções que começam desligadas. Já usa o app? Ative em Configurações > Guia."
-      }
-    },
-    {
-      "type": "new",
-      "area": "exercises",
-      "title": {
-        "en": "Create an exercise from the search",
-        "it": "Crea un esercizio dalla ricerca",
-        "de": "Übung aus der Suche erstellen",
-        "es": "Crea un ejercicio desde la búsqueda",
-        "fr": "Créer un exercice depuis la recherche",
-        "pt": "Crie um exercício pela busca"
-      },
-      "summary": {
-        "en": "A search with no results offers to create the exercise with that name, in the pickers and in Exercises",
-        "it": "Una ricerca senza risultati propone di creare l'esercizio con quel nome, nei selettori e nella pagina Esercizi",
-        "de": "Eine Suche ohne Treffer bietet an, die Übung mit diesem Namen zu erstellen, auch in den Auswahllisten",
-        "es": "Una búsqueda sin resultados ofrece crear el ejercicio con ese nombre, en los selectores y en Ejercicios",
-        "fr": "Une recherche sans résultat propose de créer l'exercice avec ce nom, dans les sélecteurs et dans Exercices",
-        "pt": "Uma busca sem resultados oferece criar o exercício com esse nome, nos seletores e na página Exercícios"
-      }
-    },
-    {
-      "type": "new",
-      "area": "notifications",
-      "title": {
-        "en": "The app stays awake during the workout",
-        "it": "L'app resta sveglia durante l'allenamento",
-        "de": "Die App bleibt im Training wach",
-        "es": "La app sigue despierta durante el entrenamiento",
-        "fr": "L'app reste éveillée pendant la séance",
-        "pt": "O app fica acordado durante o treino"
-      },
-      "summary": {
-        "en": "The rest card says the rest is over at that moment, not late. Switch in Settings > Notifications",
-        "it": "La card del riposo dice subito che il riposo è finito. Interruttore in Impostazioni > Notifiche",
-        "de": "Die Pausenkarte meldet das Pausenende sofort. Schalter unter Einstellungen > Mitteilungen",
-        "es": "La tarjeta de descanso avisa al momento del fin del descanso. Interruptor en Ajustes > Notificaciones",
-        "fr": "La carte de repos annonce aussitôt la fin du repos. Interrupteur dans Paramètres > Notifications",
-        "pt": "O cartão de descanso avisa o fim do descanso na hora, sem atraso. Chave em Configurações > Notificações"
-      },
-      "details": {
-        "en": "iOS runs no code of an app in the background, so the card used to notice late that the rest was over. On iOS 26 and later the app now keeps a workout session open with Health while you train (nothing is saved to Health; it asks for the permission once). It is on by default and you can turn it off in Settings > Notifications.",
-        "it": "iOS non fa girare il codice di un'app in background, quindi la card si accorgeva in ritardo che il riposo era finito. Da iOS 26 in poi l'app tiene aperta una sessione di allenamento con Salute mentre ti alleni (non salva niente in Salute; chiede il permesso una volta). È attiva da subito e si spegne in Impostazioni > Notifiche.",
-        "de": "iOS führt keinen Code einer App im Hintergrund aus, deshalb bemerkte die Karte das Pausenende zu spät. Ab iOS 26 hält die App während des Trainings eine Trainingssitzung mit Health offen (es wird nichts in Health gespeichert; die Berechtigung wird einmal abgefragt). Es ist standardmäßig an und lässt sich unter Einstellungen > Mitteilungen ausschalten.",
-        "es": "iOS no ejecuta el código de una app en segundo plano, así que la tarjeta notaba tarde el fin del descanso. Desde iOS 26 la app mantiene abierta una sesión de entrenamiento con Salud mientras entrenas (no guarda nada en Salud; pide el permiso una vez). Viene activado y se apaga en Ajustes > Notificaciones.",
-        "fr": "iOS n'exécute pas le code d'une app en arrière-plan, la carte remarquait donc en retard la fin du repos. À partir d'iOS 26, l'app garde ouverte une séance d'entraînement avec Santé pendant que vous vous entraînez (rien n'est enregistré dans Santé ; l'autorisation est demandée une fois). C'est activé par défaut et se coupe dans Paramètres > Notifications.",
-        "pt": "O iOS não roda o código de um app em segundo plano, então o cartão percebia tarde o fim do descanso. A partir do iOS 26 o app mantém aberta uma sessão de treino com o Saúde enquanto você treina (nada é salvo no Saúde; a permissão é pedida uma vez). Vem ativado e pode ser desligado em Configurações > Notificações."
-      },
-      "platforms": [
-        "ios"
-      ]
-    },
-    {
-      "type": "improved",
-      "area": "exercises",
-      "title": {
-        "en": "Exercise detail in two tabs",
-        "it": "Dettaglio esercizio in due schede",
-        "de": "Übungsdetail in zwei Tabs",
-        "es": "Detalle del ejercicio en dos pestañas",
-        "fr": "Détail de l'exercice en deux onglets",
-        "pt": "Detalhe do exercício em duas abas"
-      },
-      "summary": {
-        "en": "Summary with records and chart; History by month with sets on one line, trend and filters",
-        "it": "Riepilogo con record e grafico; Storico per mese con le serie su una riga, andamento e filtri",
-        "de": "Übersicht mit Rekorden und Diagramm; Verlauf nach Monat mit Sätzen in einer Zeile, Trend und Filtern",
-        "es": "Resumen con récords y gráfico; Historial por mes con las series en una línea, tendencia y filtros",
-        "fr": "Résumé avec records et graphique ; Historique par mois avec les séries sur une ligne, tendance et filtres",
-        "pt": "Resumo com recordes e gráfico; Histórico por mês com as séries em uma linha, tendência e filtros"
-      }
-    },
-    {
-      "type": "improved",
-      "area": "workouts",
-      "title": {
-        "en": "Choose which past time to repeat",
-        "it": "Scegli quale volta ripetere",
-        "de": "Wähle, welches Mal du wiederholst",
-        "es": "Elige qué vez repetir",
-        "fr": "Choisissez quelle fois répéter",
-        "pt": "Escolha qual vez repetir"
-      },
-      "summary": {
-        "en": "In the quick picker the clock opens the last times of the exercise: one tap adds it as it was done then",
-        "it": "Nel selettore veloce l'orologio apre le ultime volte dell'esercizio: un tocco lo aggiunge com'era allora",
-        "de": "In der Schnellauswahl öffnet die Uhr die letzten Male der Übung: ein Tipp fügt sie hinzu, wie sie damals war",
-        "es": "En el selector rápido el reloj abre las últimas veces del ejercicio: un toque lo añade como se hizo",
-        "fr": "Dans le sélecteur rapide, l'horloge ouvre les dernières fois de l'exercice : un appui l'ajoute tel quel",
-        "pt": "No seletor rápido o relógio abre as últimas vezes do exercício: um toque o adiciona como foi feito naquele dia"
+        "en": "The release build is now minified with R8, which drops unused code and resources. Thanks to @sosauce, who proposed it.",
+        "it": "La build di rilascio ora è ridotta con R8, che toglie il codice e le risorse non usati. Grazie a @sosauce, che l'ha proposto.",
+        "de": "Die Release-Version wird jetzt mit R8 verkleinert, das ungenutzten Code und Ressourcen entfernt. Danke an @sosauce, der es vorgeschlagen hat.",
+        "es": "La versión de lanzamiento ahora se reduce con R8, que quita el código y los recursos sin usar. Gracias a @sosauce, que lo propuso.",
+        "fr": "La version publiée est maintenant réduite avec R8, qui retire le code et les ressources inutilisés. Merci à @sosauce, qui l'a proposé.",
+        "pt": "A versão de lançamento agora é reduzida com R8, que remove o código e os recursos não usados. Obrigado a @sosauce, que propôs isso."
       },
       "issues": [
-        78
+        80
       ]
-    },
-    {
-      "type": "improved",
-      "area": "exercises",
-      "title": {
-        "en": "Equipment type next to the exercise",
-        "it": "Il tipo di attrezzo accanto all'esercizio",
-        "de": "Gerätetyp neben der Übung",
-        "es": "El tipo de equipo junto al ejercicio",
-        "fr": "Le type d'équipement à côté de l'exercice",
-        "pt": "O tipo de equipamento ao lado do exercício"
-      },
-      "summary": {
-        "en": "Rows show category, equipment type and last time on one line; new exercises from a picker ask for the type",
-        "it": "Le righe mostrano categoria, tipo di attrezzo e ultima volta; i nuovi esercizi dai selettori chiedono il tipo",
-        "de": "Zeilen zeigen Kategorie, Gerätetyp und letztes Mal; neue Übungen aus der Auswahl fragen nach dem Typ",
-        "es": "Las filas muestran categoría, tipo de equipo y última vez en una línea; los nuevos ejercicios piden el tipo",
-        "fr": "Les lignes affichent catégorie, type d'équipement et dernière fois ; les nouveaux exercices demandent le type",
-        "pt": "As linhas mostram categoria, tipo de equipamento e última vez em uma linha; novos exercícios pedem o tipo"
-      },
-      "issues": [
-        78
-      ]
-    },
-    {
-      "type": "improved",
-      "area": "notifications",
-      "title": {
-        "en": "Live Activity and Dynamic Island redrawn",
-        "it": "Live Activity e Dynamic Island ridisegnate",
-        "de": "Live Activity und Dynamic Island neu gezeichnet",
-        "es": "Live Activity y Dynamic Island rediseñadas",
-        "fr": "Live Activity et Dynamic Island redessinées",
-        "pt": "Live Activity e Dynamic Island redesenhadas"
-      },
-      "summary": {
-        "en": "Every card follows the same layout, and on the last set of an exercise it says what comes next",
-        "it": "Ogni card segue la stessa disposizione, e all'ultima serie di un esercizio dice cosa viene dopo",
-        "de": "Jede Karte folgt demselben Aufbau und zeigt beim letzten Satz einer Übung, was als Nächstes kommt",
-        "es": "Cada tarjeta sigue la misma disposición, y en la última serie de un ejercicio dice lo que viene después",
-        "fr": "Chaque carte suit la même mise en page et, à la dernière série d'un exercice, indique la suite",
-        "pt": "Cada cartão segue o mesmo layout e, na última série de um exercício, diz o que vem depois"
-      },
-      "platforms": [
-        "ios"
-      ]
-    },
-    {
-      "type": "improved",
-      "area": "workouts",
-      "title": {
-        "en": "A clearer exercise progress strip",
-        "it": "Una striscia di avanzamento più leggibile",
-        "de": "Ein klarerer Fortschrittsstreifen",
-        "es": "Una tira de progreso más clara",
-        "fr": "Une barre de progression plus lisible",
-        "pt": "Uma faixa de progresso mais clara"
-      },
-      "summary": {
-        "en": "More contrast between the exercises done, the current one and the ones to do",
-        "it": "Più contrasto tra gli esercizi fatti, quello in corso e quelli da fare",
-        "de": "Mehr Kontrast zwischen erledigten Übungen, der aktuellen und den offenen",
-        "es": "Más contraste entre los ejercicios hechos, el actual y los que faltan",
-        "fr": "Plus de contraste entre les exercices faits, celui en cours et ceux à faire",
-        "pt": "Mais contraste entre os exercícios feitos, o atual e os que faltam"
-      }
-    },
-    {
-      "type": "improved",
-      "area": "workouts",
-      "title": {
-        "en": "The heavier-weight suggestion is a switch",
-        "it": "Il suggerimento del peso maggiore è un interruttore",
-        "de": "Der Vorschlag für mehr Gewicht ist ein Schalter",
-        "es": "La sugerencia de más peso es un interruptor",
-        "fr": "La suggestion de charge plus lourde devient une option",
-        "pt": "A sugestão de mais peso virou um interruptor"
-      },
-      "summary": {
-        "en": "The \"Try 42.5 kg\" card shows only if \"Suggest a heavier weight\" is on in Settings > Workout",
-        "it": "La card \"Prova 42,5 kg\" compare solo con \"Suggerisci un peso maggiore\" attivo in Impostazioni > Allenamento",
-        "de": "Die Karte \"Probiere 42,5 kg\" erscheint nur mit \"Mehr Gewicht vorschlagen\" unter Einstellungen > Training",
-        "es": "La tarjeta \"Prueba 42,5 kg\" sale solo con \"Sugerir más peso\" activo en Ajustes > Entrenamiento",
-        "fr": "La carte \"Essaie 42,5 kg\" n'apparaît qu'avec \"Suggérer une charge plus lourde\" dans Paramètres > Entraînement",
-        "pt": "O cartão \"Tente 42,5 kg\" só aparece com \"Sugerir mais peso\" ligado em Configurações > Treino"
-      },
-      "details": {
-        "en": "It is off by default, also after the update: turn it on if you used the suggestion. It is saved in backups.",
-        "it": "È spento di base, anche dopo l'aggiornamento: attivalo se usavi il suggerimento. Viene salvato nei backup.",
-        "de": "Er ist standardmäßig aus, auch nach dem Update: schalte ihn ein, wenn du den Vorschlag genutzt hast. Er wird im Backup gespeichert.",
-        "es": "Está apagado por defecto, también tras la actualización: actívalo si usabas la sugerencia. Se guarda en las copias.",
-        "fr": "Elle est désactivée par défaut, même après la mise à jour : activez-la si vous utilisiez la suggestion. Elle est enregistrée dans les sauvegardes.",
-        "pt": "Vem desligado, também depois da atualização: ligue se você usava a sugestão. Fica salvo nos backups."
-      }
-    },
-    {
-      "type": "improved",
-      "area": "workouts",
-      "title": {
-        "en": "Held buttons fill up",
-        "it": "I pulsanti tenuti premuti si riempiono",
-        "de": "Gehaltene Tasten füllen sich",
-        "es": "Los botones mantenidos se llenan",
-        "fr": "Les boutons maintenus se remplissent",
-        "pt": "Os botões segurados se enchem"
-      },
-      "summary": {
-        "en": "Holding previous or next exercise fills the button until the exercise list opens",
-        "it": "Tenere premuto esercizio precedente o successivo riempie il pulsante finché non si apre la lista",
-        "de": "Hältst du vorherige oder nächste Übung gedrückt, füllt sich die Taste, bis die Übungsliste aufgeht",
-        "es": "Mantener ejercicio anterior o siguiente llena el botón hasta que se abre la lista de ejercicios",
-        "fr": "Maintenir exercice précédent ou suivant remplit le bouton jusqu'à l'ouverture de la liste",
-        "pt": "Segurar exercício anterior ou seguinte enche o botão até a lista de exercícios abrir"
-      }
-    },
-    {
-      "type": "fixed",
-      "area": "workouts",
-      "title": {
-        "en": "A removed set stays removed",
-        "it": "Una serie tolta resta tolta",
-        "de": "Ein entfernter Satz bleibt entfernt",
-        "es": "Una serie quitada sigue quitada",
-        "fr": "Une série retirée reste retirée",
-        "pt": "Uma série removida continua removida"
-      },
-      "summary": {
-        "en": "A set removed during a workout no longer comes back when the workout is opened again",
-        "it": "Una serie tolta durante l'allenamento non torna più quando riapri l'allenamento",
-        "de": "Ein im Training entfernter Satz kommt nicht mehr zurück, wenn das Training erneut geöffnet wird",
-        "es": "Una serie quitada durante el entrenamiento ya no vuelve al abrirlo de nuevo",
-        "fr": "Une série retirée pendant la séance ne revient plus à la réouverture de la séance",
-        "pt": "Uma série removida durante o treino não volta mais ao reabrir o treino"
-      }
-    },
-    {
-      "type": "fixed",
-      "area": "notifications",
-      "title": {
-        "en": "\"Set done\" from a card logs the right set",
-        "it": "\"Serie fatta\" da una card segna la serie giusta",
-        "de": "\"Satz erledigt\" auf einer Karte erfasst den richtigen Satz",
-        "es": "\"Serie hecha\" desde una tarjeta registra la serie correcta",
-        "fr": "\"Série faite\" depuis une carte note la bonne série",
-        "pt": "\"Série feita\" em um cartão registra a série certa"
-      },
-      "summary": {
-        "en": "Looking at another exercise during the rest, or starting the next one, no longer logs the wrong exercise",
-        "it": "Guardare un altro esercizio durante il riposo, o passare al successivo, non segna più l'esercizio sbagliato",
-        "de": "Eine andere Übung in der Pause anzusehen oder zur nächsten zu wechseln erfasst nicht mehr die falsche",
-        "es": "Mirar otro ejercicio durante el descanso, o pasar al siguiente, ya no registra el ejercicio equivocado",
-        "fr": "Regarder un autre exercice pendant le repos, ou passer au suivant, ne note plus le mauvais exercice",
-        "pt": "Olhar outro exercício durante o descanso, ou passar ao próximo, não registra mais o exercício errado"
-      },
-      "details": {
-        "en": "The rest card and the live card keep the exercise you are on until you tick a set or go back to it, and \"Set done\" logs exactly the set the card showed.",
-        "it": "La card del riposo e la card live tengono l'esercizio che stai facendo finché non spunti una serie o non ci torni, e \"Serie fatta\" segna proprio la serie che la card mostrava.",
-        "de": "Pausen- und Live-Karte behalten die Übung, an der du bist, bis du einen Satz abhakst oder zu ihr zurückkehrst, und \"Satz erledigt\" erfasst genau den Satz, den die Karte zeigte.",
-        "es": "La tarjeta del descanso y la tarjeta en vivo mantienen el ejercicio que estás haciendo hasta que marques una serie o vuelvas a él, y \"Serie hecha\" registra justo la serie que mostraba la tarjeta.",
-        "fr": "La carte du repos et la carte en direct gardent l'exercice en cours jusqu'à ce que vous cochiez une série ou y reveniez, et \"Série faite\" note exactement la série affichée par la carte.",
-        "pt": "O cartão do descanso e o cartão ao vivo mantêm o exercício que você está fazendo até marcar uma série ou voltar a ele, e \"Série feita\" registra exatamente a série que o cartão mostrava."
-      }
-    },
-    {
-      "type": "fixed",
-      "area": "dashboard",
-      "title": {
-        "en": "Today's routine next to the suggested one",
-        "it": "La scheda di oggi accanto a quella suggerita",
-        "de": "Die Routine von heute neben der vorgeschlagenen",
-        "es": "La rutina de hoy junto a la sugerida",
-        "fr": "La routine du jour à côté de celle suggérée",
-        "pt": "A rotina de hoje ao lado da sugerida"
-      },
-      "summary": {
-        "en": "When today's routine is not the next in the sequence, the Dashboard shows both: Today and Suggested",
-        "it": "Se la scheda di oggi non è la prossima della sequenza, la Dashboard le mostra entrambe: Oggi e Suggerita",
-        "de": "Ist die Routine von heute nicht die nächste der Reihe, zeigt das Dashboard beide: Heute und Vorschlag",
-        "es": "Si la rutina de hoy no es la siguiente de la secuencia, el Panel muestra las dos: Hoy y Sugerida",
-        "fr": "Si la routine du jour n'est pas la suivante, le Tableau de Bord montre les deux : Aujourd'hui et Suggérée",
-        "pt": "Se a rotina de hoje não é a próxima da sequência, o Painel mostra as duas: Hoje e Sugerida"
-      }
-    },
-    {
-      "type": "fixed",
-      "area": "workouts",
-      "title": {
-        "en": "One workout screen at a time",
-        "it": "Una sola schermata dell'allenamento",
-        "de": "Nur ein Trainingsbildschirm",
-        "es": "Una sola pantalla de entrenamiento",
-        "fr": "Un seul écran de séance",
-        "pt": "Uma só tela de treino"
-      },
-      "summary": {
-        "en": "Going between the workout and its routine no longer stacks the workout screen more than once",
-        "it": "Passare tra l'allenamento e la sua scheda non apre più la schermata dell'allenamento più volte",
-        "de": "Der Wechsel zwischen Training und Routine stapelt den Trainingsbildschirm nicht mehr mehrfach",
-        "es": "Pasar entre el entrenamiento y su rutina ya no apila la pantalla del entrenamiento más de una vez",
-        "fr": "Passer de la séance à sa routine n'empile plus l'écran de la séance plusieurs fois",
-        "pt": "Ir do treino para a rotina e voltar não empilha mais a tela do treino várias vezes"
-      }
     },
     {
       "type": "fixed",
       "area": "ai",
       "title": {
-        "en": "Scanned muscle groups in your language",
-        "it": "Gruppi muscolari della scansione nella tua lingua",
-        "de": "Gescannte Muskelgruppen in deiner Sprache",
-        "es": "Grupos musculares del escaneo en tu idioma",
-        "fr": "Groupes musculaires du scan dans votre langue",
-        "pt": "Grupos musculares do escaneamento no seu idioma"
+        "en": "On-device scan model loads again",
+        "it": "Il modello della scansione sul telefono si carica di nuovo",
+        "de": "Das Scan-Modell auf dem Gerät lädt wieder",
+        "es": "El modelo del escaneo en el teléfono vuelve a cargar",
+        "fr": "Le modèle du scan sur l'appareil se charge à nouveau",
+        "pt": "O modelo do escaneamento no aparelho volta a carregar"
       },
       "summary": {
-        "en": "The review of a scanned routine shows the muscle group in the app's language and saves the right category",
-        "it": "La revisione di una scheda scansionata mostra il gruppo muscolare nella tua lingua e salva la categoria giusta",
-        "de": "Die Prüfung einer gescannten Routine zeigt die Muskelgruppe in deiner Sprache und speichert die Kategorie",
-        "es": "La revisión de una rutina escaneada muestra el grupo muscular en tu idioma y guarda la categoría correcta",
-        "fr": "La révision d'une routine scannée affiche le groupe musculaire dans votre langue et garde la bonne catégorie",
-        "pt": "A revisão de uma rotina escaneada mostra o grupo muscular no idioma do app e salva a categoria certa"
+        "en": "Models downloaded after 14 December could not open: Settings offers the download again",
+        "it": "I modelli scaricati dopo il 14 dicembre non si aprivano: Impostazioni propone di nuovo il download",
+        "de": "Modelle, die nach dem 14. Dezember geladen wurden, öffneten sich nicht: der Download wird neu angeboten",
+        "es": "Los modelos descargados después del 14 de diciembre no abrían: Ajustes ofrece de nuevo la descarga",
+        "fr": "Les modèles téléchargés après le 14 décembre ne s'ouvraient pas : le téléchargement est reproposé",
+        "pt": "Os modelos baixados depois de 14 de dezembro não abriam: Configurações oferece o download de novo"
       }
     },
     {
       "type": "fixed",
-      "area": "liquid_glass",
+      "area": "other",
       "title": {
-        "en": "Glass buttons no longer cut off",
-        "it": "Pulsanti in vetro non più tagliati",
-        "de": "Glas-Buttons nicht mehr abgeschnitten",
-        "es": "Botones de cristal ya no cortados",
-        "fr": "Boutons en verre plus coupés",
-        "pt": "Botões de vidro não ficam mais cortados"
+        "en": "Swipes and lists",
+        "it": "Swipe e liste",
+        "de": "Wischen und Listen",
+        "es": "Gestos y listas",
+        "fr": "Balayages et listes",
+        "pt": "Gestos e listas"
       },
       "summary": {
-        "en": "A touched glass button is no longer clipped by the margins around it",
-        "it": "Un pulsante in vetro toccato non viene più tagliato dai margini intorno",
-        "de": "Ein berührter Glas-Button wird nicht mehr von den Rändern um ihn herum abgeschnitten",
-        "es": "Un botón de cristal al tocarlo ya no queda recortado por los márgenes de alrededor",
-        "fr": "Un bouton en verre touché n'est plus rogné par les marges autour de lui",
-        "pt": "Um botão de vidro tocado não é mais cortado pelas margens ao redor"
+        "en": "A swipe on a row fires its action at a natural pace, only a flick changes page; lists spring back at once",
+        "it": "Uno swipe su una riga fa la sua azione, solo un colpo veloce cambia pagina; le liste rimbalzano subito",
+        "de": "Wischen auf einer Zeile löst ihre Aktion aus, nur ein schneller Wisch wechselt die Seite",
+        "es": "Deslizar una fila hace su acción, solo un gesto rápido cambia de página; las listas rebotan al instante",
+        "fr": "Balayer une ligne déclenche son action, seul un geste vif change de page ; les listes rebondissent",
+        "pt": "Um deslize numa linha faz sua ação, só um gesto rápido muda de página; as listas voltam na hora"
+      }
+    },
+    {
+      "type": "fixed",
+      "area": "settings",
+      "title": {
+        "en": "Messages above the bar",
+        "it": "Messaggi sopra la barra",
+        "de": "Meldungen über der Leiste",
+        "es": "Mensajes sobre la barra",
+        "fr": "Messages au-dessus de la barre",
+        "pt": "Mensagens acima da barra"
+      },
+      "summary": {
+        "en": "Settings messages are no longer hidden behind the tab bar and the workout pill",
+        "it": "I messaggi di Impostazioni non finiscono più dietro la barra e la pillola dell'allenamento",
+        "de": "Meldungen der Einstellungen liegen nicht mehr hinter der Leiste und der Trainingspille",
+        "es": "Los mensajes de Ajustes ya no quedan detrás de la barra y la píldora del entrenamiento",
+        "fr": "Les messages des Paramètres ne sont plus cachés derrière la barre et la pastille de séance",
+        "pt": "As mensagens de Configurações não ficam mais atrás da barra e da pílula do treino"
       }
     }
   ]
