@@ -22,10 +22,13 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -44,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -64,8 +68,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
+import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
+import kotlin.math.PI
 import kotlin.math.exp
+import kotlin.math.sin
 import kotlinx.coroutines.flow.map
 
 private val SliderHeight = 40.dp
@@ -74,6 +81,8 @@ private val SliderHeight = 40.dp
  * The slider of the design: a track filled up to a round knob in Ritmo, which turns to glass under the finger, up to a
  * thin bar in Material 3. With a [track]
  * of its own (the hues, the strength of a colour) nothing is filled and the knob takes the colour it is on ([knob]).
+ * [wavy] (Material only): what is behind the knob is a wave, as in Android's own music player, that travels while
+ * [waveMoving] and lies flat when it stops or the knob is held; what is ahead of it a thin line.
  */
 @Composable
 fun RedesignSlider(
@@ -86,7 +95,9 @@ fun RedesignSlider(
     enabled: Boolean = true,
     track: List<Color>? = null,
     knob: Color? = null,
-    onFinished: (() -> Unit)? = null
+    onFinished: (() -> Unit)? = null,
+    wavy: Boolean = false,
+    waveMoving: Boolean = false
 ) {
     val touch = remember { MutableInteractionSource() }
     val glass = LocalPlatformGlass.current
@@ -103,14 +114,27 @@ fun RedesignSlider(
     val grown by animateFloatAsState(if (held) 1f else 0f, tween(RedesignMotion.PAGE, easing = RedesignMotion.bouncy(colors.material)), label = "knob")
     val clear by animateFloatAsState(if (held && !colors.material) 1f else 0f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Fade), label = "glass")
     val bar = colors.material && track == null
+    val wave = bar && wavy
     val knobWidth = if (bar) 4.dp else KnobSize
     val thickness = if (bar) 16.dp else if (track != null) 12.dp else 8.dp
     var length by remember { mutableIntStateOf(0) }
+    val still = rememberReduceMotion()
+    val height by animateFloatAsState(if (wave && waveMoving && !held) 1f else 0f, tween(RedesignMotion.PAGE), label = "waveHeight")
+    val phase = remember { mutableFloatStateOf(0f) }
+    if (wave && waveMoving && !still) LaunchedEffect(Unit) {
+        var last = withFrameMillis { it }
+        while (true) withFrameMillis { now ->
+            // One wavelength a second, as Material's own wavy indicators
+            phase.floatValue = (phase.floatValue + (now - last) / 1000f * 2f * PI.toFloat()) % (2f * PI.toFloat())
+            last = now
+        }
+    }
     Slider(
         value = value, onValueChange = onValueChange, modifier = modifier.height(SliderHeight).alpha(if (enabled) 1f else 0.4f), enabled = enabled,
         onValueChangeFinished = onFinished, interactionSource = touch, steps = steps, valueRange = range,
         thumb = { state ->
-            if (bar) Box(Modifier.size(knobWidth, SliderHeight).graphicsLayer { scaleX = 1f - 0.5f * grown }.background(colors.accent, CircleShape))
+            if (wave) Box(Modifier.size(knobWidth, WaveKnobHeight).graphicsLayer { scaleY = 1f + 0.25f * grown }.background(colors.accent, CircleShape))
+            else if (bar) Box(Modifier.size(knobWidth, SliderHeight).graphicsLayer { scaleX = 1f - 0.5f * grown }.background(colors.accent, CircleShape))
             else Knob(state.part, grown, clear, thickness, length, colors, track, knob)
         },
         track = { state ->
@@ -118,7 +142,8 @@ fun RedesignSlider(
             Canvas(Modifier.fillMaxWidth().height(thickness).onSizeChanged { length = it.width }) {
                 val over = knobWidth.toPx() / 2
                 val at = state.part
-                if (clear == 0f) drawTrack(at, over, size.width, colors, track, bar)
+                if (wave) drawWavyTrack(at, over, colors, height, phase.floatValue)
+                else if (clear == 0f) drawTrack(at, over, size.width, colors, track, bar)
                 else {
                     // What is under the glass is seen through it, blurred
                     val half = KnobSize.toPx() / 2 * (1f + KNOB_GROWTH * grown) - 0.5.dp.toPx()
@@ -134,6 +159,36 @@ fun RedesignSlider(
 }
 
 private val KnobSize = 28.dp
+private val WaveKnobHeight = 20.dp
+private val WaveLine = 4.dp
+private val WaveHeight = 3.dp
+private val WaveLength = 20.dp
+private val WaveGap = 6.dp
+
+/** The music's track: a wave up to the knob, [height] of its full height and moved along by [phase], then a thin line. */
+private fun DrawScope.drawWavyTrack(at: Float, over: Float, colors: RedesignColors, height: Float, phase: Float) {
+    val line = WaveLine.toPx()
+    val middle = size.height / 2
+    val knob = size.width * at
+    val gap = WaveGap.toPx()
+    val end = size.width + over
+    val restStart = (knob + gap).coerceAtLeast(-over + line / 2)
+    if (restStart < end - line / 2) drawLine(colors.track, Offset(restStart, middle), Offset(end - line / 2, middle), line, StrokeCap.Round)
+    val waveEnd = knob - gap
+    val start = -over + line / 2
+    if (waveEnd <= start) return
+    val amplitude = WaveHeight.toPx() * height
+    val k = 2f * PI.toFloat() / WaveLength.toPx()
+    val path = Path().apply {
+        moveTo(start, middle + amplitude * sin(start * k - phase))
+        var x = start
+        while (x < waveEnd) {
+            x = minOf(x + 2f, waveEnd)
+            lineTo(x, middle + amplitude * sin(x * k - phase))
+        }
+    }
+    drawPath(path, colors.accent, style = Stroke(line, cap = StrokeCap.Round))
+}
 private const val KNOB_GROWTH = 0.08f
 
 private fun knobCorner(grown: Float): Dp = lerp(KnobSize / 2, 9.dp, grown)

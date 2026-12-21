@@ -218,7 +218,7 @@ private fun Position(track: Track, playing: Boolean, colors: RedesignColors, onS
     Column(Modifier.fillMaxWidth()) {
         RedesignSlider(
             shown.toFloat() / track.lengthMs, { held = it }, colors, Modifier.fillMaxWidth().semantics { contentDescription = label }, enabled = track.canSeek,
-            onFinished = { if (held >= 0f) onSeek((held * track.lengthMs).toLong()) }
+            onFinished = { if (held >= 0f) onSeek((held * track.lengthMs).toLong()) }, wavy = true, waveMoving = playing
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Moment(shown, colors)
