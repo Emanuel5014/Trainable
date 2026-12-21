@@ -152,24 +152,36 @@ private const val SILENCE_MS = 1200L
 
 /**
  * The cover of what is playing, in a small circle that comes out of the pill on its left and goes back into it when the
- * music stops. It takes its room from the row as it comes, so that the pill makes way.
+ * music stops. It takes its room from the row as it comes, so that the pill makes way. While the app still has to be
+ * allowed to see the music ([MusicNow.missing]) it is there all the time, with a music note in place of a cover.
  */
 @Composable
 fun MusicBubble(now: MusicNow?, size: Dp, colors: RedesignColors, line: Color, modifier: Modifier = Modifier) {
     var track by remember { mutableStateOf<Track?>(null) }
+    // What it shows while it goes away: the note, or the last cover
+    var asking by remember { mutableStateOf(false) }
     var shown by remember { mutableStateOf(false) }
     val playing = now?.playing == true && now.track != null
-    LaunchedEffect(now) { now?.track?.let { track = it } }
-    LaunchedEffect(playing) {
-        if (!playing) delay(SILENCE_MS)
-        shown = playing
+    val missing = now?.missing == true
+    LaunchedEffect(now) {
+        if (missing) asking = true
+        else now?.track?.let {
+            track = it
+            asking = false
+        }
+    }
+    LaunchedEffect(playing, missing) {
+        if (!playing && !missing) delay(SILENCE_MS)
+        shown = playing || missing
     }
     val out by animateFloatAsState(
         if (shown) 1f else 0f,
         if (rememberReduceMotion()) snap() else tween(if (shown) RedesignMotion.PAGE else RedesignMotion.BACK, easing = if (shown) RedesignMotion.bouncy(colors.material) else RedesignMotion.Back),
         label = "bubble"
     )
-    val seen = track ?: return
+    val seen = track
+    if (!asking && seen == null) return
+    val about = if (asking || seen == null) stringResource(Res.string.music_controls) else listOfNotNull(seen.title, seen.artist).joinToString(", ")
     // Gone, it is not there for a screen reader either
     val there by remember { derivedStateOf { out > 0f } }
     if (there) Box(
@@ -187,9 +199,9 @@ fun MusicBubble(now: MusicNow?, size: Dp, colors: RedesignColors, line: Color, m
                     }
                 }
             }
-            .semantics { contentDescription = listOfNotNull(seen.title, seen.artist).joinToString(", ") }
+            .semantics { contentDescription = about }
     ) {
-        Cover(seen.cover, colors, size, CircleShape)
+        Cover(if (asking) null else seen?.cover, colors, size, CircleShape)
         Box(Modifier.size(size).border(1.dp, line, CircleShape))
     }
 }
