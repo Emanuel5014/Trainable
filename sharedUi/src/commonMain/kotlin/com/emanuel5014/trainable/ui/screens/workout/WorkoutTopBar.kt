@@ -27,7 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.LocalTextStyle
@@ -110,7 +110,7 @@ fun WorkoutTopBar(
         Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 7.dp)) {
             BarRow(
                 Modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(horizontal = Redesign.Margin),
-                start = { ThemedCircleButton(Icons.Rounded.Close, stringResource(Res.string.close_workout), colors, onClick = onClose) },
+                start = { ThemedCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.close_workout), colors, onClick = onClose) },
                 middle = { state.sessionStartTime?.let { WorkoutClock(it, state, colors) } },
                 end = { WorkoutActions(state, ui, colors, Modifier) }
             )

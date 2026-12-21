@@ -7,7 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,10 +31,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -152,19 +151,24 @@ private fun NumberScale(value: Float?, onValueChange: (Float?) -> Unit, scale: R
     )
 }
 
-/** Five tiles, each one stronger than the one before it, with as many bars lit as its effort; the chosen one fills. */
+/**
+ * Five tiles with the level's icon in its own colour, as before the redesign; the chosen one fills with that colour.
+ */
 @Composable
 private fun LevelTiles(value: Float?, onValueChange: (Float?) -> Unit, colors: RedesignColors, hapticEnabled: Boolean) {
     val picked = RpeLevel.entries.firstOrNull { it.value == value }
     val haptic = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            RpeLevel.entries.forEachIndexed { index, level ->
+            RpeLevel.entries.forEach { level ->
                 val chosen = level == picked
+                val tint = level.color()
                 val body by animateColorAsState(
-                    if (chosen) colors.action else colors.on.copy(alpha = 0.08f + 0.05f * index), tween(RedesignMotion.OPEN), label = "rpeTile"
+                    if (chosen) tint else colors.on.copy(alpha = 0.08f), tween(RedesignMotion.OPEN), label = "rpeTile"
                 )
-                val ink by animateColorAsState(if (chosen) colors.onAction else colors.on, tween(RedesignMotion.OPEN), label = "rpeInk")
+                // On a light page the icons are darkened, so the yellow one still reads on a neutral tile
+                val idle = if (colors.on.luminance() < 0.5f) lerp(tint, Color.Black, 0.3f) else tint
+                val ink by animateColorAsState(if (chosen) tint.onLevelColor() else idle, tween(RedesignMotion.OPEN), label = "rpeInk")
                 val name = stringResource(level.nameText()) + " " + level.range
                 Box(
                     Modifier
@@ -179,7 +183,7 @@ private fun LevelTiles(value: Float?, onValueChange: (Float?) -> Unit, colors: R
                         }
                         .height(52.dp),
                     contentAlignment = Alignment.Center
-                ) { EffortBars(lit = index + 1, ink) }
+                ) { Icon(level.icon(), contentDescription = null, tint = ink, modifier = Modifier.size(24.dp)) }
             }
         }
         AnimatedContent(
@@ -196,16 +200,14 @@ private fun LevelTiles(value: Float?, onValueChange: (Float?) -> Unit, colors: R
     }
 }
 
-/** Five rising bars, like a phone's signal: the first [lit] are full, the others faint. */
-@Composable
-private fun EffortBars(lit: Int, color: Color) = Canvas(Modifier.size(width = 23.dp, height = 16.dp)) {
-    val width = 3.dp.toPx()
-    val gap = 2.dp.toPx()
-    repeat(5) { index ->
-        val height = size.height * (0.28f + 0.18f * index)
-        drawRoundRect(
-            color.copy(alpha = if (index < lit) color.alpha else color.alpha * 0.3f),
-            topLeft = Offset(index * (width + gap), size.height - height), size = Size(width, height), cornerRadius = CornerRadius(width / 2)
-        )
-    }
+/** The colour of each level, as before the redesign: from green to red. */
+private fun RpeLevel.color(): Color = when (this) {
+    RpeLevel.WARM_UP -> Color(0xFF2E9E6B)
+    RpeLevel.EASY -> Color(0xFF3B7DDD)
+    RpeLevel.MODERATE -> Color(0xFFE0A100)
+    RpeLevel.HARD -> Color(0xFFE8672A)
+    RpeLevel.MAXIMUM -> Color(0xFFD6453D)
 }
+
+/** The icon on a tile filled with a level's colour: dark on the light yellow, white on the others. */
+private fun Color.onLevelColor(): Color = if (luminance() > 0.35f) Color(0xFF1B1B1B) else Color.White
