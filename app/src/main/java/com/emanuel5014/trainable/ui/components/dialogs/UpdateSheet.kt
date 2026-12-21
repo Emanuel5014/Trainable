@@ -1,8 +1,8 @@
 package com.emanuel5014.trainable.ui.components
 
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.ui.redesign.ProgressLine
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
 import com.emanuel5014.trainable.ui.redesign.SheetButton
@@ -132,9 +132,7 @@ private fun PhaseStatus(phase: UpdatePhase, colors: RedesignColors) {
 private fun DownloadProgress(downloading: UpdatePhase.Downloading?, colors: RedesignColors) = Column(Modifier.padding(horizontal = 6.dp)) {
     val context = LocalContext.current
     val fraction = downloading?.fraction
-    val bar = Modifier.fillMaxWidth().height(8.dp)
-    if (fraction != null) LinearProgressIndicator({ fraction }, bar, color = colors.accent, trackColor = colors.track, gapSize = 0.dp, drawStopIndicator = {})
-    else LinearProgressIndicator(bar, color = colors.accent, trackColor = colors.track)
+    ProgressLine(fraction?.let { { it } }, colors)
     Text(
         text = when {
             downloading == null -> stringResource(R.string.update_verifying)

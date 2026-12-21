@@ -1,6 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
 import com.emanuel5014.trainable.ui.components.SetCardRadius
+import com.emanuel5014.trainable.ui.redesign.ProgressLine
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.ui.redesign.redesignSurface
 import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
 import androidx.compose.ui.graphics.Color
@@ -16,6 +18,8 @@ import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -409,7 +413,10 @@ private fun BlockTitle(
             val total = block.totalReps ?: 0
             val done = exercise.sets.filter { it.prescription?.blockIndex == index && it.isCompleted }.sumOf { it.reps }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.weight(1f)) { PlainBar(if (total > 0) done.toFloat() / total else 0f, 6.dp, colors) }
+                Box(Modifier.weight(1f)) {
+                    val fraction by animateFloatAsState(if (total > 0) done.toFloat() / total else 0f, tween(RedesignMotion.PAGE), label = "totalReps")
+                    ProgressLine({ fraction }, colors, moving = false, height = 6.dp)
+                }
                 Text(
                     stringResource(Res.string.total_reps_progress, done, total), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.ExtraBold,
                     color = colors.on

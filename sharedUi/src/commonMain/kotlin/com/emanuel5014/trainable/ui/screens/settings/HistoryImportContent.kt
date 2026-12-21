@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -191,6 +190,7 @@ import com.emanuel5014.trainable.sharedui.resources.import_history_weights_from_
 import com.emanuel5014.trainable.sharedui.resources.import_history_weights_in
 import com.emanuel5014.trainable.sharedui.resources.import_history_workouts_count
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
+import com.emanuel5014.trainable.ui.redesign.ProgressLine
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
@@ -317,7 +317,7 @@ private fun ProgressDialog(title: String, detail: String?) {
     }
     RedesignDialog(
         title, colors, onDismiss = {}, text = listOfNotNull(detail, "${elapsedSeconds}s").joinToString(" · "), mark = { GymLoadingIndicator() }
-    ) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(bottom = 8.dp), color = colors.accent, trackColor = colors.track) }
+    ) { ProgressLine(null, colors, Modifier.padding(bottom = 8.dp)) }
 }
 
 /** How it ended, in the middle of a page of its own. */

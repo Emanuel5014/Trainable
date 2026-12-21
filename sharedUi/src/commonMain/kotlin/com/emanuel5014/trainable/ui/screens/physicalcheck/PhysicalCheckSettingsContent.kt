@@ -9,7 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Password
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,6 +48,7 @@ import com.emanuel5014.trainable.sharedui.resources.physical_check_settings_titl
 import com.emanuel5014.trainable.sharedui.resources.physical_check_title
 import com.emanuel5014.trainable.sharedui.resources.save
 import com.emanuel5014.trainable.ui.components.LocalShowMessage
+import com.emanuel5014.trainable.ui.redesign.ProgressLine
 import com.emanuel5014.trainable.ui.redesign.DialogButtons
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignDialog
@@ -250,7 +250,7 @@ private fun PasswordDialog(
         body = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 fields()
-                if (working) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = colors.accent, trackColor = colors.track)
+                if (working) ProgressLine(null, colors, Modifier.padding(top = 8.dp))
             }
         }
     ) { DialogButtons(confirmLabel, colors, onDismiss = leave, onConfirm = onConfirm, enabled = !working) }

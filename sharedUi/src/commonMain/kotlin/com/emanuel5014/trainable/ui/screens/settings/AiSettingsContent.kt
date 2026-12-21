@@ -1,6 +1,5 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,11 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +54,7 @@ import com.emanuel5014.trainable.sharedui.resources.ai_scan_desc
 import com.emanuel5014.trainable.sharedui.resources.ai_scan_toggle
 import com.emanuel5014.trainable.sharedui.resources.ai_section_title
 import com.emanuel5014.trainable.sharedui.resources.delete
+import com.emanuel5014.trainable.ui.redesign.ProgressLine
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
@@ -188,12 +184,5 @@ private fun ModelProgress(status: AiModelStatus.Downloading, onCancel: (() -> Un
         )
         if (onCancel != null) SettingsTextAction(stringResource(Res.string.ai_download_cancel), danger = true, onClick = onCancel)
     }
-    Canvas(
-        Modifier.fillMaxWidth().height(8.dp).semantics { progressBarRangeInfo = ProgressBarRangeInfo(status.progress, 0f..1f) }
-    ) {
-        val radius = CornerRadius(size.height / 2)
-        drawRoundRect(colors.track, cornerRadius = radius)
-        val done = Size(size.width * status.progress.coerceIn(0f, 1f), size.height)
-        if (done.width > 0f) drawRoundRect(colors.gradient, size = done, cornerRadius = radius)
-    }
+    ProgressLine({ status.progress }, colors, fill = colors.gradient)
 }

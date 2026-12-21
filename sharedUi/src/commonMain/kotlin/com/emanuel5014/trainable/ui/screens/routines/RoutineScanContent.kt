@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.redesign.ProgressLine
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -31,7 +32,6 @@ import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -267,7 +267,7 @@ fun ScanProgressOverlay(
                         color = colors.onVariant, textAlign = TextAlign.Center
                     )
                 }
-                LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 8.dp), color = colors.accent, trackColor = colors.track)
+                ProgressLine(null, colors, Modifier.padding(horizontal = 8.dp))
 
                 resourceAnalytics()
 
