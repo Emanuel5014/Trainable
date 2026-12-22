@@ -69,13 +69,14 @@ import kotlin.math.sign
 object PivotMath {
     /** The whole of it, the fade of the background last. */
     const val TOTAL = 740f
-    const val TITLE = 420f
+    const val ACTION = 420f
     const val STEP = 22f
     const val MAX_STEPS = 8
     const val MATERIAL_DELAY = 60f
     const val MATERIAL_TRAVEL = 56f
     const val LEAVE = 340f
     const val LEAVE_TRAVEL = 48f
+    const val SMALL_TITLE_TRAVEL = 44f
 
     /** A drag this long changes section when the finger leaves. */
     const val THRESHOLD = 56f
@@ -108,7 +109,7 @@ internal enum class PivotRole { Hidden, Shown, Entering, Leaving }
 
 /**
  * The change of section, as the design draws it: the pages never slide. The finger moves the content and the title of the one
- * on screen; on release the next title takes the place of the old one, the old content goes away a little further
+ * on screen; on release the strip of the titles goes on to the next one, the old content goes away a little further
  * and every element of the new page comes in by itself, from the top down.
  *
  * The pager underneath still owns the gesture and the page number, for the nav bar, the rows and the guide; its
@@ -134,9 +135,14 @@ class SectionPivot internal constructor(private val pager: PagerState, private v
     /** How far the finger (or the way back from it) has moved the section on top, in px. */
     internal val drag: Float get() = if (held) base - travelled() - past else rest
 
-    /** Where the finger had left the old section when it was released. */
-    internal var released = 0f
-        private set
+    /** The strip of the titles while two sections change: where it started from, and how far it goes ([TitleStripMath]). */
+    private var titlesFrom = 0f
+    private var titlesStep = 0f
+    private var neighbours = true
+    private var heldInk = 1f
+    private var heldSight = 1f
+    private var heldAfter = 0f
+    private var onwards = false
 
     private var held by mutableStateOf(false)
     private var flinging by mutableStateOf(false)
@@ -190,10 +196,49 @@ class SectionPivot internal constructor(private val pager: PagerState, private v
         return shown
     }
 
+    private fun titlesTurn(): Float = if (leaving < 0) 1f else RedesignMotion.Smooth.transform(PivotMath.part(time, 0f, TitleStripMath.LENGTH))
+
+    /** Where the strip is from the place of the title of [shown]. */
+    private fun titlesShift(): Float = drag + if (leaving < 0) 0f else titlesFrom * (1f - titlesTurn())
+
+    internal fun titlesShift(page: Int): Float = when (role(page)) {
+        PivotRole.Hidden -> 0f
+        PivotRole.Leaving -> titlesShift() - titlesStep
+        else -> titlesShift()
+    }
+
+    internal fun titleInk(page: Int, title: StripTitle): TitleInk = when (role(page)) {
+        PivotRole.Entering ->
+            if (title == StripTitle.Before || title == StripTitle.After) TitleStripMath.shown(title, drag / density.density)
+            else TitleStripMath.entering(title, way, neighbours, titlesTurn(), heldSight, heldInk, heldAfter)
+        PivotRole.Leaving -> TitleStripMath.leaving(title, way, neighbours, titlesTurn(), pages[shown].titlesInSight(), heldInk)
+        else -> TitleStripMath.shown(title, drag / density.density)
+    }
+
+    /** The strip goes on from where it is, also when it was still on its way to the section that now leaves. */
+    private fun holdTitles(target: Int, direction: Int) {
+        val at = titlesShift()
+        val old = pages[shown]
+        val new = pages[target]
+        heldInk = titleInk(shown, StripTitle.Own).ink
+        heldSight = old.titlesInSight()
+        heldAfter = TitleStripMath.uncovered(at / density.density)
+        neighbours = target == PivotMath.next(shown, direction, pager.pageCount)
+        titlesStep = direction * TitleStripMath.step(
+            direction, neighbours, old.titleWidth, old.headWidth, new.titleWidth, new.headWidth, TitleStripMath.GAP * density.density, pageWidth
+        )
+        titlesFrom = titlesStep + at
+    }
+
+    /** The grey title was tapped: the section comes from there, also from the last one to the first. */
+    internal fun towardsNext() {
+        onwards = true
+    }
+
     private fun change(target: Int, direction: Int) {
         back?.cancel()
         pages[shown].hold()
-        released = rest
+        holdTitles(target, direction)
         way = direction
         leaving = shown
         shown = target
@@ -222,7 +267,12 @@ class SectionPivot internal constructor(private val pager: PagerState, private v
                 pager.currentPageOffsetFraction == 0f -> pager.currentPage
                 else -> -1
             }
-        }.collect { target -> if (target >= 0 && target != shown) change(target, if (target > shown) 1 else -1) }
+        }.collect { target ->
+            if (target < 0 || target == shown) return@collect
+            val asked = onwards && target == PivotMath.next(shown, 1, pager.pageCount)
+            onwards = false
+            change(target, if (asked || target > shown) 1 else -1)
+        }
     }
 
     internal suspend fun watchFinger() {
@@ -268,14 +318,24 @@ class SectionPivot internal constructor(private val pager: PagerState, private v
 internal class PivotPage(val pivot: SectionPivot, val index: Int) {
     var coordinates: LayoutCoordinates? = null
 
-    /** Width of the big title, so the next one can start from beside it. */
+    /** The big title, for the sections that show it beside their own. */
+    var title by mutableStateOf("")
+
+    /** Width of the big title, and of it with the grey one: how far the strip goes to the next one. */
     var titleWidth = 0
+    var headWidth = 0
+
+    /** How much of the big title is still there while the page scrolls under the bar. */
+    var titlesInSight: () -> Float = { 1f }
 
     /** Width of the control at the right of the top bar; 0 when the section has none. */
     var actionWidth by mutableIntStateOf(0)
     val items = mutableListOf<PivotItemNode>()
     val role: PivotRole get() = pivot.role(index)
-    val screenWidth: Int get() = coordinates?.size?.width ?: 0
+
+    fun neighbour(way: Int): PivotPage = pivot.pages[PivotMath.next(index, way, pivot.pages.size)]
+    fun titleShift(): Float = pivot.titlesShift(index)
+    fun titleInk(title: StripTitle): TitleInk = pivot.titleInk(index, title)
 
     /** Gives every element on screen its turn, from the top down. */
     fun line() {
@@ -471,30 +531,24 @@ internal fun Modifier.pivotStill(length: Float = 110f): Modifier = pivotLayer { 
 /** The logo is the same in every section: the old one leaves its place to the new without a fade. */
 internal fun Modifier.pivotLogo(): Modifier = pivotLayer { page -> if (page.role == PivotRole.Leaving) alpha = 0f }
 
-private fun GraphicsLayerScope.headerLeaves(page: PivotPage, length: Float) {
-    translationX = page.pivot.released
-    alpha = 1f - LinearOutSlowInEasing.transform(PivotMath.part(page.pivot.time, 0f, length))
-}
-
 /**
- * The big title with the grey one beside it. It follows the finger; on release the next title moves from where the
- * grey one is (or from the left edge, going back) to its place, and the old one is gone in a blink.
+ * The small title in the top bar, once the big one has scrolled away: the new one comes from the side the pages come from
+ * while the old one goes on the same way.
  */
-internal fun Modifier.pivotTitle(gap: Dp): Modifier = pivotLayer { page ->
+internal fun Modifier.pivotSmallTitle(): Modifier = pivotLayer { page ->
     val pivot = page.pivot
+    val travel = pivot.way * PivotMath.SMALL_TITLE_TRAVEL.dp.toPx()
     when (page.role) {
-        PivotRole.Shown -> translationX = pivot.drag
-        PivotRole.Leaving -> headerLeaves(page, 100f)
         PivotRole.Entering -> {
-            val room = gap.toPx()
-            // A section without a big title leaves the next one to start from the middle
-            val old = pivot.pages[pivot.leaving].titleWidth.takeIf { it > 0 } ?: (page.screenWidth / 2)
-            val from = if (pivot.way > 0) old + room + min(0f, pivot.released) else -(page.titleWidth + room) + max(0f, pivot.released)
-            val t = RedesignMotion.Enter.transform(PivotMath.part(pivot.time, 0f, PivotMath.TITLE))
-            translationX = pivot.drag + from * (1f - t)
-            alpha = 0.24f + 0.76f * t
+            val t = RedesignMotion.Smooth.transform(PivotMath.part(pivot.time, 0f, TitleStripMath.LENGTH))
+            translationX = travel * (1f - t)
+            alpha = t
         }
-        PivotRole.Hidden -> Unit
+        PivotRole.Leaving -> {
+            translationX = -travel * RedesignMotion.Smooth.transform(PivotMath.part(pivot.time, 0f, TitleStripMath.LENGTH))
+            alpha = 1f - LinearOutSlowInEasing.transform(PivotMath.part(pivot.time, 0f, 220f))
+        }
+        else -> Unit
     }
 }
 
@@ -533,7 +587,7 @@ internal fun Modifier.pivotAction(width: Dp): Modifier = composed {
             page.actionWidth = own
             val old = if (page.role == PivotRole.Entering) page.pivot.pages[page.pivot.leaving].actionWidth else 0
             val w = if (old == 0) own
-            else (old + (own - old) * RedesignMotion.Enter.transform(PivotMath.part(page.pivot.time, 0f, PivotMath.TITLE))).roundToInt()
+            else (old + (own - old) * RedesignMotion.Enter.transform(PivotMath.part(page.pivot.time, 0f, PivotMath.ACTION))).roundToInt()
             val placeable = measurable.measure(constraints.copy(minWidth = w, maxWidth = w))
             // It keeps to the right edge while its width changes
             layout(own, placeable.height) { placeable.place(own - w, 0) }

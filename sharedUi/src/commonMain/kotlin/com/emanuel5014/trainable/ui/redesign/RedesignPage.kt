@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.ui.graphics.Shape
@@ -52,8 +53,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -63,7 +62,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
@@ -155,9 +153,6 @@ private fun Modifier.staysWhileFading(bar: TopBarProgress?): Modifier = if (bar 
     translationY = bar.scrolled.coerceIn(0f, 28f) * density
 }
 
-/** Between the big title and the grey one of the next section. */
-private val TitleGap = 24.dp
-
 /** The next section's title: there, but not yet. */
 internal val RedesignColors.peek: Color
     get() = when {
@@ -192,7 +187,7 @@ fun SectionTopBar(
             color = colors.on,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            modifier = Modifier.align(Alignment.Center).pivotStill().graphicsLayer { alpha = titleAlpha() }
+            modifier = Modifier.align(Alignment.Center).pivotSmallTitle().graphicsLayer { alpha = titleAlpha() }
         )
         actions()
     }
@@ -288,34 +283,9 @@ fun SectionHeader(
     bar: TopBarProgress,
     modifier: Modifier = Modifier
 ) {
-    val page = LocalPivotPage.current
     Column(modifier) {
         PageEyebrow(eyebrow, colors, Modifier.staysWhileFading(bar).pivotItem(still = true), color = colors.onPage)
-        Row(
-            // As wide as it needs: the next title runs past the margin and off the screen. The layers come after, as wide as
-            // the titles: one that fades is cut at its bounds, and would show "Schec" until it is opaque
-            modifier = Modifier
-                .layout { measurable, constraints ->
-                    val row = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
-                    layout(constraints.maxWidth, row.height) { row.placeRelative(0, 0) }
-                }
-                .graphicsLayer { alpha = bar.bigTitle }
-                .pivotTitle(TitleGap),
-            horizontalArrangement = Arrangement.spacedBy(TitleGap)
-        ) {
-            Text(
-                text = title, fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1.2).sp,
-                color = colors.on, maxLines = 1, softWrap = false,
-                modifier = Modifier.onSizeChanged { page?.titleWidth = it.width }.semantics { heading() }
-            )
-            Text(
-                text = next, fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Normal, letterSpacing = (-1.2).sp,
-                color = colors.peek, maxLines = 1, softWrap = false,
-                modifier = Modifier.clickable(
-                    interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = { if (bar.bigTitle > 0.05f) onNext() }
-                )
-            )
-        }
+        SectionTitles(title, next, onNext, colors, bar)
     }
 }
 
