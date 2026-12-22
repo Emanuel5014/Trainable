@@ -3735,9 +3735,10 @@ class WorkoutModel(
     }
 
     private fun resumeWarmupTimer(endTime: Long) {
-        stopWarmupTimer()
         val remaining = ((endTime - nowMillis()) / 1000).toInt().coerceAtLeast(0)
-        val totalSeconds = _state.value.warmupTimerTotalSeconds
+        // Read before stopping, which clears it: without the whole time the ring stays empty
+        val totalSeconds = _state.value.warmupTimerTotalSeconds.coerceAtLeast(remaining)
+        stopWarmupTimer()
         _state.update { it.copy(warmupTimerRemaining = remaining, warmupTimerEndTime = endTime, warmupTimerTotalSeconds = totalSeconds) }
         if (remaining > 0) {
             if (_state.value.timerNotificationsEnabled && workoutTimers.hasNotificationPermission()) {

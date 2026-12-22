@@ -622,4 +622,15 @@ class WorkoutInlineChangesTest {
         act { swapExercise(0, 1001, 4, "6", 60) }
         assertEveryRunComesBackTheSame()
     }
+
+    @Test
+    fun aWarmupStillRunningKeepsItsWholeTime() = gym(Planned(1001)) {
+        // 45 seconds left of two minutes
+        repo.updateWarmupTimer(session, 1_045_000L, 120)
+        leaveAndComeBack()
+        assertEquals(45 to 120, model.state.value.run { warmupTimerRemaining to warmupTimerTotalSeconds })
+        act { adjustWarmupTime(30) }
+        assertEquals(75 to 150, model.state.value.run { warmupTimerRemaining to warmupTimerTotalSeconds })
+        assertEquals(150, repo.getSessionWithSets(session).first()!!.session.totalWarmupSeconds)
+    }
 }
