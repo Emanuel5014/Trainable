@@ -100,7 +100,7 @@ internal val WheelBandInset = 8.dp
 
 /** How far an open wheel goes past its tile on each side (half the gap between two), and how far it stays from the edges of the hub. */
 private val WheelOut = 4.dp
-private val WheelMargin = 8.dp
+internal val WheelMargin = 8.dp
 internal val TileRadius = 28.dp
 /** The hub can be much taller, with the editor of a set in it: the wheel then stays around its tile. */
 private val WheelMaxHeight = 264.dp

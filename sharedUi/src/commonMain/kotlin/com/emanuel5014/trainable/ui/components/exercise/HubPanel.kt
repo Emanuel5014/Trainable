@@ -22,11 +22,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -102,6 +107,12 @@ private val PANEL_RADIUS = 36.dp
 /** The panel runs to the sides and to the bottom of the screen, under the system's own bar, whatever it is made of. */
 private val PANEL_SHAPE = RoundedCornerShape(topStart = PANEL_RADIUS, topEnd = PANEL_RADIUS)
 private val GLASS_PANEL_SHAPE = UnevenRoundedRectangle(topStart = PANEL_RADIUS, topEnd = PANEL_RADIUS, bottomEnd = 0.dp, bottomStart = 0.dp)
+
+/**
+ * How high from the bottom of the screen Android takes a swipe up for itself. The number wheels and the previous/next
+ * buttons are dragged too: they end over it, or the phone would go to its recent apps instead.
+ */
+private val GESTURE_ZONE = 32.dp
 
 /** How far the glass goes past the screen, so that only its top edge is lit. */
 private val GLASS_PANEL_BLEED = 4.dp
@@ -288,7 +299,7 @@ fun HubPanel(
                 shape = shape
             ) {
                 Box(Modifier.closesWheel(stage)) {
-                    Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+                    Column(modifier = Modifier.fillMaxWidth().windowInsetsPadding(hubInsets())) {
                         HubGrabber(sheet = sheet, hapticEnabled = hapticEnabled, onDismiss = dismiss)
                         // The open hub takes the room it needs; only when that is more than the screen has does its content scroll under the pill
                         Column(
@@ -301,15 +312,23 @@ fun HubPanel(
                                 .padding(horizontal = horizontalPadding)
                         ) {
                             CompositionLocalProvider(LocalHubWheelTouch provides wheelTouch, LocalHubStage provides stage) { content(expansion) }
-                            Spacer(modifier = Modifier.hubSpace(expansion, closed = 8.dp, open = 16.dp))
+                            Spacer(modifier = Modifier.hubSpace(expansion, closed = maxOf(8.dp, GESTURE_ZONE - classicNavSystemInset()), open = 16.dp))
                         }
                     }
-                    HubWheels(stage, PANEL_RADIUS, colors, Modifier.matchParentSize().navigationBarsPadding())
+                    HubWheels(stage, PANEL_RADIUS, colors, Modifier.matchParentSize().windowInsetsPadding(hubInsets(atLeast = GESTURE_ZONE - WheelMargin)))
                 }
             }
         }
     }
 }
+
+/**
+ * What the hub keeps free of the system's bars. At the bottom only the room of the gesture handle, so that its buttons
+ * stay close to the edge of the phone; the whole bar where it has buttons.
+ */
+@Composable
+private fun hubInsets(atLeast: Dp = 0.dp): WindowInsets =
+    WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal).union(WindowInsets(bottom = maxOf(classicNavSystemInset(), atLeast)))
 
 /** A thin line along the top edge and its corners: the sides and the bottom are those of the screen. */
 private fun Modifier.topRim(color: Color): Modifier = drawWithContent {
