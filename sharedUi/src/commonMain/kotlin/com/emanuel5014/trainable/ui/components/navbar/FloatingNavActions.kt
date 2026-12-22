@@ -8,6 +8,7 @@ import com.emanuel5014.trainable.sharedui.resources.cancel_workout_message
 import com.emanuel5014.trainable.sharedui.resources.cancel_workout_title
 import com.emanuel5014.trainable.sharedui.resources.cancel_workout
 import com.emanuel5014.trainable.ui.redesign.DialogButtons
+import com.emanuel5014.trainable.ui.redesign.TimerRing
 import com.emanuel5014.trainable.ui.redesign.pillOrigin
 import com.emanuel5014.trainable.ui.redesign.PillWindow
 import com.emanuel5014.trainable.ui.redesign.PillWindowPlace
@@ -395,7 +396,7 @@ private fun LivePillBody(
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // The number that matters: the time left, or the set to do over how many
+        // The number that matters: the time left in its ring, or the set to do over how many
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
             val progress = when {
                 timed && ui.totalSeconds > 0 -> if (resting) timeGone(ui.seconds, ui.totalSeconds) else ui.seconds.toFloat() / ui.totalSeconds
@@ -412,6 +413,12 @@ private fun LivePillBody(
                 )
             }
             when {
+                timed && !colors.material && ui.totalSeconds > 0 -> TimerRing(progress, 44.dp, 3.dp, colors) {
+                    // Inside a ring the text cannot grow with the text size of the phone
+                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density)) {
+                        PillNumber(clockText(ui.seconds), "", colors, small = true)
+                    }
+                }
                 timed -> PillNumber(clockText(ui.seconds), "", colors, small = colors.material)
                 next != null -> PillNumber(next.setNumber.toString(), "/${next.setsInExercise}", colors, small = colors.material)
                 // Nothing to count (a workout still without exercises, or all done): the minutes are already beside it
