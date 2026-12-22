@@ -21,7 +21,9 @@ actual fun decodeEditorImage(bytes: ByteArray): ImageBitmap? =
 actual fun imageEditorDialogProperties(): DialogProperties = DialogProperties(
     usePlatformDefaultWidth = false,
     dismissOnBackPress = true,
-    dismissOnClickOutside = false
+    dismissOnClickOutside = false,
+    // Down to the edge: the page under it used to show behind the gesture bar
+    decorFitsSystemWindows = false
 )
 
 actual suspend fun cropAndRotateImage(

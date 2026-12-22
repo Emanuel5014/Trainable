@@ -9,8 +9,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
-import com.emanuel5014.trainable.ui.components.shared.CropAspectRatio
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.emanuel5014.trainable.ui.components.shared.ImageEditorDialog
+import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.screens.physicalcheck.decodePhotoBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -81,13 +83,8 @@ fun rememberProfilePhotoChooser(photo: ProfilePhoto, onSaved: (stamp: Long) -> U
     picked?.let { bytes ->
         ImageEditorDialog(
             imageBytes = bytes,
-            // The avatar is round, the card about 16:9; the background fills screens of any shape
-            initialAspect = when (photo) {
-                ProfilePhoto.Avatar -> CropAspectRatio.ONE_ONE
-                ProfilePhoto.Card -> CropAspectRatio.SIXTEEN_NINE
-                ProfilePhoto.Background -> CropAspectRatio.FREE
-            },
-            fillCrop = true,
+            lockedRatio = photo.shape(),
+            round = photo == ProfilePhoto.Avatar,
             onDismiss = { picked = null },
             onConfirm = { edited ->
                 picked = null
@@ -99,4 +96,18 @@ fun rememberProfilePhotoChooser(photo: ProfilePhoto, onSaved: (stamp: Long) -> U
         )
     }
     return pick
+}
+
+/** Width over height of the place this photo is drawn in, the only shape it can be cut to; both on the phone held upright. */
+@Composable
+private fun ProfilePhoto.shape(): Float {
+    val window = LocalWindowInfo.current.containerSize
+    val short = minOf(window.width, window.height).coerceAtLeast(1)
+    val long = maxOf(window.width, window.height).coerceAtLeast(1)
+    return when (this) {
+        ProfilePhoto.Avatar -> 1f
+        // As wide as the page and MembershipCardHeight tall
+        ProfilePhoto.Card -> with(LocalDensity.current) { (short.toDp() - Redesign.Margin * 2) / MembershipCardHeight }.coerceIn(16f / 9f, 3f)
+        ProfilePhoto.Background -> short.toFloat() / long
+    }
 }

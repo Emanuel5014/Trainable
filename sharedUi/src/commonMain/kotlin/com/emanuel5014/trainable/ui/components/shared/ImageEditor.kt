@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +60,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -78,12 +78,8 @@ import com.emanuel5014.trainable.ui.redesign.RedesignSlider
 import com.emanuel5014.trainable.ui.redesign.StageBody
 import com.emanuel5014.trainable.ui.redesign.StageButton
 import com.emanuel5014.trainable.ui.redesign.redesignButton
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.max
+import kotlin.math.floor
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
@@ -104,10 +100,13 @@ fun ImageEditorDialog(
     imageBytes: ByteArray,
     onDismiss: () -> Unit,
     onConfirm: (ByteArray) -> Unit,
-    /** The crop the editor opens with (and goes back to on reset): 1:1 for a round profile photo, for example. */
-    initialAspect: CropAspectRatio = CropAspectRatio.FREE,
-    /** The photo always fills the crop, so the result never has black edges (profile photos, backgrounds). */
-    fillCrop: Boolean = false
+    /**
+     * The one shape the photo can be cut to (width over height), that of the place it goes in: no other is offered, and
+     * the photo always fills it, so the result never has black edges. Null leaves the choice, and room around the photo.
+     */
+    lockedRatio: Float? = null,
+    /** The place it goes in is a circle: so is the frame. The photo is still cut square. */
+    round: Boolean = false
 ) {
     val scope = rememberCoroutineScope()
 
@@ -137,10 +136,10 @@ fun ImageEditorDialog(
             } else key(imageBytes) {
                 RedesignText { ImageEditorContent(
                     bitmap = bitmap!!,
-                    initialAspect = initialAspect,
-                    fillCrop = fillCrop,
+                    lockedRatio = lockedRatio,
+                    round = round,
                     onCancel = onDismiss,
-                    onSave = { scale, offset, rotation, aspect, cropRect, containerSize ->
+                    onSave = { scale, offset, rotation, cropRect, containerSize ->
                         isProcessing = true
                         scope.launch(Dispatchers.Default) {
                             try {
@@ -173,17 +172,18 @@ fun ImageEditorDialog(
 @Composable
 fun ImageEditorContent(
     bitmap: ImageBitmap,
-    initialAspect: CropAspectRatio = CropAspectRatio.FREE,
-    fillCrop: Boolean = false,
+    lockedRatio: Float? = null,
+    round: Boolean = false,
     onCancel: () -> Unit,
-    onSave: (scale: Float, offset: Offset, rotation: Float, aspect: CropAspectRatio, cropRect: Rect, containerSize: Size) -> Unit
+    onSave: (scale: Float, offset: Offset, rotation: Float, cropRect: Rect, containerSize: Size) -> Unit
 ) {
     // On black in every theme: the dark look's colours
     val colors = rememberStageColors()
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var rotationAngle by remember { mutableFloatStateOf(0f) }
-    var selectedAspect by remember { mutableStateOf(initialAspect) }
+    var selectedAspect by remember { mutableStateOf(CropAspectRatio.FREE) }
+    val locked by rememberUpdatedState(lockedRatio)
 
     var containerSize by remember { mutableStateOf(Size.Zero) }
     var isTransforming by remember { mutableStateOf(false) }
@@ -191,28 +191,24 @@ fun ImageEditorContent(
     val originalWidth = bitmap.width
     val originalHeight = bitmap.height
 
-    // With fillCrop: zoom no less than what covers the crop and pan no further than its edges, turned or not
+    fun frame() = CropMath.frame(locked ?: selectedAspect.ratio, containerSize)
+
+    // With a locked shape: zoom no less than what covers the frame and pan no further than its edges, turned or not
     fun keepCropFilled() {
-        if (!fillCrop || containerSize == Size.Zero) return
-        val base = fitImageSize(originalWidth, originalHeight, containerSize)
-        val crop = getCropRectForAspect(selectedAspect, containerSize)
-        val angle = rotationAngle * PI.toFloat() / 180f
-        val cosA = cos(angle)
-        val sinA = sin(angle)
-        // The crop seen from the photo (turned back by the angle) and the box around it
-        val boxW = crop.width * abs(cosA) + crop.height * abs(sinA)
-        val boxH = crop.width * abs(sinA) + crop.height * abs(cosA)
-        scale = max(scale, max(boxW / base.width, boxH / base.height))
-        val slackX = (base.width * scale - boxW) / 2f
-        val slackY = (base.height * scale - boxH) / 2f
-        // Where the crop's centre is from the photo's centre, on screen and then along the photo's own axes
-        val onScreen = crop.center - (Offset(containerSize.width / 2f, containerSize.height / 2f) + offset)
-        val alongX = (onScreen.x * cosA + onScreen.y * sinA).coerceIn(-slackX, slackX)
-        val alongY = (-onScreen.x * sinA + onScreen.y * cosA).coerceIn(-slackY, slackY)
-        val back = Offset(alongX * cosA - alongY * sinA, alongX * sinA + alongY * cosA)
-        offset = crop.center - Offset(containerSize.width / 2f, containerSize.height / 2f) - back
+        if (locked == null || containerSize == Size.Zero) return
+        val (zoom, place) = CropMath.filled(
+            CropMath.fit(originalWidth, originalHeight, containerSize), frame(), containerSize, scale, offset, rotationAngle
+        )
+        scale = zoom
+        offset = place
     }
-    LaunchedEffect(containerSize, selectedAspect, rotationAngle) { keepCropFilled() }
+
+    /** Turned to [degrees], the same angle said between -180 and 180 as the slider has it. */
+    fun turn(degrees: Float) {
+        rotationAngle = if (degrees in -180f..180f) degrees else degrees - 360f * floor((degrees + 180f) / 360f)
+        keepCropFilled()
+    }
+    LaunchedEffect(containerSize, locked) { keepCropFilled() }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -231,10 +227,11 @@ fun ImageEditorContent(
                 scale = 1f
                 offset = Offset.Zero
                 rotationAngle = 0f
-                selectedAspect = initialAspect
+                selectedAspect = CropAspectRatio.FREE
+                keepCropFilled()
             }
             StageButton(Icons.Rounded.Check, stringResource(Res.string.save), body = colors.action, ink = colors.onAction) {
-                onSave(scale, offset, rotationAngle, selectedAspect, getCropRectForAspect(selectedAspect, containerSize), containerSize)
+                if (containerSize != Size.Zero) onSave(scale, offset, rotationAngle, frame(), containerSize)
             }
         }
 
@@ -255,15 +252,14 @@ fun ImageEditorContent(
                         isTransforming = true
                         scale = (scale * zoom).coerceIn(0.5f, 5f)
                         offset = offset + pan
-                        rotationAngle = (rotationAngle + rotation)
-                        keepCropFilled()
+                        turn(rotationAngle + rotation)
                     }
                 },
             contentAlignment = Alignment.Center
         ) {
             if (containerSize != Size.Zero) {
                 // Calculate display size for the image (fit inside container)
-                val (baseWidth, baseHeight) = fitImageSize(originalWidth, originalHeight, containerSize)
+                val (baseWidth, baseHeight) = CropMath.fit(originalWidth, originalHeight, containerSize)
 
                 // Render image with transformations
                 androidx.compose.foundation.Image(
@@ -284,12 +280,7 @@ fun ImageEditorContent(
                 )
 
                 // Crop Overlay Window
-                val cropRect = getCropRectForAspect(selectedAspect, containerSize)
-                CropOverlay(
-                    cropRect = cropRect,
-                    containerSize = containerSize,
-                    showGrid = isTransforming
-                )
+                CropOverlay(cropRect = frame(), containerSize = containerSize, showGrid = isTransforming, round = round)
             }
         }
 
@@ -298,7 +289,7 @@ fun ImageEditorContent(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                StageButton(Icons.AutoMirrored.Rounded.RotateLeft, stringResource(Res.string.image_editor_rotate_cd)) { rotationAngle -= 90f }
+                StageButton(Icons.AutoMirrored.Rounded.RotateLeft, stringResource(Res.string.image_editor_rotate_cd)) { turn(rotationAngle - 90f) }
                 Column(Modifier.weight(1f)) {
                     Text(
                         "${rotationAngle.roundToInt()}\u00B0", color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold,
@@ -306,17 +297,17 @@ fun ImageEditorContent(
                     )
                     val rotate = stringResource(Res.string.image_editor_rotate_cd)
                     RedesignSlider(
-                        value = rotationAngle.coerceIn(-180f, 180f),
+                        value = rotationAngle,
                         onValueChange = {
                             isTransforming = true
-                            rotationAngle = it
+                            turn(it)
                         },
                         colors = colors, range = -180f..180f, modifier = Modifier.semantics { contentDescription = rotate },
                         onFinished = { isTransforming = false }
                     )
                 }
             }
-            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (lockedRatio == null) Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CropAspectRatio.entries.forEach { aspect ->
                     val on = selectedAspect == aspect
                     Box(
@@ -346,7 +337,8 @@ fun ImageEditorContent(
 fun CropOverlay(
     cropRect: Rect,
     containerSize: Size,
-    showGrid: Boolean
+    showGrid: Boolean,
+    round: Boolean = false
 ) {
     Canvas(modifier = Modifier.fillMaxSize()) {
         // Draw the dim background
@@ -355,19 +347,16 @@ fun CropOverlay(
             addRect(Rect(0f, 0f, containerSize.width, containerSize.height))
             // Cut out the cropRect viewport
             val cutoutPath = Path().apply {
-                addRect(cropRect)
+                if (round) addOval(cropRect) else addRect(cropRect)
             }
             op(this, cutoutPath, androidx.compose.ui.graphics.PathOperation.Difference)
         }
         drawPath(path = path, color = Color.Black.copy(alpha = 0.6f))
 
         // Draw crop frame border
-        drawRect(
-            color = Color.White,
-            topLeft = cropRect.topLeft,
-            size = cropRect.size,
-            style = Stroke(width = 2.dp.toPx())
-        )
+        val border = Stroke(width = 2.dp.toPx())
+        if (round) drawOval(Color.White, cropRect.topLeft, cropRect.size, style = border)
+        else drawRect(Color.White, cropRect.topLeft, cropRect.size, style = border)
 
         // Draw Rule of Thirds grid guidelines if user is transforming the image
         if (showGrid) {
@@ -403,36 +392,4 @@ fun CropOverlay(
             )
         }
     }
-}
-
-/** The photo's size at zoom 1: as large as fits in the editor. */
-private fun fitImageSize(width: Int, height: Int, containerSize: Size): Size {
-    val imageAspect = width.toFloat() / height
-    return if (imageAspect > containerSize.width / containerSize.height) {
-        Size(containerSize.width, containerSize.width / imageAspect)
-    } else {
-        Size(containerSize.height * imageAspect, containerSize.height)
-    }
-}
-
-private fun getCropRectForAspect(aspect: CropAspectRatio, containerSize: Size): Rect {
-    val margin = 32.dp.value // safe margin from container border
-    val maxW = containerSize.width - 2 * margin
-    val maxH = containerSize.height - 2 * margin
-
-    val ratio = aspect.ratio ?: (maxW / maxH) // default to container ratio for FREE
-
-    val w: Float
-    val h: Float
-    if (maxW / ratio <= maxH) {
-        w = maxW
-        h = maxW / ratio
-    } else {
-        h = maxH
-        w = maxH * ratio
-    }
-
-    val left = (containerSize.width - w) / 2f
-    val top = (containerSize.height - h) / 2f
-    return Rect(left, top, left + w, top + h)
 }
