@@ -279,7 +279,7 @@ private val ClockHeight = 32.dp
 @Composable
 private fun clockLine(colors: RedesignColors) = if (colors.material) colors.accent else colors.themedControl().line
 
-/** How long the workout has been going, in a small capsule that breathes red inside the theme's line; [solid] with no glass of its own. */
+/** How long the workout has been going, in a small capsule frosted like the buttons beside it, whose outline breathes red; [solid] with no glass of its own. */
 @Composable
 private fun ClockPill(startedAt: Long, colors: RedesignColors, modifier: Modifier = Modifier, solid: Boolean = false) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -287,13 +287,14 @@ private fun ClockPill(startedAt: Long, colors: RedesignColors, modifier: Modifie
     val onScreen = resumed.isAtLeast(Lifecycle.State.STARTED)
     val breath = rememberBreath(onScreen)
     val red = colors.alive
-    val line = clockLine(colors)
     Box(
-        modifier.height(ClockHeight).then(if (solid) Modifier.clip(CircleShape).border(1.dp, line, CircleShape) else Modifier.themedSurface(colors, line = line)),
+        modifier.height(ClockHeight).then(
+            if (solid) Modifier.clip(CircleShape).background(colors.themedControl().body) else Modifier.themedSurface(colors, line = Color.Transparent)
+        ),
         contentAlignment = Alignment.Center
     ) {
         // In a layer of its own: breathing draws nothing again
-        Box(Modifier.matchParentSize().graphicsLayer { alpha = 0.16f + 0.36f * (breath?.value ?: 0.5f) }.background(red))
+        Box(Modifier.matchParentSize().graphicsLayer { alpha = 0.3f + 0.7f * (breath?.value ?: 1f) }.border(1.5.dp, red, CircleShape))
         // Alone in its composable, so that only the digits are drawn again every second
         WorkoutClockDigits(startedAt, onScreen, colors)
     }
