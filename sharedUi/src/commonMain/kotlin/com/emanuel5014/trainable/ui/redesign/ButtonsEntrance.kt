@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.util.lerp
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
@@ -63,4 +64,6 @@ fun Modifier.arrives(entrance: ButtonsEntrance, after: Int = 0): Modifier = grap
     alpha = (there * 2.5f).coerceAtMost(1f)
     scaleX = lerp(0.4f, 1f, there)
     scaleY = scaleX
+    // From the middle of the circle it starts as, at the end of the button: the words open away from there
+    if (size.width > size.height) transformOrigin = TransformOrigin(1f - size.height / 2f / size.width, 0.5f)
 }

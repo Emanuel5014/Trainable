@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.redesign.dayInk
+import com.emanuel5014.trainable.ui.redesign.dayChip
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
 import com.emanuel5014.trainable.ui.redesign.redesignClick
 import com.emanuel5014.trainable.ui.redesign.deform
@@ -310,15 +312,12 @@ private fun RowDays(days: Set<Int>, colors: RedesignColors) {
                     .widthIn(max = 20.dp)
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .then(
-                        if (on) Modifier.background(colors.action, CircleShape)
-                        else Modifier.border(1.dp, colors.onVariant.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
-                    ),
+                    .then(if (on) Modifier.dayChip(true, colors) else Modifier.border(1.dp, colors.onVariant.copy(alpha = 0.4f), RoundedCornerShape(5.dp))),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     narrowDayName(day).uppercaseUi(), fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold,
-                    color = if (on) colors.onAction else colors.onVariant, maxLines = 1, softWrap = false
+                    color = colors.dayInk(on), maxLines = 1, softWrap = false
                 )
             }
         }

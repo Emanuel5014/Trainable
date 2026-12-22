@@ -2,8 +2,11 @@
 
 package com.emanuel5014.trainable.ui.screens.routines
 
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.hazeSource
+import com.emanuel5014.trainable.ui.redesign.FrostedPageButton
+import com.emanuel5014.trainable.ui.redesign.PageButton
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.FloatingActionButton
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -26,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DocumentScanner
@@ -34,7 +36,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -103,8 +104,6 @@ import com.emanuel5014.trainable.ui.components.LocalShowMessage
 import com.emanuel5014.trainable.ui.components.RestoreExerciseDialog
 import com.emanuel5014.trainable.ui.components.rememberPrescriptionLabels
 import com.emanuel5014.trainable.ui.glass.actionGlass
-import com.emanuel5014.trainable.ui.glass.actionGlassContainer
-import com.emanuel5014.trainable.ui.glass.actionGlassElevation
 import com.emanuel5014.trainable.ui.glass.actionGlassSource
 import com.emanuel5014.trainable.ui.glass.rememberActionGlassSource
 import com.emanuel5014.trainable.ui.guide.GuideTip
@@ -234,6 +233,7 @@ fun RoutineDetailContent(
     // The Start button shrinks to its icon once the list is scrolled away from the top
     val startExpanded by remember { derivedStateOf { !listState.canScrollBackward } }
     val actionGlass = rememberActionGlassSource()
+    val behind = rememberHazeState()
     val entrance = rememberButtonsEntrance(exercises.isNotEmpty())
     Scaffold(
         // Recorded only for the blur of a running scan
@@ -242,43 +242,24 @@ fun RoutineDetailContent(
         snackbarHost = { RedesignSnackbarHost(created, look.solid) },
         floatingActionButton = {
             if (exercises.isNotEmpty()) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val shape = if (colors.material) RoundedCornerShape(20.dp) else CircleShape
-                FloatingActionButton(
-                    onClick = ::addExercise,
-                    // The softer tone of the theme: the full one is the main button's
-                    containerColor = actionGlassContainer(actionGlass, colors.done),
-                    contentColor = colors.onDone,
-                    shape = shape,
-                    elevation = actionGlassElevation(actionGlass),
-                    modifier = Modifier.arrives(entrance, after = 90).size(56.dp).actionGlass(actionGlass, colors.done, cornerRadius = if (colors.material) 20.dp else null)
-                ) { Icon(Icons.Rounded.Add, contentDescription = stringResource(Res.string.exercise_add), modifier = Modifier.size(26.dp)) }
-                ExtendedFloatingActionButton(
-                    onClick = ::start,
+                FrostedPageButton(
+                    Icons.Rounded.Add, stringResource(Res.string.exercise_add), colors, behind, onClick = ::addExercise,
+                    modifier = Modifier.arrives(entrance, after = 90), glass = actionGlass
+                )
+                // Another week shown than the current one: the button says which week it starts
+                val label = stringResource(Res.string.start)
+                PageButton(
+                    Icons.Rounded.PlayArrow, startWeek?.let { "$label · ${stringResource(Res.string.week_short, it)}" } ?: label,
                     // It comes in as a circle and opens on its words, as the button of the bar does
                     expanded = startExpanded && entrance.opened,
-                    icon = { Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(Res.string.start)) },
-                    // Another week shown than the current one: the button says which week it starts
-                    text = {
-                        val label = stringResource(Res.string.start)
-                        Text(
-                            startWeek?.let { "$label · ${stringResource(Res.string.week_short, it)}" } ?: label,
-                            fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp
-                        )
-                    },
-                    containerColor = actionGlassContainer(actionGlass, colors.action),
-                    contentColor = colors.onAction,
-                    shape = shape,
-                    elevation = actionGlassElevation(actionGlass),
-                    modifier = Modifier
-                        .arrives(entrance)
-                        .guideAnchor(GuideTip.DetailStart)
-                        .actionGlass(actionGlass, colors.action, cornerRadius = if (colors.material) 20.dp else null)
+                    colors = colors, onClick = ::start, glass = actionGlass,
+                    modifier = Modifier.arrives(entrance).guideAnchor(GuideTip.DetailStart)
                 )
             }
         }
     ) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
-        Box(Modifier.fillMaxSize().actionGlassSource(actionGlass)) {
+        Box(Modifier.fillMaxSize().hazeSource(behind).actionGlassSource(actionGlass)) {
             ScreenBackgroundLayer(
                 background = look.background,
                 colors = colors,

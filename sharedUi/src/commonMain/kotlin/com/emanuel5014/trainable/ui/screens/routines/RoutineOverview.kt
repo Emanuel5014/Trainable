@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.redesign.dayInk
+import com.emanuel5014.trainable.ui.redesign.dayChip
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -150,12 +152,12 @@ internal fun RoutineOverviewCard(
                             .widthIn(max = size)
                             .fillMaxWidth()
                             .aspectRatio(1f)
-                            .background(if (on) colors.pick else colors.track, CircleShape),
+                            .dayChip(on, colors),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             narrowDayName(day).uppercaseUi(), fontSize = if (expanded) 15.sp else 12.sp, lineHeight = if (expanded) 18.sp else 15.sp,
-                            fontWeight = FontWeight.Bold, color = if (on) colors.onPick else colors.onVariant, maxLines = 1
+                            fontWeight = FontWeight.Bold, color = colors.dayInk(on), maxLines = 1
                         )
                     }
                 }
