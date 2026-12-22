@@ -758,7 +758,8 @@ interface WorkoutDao {
     @Query("SELECT * FROM session_set_counts WHERE session_id = :sessionId")
     suspend fun getSetCountsForSession(sessionId: Int): List<SessionSetCountEntity>
 
-    @Query("DELETE FROM session_set_counts WHERE session_id = :sessionId AND plan_exercise_id = :planExerciseId")
+    /** The order kept for an exercise that is in the workout more than once stays: its place does not change. */
+    @Query("DELETE FROM session_set_counts WHERE session_id = :sessionId AND plan_exercise_id = :planExerciseId AND block_index != ${SessionSetCountEntity.ORDER}")
     suspend fun clearSetCounts(sessionId: Int, planExerciseId: Int)
 
     // --- Prescription edits made during a workout ---

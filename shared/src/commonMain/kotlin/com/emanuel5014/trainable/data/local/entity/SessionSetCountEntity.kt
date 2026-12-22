@@ -9,6 +9,9 @@ import androidx.room.Index
  * How many sets an exercise of the routine is left with in a running workout after one of its sets was removed. The
  * sets still to do have no row, so without this a workout opened again would give back every set the routine
  * prescribes. One row per plan exercise, or per block of it for an advanced exercise ([PLAIN] otherwise).
+ *
+ * An exercise that is in the workout more than once has one more row ([ORDER]): not a count, but the execution order its
+ * rows are written with, which tells them from the rows of the other one.
  */
 @Entity(
     tableName = "session_set_counts",
@@ -37,5 +40,8 @@ data class SessionSetCountEntity(
 ) {
     companion object {
         const val PLAIN = -1
+
+        /** The [setCount] is the execution order of the exercise's rows. Older versions of the app ignore it. */
+        const val ORDER = -2
     }
 }
