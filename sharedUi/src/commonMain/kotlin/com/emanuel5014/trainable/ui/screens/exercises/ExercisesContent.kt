@@ -82,6 +82,8 @@ import com.emanuel5014.trainable.ui.screens.settings.SettingsPanel
 import com.emanuel5014.trainable.ui.screens.settings.SettingsReveal
 import com.emanuel5014.trainable.ui.screens.settings.SettingsRow
 import com.emanuel5014.trainable.ui.screens.settings.SettingsToggleRow
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import com.emanuel5014.trainable.ui.screens.settings.settingsColors
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.firstOrNull
@@ -154,12 +156,12 @@ fun ExercisesContent(
                 SettingsNest(open = mediaEnabled, parent = {
                     SettingsToggleRow(
                         stringResource(Res.string.exercise_media_show), mediaEnabled, controller::setMediaEnabled, icon = Icons.Rounded.Image,
-                        description = stringResource(Res.string.exercise_media_desc)
+                        description = stringResource(Res.string.exercise_media_desc), modifier = Modifier.settingsTarget(SettingKey.ExerciseMedia)
                     )
                 }) {
                     SettingsToggleRow(
                         stringResource(Res.string.exercise_media_large), largePreview, controller::setLargePreview, nested = true,
-                        description = stringResource(Res.string.exercise_media_large_desc)
+                        description = stringResource(Res.string.exercise_media_large_desc), modifier = Modifier.settingsTarget(SettingKey.LargePreview)
                     )
                 }
             }
@@ -168,14 +170,17 @@ fun ExercisesContent(
             SettingsCard(Modifier.padding(top = 16.dp)) {
                 SettingsToggleRow(
                     stringResource(Res.string.editable_preset_exercises), editablePresets, controller::setEditablePresetExercises, icon = Icons.Rounded.Edit,
-                    description = stringResource(Res.string.editable_preset_exercises_desc)
+                    description = stringResource(Res.string.editable_preset_exercises_desc), modifier = Modifier.settingsTarget(SettingKey.EditablePresets)
                 )
                 SettingsReveal(editablePresets) {
-                    SettingsRow(stringResource(Res.string.reset_exercise_names), icon = Icons.Rounded.RestartAlt, danger = true, onClick = { window = ExercisesWindow.ResetNames })
+                    SettingsRow(
+                        stringResource(Res.string.reset_exercise_names), Modifier.settingsTarget(SettingKey.ResetExerciseNames), icon = Icons.Rounded.RestartAlt,
+                        danger = true, onClick = { window = ExercisesWindow.ResetNames }
+                    )
                 }
                 SettingsRow(
                     stringResource(Res.string.custom_categories), icon = Icons.Rounded.Category, description = stringResource(Res.string.custom_categories_desc),
-                    onClick = { window = ExercisesWindow.Categories }
+                    onClick = { window = ExercisesWindow.Categories }, modifier = Modifier.settingsTarget(SettingKey.CustomCategories)
                 )
             }
         }

@@ -87,6 +87,13 @@ import com.emanuel5014.trainable.ui.redesign.RedesignCard
 import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
 import com.emanuel5014.trainable.ui.redesign.TypeValueDialog
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingsPlace
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingsSearchResults
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingsSearchSource
+import com.emanuel5014.trainable.ui.screens.settings.search.rememberSettingsSearchState
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsPanelTarget
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import com.emanuel5014.trainable.ui.util.DateFormatter
 import com.emanuel5014.trainable.ui.util.shortDayName
 import kotlinx.datetime.DayOfWeek
@@ -104,6 +111,8 @@ fun SettingsContent(
     /** Settings › Profile: avatar, nickname and the membership card's look. */
     onNavigateToProfile: () -> Unit,
     onNavigateToNotificationSettings: () -> Unit,
+    /** What the search needs to know from the platform, and the rows only it has. */
+    searchSource: SettingsSearchSource,
     /** The first section, named in grey beside the title. */
     onOpenDashboard: () -> Unit = {},
     /** The language row: choosing one restarts the Android app and redraws the iOS one. */
@@ -114,6 +123,7 @@ fun SettingsContent(
     scrollState: ScrollState = rememberScrollState(),
     aiDescription: StringResource = Res.string.ai_settings_desc
 ) {
+    val search = rememberSettingsSearchState()
     SettingsSectionPage(
         title = stringResource(Res.string.nav_settings),
         eyebrow = "Trainable",
@@ -121,11 +131,25 @@ fun SettingsContent(
         onNext = onOpenDashboard,
         scroll = scrollState,
         bottom = navBarBottomClearance(),
-        snackbarHost = snackbarHost
+        snackbarHost = snackbarHost,
+        search = search,
+        results = { progress, frame ->
+            SettingsSearchResults(search, progress, state, searchSource, scrollState, frame) { page ->
+                when (page) {
+                    SettingsPlace.Home -> Unit
+                    SettingsPlace.Profile -> onNavigateToProfile()
+                    SettingsPlace.Workout -> onNavigateToWorkoutSettings()
+                    SettingsPlace.Exercises -> onNavigateToExercises()
+                    SettingsPlace.Ai -> onNavigateToAiSettings()
+                    SettingsPlace.Appearance -> onNavigateToPersonalizationSettings()
+                    SettingsPlace.Notifications -> onNavigateToNotificationSettings()
+                }
+            }
+        }
     ) {
         ProfileGroup(state, onNavigateToProfile)
         PreferencesGroup(
-            state, languageRow, aiDescription,
+            state, languageRow, aiDescription, guided = !search.open,
             onWorkout = onNavigateToWorkoutSettings,
             onExercises = onNavigateToExercises,
             onAi = onNavigateToAiSettings,
@@ -148,7 +172,7 @@ private fun ProfileGroup(state: SettingsState, onOpen: () -> Unit) {
     val photo = rememberProfilePhoto(ProfilePhoto.Avatar, if (look.avatar == AvatarStyle.Photo) look.avatarPhoto else 0L)
     SettingsGroup(stringResource(Res.string.profile)) {
         RedesignCard(
-            body = colors.cardHigh, modifier = Modifier.fillMaxWidth(), radius = 28.dp,
+            body = colors.cardHigh, modifier = Modifier.settingsPanelTarget(SettingKey.ProfilePage).fillMaxWidth(), radius = 28.dp,
             contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 10.dp, bottom = 12.dp), onClick = onOpen
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -176,6 +200,8 @@ private fun PreferencesGroup(
     state: SettingsState,
     languageRow: @Composable () -> Unit,
     aiDescription: StringResource,
+    /** The guide may point at a row: not at one hidden behind the search. */
+    guided: Boolean,
     onWorkout: () -> Unit,
     onExercises: () -> Unit,
     onAi: () -> Unit,
@@ -195,7 +221,8 @@ private fun PreferencesGroup(
         SettingsCard {
             SettingsRow(
                 stringResource(Res.string.weight_unit), icon = Icons.Rounded.Scale, description = stringResource(Res.string.weight_unit_desc),
-                trailing = { SettingsMiniSwitch(listOf("kg" to "kg", "lb" to "lb"), weightUnit, state::setWeightUnit) }
+                trailing = { SettingsMiniSwitch(listOf("kg" to "kg", "lb" to "lb"), weightUnit, state::setWeightUnit) },
+                modifier = Modifier.settingsTarget(SettingKey.WeightUnit)
             )
             // Distances stay stored in km: this only changes what is shown and typed
             SettingsRow(
@@ -205,13 +232,19 @@ private fun PreferencesGroup(
                         listOf("km" to "km", "mi" to stringResource(Res.string.mi)), distanceUnit, state::setDistanceUnit,
                         spoken = listOf(stringResource(Res.string.kilometers), stringResource(Res.string.miles))
                     )
-                }
+                }, modifier = Modifier.settingsTarget(SettingKey.DistanceUnit)
             )
-            SettingsRow(goalTitle, icon = Icons.Rounded.Flag, description = stringResource(Res.string.target_workouts), belowWide = true) {
+            SettingsRow(
+                goalTitle, Modifier.settingsTarget(SettingKey.WeeklyGoal), icon = Icons.Rounded.Flag, description = stringResource(Res.string.target_workouts),
+                belowWide = true
+            ) {
                 NumberStrip(weeklyGoal, 1..WeeklyGoal.MAX, state::setWeeklyGoal, goalTitle, colors, onType = { typeGoal = true })
             }
             // Where the weekly goal count starts again: the language's day unless the user picks one
-            SettingsRow(stringResource(Res.string.week_start_title), icon = Icons.Rounded.CalendarMonth, description = stringResource(Res.string.week_start_desc)) {
+            SettingsRow(
+                stringResource(Res.string.week_start_title), icon = Icons.Rounded.CalendarMonth, description = stringResource(Res.string.week_start_desc),
+                modifier = Modifier.settingsTarget(SettingKey.WeekStart)
+            ) {
                 RedesignSwitch(
                     listOf(
                         0 to stringResource(Res.string.week_start_auto), 1 to shortDayName(DayOfWeek.MONDAY), 7 to shortDayName(DayOfWeek.SUNDAY)
@@ -221,31 +254,36 @@ private fun PreferencesGroup(
             }
             SettingsToggleRow(
                 stringResource(Res.string.tactile_feedback), hapticEnabled, state::setHapticEnabled,
-                icon = Icons.Rounded.Vibration, description = stringResource(Res.string.tactile_feedback_desc)
+                icon = Icons.Rounded.Vibration, description = stringResource(Res.string.tactile_feedback_desc),
+                modifier = Modifier.settingsTarget(SettingKey.Haptics)
             )
-            languageRow()
+            Box(Modifier.settingsTarget(SettingKey.Language)) { languageRow() }
             SettingsToggleRow(
                 stringResource(Res.string.swipe_actions), swipeActionsEnabled, state::setSwipeActionsEnabled,
-                icon = Icons.Rounded.Swipe, description = stringResource(Res.string.swipe_actions_desc)
+                icon = Icons.Rounded.Swipe, description = stringResource(Res.string.swipe_actions_desc),
+                modifier = Modifier.settingsTarget(SettingKey.SwipeActions)
             )
             SettingsRow(
-                stringResource(Res.string.workout_settings), Modifier.guideAnchor(GuideTip.SettingsWorkout), icon = Icons.Rounded.Timer,
-                description = stringResource(Res.string.workout_settings_desc), onClick = onWorkout
+                stringResource(Res.string.workout_settings), Modifier.guideAnchor(GuideTip.SettingsWorkout, enabled = guided).settingsTarget(SettingKey.WorkoutPage),
+                icon = Icons.Rounded.Timer, description = stringResource(Res.string.workout_settings_desc), onClick = onWorkout
             )
             SettingsRow(
-                stringResource(Res.string.exercises_title), Modifier.guideAnchor(GuideTip.SettingsExercises), icon = Icons.Rounded.Collections,
-                description = stringResource(Res.string.exercises_manage_desc), onClick = onExercises
+                stringResource(Res.string.exercises_title), Modifier.guideAnchor(GuideTip.SettingsExercises, enabled = guided).settingsTarget(SettingKey.ExercisesPage),
+                icon = Icons.Rounded.Collections, description = stringResource(Res.string.exercises_manage_desc), onClick = onExercises
             )
             SettingsRow(
-                stringResource(Res.string.ai_section_title), icon = Icons.Rounded.DocumentScanner, description = stringResource(aiDescription), onClick = onAi
+                stringResource(Res.string.ai_section_title), icon = Icons.Rounded.DocumentScanner, description = stringResource(aiDescription), onClick = onAi,
+                modifier = Modifier.settingsTarget(SettingKey.AiPage)
             )
             SettingsRow(
                 stringResource(Res.string.personalization_title), icon = Icons.Rounded.Palette,
-                description = stringResource(Res.string.personalization_desc), onClick = onPersonalization
+                description = stringResource(Res.string.personalization_desc), onClick = onPersonalization,
+                modifier = Modifier.settingsTarget(SettingKey.AppearancePage)
             )
             SettingsRow(
                 stringResource(Res.string.notifications_title), icon = Icons.Rounded.Notifications,
-                description = stringResource(Res.string.notifications_settings_desc), onClick = onNotifications
+                description = stringResource(Res.string.notifications_settings_desc), onClick = onNotifications,
+                modifier = Modifier.settingsTarget(SettingKey.NotificationsPage)
             )
         }
     }

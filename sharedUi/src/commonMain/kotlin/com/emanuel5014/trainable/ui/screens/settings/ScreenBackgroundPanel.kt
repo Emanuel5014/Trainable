@@ -63,6 +63,9 @@ import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.pressShrink
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsPanelTarget
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
@@ -80,7 +83,7 @@ internal fun ScreenBackgroundPanel(
     onPhotoSaved: (stamp: Long) -> Unit,
     /** The background as it would be with what is under the finger. */
     onLive: (ScreenBackground) -> Unit
-) = SettingsPanel {
+) = SettingsPanel(Modifier.settingsPanelTarget(SettingKey.Background)) {
     val colors = settingsColors()
     val photo = rememberProfilePhoto(ProfilePhoto.Background, background.photo)
     val choosePhoto = rememberProfilePhotoChooser(ProfilePhoto.Background, onPhotoSaved)
@@ -106,21 +109,29 @@ internal fun ScreenBackgroundPanel(
     }
     val drawn = background.style != ScreenBackgroundStyle.None
     Box(Modifier.fillMaxWidth().height(1.dp).background(colors.separator))
-    BackgroundAmount(stringResource(Res.string.screen_background_intensity), background.intensity, drawn, { onLive(background.copy(intensity = it)) }, onIntensityChange)
+    BackgroundAmount(
+        stringResource(Res.string.screen_background_intensity), background.intensity, drawn, { onLive(background.copy(intensity = it)) }, onIntensityChange,
+        Modifier.settingsTarget(SettingKey.BackgroundIntensity, corner = 16.dp, inset = (-8).dp)
+    )
     // In steps: each is a picture of its own, kept so that going back to it costs nothing
-    BackgroundAmount(stringResource(Res.string.screen_background_blur), background.blur, drawn, { onLive(background.copy(blur = it)) }, onBlurChange)
+    BackgroundAmount(
+        stringResource(Res.string.screen_background_blur), background.blur, drawn, { onLive(background.copy(blur = it)) }, onBlurChange,
+        Modifier.settingsTarget(SettingKey.BackgroundBlur, corner = 16.dp, inset = (-8).dp)
+    )
 }
 
 /** How much of something the background has, by twentieths: shown while it is slid ([onSlide]), kept once the finger leaves. */
 @Composable
-private fun BackgroundAmount(name: String, value: Float, enabled: Boolean, onSlide: (Float) -> Unit, onChange: (Float) -> Unit) {
+private fun BackgroundAmount(
+    name: String, value: Float, enabled: Boolean, onSlide: (Float) -> Unit, onChange: (Float) -> Unit, modifier: Modifier = Modifier
+) {
     val colors = settingsColors()
     var dragged by remember { mutableStateOf<Float?>(null) }
     // Until the value written comes back, the knob stays where the finger left it
     LaunchedEffect(value) { dragged = null }
     val shown = dragged ?: value
     val percent = "${(shown * 100).roundToInt()}%"
-    Column(Modifier.alpha(if (enabled) 1f else 0.4f)) {
+    Column(modifier.alpha(if (enabled) 1f else 0.4f)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(name, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)
             RowValue(percent)

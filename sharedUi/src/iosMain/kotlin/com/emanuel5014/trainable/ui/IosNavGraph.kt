@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui
 
+import com.emanuel5014.trainable.data.ai.IosLocalAiDevice
 import com.emanuel5014.trainable.data.remote.ReleaseNoteItem
 import com.emanuel5014.trainable.ui.guide.guideCover
 import androidx.compose.animation.AnimatedVisibility
@@ -28,6 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingNeed
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingsSearchSource
 import platform.Foundation.NSBundle
 import com.emanuel5014.trainable.ui.screens.settings.AboutSettingsSection
 import com.emanuel5014.trainable.ui.screens.settings.DonorsContent
@@ -361,6 +364,7 @@ private fun IosSettingsTab(navController: NavHostController, onOpenDashboard: ()
     val versionName = remember { NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "" }
     val scope = rememberCoroutineScope()
     val state = remember { SettingsState(IosAppGraph.users, IosAppGraph.preferences, scope) }
+    val language = com.emanuel5014.trainable.platform.IosAppLocale.language()
     SettingsContent(
         state = state,
         onNavigateToWorkoutSettings = { navController.navigate(WorkoutSettings) },
@@ -369,6 +373,15 @@ private fun IosSettingsTab(navController: NavHostController, onOpenDashboard: ()
         onNavigateToPersonalizationSettings = { navController.navigate(PersonalizationSettings) },
         onNavigateToProfile = { navController.navigate(ProfileSettings) },
         onNavigateToNotificationSettings = { navController.navigate(NotificationSettings) },
+        searchSource = remember(language) {
+            SettingsSearchSource(
+                language = language,
+                has = buildSet {
+                    if (IosLocalAiDevice.isSupported) add(SettingNeed.LocalModel)
+                    if (IosWorkoutKeepAwakeBridge.isSupported) add(SettingNeed.KeepAwake)
+                }
+            )
+        },
         onOpenDashboard = onOpenDashboard,
         languageRow = { IosLanguageSetting() },
         platformSections = { IosDataSection(onNavigateToImportHistory = { navController.navigate(ImportHistory) }) },
@@ -376,7 +389,7 @@ private fun IosSettingsTab(navController: NavHostController, onOpenDashboard: ()
             AboutSettingsSection(
                 versionName = versionName,
                 platform = ReleaseNoteItem.PLATFORM_IOS,
-                language = com.emanuel5014.trainable.platform.IosAppLocale.language(),
+                language = language,
                 onOpenUrl = { uriHandler.openUri(it) },
                 onNavigateToDonors = { navController.navigate(Donors) },
                 authorHeart = authorHeart

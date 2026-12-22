@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import androidx.compose.ui.Modifier
 import com.emanuel5014.trainable.ui.components.shared.message
 import com.emanuel5014.trainable.ui.components.shared.rememberModelPicker
 import com.emanuel5014.trainable.R
@@ -13,6 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.emanuel5014.trainable.data.ai.AiModelVariant
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 
 /** Settings › AI with Android's on-device model (Gemma E2B or E4B) and the phone's metrics while it runs. */
 @Composable
@@ -60,7 +63,8 @@ fun AiSettingsScreen(
                 // The phone's metrics only mean something where the on-device model can run
                 SettingsToggleRow(
                     stringResource(R.string.ai_resource_analytics_toggle), analytics, { viewModel.setAiResourceAnalyticsEnabled(it) },
-                    icon = Icons.Rounded.Analytics, description = stringResource(R.string.ai_resource_analytics_desc)
+                    icon = Icons.Rounded.Analytics, description = stringResource(R.string.ai_resource_analytics_desc),
+                    modifier = Modifier.settingsTarget(SettingKey.AiAnalytics)
                 )
             }
         }

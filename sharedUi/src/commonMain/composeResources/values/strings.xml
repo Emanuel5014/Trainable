@@ -16,6 +16,9 @@
     <string name="months_3">3 Months</string>
     <string name="months_6">6 Months</string>
     <string name="nav_settings">Settings</string>
+    <string name="settings_search">Search settings</string>
+    <string name="settings_search_none">No setting found</string>
+    <string name="settings_search_none_text">Nothing matches "%1$s". Try another word.</string>
     <string name="no_active_routines_message">No active routines. Go to Routines to create one.</string>
     <string name="quick_renewal">Quick Renewal</string>
     <string name="quick_workout">QUICK WORKOUT</string>

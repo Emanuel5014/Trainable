@@ -113,6 +113,9 @@ import com.emanuel5014.trainable.ui.redesign.pressShrink
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingsTarget
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import com.emanuel5014.trainable.ui.theme.AppColorSchemes
 import com.emanuel5014.trainable.ui.theme.MonolithicPrimary
 import com.emanuel5014.trainable.ui.theme.fromHSV
@@ -276,11 +279,12 @@ private fun AdvancedColors(theme: ThemeSettings, onThemeChange: (ThemeSettings) 
     val colors = settingsColors()
     val current by rememberUpdatedState(theme)
     val manual = theme.secondaryHue != null || theme.tertiaryHue != null
-    var open by remember { mutableStateOf(manual || theme.neutralTint != null) }
+    var open by remember { mutableStateOf(manual || theme.neutralTint != null || SettingsTarget.wanted == SettingKey.AdvancedColors) }
     val turn by animateFloatAsState(if (open) 180f else 0f, tween(RedesignMotion.OPEN, easing = RedesignMotion.Smooth), label = "chevron")
     val primaryHue = Color(theme.customSeed ?: 0).toHSV()[0]
     Row(
-        Modifier.fillMaxWidth().redesignButton(RoundedCornerShape(26.dp), colors.track) { open = !open }.heightIn(min = 52.dp)
+        Modifier.settingsTarget(SettingKey.AdvancedColors, corner = 26.dp, inset = 0.dp).fillMaxWidth()
+            .redesignButton(RoundedCornerShape(26.dp), colors.track) { open = !open }.heightIn(min = 52.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -336,25 +340,27 @@ private fun AdvancedColors(theme: ThemeSettings, onThemeChange: (ThemeSettings) 
 private fun SavedThemes(theme: ThemeSettings, seed: Int, onThemeChange: (ThemeSettings) -> Unit) {
     val colors = settingsColors()
     val nextName = stringResource(Res.string.theme_saved_name, theme.saved.size + 1)
-    PickerLabel(stringResource(Res.string.theme_saved))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        theme.saved.forEachIndexed { index, saved ->
-            val remove = stringResource(Res.string.theme_saved_remove, saved.name)
-            Row(
-                Modifier.redesignButton(CircleShape, colors.track) { onThemeChange(theme.applying(saved)) }.padding(start = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(Modifier.size(24.dp).background(Color(saved.seed), CircleShape))
-                Text(saved.name, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = colors.on, modifier = Modifier.padding(start = 8.dp))
-                Box(
-                    Modifier.size(40.dp).redesignPress(role = Role.Button) { onThemeChange(theme.copy(saved = theme.saved.filterIndexed { i, _ -> i != index })) },
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Rounded.Close, contentDescription = remove, tint = colors.onVariant, modifier = Modifier.size(16.dp)) }
+    Column(Modifier.settingsTarget(SettingKey.SavedThemes, corner = 16.dp, inset = (-8).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PickerLabel(stringResource(Res.string.theme_saved))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            theme.saved.forEachIndexed { index, saved ->
+                val remove = stringResource(Res.string.theme_saved_remove, saved.name)
+                Row(
+                    Modifier.redesignButton(CircleShape, colors.track) { onThemeChange(theme.applying(saved)) }.padding(start = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(24.dp).background(Color(saved.seed), CircleShape))
+                    Text(saved.name, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = colors.on, modifier = Modifier.padding(start = 8.dp))
+                    Box(
+                        Modifier.size(40.dp).redesignPress(role = Role.Button) { onThemeChange(theme.copy(saved = theme.saved.filterIndexed { i, _ -> i != index })) },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Rounded.Close, contentDescription = remove, tint = colors.onVariant, modifier = Modifier.size(16.dp)) }
+                }
             }
-        }
-        SheetButton(stringResource(Res.string.theme_save), colors, icon = Icons.Rounded.Add, height = 40.dp) {
-            val saved = SavedTheme(nextName, seed, theme.style, theme.secondaryHue, theme.tertiaryHue, theme.neutralTint)
-            onThemeChange(theme.copy(saved = theme.saved + saved))
+            SheetButton(stringResource(Res.string.theme_save), colors, icon = Icons.Rounded.Add, height = 40.dp) {
+                val saved = SavedTheme(nextName, seed, theme.style, theme.secondaryHue, theme.tertiaryHue, theme.neutralTint)
+                onThemeChange(theme.copy(saved = theme.saved + saved))
+            }
         }
     }
 }

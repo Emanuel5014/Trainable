@@ -61,6 +61,8 @@ import com.emanuel5014.trainable.sharedui.resources.theme_source_photo
 import com.emanuel5014.trainable.ui.redesign.ColorSlider
 import com.emanuel5014.trainable.ui.redesign.pressShrink
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsPanelTarget
 import com.emanuel5014.trainable.ui.theme.fromHSV
 import com.emanuel5014.trainable.ui.theme.ritmoGradient
 import com.emanuel5014.trainable.ui.theme.toHSV
@@ -104,7 +106,7 @@ internal fun RitmoColorPanel(theme: ThemeSettings, onThemeChange: (ThemeSettings
     // The colours of a photo can be taken as the start of one's own: the editor then opens on them
     var editing by remember { mutableStateOf(false) }
     val ofPhoto = !editing && theme.ritmoOfPhoto
-    SettingsPanel {
+    SettingsPanel(Modifier.settingsPanelTarget(SettingKey.Color)) {
         PickerHeader(stringResource(Res.string.theme_section_color), stringResource(if (ofPhoto) Res.string.theme_source_photo else theme.ritmoPalette.label()))
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {

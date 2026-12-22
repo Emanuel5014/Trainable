@@ -87,6 +87,9 @@ import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsPanelTarget
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import kotlinx.coroutines.flow.merge
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -129,17 +132,17 @@ fun ProfileSettingsContent(onNavigateBack: () -> Unit, state: SettingsState) {
             color = LocalSettingsLook.current?.note ?: colors.onVariant, modifier = Modifier.padding(horizontal = 4.dp)
         )
         MembershipCard(look = look, name = shownName, expiryMillis = expiry, avatarPhoto = avatarPhoto, cardPhoto = cardPhoto)
-        SettingsPanel {
+        SettingsPanel(Modifier.settingsPanelTarget(SettingKey.ProfilePhoto)) {
             PickerLabel(stringResource(Res.string.profile_photo))
             PhotoSection(look, shownName, avatarPhoto, colors, onChoose = chooseAvatar, onStyle = state::setAvatarStyle)
         }
-        SettingsPanel(spacing = 10.dp) {
+        SettingsPanel(Modifier.settingsPanelTarget(SettingKey.Nickname), spacing = 10.dp) {
             NicknameSection(nickname.orEmpty(), colors) { typed ->
                 nickname = typed
                 typed.trim().takeIf { it.isNotEmpty() && it != user?.username }?.let(state::updateUsername)
             }
         }
-        SettingsPanel {
+        SettingsPanel(Modifier.settingsPanelTarget(SettingKey.CardBackground)) {
             PickerLabel(stringResource(Res.string.card_background))
             DecorationRow(look = look, expiry = expiry, cardPhoto = cardPhoto, colors = colors) { decoration ->
                 if (decoration == CardDecoration.Photo && cardPhoto == null) chooseCard() else state.setCardDecoration(decoration)
@@ -148,7 +151,7 @@ fun ProfileSettingsContent(onNavigateBack: () -> Unit, state: SettingsState) {
                 SheetButton(stringResource(Res.string.profile_change_photo), colors, icon = Icons.Rounded.AddPhotoAlternate, onClick = chooseCard)
             }
         }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(Modifier.settingsTarget(SettingKey.ProfileReset, inset = 0.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
             SheetButton(stringResource(Res.string.profile_reset), colors, icon = Icons.Rounded.RestartAlt, danger = true) { confirmReset = true }
         }
     }

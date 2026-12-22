@@ -44,6 +44,8 @@ import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
 import com.emanuel5014.trainable.ui.redesign.RedesignMenuAction
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -64,7 +66,7 @@ internal fun AiProvidersSection(
     val colors = settingsColors()
     var editor by remember { mutableStateOf<EditorTarget?>(null) }
     var deleteTarget by remember { mutableStateOf<ProviderRow?>(null) }
-    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).selectableGroup()) {
+    Column(Modifier.settingsTarget(SettingKey.AiProviders).fillMaxWidth().padding(bottom = 12.dp).selectableGroup()) {
         Text(
             stringResource(Res.string.ai_where_title), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp).semantics { heading() }

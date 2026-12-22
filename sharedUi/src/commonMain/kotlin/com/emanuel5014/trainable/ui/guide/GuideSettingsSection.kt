@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.guide_settings_first_steps
 import com.emanuel5014.trainable.sharedui.resources.guide_settings_first_steps_desc
@@ -22,6 +23,8 @@ import com.emanuel5014.trainable.ui.screens.settings.SettingsCard
 import com.emanuel5014.trainable.ui.screens.settings.SettingsGroup
 import com.emanuel5014.trainable.ui.screens.settings.SettingsRow
 import com.emanuel5014.trainable.ui.screens.settings.SettingsToggleRow
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -39,11 +42,13 @@ fun GuideSettingsSection() {
         SettingsCard {
             SettingsToggleRow(
                 stringResource(Res.string.guide_settings_tips), tips, guide::setTipsEnabled,
-                icon = Icons.Rounded.TipsAndUpdates, description = stringResource(Res.string.guide_settings_tips_desc)
+                icon = Icons.Rounded.TipsAndUpdates, description = stringResource(Res.string.guide_settings_tips_desc),
+                modifier = Modifier.settingsTarget(SettingKey.GuideTips)
             )
             SettingsToggleRow(
                 stringResource(Res.string.guide_settings_first_steps), firstSteps, guide::setFirstStepsEnabled,
-                icon = Icons.Rounded.Checklist, description = stringResource(Res.string.guide_settings_first_steps_desc)
+                icon = Icons.Rounded.Checklist, description = stringResource(Res.string.guide_settings_first_steps_desc),
+                modifier = Modifier.settingsTarget(SettingKey.GuideFirstSteps)
             )
             SettingsRow(
                 stringResource(Res.string.guide_settings_restart), icon = Icons.Rounded.Replay,
@@ -51,7 +56,7 @@ fun GuideSettingsSection() {
                 onClick = {
                     guide.restart()
                     showMessage(restarted)
-                }
+                }, modifier = Modifier.settingsTarget(SettingKey.GuideRestart)
             )
         }
     }

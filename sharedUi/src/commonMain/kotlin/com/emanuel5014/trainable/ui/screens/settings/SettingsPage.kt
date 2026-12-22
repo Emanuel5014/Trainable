@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +24,9 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -58,8 +64,16 @@ import com.emanuel5014.trainable.ui.redesign.SectionTopBar
 import com.emanuel5014.trainable.ui.redesign.TopBarProgress
 import com.emanuel5014.trainable.ui.redesign.TopBarVeil
 import com.emanuel5014.trainable.ui.redesign.pivotBackground
+import com.emanuel5014.trainable.ui.redesign.pivotItem
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.redesign.rememberSectionLook
+import com.emanuel5014.trainable.ui.screens.settings.search.LocalSettingsFrame
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingsFrame
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingsSearchBody
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingsSearchEffects
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingsSearchField
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingsSearchState
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsSearchProgress
 import org.jetbrains.compose.resources.stringResource
 
 /** What the user wants behind the pages, for those with no state of their own to read it from. */
@@ -74,13 +88,21 @@ private fun PageFrame(
     look: SectionLook,
     bar: TopBarProgress,
     top: Dp,
+    /** What the bottom of the screen covers. */
+    bottom: Dp,
+    /** Where the rows of the page can be seen, for the one the search asks for. */
+    frame: SettingsFrame,
     sections: Boolean,
     topBar: @Composable (Modifier) -> Unit,
     footer: (@Composable () -> Unit)?,
     veilFade: Dp = 28.dp,
     content: @Composable () -> Unit
 ) {
-    Box(Modifier.fillMaxSize()) {
+    with(LocalDensity.current) {
+        frame.top = (top + Redesign.TopBarHeight + 16.dp).toPx()
+        frame.bottom = (bottom + 16.dp).toPx()
+    }
+    Box(Modifier.fillMaxSize().onPlaced { frame.viewport = it }) {
         ScreenBackgroundLayer(
             background = look.background,
             colors = look.colors,
@@ -91,6 +113,7 @@ private fun PageFrame(
         CompositionLocalProvider(
             LocalCardGlass provides look.cardGlass,
             LocalSettingsLook provides look,
+            LocalSettingsFrame provides frame,
             LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)
         ) {
             content()
@@ -111,27 +134,39 @@ fun SettingsSectionPage(
     scroll: ScrollState,
     bottom: Dp,
     snackbarHost: @Composable () -> Unit,
+    search: SettingsSearchState,
+    /** What the search found, given how open it is and where the page is. */
+    results: @Composable (State<Float>, SettingsFrame) -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val look = rememberSectionLook(LocalScreenBackground.current)
     val density = LocalDensity.current
     val bar = remember(density, scroll) { TopBarProgress { with(density) { scroll.value.toDp().value } } }
+    val frame = remember(scroll) { SettingsFrame(scroll, collects = true) }
+    val searching = settingsSearchProgress(search)
+    SettingsSearchEffects(search, searching, scroll, frame)
     // The tab's bar and the pill of the workout in progress float over this page: what it says goes over them too
     Scaffold(containerColor = Color.Transparent, snackbarHost = { Box(Modifier.padding(bottom = bottom)) { snackbarHost() } }) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
-        PageFrame(look, bar, top, sections = true, footer = null, topBar = { modifier ->
+        val end = paddingValues.calculateBottomPadding() + bottom
+        // Under the bar the open search stays still: the content goes behind the two of them
+        PageFrame(look, bar, top, end, frame, sections = true, footer = null, veilFade = if (search.open) 4.dp else 28.dp, topBar = { modifier ->
             SectionTopBar(title, { bar.smallTitle }, look.colors, modifier) {}
         }) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .onSizeChanged { search.pageHeight = it.height }
                     .verticalScroll(scroll)
                     .padding(horizontal = Redesign.Margin)
-                    .padding(top = top + Redesign.TopBarHeight + 12.dp, bottom = paddingValues.calculateBottomPadding() + bottom),
-                verticalArrangement = Arrangement.spacedBy(GroupGap)
+                    .padding(top = top + Redesign.TopBarHeight + 12.dp)
             ) {
                 SectionHeader(eyebrow, title, next, onNext, look.colors, bar)
-                content()
+                Spacer(Modifier.height(GroupGap))
+                SettingsSearchField(search, searching, Modifier.staysUnderBar(scroll, enabled = search.open).pivotItem())
+                SettingsSearchBody(search, searching, bar = top + Redesign.TopBarHeight, results = { results(searching, frame) }) {
+                    Column(Modifier.fillMaxWidth().padding(top = GroupGap, bottom = end), verticalArrangement = Arrangement.spacedBy(GroupGap), content = content)
+                }
             }
         }
     }
@@ -158,16 +193,19 @@ fun SettingsPage(
     val bar = remember(density, scroll) { TopBarProgress { with(density) { scroll.value.toDp().value } } }
     Scaffold(containerColor = look.colors.page, snackbarHost = snackbarHost) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
-        PageFrame(look, bar, top, sections = false, veilFade = veilFade, footer = floating?.let { { Floating(paddingValues.calculateBottomPadding(), it) } }, topBar = { modifier ->
-            RedesignText { PageTopBar(title, { bar.smallTitle }, look.colors, modifier, onBack = onBack, actions = actions) }
-        }) {
+        val bottom = paddingValues.calculateBottomPadding()
+        PageFrame(
+            look, bar, top, bottom, remember(scroll) { SettingsFrame(scroll) }, sections = false, veilFade = veilFade,
+            footer = floating?.let { { Floating(bottom, it) } },
+            topBar = { modifier -> RedesignText { PageTopBar(title, { bar.smallTitle }, look.colors, modifier, onBack = onBack, actions = actions) } }
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .imePadding()
                     .verticalScroll(scroll)
                     .padding(horizontal = Redesign.Margin)
-                    .padding(top = top + Redesign.TopBarHeight + 12.dp, bottom = paddingValues.calculateBottomPadding() + if (floating == null) 32.dp else 96.dp),
+                    .padding(top = top + Redesign.TopBarHeight + 12.dp, bottom = bottom + if (floating == null) 32.dp else 96.dp),
                 verticalArrangement = Arrangement.spacedBy(GroupGap)
             ) {
                 PageHeader(eyebrow, title, look.colors, bar, subtitle = subtitle)
@@ -185,9 +223,15 @@ fun SettingsPage(
 fun Modifier.staysUnderBar(scroll: ScrollState, enabled: Boolean): Modifier {
     val page = (LocalSettingsLook.current?.colors ?: rememberRedesignColors()).page
     val at = remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    val frame = LocalSettingsFrame.current
+    SideEffect { if (!enabled) frame?.pinned = 0f }
     // The page starts 12 under the bar's row; stopped, it stays 8 under it, where the bar's veil ends
     fun GraphicsLayerScope.over() = if (enabled) (scroll.value - at.floatValue - 4.dp.toPx()).coerceAtLeast(0f) else 0f
-    return onPlaced { at.floatValue = it.positionInParent().y }
+    return onPlaced {
+        at.floatValue = it.positionInParent().y
+        // A row the search asks for has to stop under this
+        frame?.pinned = if (enabled) it.size.height.toFloat() else 0f
+    }
         .zIndex(1f)
         .graphicsLayer { translationY = over() }
         .drawBehind {
@@ -237,9 +281,15 @@ fun SettingsListPage(
     Scaffold(containerColor = look.colors.page, snackbarHost = snackbarHost) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
         val bottom = paddingValues.calculateBottomPadding()
-        PageFrame(look, bar, top, sections = false, footer = footer?.let { { it(bottom) } } ?: floating?.let { { Floating(bottom, it) } }, topBar = { modifier ->
-            RedesignText { PageTopBar(title, { bar.smallTitle }, look.colors, modifier, onBack = onBack, cancels = cancels, actions = actions) }
-        }) {
+        val frame = remember(state) { SettingsFrame(state) }
+        LaunchedEffect(frame) { frame.lookFurther() }
+        PageFrame(
+            look, bar, top, bottom + footerHeight, frame, sections = false,
+            footer = footer?.let { { it(bottom) } } ?: floating?.let { { Floating(bottom, it) } },
+            topBar = { modifier ->
+                RedesignText { PageTopBar(title, { bar.smallTitle }, look.colors, modifier, onBack = onBack, cancels = cancels, actions = actions) }
+            }
+        ) {
             LazyColumn(
                 state = state,
                 userScrollEnabled = scrolls,

@@ -16,6 +16,9 @@
     <string name="months_3">3 Meses</string>
     <string name="months_6">6 Meses</string>
     <string name="nav_settings">Ajustes</string>
+    <string name="settings_search">Buscar en los ajustes</string>
+    <string name="settings_search_none">No se encontró ningún ajuste</string>
+    <string name="settings_search_none_text">Nada coincide con "%1$s". Prueba con otra palabra.</string>
     <string name="no_active_routines_message">No hay rutinas activas. Ve a Rutinas para crear una.</string>
     <string name="quick_renewal">Renovación Rápida</string>
     <string name="quick_workout">ENTRENAMIENTO RÁPIDO</string>

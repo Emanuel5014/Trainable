@@ -16,6 +16,9 @@
     <string name="months_3">3 Mesi</string>
     <string name="months_6">6 Mesi</string>
     <string name="nav_settings">Impostazioni</string>
+    <string name="settings_search">Cerca nelle impostazioni</string>
+    <string name="settings_search_none">Nessuna impostazione trovata</string>
+    <string name="settings_search_none_text">Niente corrisponde a "%1$s". Prova con un'altra parola.</string>
     <string name="no_active_routines_message">Nessuna scheda attiva. Vai su Schede per crearne una.</string>
     <string name="quick_renewal">Rinnovo rapido</string>
     <string name="quick_workout">ALLENAMENTO VELOCE</string>

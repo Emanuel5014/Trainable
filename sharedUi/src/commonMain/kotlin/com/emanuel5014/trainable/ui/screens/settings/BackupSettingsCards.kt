@@ -130,6 +130,8 @@ import com.emanuel5014.trainable.ui.redesign.SheetTitle
 import com.emanuel5014.trainable.ui.redesign.StripTitle
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -238,12 +240,13 @@ private fun LocalBackupCard(state: BackupSettingsUiState, actions: BackupSetting
         stringResource(Res.string.auto_backup), state.autoBackupEnabled,
         onCheckedChange = { on -> if (on) onSetup() else actions.setAutoBackupEnabled(false) },
         icon = Icons.Rounded.Backup,
-        description = if (state.autoBackupEnabled) stringResource(Res.string.backup_enabled, state.autoBackupFrequency) else stringResource(Res.string.backup_disabled)
+        description = if (state.autoBackupEnabled) stringResource(Res.string.backup_enabled, state.autoBackupFrequency) else stringResource(Res.string.backup_disabled),
+        modifier = Modifier.settingsTarget(SettingKey.AutoBackup)
     )
     SettingsReveal(state.autoBackupEnabled) {
         SettingsRow(
             stringResource(Res.string.storage_location), icon = Icons.Rounded.Folder, description = state.autoBackupFolderLabel.orEmpty(),
-            onClick = onSetup, trailing = { EditMark() }
+            onClick = onSetup, trailing = { EditMark() }, modifier = Modifier.settingsTarget(SettingKey.BackupFolder)
         )
     }
 }
@@ -267,7 +270,7 @@ private fun NextcloudCard(state: BackupSettingsUiState, actions: BackupSettingsA
             painter = painterResource(Res.drawable.ic_nextcloud),
             description = if (state.nextcloudBackupEnabled && server != null && user != null) {
                 stringResource(Res.string.nextcloud_configured_as, user, state.nextcloudHost ?: server)
-            } else stringResource(Res.string.nextcloud_not_configured)
+            } else stringResource(Res.string.nextcloud_not_configured), modifier = Modifier.settingsTarget(SettingKey.Nextcloud)
         )
         SettingsReveal(state.nextcloudBackupEnabled) {
             SettingsToggleRow(
@@ -277,25 +280,25 @@ private fun NextcloudCard(state: BackupSettingsUiState, actions: BackupSettingsA
                 description = if (!state.nextcloudAutoBackupEnabled) stringResource(Res.string.backup_disabled) else stringResource(
                     Res.string.nextcloud_auto_backup_summary, state.nextcloudAutoBackupFrequency, state.nextcloudAutoBackupMaxCount,
                     stringResource(if (state.nextcloudAutoBackupIncludeImages) Res.string.with_images else Res.string.without_images)
-                )
+                ), modifier = Modifier.settingsTarget(SettingKey.NextcloudAuto)
             )
             if (state.nextcloudAutoBackupEnabled) SettingsRow(
                 stringResource(Res.string.nextcloud_remote_folder), icon = if (state.nextcloudWifiOnly) Icons.Rounded.Wifi else Icons.Rounded.Folder,
                 description = listOfNotNull(
                     state.nextcloudRemoteFolder, if (state.nextcloudWifiOnly) stringResource(Res.string.nextcloud_wifi_only) else null
                 ).joinToString(" · "),
-                onClick = { open(BackupUi.CloudAutoSetup) }, trailing = { EditMark() }
+                onClick = { open(BackupUi.CloudAutoSetup) }, trailing = { EditMark() }, modifier = Modifier.settingsTarget(SettingKey.NextcloudFolder)
             )
             SettingsRow(
                 stringResource(Res.string.nextcloud_backup_now), icon = Icons.Rounded.CloudUpload, busy = state.isNextcloudBackingUp,
-                onClick = { open(BackupUi.CloudImages) }
+                onClick = { open(BackupUi.CloudImages) }, modifier = Modifier.settingsTarget(SettingKey.NextcloudNow)
             )
             SettingsRow(
                 stringResource(Res.string.nextcloud_restore), icon = Icons.Rounded.CloudDownload, busy = state.isNextcloudRestoring,
                 onClick = {
                     actions.loadNextcloudBackups()
                     open(BackupUi.CloudList)
-                }
+                }, modifier = Modifier.settingsTarget(SettingKey.NextcloudRestore)
             )
             Row(Modifier.fillMaxWidth().padding(start = RowTextInset - 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 SettingsTextAction(stringResource(Res.string.edit_backup)) { open(BackupUi.CloudSetup) }

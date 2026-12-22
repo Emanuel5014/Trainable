@@ -60,6 +60,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -212,6 +214,8 @@ internal fun RowIcon(painter: Painter, danger: Boolean = false, body: Color? = n
 @Composable
 private fun RowFrame(
     title: String,
+    /** The parts of the title a search has found. */
+    marks: List<IntRange> = emptyList(),
     touch: Modifier,
     mark: (@Composable () -> Unit)?,
     description: String?,
@@ -240,8 +244,8 @@ private fun RowFrame(
             if (mark != null) Box(Modifier.padding(top = 2.dp)) { mark() }
             Column(Modifier.weight(1f)) {
                 Text(
-                    title, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold,
-                    color = if (danger) MaterialTheme.colorScheme.error else colors.on
+                    if (marks.isEmpty()) AnnotatedString(title) else marked(title, marks, colors),
+                    fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = if (danger) MaterialTheme.colorScheme.error else colors.on
                 )
                 if (description != null) Text(
                     description, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium,
@@ -257,6 +261,11 @@ private fun RowFrame(
         )
     }
 }
+
+/** What was found stands out by its ground too: in a monochrome theme the accent is the colour of the text. */
+private fun marked(title: String, marks: List<IntRange>, colors: RedesignColors) = AnnotatedString(
+    title, marks.map { AnnotatedString.Range(SpanStyle(color = colors.accent, background = colors.accent.copy(alpha = 0.16f)), it.first, it.last + 1) }
+)
 
 /** A row of a [SettingsCard]: something to open when there is [onClick], otherwise the name of the control it holds. */
 @Composable
@@ -276,13 +285,15 @@ fun SettingsRow(
     belowWide: Boolean = false,
     /** Has no mark and starts at the text of the row it belongs to. */
     nested: Boolean = false,
+    /** The parts of the title a search has found. */
+    marks: List<IntRange> = emptyList(),
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     below: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     val colors = settingsColors()
     RowFrame(
-        title = title,
+        title = title, marks = marks,
         touch = if (onClick == null) modifier else modifier.redesignPress(enabled = enabled && !busy, role = Role.Button, onClick = onClick),
         mark = mark, description = description, warning = false, danger = danger, enabled = enabled, belowWide = belowWide, nested = nested,
         trailing = when {

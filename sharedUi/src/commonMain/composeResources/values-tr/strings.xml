@@ -16,6 +16,9 @@
     <string name="months_3">3 Ay</string>
     <string name="months_6">6 Ay</string>
     <string name="nav_settings">Ayarlar</string>
+    <string name="settings_search">Ayarlarda ara</string>
+    <string name="settings_search_none">Ayar bulunamadı</string>
+    <string name="settings_search_none_text">"%1$s" ile eşleşen bir şey yok. Başka bir kelime dene.</string>
     <string name="no_active_routines_message">Aktif program yok. Oluşturmak için Programlar sekmesine git.</string>
     <string name="quick_renewal">Hızlı Yenileme</string>
     <string name="quick_workout">HIZLI ANTRENMAN</string>

@@ -58,6 +58,8 @@ import com.emanuel5014.trainable.ui.redesign.ProgressLine
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -84,7 +86,7 @@ fun AiSettingsContent(
     SettingsCard {
         SettingsToggleRow(
             stringResource(Res.string.ai_scan_toggle), scanEnabled, onScanEnabledChange,
-            icon = Icons.Rounded.DocumentScanner, description = stringResource(Res.string.ai_scan_desc)
+            icon = Icons.Rounded.DocumentScanner, description = stringResource(Res.string.ai_scan_desc), modifier = Modifier.settingsTarget(SettingKey.AiScan)
         )
         SettingsReveal(scanEnabled) {
             AiProvidersSection(
@@ -132,7 +134,7 @@ fun LocalModelRow(
 ) {
     val colors = settingsColors()
     var confirmDelete by remember { mutableStateOf(false) }
-    SettingsRow(stringResource(Res.string.ai_model_variant), trailing = {
+    SettingsRow(stringResource(Res.string.ai_model_variant), Modifier.settingsTarget(SettingKey.AiModel), trailing = {
         if (variants.size > 1) SettingsMiniSwitch(variants.map { it to it.displayName }, selected, onSelect) else RowValue(selected.displayName)
     }) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

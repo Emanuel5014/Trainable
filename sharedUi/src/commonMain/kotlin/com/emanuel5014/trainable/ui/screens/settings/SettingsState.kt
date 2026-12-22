@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import com.emanuel5014.trainable.data.ai.remote.AiProfileList
 import com.emanuel5014.trainable.data.model.WorkoutGlow
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import com.emanuel5014.trainable.data.repository.UserRepository
@@ -19,6 +20,7 @@ import com.emanuel5014.trainable.util.TimerAdjustment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -935,6 +937,12 @@ class SettingsState(
             userPrefsRepository.setAiModelVariant(variantId)
         }
     }
+
+    // Kept on other pages, for the search: which of their rows are there
+    val aiScanEnabled = userPrefsRepository.aiScanEnabled.stateIn(scope, SharingStarted.WhileSubscribed(5000), false)
+    val aiRunsOnPhone = userPrefsRepository.aiActiveBackend.map { it == AiProfileList.LOCAL }.stateIn(scope, SharingStarted.WhileSubscribed(5000), true)
+    val exerciseMediaEnabled = userPrefsRepository.exerciseMediaEnabled.stateIn(scope, SharingStarted.WhileSubscribed(5000), false)
+    val editablePresetExercises = userPrefsRepository.editablePresetExercises.stateIn(scope, SharingStarted.WhileSubscribed(5000), false)
 
     /** One rename at a time, in the order asked: the Profile page saves the nickname at every letter. */
     private val renameLock = Mutex()

@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.ui.redesign.RedesignChip
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import com.emanuel5014.trainable.webserver.WebBrowser
 import com.emanuel5014.trainable.webserver.WebPin
 import kotlinx.coroutines.delay
@@ -58,7 +60,8 @@ fun WebDashboardSettings(
         SettingsCard {
             SettingsToggleRow(
                 stringResource(R.string.web_dashboard), running, onCheckedChange = { onToggle() }, icon = Icons.Rounded.Wifi,
-                description = stringResource(if (running) R.string.web_server_active else R.string.web_server_inactive)
+                description = stringResource(if (running) R.string.web_server_active else R.string.web_server_inactive),
+                modifier = Modifier.settingsTarget(SettingKey.WebDashboard)
             )
             SettingsReveal(running) {
                 WebAddress(url)

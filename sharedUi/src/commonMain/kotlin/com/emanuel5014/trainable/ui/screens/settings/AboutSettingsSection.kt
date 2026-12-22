@@ -37,6 +37,8 @@ import com.emanuel5014.trainable.sharedui.resources.star_on_github
 import com.emanuel5014.trainable.sharedui.resources.whats_new_settings
 import com.emanuel5014.trainable.ui.components.WhatsNewSheet
 import com.emanuel5014.trainable.ui.components.bundledReleaseNotes
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import com.emanuel5014.trainable.util.releaseCoreVersion
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -85,15 +87,15 @@ fun AboutSettingsSection(
             WhatsNewRow(versionName, platform, language, onOpenUrl)
             SettingsRow(
                 stringResource(Res.string.star_on_github), painter = painterResource(Res.drawable.ic_github), external = true,
-                onClick = { onOpenUrl("https://github.com/Emanuel5014/Trainable") }
+                onClick = { onOpenUrl("https://github.com/Emanuel5014/Trainable") }, modifier = Modifier.settingsTarget(SettingKey.GitHub)
             )
             SettingsRow(
                 stringResource(Res.string.buy_me_a_coffee), icon = Icons.Rounded.LocalCafe, external = true,
-                onClick = { onOpenUrl("https://ko-fi.com/emanuel5014") }
+                onClick = { onOpenUrl("https://ko-fi.com/emanuel5014") }, modifier = Modifier.settingsTarget(SettingKey.Coffee)
             )
             SettingsRow(
                 stringResource(Res.string.donors_title), icon = Icons.Rounded.VolunteerActivism,
-                description = stringResource(Res.string.donors_desc), onClick = onNavigateToDonors
+                description = stringResource(Res.string.donors_desc), onClick = onNavigateToDonors, modifier = Modifier.settingsTarget(SettingKey.Donors)
             )
         }
     }
@@ -107,6 +109,9 @@ private fun WhatsNewRow(versionName: String, platform: String, language: String,
         value = bundledReleaseNotes(platform)?.takeIf { releaseCoreVersion(it.version) == releaseCoreVersion(versionName) }
     }
     val shown = notes ?: return
-    SettingsRow(stringResource(Res.string.whats_new_settings), icon = Icons.Rounded.AutoAwesome, onClick = { open = true })
+    SettingsRow(
+        stringResource(Res.string.whats_new_settings), icon = Icons.Rounded.AutoAwesome, onClick = { open = true },
+        modifier = Modifier.settingsTarget(SettingKey.WhatsNew)
+    )
     if (open) WhatsNewSheet(shown, language, onOpenUrl, onDismiss = { open = false })
 }

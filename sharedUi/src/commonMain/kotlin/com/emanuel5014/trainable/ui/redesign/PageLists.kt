@@ -46,11 +46,13 @@ fun <T> LazyListScope.pageGroup(
     colors: RedesignColors,
     inset: Dp = 64.dp,
     body: Color = colors.cardMid,
+    /** False where the rows change without moving (reduced motion). */
+    moves: Boolean = true,
     row: @Composable (T) -> Unit
 ) = itemsIndexed(items, key = { _, item -> key(item) }) { index, item ->
     val top = if (index == 0) PageGroupRadius else 0.dp
     val bottom = if (index == items.lastIndex) PageGroupRadius else 0.dp
-    Column(Modifier.animateItem().clip(RoundedCornerShape(top, top, bottom, bottom)).background(body)) {
+    Column((if (moves) Modifier.animateItem() else Modifier).clip(RoundedCornerShape(top, top, bottom, bottom)).background(body)) {
         row(item)
         if (index != items.lastIndex) SheetRowSeparator(colors, inset = inset)
     }

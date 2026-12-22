@@ -114,6 +114,8 @@ import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
 import com.emanuel5014.trainable.ui.redesign.TypeValueDialog
 import com.emanuel5014.trainable.ui.redesign.ValueStrip
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import com.emanuel5014.trainable.util.PlateCalculator
 import com.emanuel5014.trainable.util.TimerAdjustment
 import com.emanuel5014.trainable.util.WeightUnitConverter
@@ -154,39 +156,44 @@ private fun DuringWorkoutCard(state: SettingsState) {
     SettingsCard {
         SettingsToggleRow(
             stringResource(Res.string.workout_timer), workoutTimerEnabled, state::setWorkoutTimerEnabled,
-            icon = Icons.Rounded.Timer, description = stringResource(Res.string.workout_timer_desc)
+            icon = Icons.Rounded.Timer, description = stringResource(Res.string.workout_timer_desc), modifier = Modifier.settingsTarget(SettingKey.WorkoutTimer)
         )
         LocalMusicControls.current?.let { music ->
             SettingsToggleRow(
                 stringResource(Res.string.music_controls), musicControls, state::setMusicControls,
-                icon = Icons.Rounded.MusicNote, description = stringResource(music.reach.description)
+                icon = Icons.Rounded.MusicNote, description = stringResource(music.reach.description),
+                modifier = Modifier.settingsTarget(SettingKey.MusicControls)
             )
         }
         SettingsToggleRow(
             stringResource(Res.string.inline_exercise_modifications), inlineExerciseModificationsEnabled, state::setInlineExerciseModificationsEnabled,
-            icon = Icons.Rounded.Add, description = stringResource(Res.string.inline_exercise_modifications_desc)
+            icon = Icons.Rounded.Add, description = stringResource(Res.string.inline_exercise_modifications_desc),
+            modifier = Modifier.settingsTarget(SettingKey.InlineChanges)
         )
         // The machine setup above the sets (issue #67)
         SettingsToggleRow(
             stringResource(Res.string.exercise_setup_setting), exerciseSetupVisible, state::setExerciseSetupVisible,
-            icon = Icons.Rounded.EventSeat, description = stringResource(Res.string.exercise_setup_setting_desc)
+            icon = Icons.Rounded.EventSeat, description = stringResource(Res.string.exercise_setup_setting_desc),
+            modifier = Modifier.settingsTarget(SettingKey.MachineSetup)
         )
         // Mini-sets, assisted and partial reps, technique as done
         SettingsToggleRow(
             stringResource(Res.string.set_performance_setting), setPerformanceEnabled, state::setSetPerformanceEnabled,
-            icon = Icons.Rounded.Tune, description = stringResource(Res.string.set_performance_setting_desc)
+            icon = Icons.Rounded.Tune, description = stringResource(Res.string.set_performance_setting_desc),
+            modifier = Modifier.settingsTarget(SettingKey.SetDetails)
         )
         // How hard each set felt, on the scale the user picks
         SettingsNest(rpeEnabled, parent = {
             SettingsToggleRow(
                 stringResource(Res.string.rpe_setting), rpeEnabled, state::setRpeEnabled,
-                icon = Icons.Rounded.Speed, description = stringResource(Res.string.rpe_setting_desc)
+                icon = Icons.Rounded.Speed, description = stringResource(Res.string.rpe_setting_desc), modifier = Modifier.settingsTarget(SettingKey.Rpe)
             )
         }) { RpeScaleOptions(rpeScale, state::setRpeScale, Modifier.padding(start = RowInset, end = RowInset, bottom = RowInset)) }
         SettingsNest(plateCalculatorEnabled, parent = {
             SettingsToggleRow(
                 stringResource(Res.string.plate_calculator), plateCalculatorEnabled, state::setPlateCalculatorEnabled,
-                icon = Icons.Rounded.FitnessCenter, description = stringResource(Res.string.plate_calculator_desc)
+                icon = Icons.Rounded.FitnessCenter, description = stringResource(Res.string.plate_calculator_desc),
+                modifier = Modifier.settingsTarget(SettingKey.PlateCalculator)
             )
         }) { GymPlates(state) }
     }
@@ -198,7 +205,10 @@ private fun GymPlates(state: SettingsState) {
     val weightUnit by state.weightUnit.collectAsState()
     val plates by state.plateCalculatorPlates.collectAsState()
     val colors = settingsColors()
-    SettingsRow(stringResource(Res.string.plate_calculator_plates), description = stringResource(Res.string.plate_calculator_plates_desc), nested = true) {
+    SettingsRow(
+        stringResource(Res.string.plate_calculator_plates), description = stringResource(Res.string.plate_calculator_plates_desc), nested = true,
+        modifier = Modifier.settingsTarget(SettingKey.GymPlates)
+    ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PlateCalculator.plateChoices(weightUnit).forEach { plate ->
                 val on = plate in plates
@@ -232,48 +242,58 @@ private fun TimersAndCardioCard(state: SettingsState) {
         // The countdown after each set; the warmup timer is its own thing
         SettingsToggleRow(
             stringResource(Res.string.rest_timer_setting), restTimerEnabled, state::setRestTimerEnabled,
-            icon = Icons.Rounded.Timer, description = stringResource(Res.string.rest_timer_setting_desc)
+            icon = Icons.Rounded.Timer, description = stringResource(Res.string.rest_timer_setting_desc),
+            modifier = Modifier.settingsTarget(SettingKey.RestTimer)
         )
         // How far the + and - buttons of the rest and warmup timers move the countdown
         Column {
-            SettingsRow(stringResource(Res.string.timer_buttons), icon = Icons.Rounded.MoreTime, description = stringResource(Res.string.timer_buttons_desc))
+            SettingsRow(
+                stringResource(Res.string.timer_buttons), icon = Icons.Rounded.MoreTime, description = stringResource(Res.string.timer_buttons_desc),
+                modifier = Modifier.settingsTarget(SettingKey.TimerButtons)
+            )
             // Each button has its own switch: only -, only +, both or neither
             TimerButton(
-                stringResource(Res.string.timer_add_time), "+", addEnabled, state::setTimerAddEnabled, TimerAdjustment.ADD_OPTIONS, addSeconds,
-                state::setTimerAddSeconds
+                SettingKey.TimerAdd, stringResource(Res.string.timer_add_time), "+", addEnabled, state::setTimerAddEnabled, TimerAdjustment.ADD_OPTIONS,
+                addSeconds, state::setTimerAddSeconds
             )
             TimerButton(
-                stringResource(Res.string.timer_subtract_time), "−", subtractEnabled, state::setTimerSubtractEnabled, TimerAdjustment.SUBTRACT_OPTIONS,
-                subtractSeconds, state::setTimerSubtractSeconds
+                SettingKey.TimerSubtract, stringResource(Res.string.timer_subtract_time), "−", subtractEnabled, state::setTimerSubtractEnabled,
+                TimerAdjustment.SUBTRACT_OPTIONS, subtractSeconds, state::setTimerSubtractSeconds
             )
         }
         // "Set done" on the finished-rest notification / Live Activity
         SettingsToggleRow(
             stringResource(Res.string.timer_next_set_button), timerShowNextSetButton, state::setTimerShowNextSetButton,
-            icon = Icons.Rounded.CheckCircle, description = stringResource(Res.string.timer_next_set_button_desc)
+            icon = Icons.Rounded.CheckCircle, description = stringResource(Res.string.timer_next_set_button_desc),
+            modifier = Modifier.settingsTarget(SettingKey.SetDoneButton)
         )
         SettingsToggleRow(
             stringResource(Res.string.auto_stop_cardio_at_target), autoStopCardioAtTarget, state::setAutoStopCardioAtTarget,
-            icon = Icons.AutoMirrored.Rounded.DirectionsRun, description = stringResource(Res.string.auto_stop_cardio_at_target_desc)
+            icon = Icons.AutoMirrored.Rounded.DirectionsRun, description = stringResource(Res.string.auto_stop_cardio_at_target_desc),
+            modifier = Modifier.settingsTarget(SettingKey.CardioAutoStop)
         )
         SettingsToggleRow(
             stringResource(Res.string.keep_screen_on_cardio_timer), keepScreenOnCardioTimer, state::setKeepScreenOnCardioTimer,
-            icon = Icons.Rounded.PhoneAndroid, description = stringResource(Res.string.keep_screen_on_cardio_timer_desc)
+            icon = Icons.Rounded.PhoneAndroid, description = stringResource(Res.string.keep_screen_on_cardio_timer_desc),
+            modifier = Modifier.settingsTarget(SettingKey.CardioScreenOn)
         )
         SettingsToggleRow(
             stringResource(Res.string.auto_stop_time_weight_at_target), autoStopTimeWeightAtTarget, state::setAutoStopTimeWeightAtTarget,
-            icon = Icons.Rounded.FitnessCenter, description = stringResource(Res.string.auto_stop_time_weight_at_target_desc)
+            icon = Icons.Rounded.FitnessCenter, description = stringResource(Res.string.auto_stop_time_weight_at_target_desc),
+            modifier = Modifier.settingsTarget(SettingKey.TimedAutoStop)
         )
         // Builds on the auto-stop: the set stopped at its target is logged and the chain goes on (issue #65)
         SettingsReveal(autoStopTimeWeightAtTarget) {
             SettingsToggleRow(
                 stringResource(Res.string.auto_advance_timed_sets), autoAdvanceTimedSets, state::setAutoAdvanceTimedSets,
-                icon = Icons.Rounded.FastForward, description = stringResource(Res.string.auto_advance_timed_sets_desc)
+                icon = Icons.Rounded.FastForward, description = stringResource(Res.string.auto_advance_timed_sets_desc),
+                modifier = Modifier.settingsTarget(SettingKey.TimedAutoAdvance)
             )
         }
         SettingsToggleRow(
             stringResource(Res.string.keep_screen_on_set_timer), keepScreenOnSetTimer, state::setKeepScreenOnSetTimer,
-            icon = Icons.Rounded.PhoneAndroid, description = stringResource(Res.string.keep_screen_on_set_timer_desc)
+            icon = Icons.Rounded.PhoneAndroid, description = stringResource(Res.string.keep_screen_on_set_timer_desc),
+            modifier = Modifier.settingsTarget(SettingKey.TimedScreenOn)
         )
     }
 }
@@ -281,8 +301,8 @@ private fun TimersAndCardioCard(state: SettingsState) {
 /** A timer button: a switch to show it, and the seconds to pick from while it is on. */
 @Composable
 private fun TimerButton(
-    title: String, sign: String, enabled: Boolean, onEnabled: (Boolean) -> Unit, options: List<Int>, seconds: Int, onSeconds: (Int) -> Unit
-) = SettingsNest(enabled, parent = { SettingsToggleRow("$title · s", enabled, onEnabled, nested = true) }) {
+    key: SettingKey, title: String, sign: String, enabled: Boolean, onEnabled: (Boolean) -> Unit, options: List<Int>, seconds: Int, onSeconds: (Int) -> Unit
+) = SettingsNest(enabled, parent = { SettingsToggleRow("$title · s", enabled, onEnabled, Modifier.settingsTarget(key), nested = true) }) {
     ValueStrip(options, seconds, onSeconds, title, settingsColors(), Modifier.padding(bottom = 10.dp), wide = true) { "$sign$it" }
 }
 
@@ -300,10 +320,14 @@ private fun RoutinesAndExercisesCard(state: SettingsState, onNavigateToOneRepMax
         // A weight per exercise of a routine for its first workouts
         SettingsToggleRow(
             stringResource(Res.string.starting_weight), startingWeightEnabled, state::setStartingWeightEnabled,
-            icon = Icons.Rounded.Scale, description = stringResource(Res.string.starting_weight_desc)
+            icon = Icons.Rounded.Scale, description = stringResource(Res.string.starting_weight_desc),
+            modifier = Modifier.settingsTarget(SettingKey.StartingWeight)
         )
         // The reps a routine exercise opens with: the routine's or those of the last workout
-        SettingsRow(stringResource(Res.string.starting_reps), icon = Icons.Rounded.Repeat, description = stringResource(Res.string.starting_reps_desc)) {
+        SettingsRow(
+            stringResource(Res.string.starting_reps), icon = Icons.Rounded.Repeat, description = stringResource(Res.string.starting_reps_desc),
+            modifier = Modifier.settingsTarget(SettingKey.StartingReps)
+        ) {
             RedesignSwitch(
                 listOf(false to stringResource(Res.string.starting_reps_routine), true to stringResource(Res.string.starting_reps_last_workout)),
                 repsFromLastWorkout, state::setRepsFromLastWorkout, colors
@@ -312,20 +336,25 @@ private fun RoutinesAndExercisesCard(state: SettingsState, onNavigateToOneRepMax
         // Double progression: "Try 42.5 kg" once every set of the last workout reached the top of the rep range
         SettingsToggleRow(
             stringResource(Res.string.progression_suggestion_setting), progressionSuggestion, state::setProgressionSuggestionEnabled,
-            icon = Icons.AutoMirrored.Rounded.TrendingUp, description = stringResource(Res.string.progression_suggestion_setting_desc)
+            icon = Icons.AutoMirrored.Rounded.TrendingUp, description = stringResource(Res.string.progression_suggestion_setting_desc),
+            modifier = Modifier.settingsTarget(SettingKey.HeavierSuggestion)
         )
         // Powerlifting / %1RM prescriptions
         SettingsToggleRow(
             stringResource(Res.string.advanced_programming), advancedProgramming, state::setAdvancedProgrammingEnabled,
-            icon = Icons.Rounded.FitnessCenter, description = stringResource(Res.string.advanced_programming_desc)
+            icon = Icons.Rounded.FitnessCenter, description = stringResource(Res.string.advanced_programming_desc),
+            modifier = Modifier.settingsTarget(SettingKey.AdvancedProgramming)
         )
         SettingsReveal(advancedProgramming) {
             SettingsRow(
                 stringResource(Res.string.one_rep_maxes), icon = Icons.Rounded.EmojiEvents, description = stringResource(Res.string.one_rep_maxes_empty_desc),
-                onClick = onNavigateToOneRepMaxes
+                onClick = onNavigateToOneRepMaxes, modifier = Modifier.settingsTarget(SettingKey.OneRepMaxes)
             )
             val rounding = stringResource(Res.string.load_rounding)
-            SettingsRow("$rounding · $weightUnit", nested = true, description = stringResource(Res.string.load_rounding_desc), belowWide = true) {
+            SettingsRow(
+                "$rounding · $weightUnit", Modifier.settingsTarget(SettingKey.LoadRounding), nested = true, description = stringResource(Res.string.load_rounding_desc),
+                belowWide = true
+            ) {
                 val increments = if (weightUnit == "lb") LoadCalculator.INCREMENTS_LB else LoadCalculator.INCREMENTS_KG
                 ValueStrip(increments, loadRoundingIncrement, state::setLoadRoundingIncrement, rounding, colors, wide = true) { PrescriptionFormatter.number(it) }
             }
@@ -343,11 +372,13 @@ private fun DeloadCard(state: SettingsState) {
             stringResource(Res.string.deload_weight_percent), percent.toFloat(), { state.setDeloadWeightPercent(it.roundToInt()) },
             label = { "${it.roundToInt()}%" }, description = stringResource(Res.string.deload_weight_percent_desc),
             range = DeloadRules.MIN_PERCENT.toFloat()..DeloadRules.MAX_PERCENT.toFloat(),
-            steps = (DeloadRules.MAX_PERCENT - DeloadRules.MIN_PERCENT) / DeloadRules.PERCENT_STEP - 1
+            steps = (DeloadRules.MAX_PERCENT - DeloadRules.MIN_PERCENT) / DeloadRules.PERCENT_STEP - 1,
+            modifier = Modifier.settingsTarget(SettingKey.DeloadWeight)
         )
         SettingsToggleRow(
             stringResource(Res.string.deload_counts_for_goal), countsForGoal, state::setDeloadCountsForGoal,
-            icon = Icons.Rounded.EventAvailable, description = stringResource(Res.string.deload_counts_for_goal_desc)
+            icon = Icons.Rounded.EventAvailable, description = stringResource(Res.string.deload_counts_for_goal_desc),
+            modifier = Modifier.settingsTarget(SettingKey.DeloadGoal)
         )
     }
 }
@@ -362,22 +393,24 @@ private fun AfterWorkoutCard(state: SettingsState, onNavigateToJournalTags: () -
         SettingsNest(journalEnabled, parent = {
             SettingsToggleRow(
                 stringResource(Res.string.journal_title), journalEnabled, state::setJournalEnabled,
-                icon = Icons.Rounded.EditNote, description = stringResource(Res.string.journal_desc)
+                icon = Icons.Rounded.EditNote, description = stringResource(Res.string.journal_desc), modifier = Modifier.settingsTarget(SettingKey.Journal)
             )
         }) {
             SettingsToggleRow(
                 stringResource(Res.string.journal_prompt_finish), journalPromptAtFinish, state::setJournalPromptAtFinish,
-                description = stringResource(Res.string.journal_prompt_finish_desc), nested = true
+                description = stringResource(Res.string.journal_prompt_finish_desc), nested = true,
+                modifier = Modifier.settingsTarget(SettingKey.JournalAtFinish)
             )
             SettingsToggleRow(
                 stringResource(Res.string.journal_rating_setting), journalRatingEnabled, state::setJournalRatingEnabled,
-                description = stringResource(Res.string.journal_rating_setting_desc), nested = true
+                description = stringResource(Res.string.journal_rating_setting_desc), nested = true,
+                modifier = Modifier.settingsTarget(SettingKey.JournalRating)
             )
         }
         SettingsReveal(journalEnabled) {
             SettingsRow(
                 stringResource(Res.string.journal_manage_tags), description = stringResource(Res.string.journal_manage_tags_desc), nested = true,
-                onClick = onNavigateToJournalTags
+                onClick = onNavigateToJournalTags, modifier = Modifier.settingsTarget(SettingKey.JournalTags)
             )
         }
         HeartRateSettings(state)
@@ -408,10 +441,14 @@ private fun HeartRateSettings(state: SettingsState) {
                 }
             },
             icon = Icons.Rounded.MonitorHeart,
-            description = stringResource(if (access.needsInstall) Res.string.heart_setting_install else Res.string.heart_setting_desc)
+            description = stringResource(if (access.needsInstall) Res.string.heart_setting_install else Res.string.heart_setting_desc),
+            modifier = Modifier.settingsTarget(SettingKey.HeartRate)
         )
     }) {
-        SettingsRow("$maxTitle · bpm", description = stringResource(Res.string.heart_max_setting_desc), nested = true, belowWide = true) {
+        SettingsRow(
+            "$maxTitle · bpm", Modifier.settingsTarget(SettingKey.MaxHeartRate), description = stringResource(Res.string.heart_max_setting_desc), nested = true,
+            belowWide = true
+        ) {
             NumberStrip(maxHeartRate, range, state::setMaxHeartRate, maxTitle, settingsColors(), wide = true, onType = { typing = true })
         }
     }

@@ -1,5 +1,10 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import android.os.Build
+import androidx.compose.material.icons.rounded.Analytics
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.ui.Modifier
 import com.emanuel5014.trainable.R
 import androidx.compose.ui.res.stringResource
 import android.content.Intent
@@ -29,6 +34,11 @@ import com.emanuel5014.trainable.data.remote.ReleaseNoteItem
 import com.emanuel5014.trainable.data.remote.nextcloud.NextcloudBackupFile
 import com.emanuel5014.trainable.ui.redesign.RedesignSnackbarHost
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.screens.settings.search.PlatformSetting
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingNeed
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingsSearchSource
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import com.emanuel5014.trainable.util.AppVersion
 import com.emanuel5014.trainable.util.backup.DebugTransfer
 import java.text.SimpleDateFormat
@@ -173,6 +183,7 @@ fun SettingsScreen(
         onNavigateToPersonalizationSettings = onNavigateToPersonalizationSettings,
         onNavigateToProfile = onNavigateToProfile,
         onNavigateToNotificationSettings = onNavigateToNotificationSettings,
+        searchSource = rememberSearchSource(localModel = viewModel.aiDeviceSupported),
         onOpenDashboard = onOpenDashboard,
         scrollState = scrollState,
         snackbarHost = { RedesignSnackbarHost(snackbarHostState, rememberRedesignColors()) },
@@ -233,7 +244,10 @@ fun SettingsScreen(
                 onOpenUrl = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
                 onNavigateToDonors = onNavigateToDonors,
                 updateRows = {
-                    SettingsRow(stringResource(R.string.check_for_updates), icon = Icons.Rounded.SystemUpdate, onClick = { viewModel.checkForUpdates() })
+                    SettingsRow(
+                        stringResource(R.string.check_for_updates), Modifier.settingsTarget(SettingKey.CheckUpdates), icon = Icons.Rounded.SystemUpdate,
+                        onClick = { viewModel.checkForUpdates() }
+                    )
                     BetaUpdatesRow(
                         betaOn = betaUpdates,
                         installedIsBeta = AppVersion.isPreRelease(BuildConfig.VERSION_NAME),
@@ -243,6 +257,40 @@ fun SettingsScreen(
             )
         }
     )
+}
+
+/** What the search of the settings can't know by itself: what this phone can do, and the rows only Android has. */
+@Composable
+private fun rememberSearchSource(localModel: Boolean): SettingsSearchSource {
+    val context = LocalContext.current
+    val language = LocalConfiguration.current.locales[0].language
+    return remember(context, language, localModel) {
+        SettingsSearchSource(
+            language = language,
+            has = buildSet {
+                add(SettingNeed.CustomVibration)
+                if (localModel) add(SettingNeed.LocalModel)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(SettingNeed.SystemColors)
+            },
+            settings = listOf(
+                PlatformSetting(
+                    SettingKey.WebDashboard, context.getString(R.string.web_dashboard), null, Icons.Rounded.Wifi,
+                    beside = SettingKey.ResetApp, group = context.getString(R.string.web_server_section_title)
+                ),
+                PlatformSetting(
+                    SettingKey.CheckUpdates, context.getString(R.string.check_for_updates), null, Icons.Rounded.SystemUpdate, beside = SettingKey.WhatsNew
+                ),
+                PlatformSetting(
+                    SettingKey.BetaUpdates, context.getString(R.string.beta_updates_title), context.getString(R.string.beta_updates_desc),
+                    Icons.Rounded.Science, beside = SettingKey.WhatsNew
+                ),
+                PlatformSetting(
+                    SettingKey.AiAnalytics, context.getString(R.string.ai_resource_analytics_toggle), context.getString(R.string.ai_resource_analytics_desc),
+                    Icons.Rounded.Analytics, beside = SettingKey.AiModel, needs = setOf(SettingNeed.AiScan, SettingNeed.LocalModel)
+                )
+            )
+        )
+    }
 }
 
 private fun formatNextcloudBackupDate(backup: NextcloudBackupFile): String {

@@ -218,6 +218,8 @@ dependencies {
 
 
     testImplementation(libs.junit)
+    // The index of the Settings search names its strings by their resources
+    testImplementation(libs.jb.compose.resources)
     // Real org.json for JVM unit tests (the Android stub returns defaults)
     testImplementation("org.json:json:20260814")
     // Nextcloud WebDAV over OkHttp against a local https server (same OkHttp version as the app)

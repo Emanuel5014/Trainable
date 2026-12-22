@@ -17,6 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
@@ -61,10 +63,7 @@ import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
 import kotlinx.coroutines.flow.merge
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * The search box of every exercise list: the magnifier, the text and a cross that clears it once there is some, then
- * [trailing] (the filter button of a list that has one). Glass when the search bars are, filled otherwise.
- */
+/** The search box of every exercise list, then [trailing] (the filter button of a list that has one). */
 @Composable
 fun ExerciseSearchField(
     query: String,
@@ -73,10 +72,27 @@ fun ExerciseSearchField(
     /** It lies on a page rather than on a sheet. */
     onPage: Boolean = false,
     trailing: (@Composable () -> Unit)? = null
+) = SearchField(query, onQueryChange, stringResource(Res.string.search_exercises), modifier, onPage = onPage, trailing = trailing)
+
+/**
+ * A search box: the magnifier (or what takes its place, [leading], as wide as a top control), the text and a cross that
+ * clears it once there is some, then [trailing]. Glass when the search bars are, filled otherwise.
+ */
+@Composable
+fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    /** It lies on a page rather than on a sheet. */
+    onPage: Boolean = false,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null
 ) {
     val colors = rememberRedesignColors()
     val glass = LocalGlassSettings.current.isOn(GlassPart.SearchBars) && LocalPlatformGlass.current.hasSurfaceGlass
-    val placeholder = stringResource(Res.string.search_exercises)
     val shape = RoundedCornerShape(28.dp)
     BasicTextField(
         value = query,
@@ -86,6 +102,8 @@ fun ExerciseSearchField(
         textStyle = LocalTextStyle.current.merge(
             fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, color = colors.on
         ),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
         cursorBrush = SolidColor(colors.accent)
     ) { field ->
         Row(
@@ -95,11 +113,11 @@ fun ExerciseSearchField(
                     else Modifier.clip(shape).background(if (onPage) colors.cardMid else colors.track)
                 )
                 .heightIn(min = 56.dp)
-                .padding(start = 18.dp, end = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(start = 6.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(20.dp))
+            if (leading != null) leading()
+            else Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.onVariant, modifier = Modifier.padding(start = 12.dp, end = 10.dp).size(20.dp))
             Box(Modifier.weight(1f)) {
                 if (query.isEmpty()) Text(
                     placeholder, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, color = colors.onVariant,
@@ -108,9 +126,10 @@ fun ExerciseSearchField(
                 field()
             }
             if (query.isNotEmpty()) Box(
-                Modifier.size(Redesign.TopControl).clip(CircleShape).redesignPress(role = Role.Button) { onQueryChange("") }, contentAlignment = Alignment.Center
+                Modifier.padding(start = 10.dp).size(Redesign.TopControl).clip(CircleShape).redesignPress(role = Role.Button) { onQueryChange("") },
+                contentAlignment = Alignment.Center
             ) { Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.close), tint = colors.on, modifier = Modifier.size(20.dp)) }
-            trailing?.invoke()
+            if (trailing != null) Box(Modifier.padding(start = 10.dp)) { trailing() }
         }
     }
 }

@@ -7,6 +7,11 @@ import com.emanuel5014.trainable.data.model.WorkoutGlow
 import com.emanuel5014.trainable.sharedui.resources.frosted_windows_unavailable
 import com.emanuel5014.trainable.sharedui.resources.frosted_windows_desc
 import com.emanuel5014.trainable.sharedui.resources.frosted_windows
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingsIndex
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingsTarget
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsPanelTarget
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import com.emanuel5014.trainable.ui.theme.GlassCanBlur
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -167,7 +172,14 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The parts of the page, one at a time under the preview. */
-private enum class LookSection { Style, Background, Bar, Glass }
+private enum class LookSection {
+    Style, Background, Bar, Glass;
+
+    companion object {
+        /** The one a setting is in, which the search's index names by its tab. */
+        fun of(key: SettingKey?): LookSection = SettingsIndex.entry(key)?.group.let { tab -> entries.firstOrNull { it.label == tab } } ?: Style
+    }
+}
 
 /**
  * Settings › Appearance: a word on the look the app was designed with and the way back to it, then a piece of the real
@@ -198,8 +210,9 @@ fun PersonalizationSettingsContent(
     val systemAvailable = dynamicColorSupported && showDynamicColor
 
     val scroll = rememberScrollState()
-    var chosen by rememberSaveable { mutableStateOf(LookSection.Style) }
-    var group by rememberSaveable { mutableStateOf<GlassGroup?>(GlassGroup.Screens) }
+    // Opened from the search, the page starts where the setting is
+    var chosen by rememberSaveable { mutableStateOf(LookSection.of(SettingsTarget.wanted)) }
+    var group by rememberSaveable { mutableStateOf<GlassGroup?>(GlassGroup.of(SettingsTarget.wanted)) }
     // What is under the finger shows in the preview only, until it is kept
     var liveBackground by remember(background) { mutableStateOf(background) }
     var liveGlass by remember(glassSettings) { mutableStateOf(glassSettings) }
@@ -287,12 +300,14 @@ internal fun WorkoutGlowRows(on: Boolean, intensity: Float, onSwitch: (Boolean) 
     SettingsNest(on, parent = {
         SettingsToggleRow(
             stringResource(Res.string.workout_glow), on, onSwitch,
-            icon = Icons.Rounded.FitnessCenter, description = stringResource(Res.string.workout_glow_desc)
+            icon = Icons.Rounded.FitnessCenter, description = stringResource(Res.string.workout_glow_desc),
+            modifier = Modifier.settingsTarget(SettingKey.WorkoutGlow)
         )
     }) {
         SettingsSliderRow(
             stringResource(Res.string.screen_background_intensity), intensity, onIntensity, label = { "${(it * 100).roundToInt()}%" },
-            range = WorkoutGlow.MIN_INTENSITY..1f, steps = ((1f - WorkoutGlow.MIN_INTENSITY) * 20).roundToInt() - 1, nested = true, onSlide = onSlide
+            range = WorkoutGlow.MIN_INTENSITY..1f, steps = ((1f - WorkoutGlow.MIN_INTENSITY) * 20).roundToInt() - 1, nested = true, onSlide = onSlide,
+            modifier = Modifier.settingsTarget(SettingKey.GlowIntensity)
         )
     }
 
@@ -305,7 +320,7 @@ internal fun OriginalLookCard(
 ) {
     val colors = settingsColors()
     var asking by remember { mutableStateOf(false) }
-    SettingsPanel {
+    SettingsPanel(Modifier.settingsPanelTarget(SettingKey.OriginalLook)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (prominent) GradientLogo(colors, Modifier.size(44.dp))
             else Image(painterResource(Res.drawable.ic_app_logo), contentDescription = null, colorFilter = ColorFilter.tint(colors.on), modifier = Modifier.size(28.dp))
@@ -336,7 +351,7 @@ internal fun OriginalLookCard(
 // --- Style and mode ---
 
 @Composable
-internal fun StylePanel(theme: ThemeSettings, onThemeChange: (ThemeSettings) -> Unit) = SettingsPanel {
+internal fun StylePanel(theme: ThemeSettings, onThemeChange: (ThemeSettings) -> Unit) = SettingsPanel(Modifier.settingsPanelTarget(SettingKey.Style)) {
     PickerHeader(stringResource(Res.string.theme_section_style))
     RedesignSwitch(
         listOf(AppStyle.Ritmo to stringResource(Res.string.app_style_ritmo), AppStyle.Material to stringResource(Res.string.app_style_material)),
@@ -346,7 +361,9 @@ internal fun StylePanel(theme: ThemeSettings, onThemeChange: (ThemeSettings) -> 
 }
 
 @Composable
-internal fun ModePanel(theme: ThemeSettings, themeMode: Int, onModeChange: (Int) -> Unit, onThemeChange: (ThemeSettings) -> Unit) = SettingsPanel {
+internal fun ModePanel(
+    theme: ThemeSettings, themeMode: Int, onModeChange: (Int) -> Unit, onThemeChange: (ThemeSettings) -> Unit
+) = SettingsPanel(Modifier.settingsPanelTarget(SettingKey.Mode)) {
     val colors = settingsColors()
     PickerHeader(stringResource(Res.string.theme_section_mode))
     RedesignSwitch(
@@ -360,7 +377,7 @@ internal fun ModePanel(theme: ThemeSettings, themeMode: Int, onModeChange: (Int)
     if (theme.appStyle == AppStyle.Material) {
         val enabled = themeMode != 1
         Row(
-            Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.4f)
+            Modifier.settingsTarget(SettingKey.PureBlack, corner = 16.dp, inset = (-8).dp).fillMaxWidth().alpha(if (enabled) 1f else 0.4f)
                 .toggleable(theme.pureBlack, enabled = enabled, role = Role.Switch) { onThemeChange(theme.copy(pureBlack = it)) },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -380,24 +397,26 @@ internal fun MaterialPanels(
     /** Accents, background tint and saved themes too. */
     advanced: Boolean = true
 ) {
-    SettingsPanel {
+    SettingsPanel(Modifier.settingsPanelTarget(SettingKey.Color)) {
         PickerHeader(stringResource(Res.string.theme_section_color), theme.colorName())
         MaterialColorPicker(theme, systemAvailable, wallpaperColors, onThemeChange, advanced)
     }
-    SettingsPanel {
+    SettingsPanel(Modifier.settingsPanelTarget(SettingKey.Scheme)) {
         PickerHeader(stringResource(Res.string.theme_section_scheme), theme.schemeName(systemAvailable))
         SchemeGrid(theme, systemAvailable, wallpaperColors, onThemeChange)
         if (theme.takesContrast(systemAvailable)) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(settingsColors().separator))
-            PickerHeader(stringResource(Res.string.theme_section_contrast))
-            RedesignSwitch(
-                listOf(
-                    0 to stringResource(Res.string.theme_contrast_standard), 1 to stringResource(Res.string.theme_contrast_medium),
-                    2 to stringResource(Res.string.theme_contrast_high)
-                ),
-                theme.contrast, { onThemeChange(theme.copy(contrast = it)) }, settingsColors()
-            )
-            PickerHint(Res.string.theme_contrast_desc)
+            Column(Modifier.settingsTarget(SettingKey.Contrast, corner = 16.dp, inset = (-8).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PickerHeader(stringResource(Res.string.theme_section_contrast))
+                RedesignSwitch(
+                    listOf(
+                        0 to stringResource(Res.string.theme_contrast_standard), 1 to stringResource(Res.string.theme_contrast_medium),
+                        2 to stringResource(Res.string.theme_contrast_high)
+                    ),
+                    theme.contrast, { onThemeChange(theme.copy(contrast = it)) }, settingsColors()
+                )
+                PickerHint(Res.string.theme_contrast_desc)
+            }
         }
     }
 }
@@ -406,7 +425,7 @@ internal fun MaterialPanels(
 
 @Composable
 internal fun NavBarChoice(selected: NavBarStyle, onPick: (NavBarStyle) -> Unit) = SettingsGroup(stringResource(Res.string.nav_bar_style)) {
-    SettingsCard(Modifier.selectableGroup(), inset = 16.dp) {
+    SettingsCard(Modifier.settingsPanelTarget(SettingKey.NavBar).selectableGroup(), inset = 16.dp) {
         // The one the app was designed with first
         listOf(NavBarStyle.Floating, NavBarStyle.Expressive, NavBarStyle.Classic).forEach { style ->
             SettingsChoiceRow(stringResource(style.title), style == selected, description = stringResource(style.description)) { onPick(style) }
@@ -431,7 +450,7 @@ private val NavBarStyle.description: StringResource
 // --- Liquid Glass ---
 
 /** A part of the app that can be glass. */
-private class GlassPartRow(val part: GlassPart, val title: StringResource, val description: StringResource)
+private class GlassPartRow(val part: GlassPart, val key: SettingKey, val title: StringResource, val description: StringResource)
 
 /**
  * The parts by where they are met, each group with the piece of the app that shows them. [GlassPart.Tabs] has no row:
@@ -441,36 +460,41 @@ private enum class GlassGroup(val icon: ImageVector, val title: StringResource, 
     Screens(
         Icons.Rounded.ViewAgenda, Res.string.glass_group_screens, PreviewScene.Screen,
         listOf(
-            GlassPartRow(GlassPart.Cards, Res.string.glass_part_cards, Res.string.glass_part_cards_desc),
-            GlassPartRow(GlassPart.HeaderButtons, Res.string.glass_part_header_buttons, Res.string.glass_part_header_buttons_desc),
-            GlassPartRow(GlassPart.SearchBars, Res.string.glass_part_search_bars, Res.string.glass_part_search_bars_desc)
+            GlassPartRow(GlassPart.Cards, SettingKey.GlassCards, Res.string.glass_part_cards, Res.string.glass_part_cards_desc),
+            GlassPartRow(GlassPart.HeaderButtons, SettingKey.GlassHeaderButtons, Res.string.glass_part_header_buttons, Res.string.glass_part_header_buttons_desc),
+            GlassPartRow(GlassPart.SearchBars, SettingKey.GlassSearchBars, Res.string.glass_part_search_bars, Res.string.glass_part_search_bars_desc)
         )
     ),
     Bar(
         Icons.Rounded.Dashboard, Res.string.glass_group_bar, PreviewScene.Home,
         listOf(
-            GlassPartRow(GlassPart.NavBar, Res.string.glass_part_nav_bar, Res.string.glass_part_nav_bar_desc),
-            GlassPartRow(GlassPart.ActionButtons, Res.string.glass_part_action_buttons, Res.string.glass_part_action_buttons_desc)
+            GlassPartRow(GlassPart.NavBar, SettingKey.GlassNavBar, Res.string.glass_part_nav_bar, Res.string.glass_part_nav_bar_desc),
+            GlassPartRow(GlassPart.ActionButtons, SettingKey.GlassActionButtons, Res.string.glass_part_action_buttons, Res.string.glass_part_action_buttons_desc)
         )
     ),
     Workout(
         Icons.Rounded.FitnessCenter, Res.string.live_pill_workout, PreviewScene.Workout,
         listOf(
-            GlassPartRow(GlassPart.WorkoutPanel, Res.string.glass_part_workout_panel, Res.string.glass_part_workout_panel_desc),
-            GlassPartRow(GlassPart.WorkoutNav, Res.string.glass_part_workout_nav, Res.string.glass_part_workout_nav_desc)
+            GlassPartRow(GlassPart.WorkoutPanel, SettingKey.GlassWorkoutPanel, Res.string.glass_part_workout_panel, Res.string.glass_part_workout_panel_desc),
+            GlassPartRow(GlassPart.WorkoutNav, SettingKey.GlassWorkoutNav, Res.string.glass_part_workout_nav, Res.string.glass_part_workout_nav_desc)
         )
     ),
     Controls(
         Icons.Rounded.ToggleOn, Res.string.glass_group_controls, PreviewScene.Controls,
         listOf(
-            GlassPartRow(GlassPart.Switches, Res.string.glass_part_switches, Res.string.glass_part_switches_desc),
-            GlassPartRow(GlassPart.Sliders, Res.string.glass_part_sliders, Res.string.glass_part_sliders_desc)
+            GlassPartRow(GlassPart.Switches, SettingKey.GlassSwitches, Res.string.glass_part_switches, Res.string.glass_part_switches_desc),
+            GlassPartRow(GlassPart.Sliders, SettingKey.GlassSliders, Res.string.glass_part_sliders, Res.string.glass_part_sliders_desc)
         )
     ),
     Windows(
         Icons.Rounded.Layers, Res.string.glass_part_overlays, PreviewScene.Window,
-        listOf(GlassPartRow(GlassPart.Overlays, Res.string.glass_part_overlays, Res.string.glass_part_overlays_desc))
-    )
+        listOf(GlassPartRow(GlassPart.Overlays, SettingKey.GlassOverlays, Res.string.glass_part_overlays, Res.string.glass_part_overlays_desc))
+    );
+
+    companion object {
+        /** The group to open for a setting the search asks for. */
+        fun of(key: SettingKey?): GlassGroup = if (key == SettingKey.GlassJiggle) Bar else entries.firstOrNull { group -> group.rows.any { it.key == key } } ?: Screens
+    }
 }
 
 /** Liquid Glass on or off, how it looks, and on which parts of the app, one group open at a time: the preview shows that one. */
@@ -493,26 +517,30 @@ private fun LiquidGlassGroup(
     SettingsCard {
         SettingsToggleRow(
             stringResource(Res.string.frosted_windows), settings.frost && GlassCanBlur, state::setFrostedWindows, icon = Icons.Rounded.BlurOn,
-            enabled = GlassCanBlur, description = stringResource(if (GlassCanBlur) Res.string.frosted_windows_desc else Res.string.frosted_windows_unavailable)
+            enabled = GlassCanBlur, description = stringResource(if (GlassCanBlur) Res.string.frosted_windows_desc else Res.string.frosted_windows_unavailable),
+            modifier = Modifier.settingsTarget(SettingKey.FrostedPanels)
         )
     }
     SettingsCard {
         SettingsToggleRow(
             stringResource(Res.string.liquid_glass), on, state::setLiquidGlassEnabled, icon = Icons.Rounded.AutoAwesome, enabled = supported,
-            description = stringResource(if (supported) Res.string.liquid_glass_desc else Res.string.liquid_glass_unavailable)
+            description = stringResource(if (supported) Res.string.liquid_glass_desc else Res.string.liquid_glass_unavailable),
+            modifier = Modifier.settingsTarget(SettingKey.LiquidGlass)
         )
         SettingsReveal(on) {
             SettingsSliderRow(
                 stringResource(Res.string.glass_intensity), settings.intensity, state::setGlassIntensity, ::percent, icon = Icons.Rounded.Opacity,
-                description = stringResource(Res.string.glass_intensity_desc), onSlide = { onLive(settings.copy(intensity = it)) }
+                description = stringResource(Res.string.glass_intensity_desc), onSlide = { onLive(settings.copy(intensity = it)) },
+                modifier = Modifier.settingsTarget(SettingKey.GlassIntensity)
             )
             SettingsSliderRow(
                 stringResource(Res.string.glass_blur), settings.blur, state::setGlassBlur, ::percent, icon = Icons.Rounded.BlurOn,
-                description = stringResource(Res.string.glass_blur_desc), onSlide = { onLive(settings.copy(blur = it)) }
+                description = stringResource(Res.string.glass_blur_desc), onSlide = { onLive(settings.copy(blur = it)) },
+                modifier = Modifier.settingsTarget(SettingKey.GlassBlur)
             )
             SettingsToggleRow(
                 stringResource(Res.string.glass_stretch), settings.stretch, state::setGlassStretch, icon = Icons.Rounded.OpenInFull,
-                description = stringResource(Res.string.glass_stretch_desc)
+                description = stringResource(Res.string.glass_stretch_desc), modifier = Modifier.settingsTarget(SettingKey.GlassStretch)
             )
         }
     }
@@ -533,7 +561,7 @@ private fun LiquidGlassGroup(
                             state.setGlassPart(row.part, it)
                             onPart(row.part)
                         },
-                        icon = icon, nested = icon == null,
+                        modifier = Modifier.settingsTarget(row.key), icon = icon, nested = icon == null,
                         description = stringResource(
                             when {
                                 row.part == GlassPart.NavBar && !floatingNavBar -> Res.string.glass_part_nav_bar_needs_floating
@@ -550,7 +578,8 @@ private fun LiquidGlassGroup(
                         rows.forEach { Part(it) }
                         if (group == GlassGroup.Bar) SettingsToggleRow(
                             stringResource(Res.string.glass_jiggle), settings.jiggle, state::setGlassJiggle, nested = true,
-                            description = stringResource(Res.string.glass_jiggle_desc), enabled = floatingNavBar && GlassPart.NavBar in settings.parts
+                            description = stringResource(Res.string.glass_jiggle_desc), enabled = floatingNavBar && GlassPart.NavBar in settings.parts,
+                            modifier = Modifier.settingsTarget(SettingKey.GlassJiggle)
                         )
                     }
                 }

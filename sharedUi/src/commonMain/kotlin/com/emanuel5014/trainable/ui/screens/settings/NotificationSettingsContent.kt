@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import androidx.compose.ui.Modifier
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import com.emanuel5014.trainable.ui.util.workoutLiveCardSupported
 import com.emanuel5014.trainable.ui.util.workoutLiveCardSeparateAlertSupported
 import androidx.compose.material.icons.Icons
@@ -69,13 +72,15 @@ fun NotificationSettingsContent(
         SettingsCard {
             SettingsToggleRow(
                 stringResource(Res.string.timer_notifications), timers && deliveryAvailable, onTimerNotificationsChange,
-                icon = Icons.Rounded.Notifications, description = stringResource(Res.string.timer_notifications_desc), enabled = deliveryAvailable
+                icon = Icons.Rounded.Notifications, description = stringResource(Res.string.timer_notifications_desc), enabled = deliveryAvailable,
+                modifier = Modifier.settingsTarget(SettingKey.TimerNotifications)
             )
             SettingsReveal(timers && deliveryAvailable) {
                 if (customVibrationAvailable) {
                     val title = stringResource(Res.string.lockscreen_vibration)
                     SettingsRow(
-                        title, icon = Icons.Rounded.Vibration, description = stringResource(Res.string.lockscreen_vibration_desc), belowWide = true,
+                        title, Modifier.settingsTarget(SettingKey.LockVibration), icon = Icons.Rounded.Vibration,
+                        description = stringResource(Res.string.lockscreen_vibration_desc), belowWide = true,
                         trailing = { RowValue(if (vibration == 0) stringResource(Res.string.vibration_default) else "$vibration s") }
                     ) { NumberStrip(vibration, 0..30, state::setTimerFinishedLockscreenVibrationDuration, title, colors) }
                 }
@@ -83,37 +88,46 @@ fun NotificationSettingsContent(
                 if (workoutLiveCardSupported) SettingsNest(liveCard, parent = {
                     SettingsToggleRow(
                         stringResource(Res.string.workout_live_card), liveCard, state::setWorkoutLiveCard,
-                        icon = Icons.Rounded.NotificationsActive, description = stringResource(Res.string.workout_live_card_desc)
+                        icon = Icons.Rounded.NotificationsActive, description = stringResource(Res.string.workout_live_card_desc),
+                        modifier = Modifier.settingsTarget(SettingKey.LiveCard)
                     )
                 }) {
                     SettingsToggleRow(
                         stringResource(Res.string.workout_live_card_set_done), liveCardSetDone, state::setWorkoutLiveCardSetDone,
-                        icon = Icons.Rounded.CheckCircle, description = stringResource(Res.string.workout_live_card_set_done_desc)
+                        icon = Icons.Rounded.CheckCircle, description = stringResource(Res.string.workout_live_card_set_done_desc),
+                        modifier = Modifier.settingsTarget(SettingKey.LiveCardSetDone)
                     )
                     // Watches and bands skip ongoing notifications: the end of a timer also gets a plain one
                     if (workoutLiveCardSeparateAlertSupported) SettingsToggleRow(
                         stringResource(Res.string.workout_live_card_alert), liveCardAlert, state::setWorkoutLiveCardAlert,
-                        icon = Icons.Rounded.Watch, description = stringResource(Res.string.workout_live_card_alert_desc)
+                        icon = Icons.Rounded.Watch, description = stringResource(Res.string.workout_live_card_alert_desc),
+                        modifier = Modifier.settingsTarget(SettingKey.LiveCardAlert)
                     )
                 }
                 // iOS redraws a card whose countdown ran out only late: awake, the app does it on time
                 if (keepAwakeAvailable) SettingsToggleRow(
                     stringResource(Res.string.workout_keep_awake), keepAwake, state::setWorkoutKeepAwake,
-                    icon = Icons.Rounded.LockClock, description = stringResource(Res.string.workout_keep_awake_desc)
+                    icon = Icons.Rounded.LockClock, description = stringResource(Res.string.workout_keep_awake_desc),
+                    modifier = Modifier.settingsTarget(SettingKey.KeepAwake)
                 )
             }
             SettingsToggleRow(
                 stringResource(Res.string.warmup_timer), warmupTimerEnabled, state::setWarmupTimerEnabled,
-                icon = Icons.Rounded.Timer, description = stringResource(Res.string.warmup_timer_settings_desc)
+                icon = Icons.Rounded.Timer, description = stringResource(Res.string.warmup_timer_settings_desc),
+                modifier = Modifier.settingsTarget(SettingKey.WarmupTimer)
             )
             SettingsNest(membership && deliveryAvailable, parent = {
                 SettingsToggleRow(
                     stringResource(Res.string.gym_membership_notifications), membership && deliveryAvailable, onMembershipNotificationsChange,
-                    icon = Icons.Rounded.CreditCard, description = stringResource(Res.string.gym_membership_notifications_desc), enabled = deliveryAvailable
+                    icon = Icons.Rounded.CreditCard, description = stringResource(Res.string.gym_membership_notifications_desc), enabled = deliveryAvailable,
+                    modifier = Modifier.settingsTarget(SettingKey.MembershipAlerts)
                 )
             }) {
                 val title = stringResource(Res.string.notify_days_before)
-                SettingsRow(title, icon = Icons.Rounded.Flag, description = stringResource(Res.string.notify_days_before_desc), belowWide = true) {
+                SettingsRow(
+                    title, Modifier.settingsTarget(SettingKey.MembershipLeadTime), icon = Icons.Rounded.Flag,
+                    description = stringResource(Res.string.notify_days_before_desc), belowWide = true
+                ) {
                     NumberStrip(daysBefore, 1..30, onMembershipDaysBeforeChange, title, colors)
                 }
             }

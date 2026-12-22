@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.ui.redesign.DialogButtons
 import com.emanuel5014.trainable.ui.redesign.RedesignDialog
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 
 /**
  * Android only: the beta-updates switch under "Check for updates". Turning it on first lists the risks and asks;
@@ -35,7 +37,8 @@ fun BetaUpdatesRow(betaOn: Boolean, installedIsBeta: Boolean, onChange: (Boolean
                 installedIsBeta -> R.string.beta_updates_off_note
                 else -> R.string.beta_updates_desc
             }
-        )
+        ),
+        modifier = Modifier.settingsTarget(SettingKey.BetaUpdates)
     )
     if (asking) {
         val colors = rememberRedesignColors()
