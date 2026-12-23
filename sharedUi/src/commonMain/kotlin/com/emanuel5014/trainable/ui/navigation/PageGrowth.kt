@@ -104,6 +104,8 @@ object PageGrowth {
 
     /** The card the page is standing in for, hidden on the page under while it is the page. */
     private var covering by mutableStateOf<String?>(null)
+    /** The page that hid it last. */
+    private var coveringFor: String? = null
     private var pending: Launch? = null
     private val grown = HashMap<String, Growth>()
     private val closing = HashSet<String>()
@@ -177,8 +179,11 @@ object PageGrowth {
         // Claimed by the NavHost's transitions, which it asks before it draws the page
         val growth = grown[entry.id]
         val still = rememberReduceMotion()
+        var stopped by remember { mutableStateOf(false) }
         DisposableEffect(entry) {
             val watch = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP) stopped = true
+                if (event == Lifecycle.Event.ON_START) stopped = false
                 if (event == Lifecycle.Event.ON_DESTROY) {
                     grown -= entry.id
                     closing -= entry.id
@@ -207,9 +212,17 @@ object PageGrowth {
         // (and of the one under it, when it closes) can take longer than the whole motion, which would go unseen
         val shown = remember { Animatable(wanted(transition.currentState)) }
         val readiness = remember { Readiness() }
-        val want = wanted(transition.targetState)
+        // Back while it is still opening: the NavHost does not turn to the page under then, it winds its transition
+        // back for as long as it has run and drops the page at the end, telling nothing here. The entry stopping
+        // while it comes in says so, and the page closes into what it came out of in that time
+        val turned = remember { booleanArrayOf(false) }
+        if (!stopped) turned[0] = false
+        else if (transition.currentState == EnterExitState.PreEnter && transition.targetState == EnterExitState.Visible) turned[0] = true
+        val back = turned[0]
+        var backDone by remember { mutableStateOf(false) }
+        val want = if (back) 0f else wanted(transition.targetState)
         var reached by remember { mutableFloatStateOf(shown.value) }
-        val moving = !seeking && reached != want
+        val moving = !seeking && (reached != want || back && !backDone)
         // Holds the NavHost's transition, and with it this page and the one under, until the motion has been seen
         @Suppress("UNUSED_VARIABLE")
         val hold by transition.animateFloat(
@@ -223,16 +236,23 @@ object PageGrowth {
             if (seeking) return@LaunchedEffect
             if (shown.value != want) {
                 if (want == 1f) withTimeoutOrNull(READY_MS) { snapshotFlow { readiness.ready }.first { it } }
-                waitForSmoothFrames()
+                // Turned back, the page under is there already and there is no time to wait
+                if (!back) waitForSmoothFrames()
                 covering = growth.key
+                coveringFor = entry.id
                 if (want == 1f) shown.animateTo(1f, tween(OPEN_MS, easing = RedesignMotion.spatial(growth.material)))
-                else shown.animateTo(0f, tween(CLOSE_MS, easing = RedesignMotion.Back))
+                else shown.animateTo(0f, tween(if (back) (CLOSE_MS * shown.value.coerceIn(0f, 1f)).toInt() else CLOSE_MS, easing = RedesignMotion.Back))
                 // The card is itself again: it is drawn on the page under before this one goes, or iOS leaves a hole
                 if (covering == growth.key) covering = null
                 repeat(3) { withFrameNanos { } }
             }
             reached = want
+            backDone = back
             if (want == 1f) growth.done = true
+        }
+        // Dropped before its motion ended (turned back right after the tap): the card must not stay hidden
+        DisposableEffect(entry) {
+            onDispose { if (coveringFor == entry.id && covering == growth.key) covering = null }
         }
         // Read while drawing only, so the motion does not compose the page again on every frame
         val progress: () -> Float = { if (seeking) byHand else shown.value }
