@@ -31,7 +31,6 @@ import com.emanuel5014.trainable.data.model.GlassPart
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 
 /*
  * The frost of the redesign: what opens over the app (sheets, windows, menus) is see-through, and what lies under it is
@@ -104,8 +103,12 @@ private object FrostLayers {
         return most.coerceIn(0f, 1f)
     }
 
-    suspend fun settle() = snapshotFlow { leaves }.drop(1).collectLatest {
-        animate(left, 0f, animationSpec = tween(RedesignMotion.CLOSE, easing = RedesignMotion.Close)) { value, _ -> left = value }
+    /**
+     * Fades what has [left]. From the start too: when the system makes the activity again with a window open, the window
+     * goes with the old app, and it is the new one that finds its blur still there.
+     */
+    suspend fun settle() = snapshotFlow { leaves }.collectLatest {
+        if (left > 0f) animate(left, 0f, animationSpec = tween(RedesignMotion.CLOSE, easing = RedesignMotion.Close)) { value, _ -> left = value }
     }
 }
 
