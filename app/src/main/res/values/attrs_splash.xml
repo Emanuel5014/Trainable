@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The colours of the launch screen: its page, the logo's gradient and the faint outline the light runs along -->
+    <attr name="splashPage" format="color" />
+    <attr name="splashStart" format="color" />
+    <attr name="splashEnd" format="color" />
+    <attr name="splashGhost" format="color" />
+</resources>

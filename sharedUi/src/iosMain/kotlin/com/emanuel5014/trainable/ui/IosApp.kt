@@ -78,6 +78,8 @@ import com.emanuel5014.trainable.ui.theme.rememberResponsiveSize
 import kotlinx.coroutines.flow.Flow
 import androidx.compose.ui.text.platform.Font as PlatformFont
 import com.emanuel5014.trainable.ui.redesign.SectionWarmUp
+import com.emanuel5014.trainable.ui.splash.SplashLanding
+import androidx.compose.runtime.derivedStateOf
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getFontResourceBytes
 import org.jetbrains.compose.resources.rememberResourceEnvironment
@@ -335,7 +337,9 @@ private fun TrainableIosApp() {
                 IosRoutineImportDialogs()
                 // One after the other: what is new in this version, then the new style
                 var newsRead by remember { mutableStateOf(!IosWhatsNew.isUnseen()) }
-                if (newsRead) com.emanuel5014.trainable.ui.screens.settings.NewLookNotice(preferences) {
+                val launching by remember { derivedStateOf { SplashLanding.busy } }
+                if (launching) Unit
+                else if (newsRead) com.emanuel5014.trainable.ui.screens.settings.NewLookNotice(preferences) {
                     navController.navigate(com.emanuel5014.trainable.ui.navigation.PersonalizationSettings)
                 }
                 else IosWhatsNewAfterUpdate(onDone = { newsRead = true })

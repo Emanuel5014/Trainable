@@ -56,6 +56,7 @@ import com.emanuel5014.trainable.data.model.AppStyle
 import com.emanuel5014.trainable.ui.components.BottomBarManager
 import com.emanuel5014.trainable.ui.components.ProvideMainPager
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
+import com.emanuel5014.trainable.ui.splash.SplashLanding
 import com.emanuel5014.trainable.ui.theme.LocalAppLook
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -533,6 +534,14 @@ internal class PivotItemNode(var page: PivotPage?, var still: Boolean) : Modifie
     private val layer: GraphicsLayerScope.() -> Unit = {
         translationX = shiftNow()
         alpha = alphaNow()
+        // The first page of all comes up as the launch screen's logo lands
+        if (page?.role == PivotRole.Shown) {
+            val risen = SplashLanding.rise(SplashLanding.time, turn)
+            if (risen < 1f) {
+                translationY = SplashLanding.RISE.dp.toPx() * (1f - risen)
+                alpha *= (risen * 1.15f).coerceAtMost(1f)
+            }
+        }
     }
 
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {

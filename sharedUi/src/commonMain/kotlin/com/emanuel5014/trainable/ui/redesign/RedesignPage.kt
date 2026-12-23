@@ -76,6 +76,7 @@ import com.emanuel5014.trainable.sharedui.resources.back
 import com.emanuel5014.trainable.sharedui.resources.close
 import com.emanuel5014.trainable.sharedui.resources.ic_app_logo
 import com.emanuel5014.trainable.sharedui.resources.workouts_selected
+import com.emanuel5014.trainable.ui.splash.splashTarget
 import com.emanuel5014.trainable.ui.components.motion.RollingText
 import com.emanuel5014.trainable.ui.components.withButtonHaptic
 import com.emanuel5014.trainable.ui.glass.CardGlassSource
@@ -177,7 +178,7 @@ fun SectionTopBar(
 ) {
     Box(modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(horizontal = Redesign.Margin)) {
         GradientLogo(
-            colors = colors, onTripleClick = onLogoTripleClick, modifier = Modifier.align(Alignment.CenterStart).pivotLogo().then(logoModifier)
+            colors = colors, onTripleClick = onLogoTripleClick, modifier = Modifier.align(Alignment.CenterStart).pivotLogo().splashTarget().then(logoModifier)
         )
         Text(
             text = title,

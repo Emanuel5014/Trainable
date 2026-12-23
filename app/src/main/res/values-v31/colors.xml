@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Material You surface (light); values-night-v31 has the dark one. Same colours the app theme uses with dynamic colour on -->
-    <color name="splash_background">@android:color/system_neutral1_10</color>
-    <color name="splash_logo">@android:color/system_accent1_600</color>
+    <!-- The launch screen in the Material style, with the wallpaper's colours; values-night-v31 has the dark one -->
+    <color name="splash_material_page_light">@android:color/system_neutral1_10</color>
+    <color name="splash_material_page_dark">@android:color/system_neutral1_900</color>
+    <color name="splash_material_start_light">@android:color/system_accent1_600</color>
+    <color name="splash_material_start_dark">@android:color/system_accent1_200</color>
+    <color name="splash_material_end_light">@android:color/system_accent3_600</color>
+    <color name="splash_material_end_dark">@android:color/system_accent3_200</color>
+    <color name="splash_material_page">@color/splash_material_page_light</color>
+    <color name="splash_material_start">@color/splash_material_start_light</color>
+    <color name="splash_material_end">@color/splash_material_end_light</color>
 </resources>

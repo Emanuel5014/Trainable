@@ -7,7 +7,16 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <!-- Surface of the splash screen and of the window before the UI is drawn (light); values-night has the dark one -->
-    <color name="splash_background">#FBF8FF</color>
-    <color name="splash_logo">#3A59D1</color>
+    <!-- The launch screen and the window before the UI is drawn, in the light; values-night has the dark one. The app's own colours for Ritmo -->
+    <color name="splash_page_light">#FFFFFF</color>
+    <color name="splash_page_dark">#000000</color>
+    <!-- Ink of the page at 16% in the light, 22% in the dark -->
+    <color name="splash_ghost_light">#290B0B10</color>
+    <color name="splash_ghost_dark">#38F5F5F7</color>
+    <color name="splash_mono_light">#1C1C1E</color>
+    <color name="splash_mono_dark">#FFFFFF</color>
+    <color name="splash_mono_end">#8E8E93</color>
+    <color name="splash_page">@color/splash_page_light</color>
+    <color name="splash_ghost">@color/splash_ghost_light</color>
+    <color name="splash_mono">@color/splash_mono_light</color>
 </resources>

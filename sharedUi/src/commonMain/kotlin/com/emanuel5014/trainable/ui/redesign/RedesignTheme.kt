@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.data.model.AppStyle
 import com.emanuel5014.trainable.data.model.ColorSource
+import com.emanuel5014.trainable.data.model.ThemeSettings
 import com.emanuel5014.trainable.ui.theme.LocalAppLook
 import com.emanuel5014.trainable.ui.theme.RitmoInk
 import com.emanuel5014.trainable.ui.theme.accentTextOnLight
@@ -109,10 +110,13 @@ fun rememberRedesignColors(): RedesignColors {
     val look = LocalAppLook.current
     val frosted = LocalFrost.current
     return remember(scheme, look.appStyle, look.ritmoSource, frosted) {
-        val dark = scheme.surface.luminance() < 0.5f
-        (if (look.appStyle == AppStyle.Material) materialRedesignColors(scheme, dark) else ritmoRedesignColors(look.ritmoSource, dark)).copy(frosted = frosted)
+        redesignColors(look, scheme, dark = scheme.surface.luminance() < 0.5f).copy(frosted = frosted)
     }
 }
+
+/** The colours of [look] in its [scheme], also where there is no composition: the launch screen. */
+internal fun redesignColors(look: ThemeSettings, scheme: ColorScheme, dark: Boolean): RedesignColors =
+    if (look.appStyle == AppStyle.Material) materialRedesignColors(scheme, dark) else ritmoRedesignColors(look.ritmoSource, dark)
 
 private fun materialRedesignColors(scheme: ColorScheme, dark: Boolean): RedesignColors {
     // In a theme of greys the primary container is the grey of the tracks: what is picked takes the primary to be seen
