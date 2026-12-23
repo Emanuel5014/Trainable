@@ -76,11 +76,24 @@ import com.emanuel5014.trainable.ui.screens.routines.RoutinesState
 import com.emanuel5014.trainable.ui.theme.Shapes
 import com.emanuel5014.trainable.ui.theme.rememberResponsiveSize
 import kotlinx.coroutines.flow.Flow
-import org.jetbrains.compose.resources.Font
+import androidx.compose.ui.text.platform.Font as PlatformFont
+import com.emanuel5014.trainable.ui.redesign.SectionWarmUp
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getFontResourceBytes
+import org.jetbrains.compose.resources.rememberResourceEnvironment
 import platform.UIKit.UIViewController
 
 /** The iOS app's root, shown by the Xcode project: the app's navigation on the device's own data. */
-fun MainViewController(): UIViewController = ComposeUIViewController { IosBackGesture { IosSplash { IosBackupStartup { IosLanguageRoot { IosOnboardingRoot { TrainableIosApp() } } } } } }
+fun MainViewController(): UIViewController {
+    IosFrameProbe.startIfAsked()
+    IosGpuPrimer.noteStore()
+    IosGpuPrograms.start()
+    SectionWarmUp.leavesHiddenOut = !IosFrameProbe.legacyDrawing
+    // Skia keeps 2 MB of drawn glyphs by default, soon full with the app's sizes and weights: glyphs thrown away are
+    // drawn again each time a text comes back
+    org.jetbrains.skia.Graphics.fontCacheLimit = 16 * 1024 * 1024
+    return ComposeUIViewController { IosBackGesture { IosSplash { IosBackupStartup { IosLanguageRoot { IosOnboardingRoot { TrainableIosApp() } } } } } }
+}
 
 /** One database and one settings file for the whole process, and the repositories over them. */
 internal object IosAppGraph {
@@ -342,6 +355,8 @@ private fun IosTheme(theme: ThemeSettings, darkTheme: Boolean, content: @Composa
     }
 }
 
+private var flexFamily: FontFamily? = null
+
 /**
  * Google Sans Flex at the weights and grade of the Android app's typography (Type.kt); the [system] font (San
  * Francisco) at the same weights for the Ritmo style.
@@ -356,8 +371,16 @@ private fun appTypography(system: Boolean = false): Typography {
         FontWeight.Thin, FontWeight.ExtraLight, FontWeight.Light, FontWeight.Normal, FontWeight.Medium,
         FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold, FontWeight.Black
     )
-    val flex = FontFamily(weights.map { Font(Res.font.google_sans_flex, it, FontStyle.Normal, it.settings()) })
-    val family = if (system) FontFamily.Default else flex
+    // Only where it is used, and one copy of the file for all its weights: each weight asked from the resources reads
+    // the whole file (4 MB) again and keeps its own copy
+    val family = if (system) FontFamily.Default else {
+        val environment = rememberResourceEnvironment()
+        remember {
+            flexFamily ?: runBlocking { getFontResourceBytes(environment, Res.font.google_sans_flex) }.let { bytes ->
+                FontFamily(weights.map { PlatformFont("google_sans_flex:${it.weight}", { bytes }, it, FontStyle.Normal, it.settings()) })
+            }.also { flexFamily = it }
+        }
+    }
     return remember(family) {
         Typography().run {
             copy(

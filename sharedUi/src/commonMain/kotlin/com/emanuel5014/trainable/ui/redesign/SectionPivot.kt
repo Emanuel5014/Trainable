@@ -31,6 +31,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -352,6 +353,21 @@ internal class PivotPage(val pivot: SectionPivot, val index: Int) {
 internal val LocalPivotPage = staticCompositionLocalOf<PivotPage?> { null }
 
 /**
+ * The sections drawn all at once, one over the other, while the launch screen still covers them (iOS): what a page
+ * needs to be drawn (its recorded layers, the GPU programs of its cards and texts) is made there, not at the first
+ * change of section. Never on while the pages can be seen.
+ */
+object SectionWarmUp {
+    var active by mutableStateOf(false)
+
+    /**
+     * Whether a section out of sight is left out of the drawing. Where every frame is recorded as one picture (iOS) a
+     * layer with no alpha is still gone through at each frame, four pages of work for nothing; Android skips it by itself.
+     */
+    var leavesHiddenOut = false
+}
+
+/**
  * The sections of the app one over the other, changed by a swipe anywhere, the bar or the grey title ([SectionPivot]).
  * They are all kept composed, as in any pager of tabs.
  */
@@ -402,11 +418,14 @@ fun SectionPager(state: PagerState, modifier: Modifier = Modifier, page: @Compos
                         val placeable = measurable.measure(constraints)
                         layout(placeable.width, placeable.height) {
                             // Held still under the finger; the others stay where the pager keeps them, off the screen
-                            val x = if (own.role == PivotRole.Hidden) 0 else -pivot.pagerOffset(index)
+                            val x = if (own.role == PivotRole.Hidden && !SectionWarmUp.active) 0 else -pivot.pagerOffset(index)
                             placeable.place(x, 0)
                         }
                     }
-                    .graphicsLayer { alpha = if (own.role == PivotRole.Hidden) 0f else 1f }
+                    .drawWithContent {
+                        if (!SectionWarmUp.leavesHiddenOut || own.role != PivotRole.Hidden || SectionWarmUp.active) drawContent()
+                    }
+                    .graphicsLayer { alpha = if (own.role == PivotRole.Hidden && !SectionWarmUp.active) 0f else 1f }
                     .onPlaced { own.coordinates = it }
             ) { CompositionLocalProvider(LocalPivotPage provides own) { page(index) } }
         }

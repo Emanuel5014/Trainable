@@ -1,6 +1,33 @@
 package com.emanuel5014.trainable.ui
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import com.emanuel5014.trainable.ui.redesign.SectionWarmUp
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
+import platform.Foundation.NSBundle
+import platform.Foundation.NSUserDefaults
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -30,13 +57,25 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** The animated logo's length; the colours and the fade-out wait for it, as Android's windowSplashScreenAnimationDuration. */
 internal const val SPLASH_LOGO_MILLIS = 700L
 internal const val SPLASH_COLOR_MILLIS = 250L
 internal const val SPLASH_FADE_MILLIS = 280L
 internal const val SPLASH_MAX_STEP_MILLIS = 33L
+
+/** How long the still logo covers the sections while they are drawn for the first time ([SectionWarmUp]). */
+internal const val SPLASH_WARM_MILLIS = 250L
+/** The same at the first launch of a build: nothing of what the system kept for the last one is of use any more. */
+internal const val SPLASH_WARM_NEW_BUILD_MILLIS = 900L
+/** The longest the launch screen waits for the GPU's programs of a new build ([IosGpuPrimer]). */
+internal const val SPLASH_PRIME_MAX_MILLIS = 8000L
+/** With the programs ready, how long the screen's own drawing is given to pick them up before the logo leaves. */
+internal const val SPLASH_PRIME_PICK_UP_MILLIS = 150L
+private const val WARMED_BUILD_KEY = "splash.warmed_build"
 
 private const val ICON_VIEWPORT = 10000f
 private const val LOGO_OFFSET = 2531f
@@ -111,7 +150,7 @@ internal fun IosSplash(content: @Composable () -> Unit) {
     var visible by remember { mutableStateOf(true) }
     var appStarted by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
-        if (appStarted) content()
+        if (appStarted) Box(with(IosGpuPrimer) { Modifier.fillMaxSize().recordedForGpuPrimer() }) { content() }
         if (visible) IosSplashOverlay(onLogoPlayed = { appStarted = true }, onFinished = { visible = false })
     }
 }
@@ -124,6 +163,7 @@ private fun IosSplashOverlay(onLogoPlayed: () -> Unit, onFinished: () -> Unit) {
     var colorMillis by remember { mutableLongStateOf(0L) }
     var fadeMillis by remember { mutableLongStateOf(0L) }
     var colors by remember { mutableStateOf<SplashColors?>(null) }
+    var priming by remember { mutableStateOf(false) }
 
     // A slow frame (the app is starting underneath) slows the animation a little instead of skipping part of it
     suspend fun animate(duration: Long, onProgress: (Long) -> Unit) {
@@ -139,9 +179,50 @@ private fun IosSplashOverlay(onLogoPlayed: () -> Unit, onFinished: () -> Unit) {
 
     LaunchedEffect(Unit) {
         animate(SPLASH_LOGO_MILLIS) { logoMillis = it }
-        onLogoPlayed()
-        snapshotFlow { IosSplashGate.startupFinished || IosSplashGate.startupFailed }.first { it }
-        // The app's first, heavy frames go by behind the still logo, not during the colour change
+        var recording: Job? = null
+        try {
+            // Every section is drawn for real under the still logo, so that none of that work is left for the first time
+            // each one is opened; the app's first, heavy frames go by here too, not during the colour change
+            val warm = !IosFrameProbe.legacyDrawing
+            val build = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleVersion") as? String ?: ""
+            val defaults = NSUserDefaults.standardUserDefaults
+            // Nothing of this build is compiled yet (a new build, or the system's store gone): it is done away from the
+            // screen's own drawing, from the app's very first frame, and the logo leaves when it is over, however long
+            // the device takes
+            val cold = warm && (IosFrameProbe.gpuPrime ?: (defaults.stringForKey(WARMED_BUILD_KEY) != build || IosGpuPrimer.storeEmptyAtLaunch))
+            SectionWarmUp.active = warm
+            if (cold) {
+                IosGpuPrimer.start()
+                // What changes under the logo is recorded again at every frame, the startup's frames too
+                recording = launch { while (true) withFrameMillis { IosGpuPrimer.frame++ } }
+            }
+            onLogoPlayed()
+            snapshotFlow { IosSplashGate.startupFinished || IosSplashGate.startupFailed }.first { it }
+            if (warm && !IosSplashGate.startupFailed) {
+                val started = TimeSource.Monotonic.markNow()
+                if (cold) {
+                    priming = true
+                    while (true) {
+                        withFrameMillis { }
+                        val elapsed = started.elapsedNow().inWholeMilliseconds
+                        if (elapsed >= SPLASH_PRIME_MAX_MILLIS || (elapsed >= SPLASH_WARM_NEW_BUILD_MILLIS && IosGpuPrimer.settled)) break
+                    }
+                    recording?.cancel()
+                    IosGpuPrimer.stop()
+                    val ready = TimeSource.Monotonic.markNow()
+                    while (ready.elapsedNow() < SPLASH_PRIME_PICK_UP_MILLIS.milliseconds) withFrameMillis { }
+                    defaults.setObject(build, WARMED_BUILD_KEY)
+                } else if (runCatching { IosAppGraph.preferences.hasCompletedOnboarding.first() }.getOrNull() == true) {
+                    priming = true
+                    while (started.elapsedNow() < SPLASH_WARM_MILLIS.milliseconds) withFrameMillis { }
+                }
+            }
+        } finally {
+            recording?.cancel()
+            IosGpuPrimer.stop()
+            SectionWarmUp.active = false
+            priming = false
+        }
         repeat(2) { withFrameMillis { } }
         // Without the theme (a failed startup, a failed read) the overlay just fades out, as on Android
         if (!IosSplashGate.startupFailed) colors = runCatching { loadThemeColors(systemDark) }.getOrNull()
@@ -157,7 +238,14 @@ private fun IosSplashOverlay(onLogoPlayed: () -> Unit, onFinished: () -> Unit) {
     Box(
         Modifier.fillMaxSize()
             .graphicsLayer { alpha = fade.alpha; scaleX = fade.scale; scaleY = fade.scale }
-            .background(background)
+            // In two pieces: one rectangle as large as the screen is taken as "clear everything", and what the app
+            // drew underneath would be thrown away before reaching the GPU, which is the work to get done here
+            .drawBehind {
+                if (IosFrameProbe.legacyDrawing) return@drawBehind drawRect(background)
+                val middle = (size.height / 2f).roundToInt().toFloat()
+                drawRect(background, size = Size(size.width, middle + 2f))
+                drawRect(background, topLeft = Offset(0f, middle), size = Size(size.width, size.height - middle))
+            }
             // The app underneath is not to be touched while the logo plays
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
         contentAlignment = Alignment.Center
@@ -165,6 +253,35 @@ private fun IosSplashOverlay(onLogoPlayed: () -> Unit, onFinished: () -> Unit) {
         Canvas(Modifier.size(288.dp)) {
             drawPiece(SplashLogo.partA, splashPartA(logoMillis), logo)
             drawPiece(SplashLogo.partB, splashPartB(logoMillis), logo)
+        }
+    }
+    if (priming) SplashLayerPrime(startBackground)
+}
+
+/**
+ * Sheets, dialogs and menus are drawn on a surface of their own, made at the first one with its own GPU programs: here it
+ * is made behind the launch screen, with a little of what they are made of. Its strip is painted over in the launch
+ * screen's own colour, at the bottom, away from the logo, so nothing of it is seen.
+ */
+@Composable
+private fun SplashLayerPrime(cover: Color) {
+    Popup(alignment = Alignment.BottomCenter, properties = PopupProperties(focusable = false)) {
+        Row(
+            Modifier.fillMaxWidth().height(96.dp).clearAndSetSemantics { }
+                .drawWithContent { drawContent(); drawRect(cover) },
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(shape = RoundedCornerShape(28.dp), shadowElevation = 6.dp, border = BorderStroke(1.dp, splashLogoColor)) {
+                Column(Modifier.padding(8.dp)) {
+                    Text("Aa 0123", fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                    Text("Aa 0123", fontWeight = FontWeight.Medium, fontSize = 14.sp, color = splashLogoColor)
+                }
+            }
+            Box(Modifier.size(48.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(splashLogoColor, cover))))
+            Box(Modifier.size(48.dp).background(Color.Black.copy(alpha = 0.32f), RoundedCornerShape(12.dp)))
+            Box(Modifier.size(48.dp).graphicsLayer { alpha = 0.5f }.background(splashLogoColor, RoundedCornerShape(12.dp)))
+            Canvas(Modifier.size(48.dp)) { drawPiece(SplashLogo.partA, SplashPart(1f, 0f, 1f), splashLogoColor) }
         }
     }
 }
