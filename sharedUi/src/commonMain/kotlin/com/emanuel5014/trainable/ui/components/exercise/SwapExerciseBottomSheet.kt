@@ -1,6 +1,5 @@
 package com.emanuel5014.trainable.ui.components
 
-import androidx.compose.foundation.layout.navigationBars
 import com.emanuel5014.trainable.ui.redesign.fadesUnderButtons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -15,8 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -289,7 +286,7 @@ fun SwapExerciseBottomSheet(
         },
         scrolls = false
     ) {
-        val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val bottom = floatingButtonBottom()
         val hint = when {
             quickAdd != null -> stringResource(if (picked.isEmpty()) Res.string.quick_picker_hint else Res.string.quick_picker_hint_selecting)
             isAdding -> null
@@ -325,8 +322,8 @@ fun SwapExerciseBottomSheet(
                 list = {
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxWidth().then(if (picked.isEmpty()) Modifier else Modifier.fadesUnderButtons(navigation)).closeKeyboardOnTap(),
-                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = navigation + PickerFabClearance)
+                        modifier = Modifier.fillMaxWidth().then(if (picked.isEmpty()) Modifier else Modifier.fadesUnderButtons(bottom)).closeKeyboardOnTap(),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = bottom + PickerFabClearance)
                     ) {
                         @Composable
                         fun PickRow(exercise: ExerciseEntity) {
@@ -395,7 +392,7 @@ fun SwapExerciseBottomSheet(
                     newExerciseName = ""
                     showAddCustomDialog = true
                 },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 16.dp + navigation)
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = bottom)
             )
             androidx.compose.animation.AnimatedVisibility(
                 picked.isNotEmpty(), Modifier.align(Alignment.BottomCenter),
@@ -406,7 +403,7 @@ fun SwapExerciseBottomSheet(
                 var count by remember { mutableIntStateOf(1) }
                 if (picked.isNotEmpty()) count = picked.size
                 Row(
-                    Modifier.fillMaxWidth().pointerInput(Unit) {}.padding(start = 20.dp, end = 20.dp, bottom = 16.dp + navigation),
+                    Modifier.fillMaxWidth().pointerInput(Unit) {}.padding(start = 20.dp, end = 20.dp, bottom = bottom),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     SheetButton(stringResource(Res.string.cancel), colors, Modifier.weight(1f), height = 56.dp) { picked = emptyList() }

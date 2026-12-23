@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.components.scaffoldButtonBottom
 import com.emanuel5014.trainable.ui.redesign.redesignPress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -85,7 +86,7 @@ fun ReportContent(
     val actionGlass = rememberActionGlassSource()
     Scaffold(
         containerColor = colors.page,
-        floatingActionButton = { if (uiState.html != null) ReportActions(actionGlass, colors, onSave, onShare) }
+        floatingActionButton = { if (uiState.html != null) ReportActions(actionGlass, colors, onSave, onShare, Modifier.scaffoldButtonBottom()) }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -136,10 +137,10 @@ fun ReportContent(
 
 /** Save and Share in one capsule over the page. */
 @Composable
-private fun ReportActions(glass: GlassSource?, colors: RedesignColors, onSave: () -> Unit, onShare: () -> Unit) {
+private fun ReportActions(glass: GlassSource?, colors: RedesignColors, onSave: () -> Unit, onShare: () -> Unit, modifier: Modifier = Modifier) {
     val shape = if (colors.material) RoundedCornerShape(20.dp) else CircleShape
     Row(
-        modifier = Modifier
+        modifier = modifier
             .height(56.dp)
             .actionGlass(glass, colors.action, cornerRadius = if (colors.material) 20.dp else null)
             .clip(shape)

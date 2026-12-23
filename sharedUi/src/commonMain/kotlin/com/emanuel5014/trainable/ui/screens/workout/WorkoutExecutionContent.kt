@@ -293,8 +293,7 @@ fun WorkoutExecutionContent(
                             workouts = repeatable,
                             languageCode = languageCode,
                             onAddExercises = { ui.showAddExerciseSheet = true },
-                            onRepeat = { viewModel.repeatWorkout(it.sessionId) },
-                            bottomInset = bottomInset
+                            onRepeat = { viewModel.repeatWorkout(it.sessionId) }
                         )
                     } else if (state.totalExercises == 0) {
                         PageEmpty(

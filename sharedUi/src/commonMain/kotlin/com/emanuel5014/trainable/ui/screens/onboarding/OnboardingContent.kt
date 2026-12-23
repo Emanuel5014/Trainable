@@ -1,5 +1,11 @@
 package com.emanuel5014.trainable.ui.screens.onboarding
 
+import com.emanuel5014.trainable.ui.components.floatingButtonBottom
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import com.emanuel5014.trainable.ui.screens.settings.title
 import com.emanuel5014.trainable.ui.screens.settings.label
 import com.emanuel5014.trainable.ui.screens.settings.ritmoColorName
@@ -15,7 +21,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -199,7 +204,7 @@ fun OnboardingContent(
                 !isKeyboardVisible && currentStep != OnboardingStep.Welcome, Modifier.align(Alignment.BottomCenter).widthIn(max = SetupWidth).fillMaxWidth(),
                 enter = fadeIn(), exit = fadeOut()
             ) {
-                Box(Modifier.navigationBarsPadding().padding(horizontal = Redesign.Margin).padding(bottom = SetupButtonGap), contentAlignment = Alignment.CenterEnd) {
+                Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).padding(horizontal = Redesign.Margin).padding(bottom = floatingButtonBottom()), contentAlignment = Alignment.CenterEnd) {
                     OnboardingNextButton(isLast = currentStep == OnboardingStep.Ready, enabled = !completing, colors, onClick = {
                         if (currentStep == OnboardingStep.Ready) askingGuide = true
                         else scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }

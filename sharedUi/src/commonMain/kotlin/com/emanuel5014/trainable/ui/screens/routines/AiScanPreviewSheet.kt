@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.components.floatingButtonBottom
 import com.emanuel5014.trainable.ui.redesign.frostedUnder
 import com.emanuel5014.trainable.ui.redesign.frostBehind
 import com.emanuel5014.trainable.ui.redesign.redesignButton
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -316,7 +316,7 @@ fun AiScanPreviewSheet(
         sheetGesturesEnabled = false,
         dragHandle = null
     ) {
-        val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val bottom = floatingButtonBottom()
         val frost = frostBehind()
         RedesignText { BoxWithConstraints(Modifier.fillMaxWidth().then(if (frost != null) Modifier.frostedUnder(frost) else Modifier).imePadding()) {
             val isWideScreen = maxWidth >= 600.dp
@@ -344,7 +344,7 @@ fun AiScanPreviewSheet(
             }
             val actions: @Composable () -> Unit = {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp + navigation),
+                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = bottom),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     SheetButton(stringResource(Res.string.cancel), colors, Modifier.weight(1f), height = 56.dp, onClick = dismiss)
@@ -378,7 +378,7 @@ fun AiScanPreviewSheet(
             if (isWideScreen) {
                 // Two columns on tablets and foldables: the sheet on the left, the exercises on the right
                 Row(Modifier.fillMaxWidth().fillMaxHeight(0.95f)) {
-                    if (imageUri != null) Box(Modifier.weight(1f).fillMaxHeight().padding(start = 20.dp, top = 20.dp, bottom = 20.dp + navigation)) {
+                    if (imageUri != null) Box(Modifier.weight(1f).fillMaxHeight().padding(start = 20.dp, top = 20.dp, bottom = bottom)) {
                         ZoomablePhotoInspector(
                             imageUri = imageUri, photo = photo, zoomState = rememberZoomState(), modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp))
                         )
@@ -419,7 +419,7 @@ fun AiScanPreviewSheet(
                     colors = colors
                 )
             }
-            RedesignSnackbarHost(snackbar, colors, Modifier.align(Alignment.BottomCenter).padding(bottom = 76.dp + navigation))
+            RedesignSnackbarHost(snackbar, colors, Modifier.align(Alignment.BottomCenter).padding(bottom = bottom + 60.dp))
         } }
     }
 

@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import com.emanuel5014.trainable.ui.components.FloatingButtonRoom
+import com.emanuel5014.trainable.ui.components.floatingButtonBottom
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -196,7 +198,7 @@ fun SettingsPage(
         val bottom = paddingValues.calculateBottomPadding()
         PageFrame(
             look, bar, top, bottom, remember(scroll) { SettingsFrame(scroll) }, sections = false, veilFade = veilFade,
-            footer = floating?.let { { Floating(bottom, it) } },
+            footer = floating?.let { { Floating(it) } },
             topBar = { modifier -> RedesignText { PageTopBar(title, { bar.smallTitle }, look.colors, modifier, onBack = onBack, actions = actions) } }
         ) {
             Column(
@@ -205,7 +207,7 @@ fun SettingsPage(
                     .imePadding()
                     .verticalScroll(scroll)
                     .padding(horizontal = Redesign.Margin)
-                    .padding(top = top + Redesign.TopBarHeight + 12.dp, bottom = bottom + if (floating == null) 32.dp else 96.dp),
+                    .padding(top = top + Redesign.TopBarHeight + 12.dp, bottom = if (floating == null) bottom + 32.dp else floatingButtonBottom() + FloatingButtonRoom),
                 verticalArrangement = Arrangement.spacedBy(GroupGap)
             ) {
                 PageHeader(eyebrow, title, look.colors, bar, subtitle = subtitle)
@@ -248,10 +250,10 @@ fun Modifier.staysUnderBar(scroll: ScrollState, enabled: Boolean): Modifier {
 }
 
 @Composable
-private fun Floating(bottom: Dp, button: @Composable () -> Unit) =
-    Box(Modifier.fillMaxSize().imePadding().padding(end = Redesign.Margin, bottom = bottom + 20.dp), contentAlignment = Alignment.BottomEnd) { button() }
+private fun Floating(button: @Composable () -> Unit) =
+    Box(Modifier.fillMaxSize().imePadding().padding(end = Redesign.Margin, bottom = floatingButtonBottom()), contentAlignment = Alignment.BottomEnd) { button() }
 
-/** The same page over a list that may be long. The [footer] floats over its end, [footerHeight] tall. */
+/** The same page over a list that may be long. */
 @Composable
 fun SettingsListPage(
     title: String,
@@ -261,8 +263,6 @@ fun SettingsListPage(
     spacing: Dp = 12.dp,
     snackbarHost: @Composable () -> Unit = {},
     actions: @Composable () -> Unit = {},
-    footerHeight: Dp = 0.dp,
-    footer: (@Composable (bottom: Dp) -> Unit)? = null,
     floating: (@Composable () -> Unit)? = null,
     subtitle: String? = null,
     dimmed: Boolean = false,
@@ -284,8 +284,8 @@ fun SettingsListPage(
         val frame = remember(state) { SettingsFrame(state) }
         LaunchedEffect(frame) { frame.lookFurther() }
         PageFrame(
-            look, bar, top, bottom + footerHeight, frame, sections = false,
-            footer = footer?.let { { it(bottom) } } ?: floating?.let { { Floating(bottom, it) } },
+            look, bar, top, bottom, frame, sections = false,
+            footer = floating?.let { { Floating(it) } },
             topBar = { modifier ->
                 RedesignText { PageTopBar(title, { bar.smallTitle }, look.colors, modifier, onBack = onBack, cancels = cancels, actions = actions) }
             }
@@ -296,7 +296,7 @@ fun SettingsListPage(
                 modifier = Modifier.fillMaxSize().imePadding().then(listModifier),
                 contentPadding = PaddingValues(
                     start = Redesign.Margin, end = Redesign.Margin,
-                    top = top + Redesign.TopBarHeight + 12.dp, bottom = bottom + footerHeight + if (floating == null) 32.dp else 96.dp
+                    top = top + Redesign.TopBarHeight + 12.dp, bottom = if (floating == null) bottom + 32.dp else floatingButtonBottom() + FloatingButtonRoom
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing)
             ) {

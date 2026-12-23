@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import com.emanuel5014.trainable.ui.components.floatingButtonBottom
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.mutableIntStateOf
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -99,9 +99,6 @@ private val SheetMargin = 20.dp
 /** The frost is all there a little before the sheet is, and stays while its content grows or shrinks. */
 private const val RISEN_EARLY = 1.4f
 private val SheetRadius = 44.dp
-
-/** Above this the navigation bar has buttons: the sheet goes behind them, its content stays over. */
-private val ButtonsInset = 40.dp
 
 /** Height of the buttons that float over the end of a sheet, and of the fade the content goes under. */
 private val FooterHeight = 56.dp
@@ -237,9 +234,7 @@ private fun SheetWindow(
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
     ) {
-        val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        val buttons = navigation > ButtonsInset
-        val bottom = if (buttons) navigation + 16.dp else SheetMargin + navigation / 2
+        val bottom = floatingButtonBottom()
         // The page is sharp again by the time the button is back in it
         if (leaving) LocalPlatformGlass.current.NoOverlayBlur()
         // Nor does it blur, the button with it, before the sheet starts out of it
@@ -336,10 +331,10 @@ private fun Modifier.fadeEdges(scroll: ScrollState, footer: Dp?): Modifier = gra
         }
     }
 
-/** A list of its own under floating buttons of 56 dp: it fades out behind them. [bottom] is the room the system keeps under them. */
+/** A list of its own under floating buttons of 56 dp: it fades out behind them. [bottom] is where they start, from the end of the screen. */
 fun Modifier.fadesUnderButtons(bottom: Dp): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
     drawContent()
-    val gone = size.height - (bottom + 16.dp + FooterHeight * 0.4f).toPx()
+    val gone = size.height - (bottom + FooterHeight * 0.4f).toPx()
     val from = gone - FooterFade.toPx()
     drawRect(
         Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = from, endY = gone),

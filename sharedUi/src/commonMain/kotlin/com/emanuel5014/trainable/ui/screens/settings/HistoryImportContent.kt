@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -191,7 +190,6 @@ import com.emanuel5014.trainable.sharedui.resources.import_history_weights_in
 import com.emanuel5014.trainable.sharedui.resources.import_history_workouts_count
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
 import com.emanuel5014.trainable.ui.redesign.ProgressLine
-import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
 import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
 import com.emanuel5014.trainable.ui.redesign.RedesignDialog
@@ -380,15 +378,13 @@ private fun PreviewPage(preview: HistoryImportState.Preview, appUnit: String, la
     val openWorkouts = remember { mutableStateListOf<String>() }
 
     SettingsListPage(
-        stringResource(Res.string.import_history_title), onBack, spacing = 8.dp, footerHeight = 64.dp,
-        footer = { bottom ->
+        stringResource(Res.string.import_history_title), onBack, spacing = 8.dp,
+        floating = {
             val count = plan.toImport.size
-            Box(Modifier.fillMaxSize().padding(end = Redesign.Margin, bottom = bottom + 20.dp), contentAlignment = Alignment.BottomEnd) {
-                SheetButton(
-                    if (count > 0) pluralStringResource(Res.plurals.import_history_button, count, count) else stringResource(Res.string.import_history_nothing),
-                    settingsColors(), icon = Icons.Rounded.Download, main = true, enabled = count > 0, onClick = model::startImport
-                )
-            }
+            SheetButton(
+                if (count > 0) pluralStringResource(Res.plurals.import_history_button, count, count) else stringResource(Res.string.import_history_nothing),
+                settingsColors(), icon = Icons.Rounded.Download, main = true, enabled = count > 0, onClick = model::startImport
+            )
         }
     ) {
         item(key = "summary") { SummaryCard(preview, appUnit) }

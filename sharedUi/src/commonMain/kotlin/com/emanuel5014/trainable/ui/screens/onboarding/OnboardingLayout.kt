@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.onboarding
 
+import com.emanuel5014.trainable.ui.components.floatingButtonBottom
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
@@ -37,9 +37,6 @@ internal val SetupWidth = 560.dp
 /** Between two parts of a step. */
 internal val SetupGap = 16.dp
 
-/** From the bottom of the screen, over what the system keeps, to the buttons. */
-internal val SetupButtonGap = 16.dp
-
 /**
  * One step of the setup: its mark ([hero]), the line that says what it is about, its name and what there is to choose. It
  * scrolls under the back button and the progress, which stay where they are, and fades out behind "Continue".
@@ -59,7 +56,7 @@ internal fun OnboardingPage(
     val density = LocalDensity.current
     val bar = remember(density, scroll) { TopBarProgress { with(density) { scroll.value.toDp().value } } }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottom = floatingButtonBottom()
     // While typing there is no button to fade under, and the step has all the room there is
     val typing = isKeyboardVisible
     Box(Modifier.fillMaxSize()) {
@@ -74,7 +71,7 @@ internal fun OnboardingPage(
                 .widthIn(max = SetupWidth)
                 .fillMaxWidth()
                 .padding(horizontal = Redesign.Margin)
-                .padding(top = top + Redesign.TopBarHeight + 12.dp, bottom = if (typing) 24.dp else bottom + SetupButtonGap + 56.dp + 32.dp),
+                .padding(top = top + Redesign.TopBarHeight + 12.dp, bottom = if (typing) 24.dp else bottom + 56.dp + 32.dp),
             verticalArrangement = Arrangement.spacedBy(SetupGap)
         ) {
             Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

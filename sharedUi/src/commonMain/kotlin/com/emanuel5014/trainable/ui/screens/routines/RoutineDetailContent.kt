@@ -2,6 +2,8 @@
 
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.components.scaffoldButtonBottom
+import com.emanuel5014.trainable.ui.components.floatingButtonBottom
 import dev.chrisbanes.haze.rememberHazeState
 import dev.chrisbanes.haze.hazeSource
 import com.emanuel5014.trainable.ui.redesign.FrostedPageButton
@@ -241,7 +243,7 @@ fun RoutineDetailContent(
         containerColor = colors.page,
         snackbarHost = { RedesignSnackbarHost(created, look.solid) },
         floatingActionButton = {
-            if (exercises.isNotEmpty()) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (exercises.isNotEmpty()) Column(Modifier.scaffoldButtonBottom(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 FrostedPageButton(
                     Icons.Rounded.Add, stringResource(Res.string.exercise_add), colors, behind, onClick = ::addExercise,
                     modifier = Modifier.arrives(entrance, after = 90), glass = actionGlass
@@ -280,7 +282,7 @@ fun RoutineDetailContent(
                     contentPadding = PaddingValues(
                         top = top + Redesign.TopBarHeight + 12.dp,
                         // The last exercise can be read over the two buttons
-                        bottom = paddingValues.calculateBottomPadding() + if (exercises.isEmpty()) 100.dp else 168.dp
+                        bottom = if (exercises.isEmpty()) paddingValues.calculateBottomPadding() + 100.dp else floatingButtonBottom() + 152.dp
                     )
                 ) {
                     // The photos run to the edges of the screen: every part keeps its own margin

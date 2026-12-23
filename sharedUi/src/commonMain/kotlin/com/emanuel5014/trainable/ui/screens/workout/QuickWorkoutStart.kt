@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.components.FloatingButtonRoom
+import com.emanuel5014.trainable.ui.components.floatingButtonBottom
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -51,7 +53,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
@@ -85,14 +86,10 @@ import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The room the list keeps under its last row for the button that floats over it. */
-private val AddButtonRoom = 96.dp
-
 /**
  * What a quick workout with no exercise yet shows: the last workouts done, by month, each opening in place on its
  * exercises and a button that repeats it (its exercises are copied with that day's sets and weights), and a button
- * floating at the bottom to add exercises instead. [bottomInset] is the room the system keeps at the bottom when the
- * body runs under it (iOS).
+ * floating at the bottom to add exercises instead. It runs under the system's bottom bar.
  */
 @Composable
 fun QuickWorkoutStart(
@@ -100,8 +97,7 @@ fun QuickWorkoutStart(
     languageCode: String,
     onAddExercises: () -> Unit,
     onRepeat: (RepeatableWorkout) -> Unit,
-    modifier: Modifier = Modifier,
-    bottomInset: Dp = 0.dp
+    modifier: Modifier = Modifier
 ) {
     val colors = rememberRedesignColors()
     var openId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -121,7 +117,7 @@ fun QuickWorkoutStart(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Redesign.Margin, end = Redesign.Margin, top = 4.dp, bottom = AddButtonRoom + bottomInset)
+            contentPadding = PaddingValues(start = Redesign.Margin, end = Redesign.Margin, top = 4.dp, bottom = floatingButtonBottom() + FloatingButtonRoom)
         ) {
             // Nothing until the past workouts are read, so the title does not change under the lifter
             if (workouts != null) item(key = "header") {
@@ -160,7 +156,7 @@ fun QuickWorkoutStart(
             containerColor = colors.action,
             contentColor = colors.onAction,
             shape = CircleShape,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 20.dp + bottomInset)
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = floatingButtonBottom())
         )
     }
 }

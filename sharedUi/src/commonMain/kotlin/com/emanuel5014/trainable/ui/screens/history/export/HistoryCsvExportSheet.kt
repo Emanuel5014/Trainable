@@ -1,16 +1,14 @@
 package com.emanuel5014.trainable.ui.screens.history.export
 
+import com.emanuel5014.trainable.ui.components.floatingButtonBottom
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -371,7 +369,7 @@ private fun ExercisesSheet(
         },
         scrolls = false
     ) { close ->
-        val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() / 2 + 20.dp
+        val bottom = floatingButtonBottom()
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 16.dp)

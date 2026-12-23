@@ -42,8 +42,8 @@ import com.emanuel5014.trainable.ui.util.uppercaseUi
 /** Gap between the joined rows of one group of a picker. */
 val PickerRowGap = 2.dp
 
-/** Room left under a picker's list so its last row can scroll out from under the floating create button. */
-val PickerFabClearance = 88.dp
+/** Room left under a picker's list, over where its create button floats, so its last row can scroll out from under it. */
+val PickerFabClearance = 72.dp
 
 /** What covers the bottom of a picker sheet: the navigation bar, or the keyboard while it is up. */
 @Composable

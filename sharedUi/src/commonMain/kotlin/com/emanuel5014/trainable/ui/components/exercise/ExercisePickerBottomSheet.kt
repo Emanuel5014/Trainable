@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -169,7 +166,7 @@ fun ExercisePickerBottomSheet(
         },
         scrolls = false
     ) {
-        val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val bottom = floatingButtonBottom()
         // As tall as the screen lets it, however few the results: the sheet must not jump while searching
         Box(Modifier.fillMaxSize()) {
             ExercisePickerSheetLayout(
@@ -204,7 +201,7 @@ fun ExercisePickerBottomSheet(
                         state = listState,
                         modifier = Modifier.fillMaxWidth().closeKeyboardOnTap(),
                         contentPadding = PaddingValues(
-                            start = 20.dp, end = 20.dp, top = 8.dp, bottom = navigation + if (pickOnly) 20.dp else PickerFabClearance
+                            start = 20.dp, end = 20.dp, top = 8.dp, bottom = if (pickOnly) bottom else bottom + PickerFabClearance
                         )
                     ) {
                         @Composable
@@ -263,7 +260,7 @@ fun ExercisePickerBottomSheet(
                     newExerciseName = ""
                     showAddCustomDialog = true
                 },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 16.dp + navigation)
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = bottom)
             )
         }
     }

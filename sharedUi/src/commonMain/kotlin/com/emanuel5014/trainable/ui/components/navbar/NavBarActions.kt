@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.components
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.graphics.Color
@@ -84,6 +86,21 @@ private fun livePillRoom(): Dp =
  */
 @Composable
 fun floatingNavSystemInset(): Dp = WindowInsets.tappableElement.asPaddingValues().calculateBottomPadding()
+
+/**
+ * From the bottom of the screen to the buttons that float over the end of a page or a sheet: as low as the floating bar,
+ * wherever there is no bar for them to stand on.
+ */
+@Composable
+fun floatingButtonBottom(): Dp = FloatingNavBar.Margin + floatingNavSystemInset()
+
+/** What a page keeps free over [floatingButtonBottom]: the button, and room to read the last row over it. */
+val FloatingButtonRoom = FloatingNavBar.ActionHeight + 20.dp
+
+/** The button of a Scaffold, which would keep it over the system's bar and 16 more: down to [floatingButtonBottom]. */
+@Composable
+fun Modifier.scaffoldButtonBottom(): Modifier =
+    offset(y = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp - floatingButtonBottom())
 
 /** The floating bar's measures: 64 high, 20 from the sides and the bottom, its pill 4 inside the rim. */
 object FloatingNavBar {
