@@ -38,7 +38,7 @@ internal fun IosPhysicalCheckScreen(entry: NavBackStackEntry, content: @Composab
 }
 
 /** The model plus the app going to the background and back (Android: ProcessLifecycleOwner). */
-private class IosPhysicalCheckOwner : ViewModel() {
+private class IosPhysicalCheckOwner : ViewModel(QuietMain.scope(immediate = true)) {
     val model = PhysicalCheckModel(IosAppGraph.physicalChecks, IosAppGraph.preferences, viewModelScope)
     private val center = NSNotificationCenter.defaultCenter
     private val observers = listOf(

@@ -14,7 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.runtime.collectAsState
+import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,6 +86,7 @@ import platform.UIKit.UIViewController
 /** The iOS app's root, shown by the Xcode project: the app's navigation on the device's own data. */
 fun MainViewController(): UIViewController {
     IosFrameProbe.startIfAsked()
+    IosFrameProbe.throwBenchIfAsked()
     IosGpuPrimer.noteStore()
     IosGpuPrograms.start()
     SectionWarmUp.leavesHiddenOut = !IosFrameProbe.legacyDrawing
@@ -105,6 +106,11 @@ internal object IosAppGraph {
         com.emanuel5014.trainable.ui.guide.GuideController(preferences, workouts.guideFacts, kotlinx.coroutines.MainScope())
     }
     val users by lazy { UserRepository(database.userDao(), database.weightLogDao()) }
+    /** One for every settings screen, for as long as the app: see [SettingsState] for why it is never stopped. */
+    val settings by lazy {
+        com.emanuel5014.trainable.ui.screens.settings.SettingsState(users, preferences, kotlinx.coroutines.MainScope(),
+            kotlinx.coroutines.flow.SharingStarted.Lazily)
+    }
     val oneRepMaxes by lazy { OneRepMaxRepository(database.oneRepMaxDao()) }
     val workouts by lazy {
         WorkoutRepository(

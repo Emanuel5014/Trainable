@@ -60,56 +60,56 @@ fun MainNavGraph(
                 pagerState = pagerState
             )
         }
-        composable<ImportHistory> {
+        composable<ImportHistory> { entry ->
             HistoryImportScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popOnce(entry) }
             )
         }
-        composable<OneRepMaxes> {
+        composable<OneRepMaxes> { entry ->
             com.emanuel5014.trainable.ui.screens.onerepmax.OneRepMaxScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popOnce(entry) }
             )
         }
-        composable<Donors> {
+        composable<Donors> { entry ->
             DonorsScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popOnce(entry) }
             )
         }
-        composable<WorkoutSettings> {
+        composable<WorkoutSettings> { entry ->
             WorkoutSettingsScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.popOnce(entry) },
                 onNavigateToOneRepMaxes = { navController.navigate(OneRepMaxes) },
                 onNavigateToJournalTags = { navController.navigate(JournalTags) }
             )
         }
-        composable<JournalTags> {
+        composable<JournalTags> { entry ->
             JournalTagsScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popOnce(entry) }
             )
         }
-        composable<Exercises> {
+        composable<Exercises> { entry ->
             ExercisesScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popOnce(entry) }
             )
         }
-        composable<AiSettings> {
+        composable<AiSettings> { entry ->
             AiSettingsScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popOnce(entry) }
             )
         }
-        composable<PersonalizationSettings> {
+        composable<PersonalizationSettings> { entry ->
             PersonalizationSettingsScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popOnce(entry) }
             )
         }
-        composable<ProfileSettings> {
+        composable<ProfileSettings> { entry ->
             ProfileSettingsScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popOnce(entry) }
             )
         }
-        composable<NotificationSettings> {
+        composable<NotificationSettings> { entry ->
             NotificationSettingsScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popOnce(entry) }
             )
         }
         composable<WorkoutExecution> { entry ->
@@ -122,9 +122,9 @@ fun MainNavGraph(
                 )
             }
         }
-        composable<EditWorkoutSession> {
+        composable<EditWorkoutSession> { entry ->
             EditWorkoutScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popOnce(entry) }
             )
         }
         composable<CompareSessions> { backStackEntry ->
@@ -132,32 +132,32 @@ fun MainNavGraph(
             CompareSessionsScreen(
                 sessionId1 = route.sessionId1,
                 sessionId2 = route.sessionId2,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popOnce(backStackEntry) }
             )
         }
         composable<RoutineDetail> { backStackEntry ->
             GrowingPage(backStackEntry) {
                 val detail = backStackEntry.toRoute<RoutineDetail>()
                 RoutineDetailScreen(
-                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateBack = { navController.popOnce(backStackEntry) },
                     onStartWorkout = { planId, sessionId, week ->
                         navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId, programWeek = week))
                     }
                 )
             }
         }
-        composable<PhysicalCheck> {
+        composable<PhysicalCheck> { entry ->
             PhysicalCheckScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.popOnce(entry) },
                 onNavigateToSettings = { navController.navigate(PhysicalCheckSettings) },
                 onNavigateToCompare = { id1, id2 ->
                     navController.navigate(PhysicalCheckCompare(id1 = id1, id2 = id2))
                 }
             )
         }
-        composable<PhysicalCheckSettings> {
+        composable<PhysicalCheckSettings> { entry ->
             PhysicalCheckSettingsScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popOnce(entry) }
             )
         }
         composable<PhysicalCheckCompare> { backStackEntry ->
@@ -165,18 +165,18 @@ fun MainNavGraph(
             PhysicalCheckCompareScreen(
                 checkId1 = route.id1,
                 checkId2 = route.id2,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popOnce(backStackEntry) }
             )
         }
         // Slides without fading: a fade draws the page through an off-screen layer, and a WebView inside one crashes the app
         composable<Report>(
             enterTransition = { slideInHorizontally { it } },
             popExitTransition = { slideOutHorizontally { it } }
-        ) {
+        ) { entry ->
             ReportScreen(
                 // The web page comes once the slide is over, when the glass bar is gone too
                 arrived = transition.currentState == EnterExitState.Visible,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popOnce(entry) }
             )
         }
     }

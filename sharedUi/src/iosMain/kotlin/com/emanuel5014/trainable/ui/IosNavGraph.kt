@@ -18,7 +18,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalUriHandler
@@ -151,49 +151,48 @@ internal fun IosNavGraph(
             composable<MainTabs> {
                 IosMainTabs(navController, pagerState, dashboard, dashboardUi, routines, history, analytics)
             }
-            composable<OneRepMaxes> {
-                val scope = rememberCoroutineScope()
+            composable<OneRepMaxes> { entry ->
+                val scope = rememberQuietScope()
                 val language = com.emanuel5014.trainable.platform.IosAppLocale.language()
                 val state = remember(language) { OneRepMaxState(IosAppGraph.oneRepMaxes, IosAppGraph.exercises,
                     IosAppGraph.preferences, flowOf(language), scope) }
-                OneRepMaxContent(onNavigateBack = { navController.popBackStack() }, controller = state)
+                OneRepMaxContent(onNavigateBack = { navController.popOnce(entry) }, controller = state)
             }
-            composable<WorkoutSettings> {
-                val scope = rememberCoroutineScope()
-                val state = remember { SettingsState(IosAppGraph.users, IosAppGraph.preferences, scope) }
-                WorkoutSettingsContent(onNavigateBack = { navController.popBackStack() },
+            composable<WorkoutSettings> { entry ->
+                val state = IosAppGraph.settings
+                WorkoutSettingsContent(onNavigateBack = { navController.popOnce(entry) },
                     onNavigateToOneRepMaxes = { navController.navigate(OneRepMaxes) },
                     onNavigateToJournalTags = { navController.navigate(JournalTags) }, state = state)
             }
-            composable<JournalTags> {
-                val scope = rememberCoroutineScope()
+            composable<JournalTags> { entry ->
+                val scope = rememberQuietScope()
                 val state = remember { JournalTagsState(IosAppGraph.journal, scope) }
-                JournalTagsContent(onNavigateBack = { navController.popBackStack() }, state = state)
+                JournalTagsContent(onNavigateBack = { navController.popOnce(entry) }, state = state)
             }
-            composable<Donors> {
+            composable<Donors> { entry ->
                 DonorsContent(
-                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateBack = { navController.popOnce(entry) },
                     onSupport = { uriHandler.openUri("https://ko-fi.com/emanuel5014") }
                 )
             }
-            composable<Exercises> {
-                val scope = rememberCoroutineScope()
+            composable<Exercises> { entry ->
+                val scope = rememberQuietScope()
                 val language = com.emanuel5014.trainable.platform.IosAppLocale.language()
                 val controller = remember(language) {
                     com.emanuel5014.trainable.ui.screens.exercises.ExercisesState(
                         IosAppGraph.exercises, IosAppGraph.merges, IosAppGraph.preferences, flowOf(language), scope)
                 }
                 com.emanuel5014.trainable.ui.screens.exercises.ExercisesContent(
-                    onNavigateBack = { navController.popBackStack() }, controller = controller)
+                    onNavigateBack = { navController.popOnce(entry) }, controller = controller)
             }
-            composable<ImportHistory> { IosHistoryImportScreen(onNavigateBack = { navController.popBackStack() }) }
-            composable<AiSettings> {
+            composable<ImportHistory> { entry -> IosHistoryImportScreen(onNavigateBack = { navController.popOnce(entry) }) }
+            composable<AiSettings> { entry ->
                 // Remote providers, or Gemma E2B on an iPhone with 8 GB of RAM (A5-4)
-                val scope = rememberCoroutineScope()
+                val scope = rememberQuietScope()
                 val providers = remember { AiProvidersModel(IosAppGraph.aiProfiles, IosAppGraph.aiHttp, scope) }
                 val scanEnabled by IosAppGraph.preferences.aiScanEnabled.collectAsState(initial = false)
                 AiSettingsContent(
-                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateBack = { navController.popOnce(entry) },
                     scanEnabled = scanEnabled,
                     onScanEnabledChange = { enabled -> scope.launch { IosAppGraph.preferences.setAiScanEnabled(enabled) } },
                     providers = providers,
@@ -201,25 +200,22 @@ internal fun IosNavGraph(
                     localModelSection = { activeIsLocal -> IosLocalModelSection(activeIsLocal) }
                 )
             }
-            composable<PersonalizationSettings> {
-                val scope = rememberCoroutineScope()
-                val state = remember { SettingsState(IosAppGraph.users, IosAppGraph.preferences, scope) }
-                PersonalizationSettingsContent(onNavigateBack = { navController.popBackStack() }, state = state,
+            composable<PersonalizationSettings> { entry ->
+                val state = IosAppGraph.settings
+                PersonalizationSettingsContent(onNavigateBack = { navController.popOnce(entry) }, state = state,
                     showDynamicColor = false,
                     glassSupported = true,
                     // Every part, Overlays included (blur behind sheets and dialogs, IosOverlayGlass.kt)
                     glassParts = com.emanuel5014.trainable.data.model.GlassPart.entries.toSet(),
                     overlaysDescription = Res.string.glass_part_overlays_desc_ios)
             }
-            composable<ProfileSettings> {
-                val scope = rememberCoroutineScope()
-                val state = remember { SettingsState(IosAppGraph.users, IosAppGraph.preferences, scope) }
-                ProfileSettingsContent(onNavigateBack = { navController.popBackStack() }, state = state)
+            composable<ProfileSettings> { entry ->
+                val state = IosAppGraph.settings
+                ProfileSettingsContent(onNavigateBack = { navController.popOnce(entry) }, state = state)
             }
-            composable<NotificationSettings> {
-                val scope = rememberCoroutineScope()
-                val state = remember { SettingsState(IosAppGraph.users, IosAppGraph.preferences, scope) }
-                IosNotificationSettings(state, onNavigateBack = { navController.popBackStack() })
+            composable<NotificationSettings> { entry ->
+                val state = IosAppGraph.settings
+                IosNotificationSettings(state, onNavigateBack = { navController.popOnce(entry) })
             }
             composable<WorkoutExecution> { entry ->
                 GrowingPage(entry) {
@@ -233,7 +229,7 @@ internal fun IosNavGraph(
             composable<PhysicalCheck> { entry ->
                 IosPhysicalCheckScreen(entry) { model ->
                     com.emanuel5014.trainable.ui.screens.physicalcheck.PhysicalCheckContent(
-                        onNavigateBack = { navController.popBackStack() },
+                        onNavigateBack = { navController.popOnce(entry) },
                         onNavigateToSettings = { navController.navigate(PhysicalCheckSettings) },
                         onNavigateToCompare = { id1, id2 -> navController.navigate(PhysicalCheckCompare(id1 = id1, id2 = id2)) },
                         viewModel = model
@@ -243,7 +239,7 @@ internal fun IosNavGraph(
             composable<PhysicalCheckSettings> { entry ->
                 IosPhysicalCheckScreen(entry) { model ->
                     com.emanuel5014.trainable.ui.screens.physicalcheck.PhysicalCheckSettingsContent(
-                        onNavigateBack = { navController.popBackStack() }, viewModel = model)
+                        onNavigateBack = { navController.popOnce(entry) }, viewModel = model)
                 }
             }
             composable<PhysicalCheckCompare> { entry ->
@@ -251,20 +247,20 @@ internal fun IosNavGraph(
                 IosPhysicalCheckScreen(entry) { model ->
                     com.emanuel5014.trainable.ui.screens.physicalcheck.PhysicalCheckCompareContent(
                         checkId1 = route.id1, checkId2 = route.id2,
-                        onNavigateBack = { navController.popBackStack() }, viewModel = model)
+                        onNavigateBack = { navController.popOnce(entry) }, viewModel = model)
                 }
             }
             composable<RoutineDetail> { entry ->
                 GrowingPage(entry) {
                     val planId = entry.toRoute<RoutineDetail>().planId
-                    val scope = rememberCoroutineScope()
+                    val scope = rememberQuietScope()
                     val detail = remember(planId) { IosAppGraph.routineDetail(planId, scope) }
                     val language = com.emanuel5014.trainable.platform.IosAppLocale.language()
                     RoutineDetailContent(
                         state = detail,
                         languageCode = language,
                         scan = rememberIosRoutineScanUi(planId, detail, language),
-                        onNavigateBack = { navController.popBackStack() },
+                        onNavigateBack = { navController.popOnce(entry) },
                         onStartWorkout = { id, sessionId, week ->
                             navController.openWorkout(WorkoutExecution(planId = id, sessionId = sessionId, programWeek = week))
                         }
@@ -272,11 +268,11 @@ internal fun IosNavGraph(
                 }
             }
             composable<Report> { entry ->
-                IosReportScreen(entry.toRoute<Report>().planIdsString, onNavigateBack = { navController.popBackStack() })
+                IosReportScreen(entry.toRoute<Report>().planIdsString, onNavigateBack = { navController.popOnce(entry) })
             }
             composable<EditWorkoutSession> { entry ->
                 val sessionId = entry.toRoute<EditWorkoutSession>().sessionId
-                val scope = rememberCoroutineScope()
+                val scope = rememberQuietScope()
                 val language = com.emanuel5014.trainable.platform.IosAppLocale.language()
                 val model = remember(sessionId) {
                     com.emanuel5014.trainable.ui.screens.history.EditWorkoutModel(
@@ -285,18 +281,18 @@ internal fun IosNavGraph(
                     )
                 }
                 com.emanuel5014.trainable.ui.screens.history.EditWorkoutContent(
-                    onNavigateBack = { navController.popBackStack() }, model = model)
+                    onNavigateBack = { navController.popOnce(entry) }, model = model)
             }
             composable<CompareSessions> { entry ->
                 val route = entry.toRoute<CompareSessions>()
-                val scope = rememberCoroutineScope()
+                val scope = rememberQuietScope()
                 val language = com.emanuel5014.trainable.platform.IosAppLocale.language()
                 val model = remember {
                     com.emanuel5014.trainable.ui.screens.compare.CompareSessionsModel(
                         IosAppGraph.workouts, IosAppGraph.preferences, flowOf(language), scope)
                 }
                 com.emanuel5014.trainable.ui.screens.compare.CompareSessionsContent(
-                    route.sessionId1, route.sessionId2, { navController.popBackStack() }, model)
+                    route.sessionId1, route.sessionId2, { navController.popOnce(entry) }, model)
             }
         }
 
@@ -362,8 +358,7 @@ private fun IosSettingsTab(navController: NavHostController, onOpenDashboard: ()
         }
     }
     val versionName = remember { NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "" }
-    val scope = rememberCoroutineScope()
-    val state = remember { SettingsState(IosAppGraph.users, IosAppGraph.preferences, scope) }
+    val state = IosAppGraph.settings
     val language = com.emanuel5014.trainable.platform.IosAppLocale.language()
     SettingsContent(
         state = state,
@@ -410,7 +405,7 @@ private fun IosMainTabs(
     analytics: AnalyticsState
 ) {
     val hapticEnabled by IosAppGraph.preferences.hapticEnabled.collectAsState(initial = true)
-    val routineScope = androidx.compose.runtime.rememberCoroutineScope()
+    val routineScope = rememberQuietScope()
     val shareRoutines = rememberIosRoutineSharing()
     val routineFromWorkout = remember {
         com.emanuel5014.trainable.ui.screens.routines.RoutineFromWorkoutState(IosAppGraph.workouts, routineScope)

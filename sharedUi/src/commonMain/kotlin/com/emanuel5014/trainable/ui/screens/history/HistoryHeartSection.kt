@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
+import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.ui.Modifier
 import com.emanuel5014.trainable.data.local.entity.SessionHeartDataEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutSessionEntity

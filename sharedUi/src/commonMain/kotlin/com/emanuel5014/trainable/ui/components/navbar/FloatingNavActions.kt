@@ -58,7 +58,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
+import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,12 +68,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.innerShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -116,6 +116,8 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
+import kotlin.math.exp
 
 /** The tint of the redesign's bars over their blur: dark or light in Ritmo, a tonal container in Material. */
 @Composable
@@ -175,6 +177,46 @@ fun LivePillEffect(pill: LivePill?) {
 private val PillGap = 8.dp
 /** The glow inside the pill at its fullest. */
 private const val GlowAlpha = 0.45f
+
+/** The glow of the pill: a shadow of 12 dp inside its edge, 1 dp in. */
+private val GlowBlur = 12.dp
+private val GlowSpread = 1.dp
+
+/**
+ * A soft light inside the edge of a pill as tall as this, as an inner shadow blurred by [GlowBlur] draws it, made of
+ * thin outlines one inside the other, each as strong as the blur is at that depth. The inner shadow itself blurs a
+ * picture as large as the pill on the processor every time the pill is made: a fiftieth of a second in the first frame
+ * of every way back to the sections.
+ */
+private fun DrawScope.innerGlow(color: Color, alpha: Float) {
+    if (alpha <= 0f) return
+    // The blur of a shadow of this radius, as the platforms make it
+    val sigma = GlowBlur.toPx() * 0.57735f + 0.5f
+    val spread = GlowSpread.toPx()
+    var depth = 0.5f
+    while (depth < size.height / 2) {
+        val light = alpha * blurredEdge((depth - spread) / sigma)
+        if (light < 1f / 510f) break
+        drawRoundRect(
+            color = color.copy(alpha = light),
+            topLeft = Offset(depth, depth),
+            size = Size(size.width - depth * 2, size.height - depth * 2),
+            cornerRadius = CornerRadius(size.height / 2 - depth),
+            style = Stroke(1f)
+        )
+        depth += 1f
+    }
+}
+
+/** How much of a blurred edge is left [sigmas] inside it: a half on the edge, nothing a few sigmas in. */
+private fun blurredEdge(sigmas: Float): Float {
+    // The normal curve's tail, by Abramowitz and Stegun's 26.2.17
+    val x = abs(sigmas)
+    val t = 1f / (1f + 0.2316419f * x)
+    val tail = 0.3989423f * exp(-x * x / 2f) *
+        t * (0.3193815f + t * (-0.3565638f + t * (1.781478f + t * (-1.821256f + t * 1.330274f))))
+    return if (sigmas >= 0f) tail else 1f - tail
+}
 
 /** How long the wave of the ring takes to go on by one crest. */
 private const val WaveSeconds = 1.2f
@@ -374,6 +416,8 @@ private fun LivePillBody(
             .background(colors.accent.copy(alpha = if (colors.dark) 0.18f else 0.12f))
             .drawWithContent {
                 drawContent()
+                // The glow that comes in with the ring
+                if (breath != null) innerGlow(colors.accent, GlowAlpha * breath.value)
                 // The accent ring from 1 to 2 dp, all inside the shape
                 val t = breath?.value ?: 0.4f
                 val ring = lerp(1f, 2f, t).dp.toPx()
@@ -384,13 +428,6 @@ private fun LivePillBody(
                     cornerRadius = CornerRadius((size.height - ring) / 2),
                     style = Stroke(ring)
                 )
-            }
-            // and the glow that comes in with it
-            .innerShadow(shape) {
-                radius = 12.dp.toPx()
-                spread = 1.dp.toPx()
-                color = colors.accent
-                alpha = GlowAlpha * (breath?.value ?: 0f)
             }
             .combinedClickable(role = Role.Button, onClickLabel = back, onLongClickLabel = cancel, onLongClick = onHold, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 4.dp),

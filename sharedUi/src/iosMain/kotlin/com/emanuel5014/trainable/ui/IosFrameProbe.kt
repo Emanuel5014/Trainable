@@ -5,6 +5,19 @@ import kotlin.native.runtime.NativeRuntimeApi
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCAction
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import platform.Foundation.NSString
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSUTF8StringEncoding
+import platform.Foundation.writeToFile
 import platform.Foundation.NSDate
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSRunLoop
@@ -59,6 +72,37 @@ internal object IosFrameProbe {
 
     fun mark(text: String) {
         if (target != null) println("PROBE mark ${wallMillis()} $text")
+    }
+
+    /**
+     * What ending coroutines costs on this device, when launched with TRAINABLE_THROW_BENCH: five hundred of them, each
+     * waiting four functions deep, ended together as a closing screen ends its own, three times. The line goes to the
+     * console and to tmp/throwbench.txt, for a device whose console is not at hand.
+     */
+    fun throwBenchIfAsked() {
+        if (NSProcessInfo.processInfo.environment["TRAINABLE_THROW_BENCH"] == null) return
+        MainScope().launch {
+            delay(4000)
+            val rounds = (1..3).map {
+                val job = SupervisorJob()
+                val scope = CoroutineScope(job + Dispatchers.Main)
+                repeat(500) { scope.launch { waitDeep(4) } }
+                delay(300)
+                val start = TimeSource.Monotonic.markNow()
+                job.cancelAndJoin()
+                start.elapsedNow().inWholeMicroseconds / 1000.0
+            }
+            val line = "PROBE throwbench ms ${rounds.joinToString(" ")} (ended $benchEnded)"
+            println(line)
+            (line as NSString).writeToFile(NSTemporaryDirectory() + "throwbench.txt", atomically = true,
+                encoding = NSUTF8StringEncoding, error = null)
+        }
+    }
+
+    private var benchEnded = 0
+
+    private suspend fun waitDeep(levels: Int) {
+        try { if (levels == 0) awaitCancellation() else waitDeep(levels - 1) } finally { benchEnded++ }
     }
 }
 

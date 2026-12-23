@@ -26,125 +26,132 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** The settings stored on either device; platform backup, language and notification services stay in their app. */
+/**
+ * The settings stored on either device; platform backup, language and notification services stay in their app.
+ *
+ * [started] says how long each value keeps reading its store. On iOS one instance lives as long as the app and never
+ * stops reading: there, stopping a reading costs an exception for every step of its chain, and eighty of them
+ * stopping together, each time a settings screen left, was a jerk on the screen.
+ */
 class SettingsState(
     private val userRepository: UserRepository,
     private val userPrefsRepository: UserPreferencesRepository,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val started: SharingStarted = SharingStarted.WhileSubscribed(5000)
 ) {
     val currentUser = userRepository.currentUser.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = null
     )
 
     val weeklyGoal = userPrefsRepository.weeklyGoal.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = 3
     )
 
     /** 0 = the app language's first day, else the ISO day the user chose (see UserPreferencesRepository.WEEK_START_DAY). */
     val weekStartDay = userPrefsRepository.weekStartDay.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = 0
     )
 
     val hapticEnabled = userPrefsRepository.hapticEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val autoBackupEnabled = userPrefsRepository.autoBackupEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val autoBackupFrequency = userPrefsRepository.autoBackupFrequency.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = 1
     )
 
     val autoBackupMaxCount = userPrefsRepository.autoBackupMaxCount.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = 5
     )
 
     val autoBackupIncludeImages = userPrefsRepository.autoBackupIncludeImages.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val nextcloudBackupEnabled = userPrefsRepository.nextcloudBackupEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val nextcloudAutoBackupEnabled = userPrefsRepository.nextcloudAutoBackupEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val nextcloudServerUrl = userPrefsRepository.nextcloudServerUrl.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = null
     )
 
     val nextcloudUsername = userPrefsRepository.nextcloudUsername.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = null
     )
 
     val nextcloudRemoteFolder = userPrefsRepository.nextcloudRemoteFolder.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = "Trainable/Backups"
     )
 
     val nextcloudWifiOnly = userPrefsRepository.nextcloudWifiOnly.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val nextcloudAutoBackupFrequency = userPrefsRepository.nextcloudAutoBackupFrequency.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = 1
     )
 
     val nextcloudAutoBackupMaxCount = userPrefsRepository.nextcloudAutoBackupMaxCount.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = 5
     )
 
     val nextcloudAutoBackupIncludeImages = userPrefsRepository.nextcloudAutoBackupIncludeImages.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val navBarStyle = userPrefsRepository.navBarStyle.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = NavBarStyle.Floating
     )
 
     /** Null until read, so nothing is written over settings not loaded yet. */
     val themeSettings: StateFlow<ThemeSettings?> = userPrefsRepository.themeSettings.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = null
     )
 
@@ -155,239 +162,239 @@ class SettingsState(
 
     val dynamicColor = userPrefsRepository.dynamicColor.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val dynamicColorSeed = userPrefsRepository.dynamicColorSeed.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = null
     )
 
     val themePalette = userPrefsRepository.themePalette.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = 0
     )
 
     val themeStyle = userPrefsRepository.themeStyle.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = 0
     )
 
     val weightUnit = userPrefsRepository.weightUnit.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = "kg"
     )
 
     val distanceUnit = userPrefsRepository.distanceUnit.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = "km"
     )
 
     val timerNotificationsEnabled = userPrefsRepository.timerNotificationsEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val timerFinishedLockscreenVibrationDuration = userPrefsRepository.timerFinishedLockscreenVibrationDuration.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = 0
     )
 
     val gymMembershipExpiryNotificationsEnabled = userPrefsRepository.gymMembershipExpiryNotificationsEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val gymMembershipExpiryNotificationDaysBefore = userPrefsRepository.gymMembershipExpiryNotificationDaysBefore.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = 3
     )
 
     val themeMode = userPrefsRepository.themeMode.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = OriginalLook.MODE
     )
 
     val swipeActionsEnabled = userPrefsRepository.swipeActionsEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val warmupTimerEnabled = userPrefsRepository.warmupTimerEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
-    val workoutGlow = userPrefsRepository.workoutGlow.stateIn(scope = scope, started = SharingStarted.WhileSubscribed(5000), initialValue = true)
+    val workoutGlow = userPrefsRepository.workoutGlow.stateIn(scope = scope, started = started, initialValue = true)
     val workoutGlowIntensity = userPrefsRepository.workoutGlowIntensity
-        .stateIn(scope = scope, started = SharingStarted.WhileSubscribed(5000), initialValue = WorkoutGlow.DEFAULT_INTENSITY)
+        .stateIn(scope = scope, started = started, initialValue = WorkoutGlow.DEFAULT_INTENSITY)
 
     val workoutTimerEnabled = userPrefsRepository.workoutTimerEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val inlineExerciseModificationsEnabled = userPrefsRepository.inlineExerciseModificationsEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val autoStopCardioAtTarget = userPrefsRepository.autoStopCardioAtTarget.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val advancedProgrammingEnabled = userPrefsRepository.advancedProgrammingEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val timerAddSeconds = userPrefsRepository.timerAddSeconds.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = TimerAdjustment.DEFAULT_ADD_SECONDS
     )
 
     val timerSubtractSeconds = userPrefsRepository.timerSubtractSeconds.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = TimerAdjustment.DEFAULT_SUBTRACT_SECONDS
     )
 
     val restTimerEnabled = userPrefsRepository.restTimerEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val timerAddEnabled = userPrefsRepository.timerAddEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val timerSubtractEnabled = userPrefsRepository.timerSubtractEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val timerShowTimeButtons = userPrefsRepository.timerShowTimeButtons.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val timerShowSkipButton = userPrefsRepository.timerShowSkipButton.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val timerShowNextSetButton = userPrefsRepository.timerShowNextSetButton.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val workoutLiveCard = userPrefsRepository.workoutLiveCard.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val workoutLiveCardSetDone = userPrefsRepository.workoutLiveCardSetDone.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val workoutKeepAwake = userPrefsRepository.workoutKeepAwake.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val workoutLiveCardAlert = userPrefsRepository.workoutLiveCardAlert.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val dashboardWorkoutMode = userPrefsRepository.dashboardWorkoutMode.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val startingWeightEnabled = userPrefsRepository.startingWeightEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val repsFromLastWorkout = userPrefsRepository.repsFromLastWorkout.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val deloadWeightPercent = userPrefsRepository.deloadWeightPercent.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = com.emanuel5014.trainable.domain.session.DeloadRules.DEFAULT_PERCENT
     )
 
     val deloadCountsForGoal = userPrefsRepository.deloadCountsForGoal.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val setPerformanceEnabled = userPrefsRepository.setPerformanceEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val journalEnabled = userPrefsRepository.journalEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val journalPromptAtFinish = userPrefsRepository.journalPromptAtFinish.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val heartRateEnabled = userPrefsRepository.heartRateEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val maxHeartRate = userPrefsRepository.maxHeartRate.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = UserPreferencesRepository.DEFAULT_MAX_HEART_RATE
     )
 
@@ -405,88 +412,88 @@ class SettingsState(
 
     val journalRatingEnabled = userPrefsRepository.journalRatingEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val plateCalculatorEnabled = userPrefsRepository.plateCalculatorEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val plateCalculatorPlates = userPrefsRepository.plateCalculatorPlates.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = PlateCalculator.DEFAULT_PLATES_KG
     )
 
     val loadRoundingIncrement = userPrefsRepository.loadRoundingIncrement.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = com.emanuel5014.trainable.domain.prescription.LoadCalculator.DEFAULT_INCREMENT_KG
     )
 
     val rpeEnabled = userPrefsRepository.rpeEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val rpeScale = userPrefsRepository.rpeScale.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = RpeScale.BASIC
     )
 
     val autoStopTimeWeightAtTarget = userPrefsRepository.autoStopTimeWeightAtTarget.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val autoAdvanceTimedSets = userPrefsRepository.autoAdvanceTimedSets.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
-    val musicControls = userPrefsRepository.musicControls.stateIn(scope = scope, started = SharingStarted.WhileSubscribed(5000), initialValue = true)
+    val musicControls = userPrefsRepository.musicControls.stateIn(scope = scope, started = started, initialValue = true)
 
     val exerciseSetupVisible = userPrefsRepository.exerciseSetupVisible.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val progressionSuggestionEnabled = userPrefsRepository.progressionSuggestionEnabled.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = false
     )
 
     val keepScreenOnCardioTimer = userPrefsRepository.keepScreenOnCardioTimer.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val keepScreenOnSetTimer = userPrefsRepository.keepScreenOnSetTimer.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = true
     )
 
     val glassSettings = userPrefsRepository.glassSettings.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = GlassSettings()
     )
 
     /** What is drawn behind the redesigned screens (the Dashboard first), and how strongly. */
     val screenBackground = userPrefsRepository.screenBackground.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = ScreenBackground()
     )
 
@@ -518,14 +525,14 @@ class SettingsState(
     /** The avatar and the membership card's look (Settings › Profile). */
     val profileLook = userPrefsRepository.profileLook.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = ProfileLook()
     )
 
     /** For the live card in Settings › Profile. */
     val membershipExpiry = userPrefsRepository.gymMembershipExpiryDate.stateIn(
         scope = scope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = started,
         initialValue = null
     )
 
@@ -939,10 +946,10 @@ class SettingsState(
     }
 
     // Kept on other pages, for the search: which of their rows are there
-    val aiScanEnabled = userPrefsRepository.aiScanEnabled.stateIn(scope, SharingStarted.WhileSubscribed(5000), false)
-    val aiRunsOnPhone = userPrefsRepository.aiActiveBackend.map { it == AiProfileList.LOCAL }.stateIn(scope, SharingStarted.WhileSubscribed(5000), true)
-    val exerciseMediaEnabled = userPrefsRepository.exerciseMediaEnabled.stateIn(scope, SharingStarted.WhileSubscribed(5000), false)
-    val editablePresetExercises = userPrefsRepository.editablePresetExercises.stateIn(scope, SharingStarted.WhileSubscribed(5000), false)
+    val aiScanEnabled = userPrefsRepository.aiScanEnabled.stateIn(scope, started, false)
+    val aiRunsOnPhone = userPrefsRepository.aiActiveBackend.map { it == AiProfileList.LOCAL }.stateIn(scope, started, true)
+    val exerciseMediaEnabled = userPrefsRepository.exerciseMediaEnabled.stateIn(scope, started, false)
+    val editablePresetExercises = userPrefsRepository.editablePresetExercises.stateIn(scope, started, false)
 
     /** One rename at a time, in the order asked: the Profile page saves the nickname at every letter. */
     private val renameLock = Mutex()

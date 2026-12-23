@@ -35,7 +35,8 @@ internal fun IosWorkoutScreen(entry: NavBackStackEntry, planId: Int?, sessionId:
 
 /** Retained by the navigation entry, so visiting the routine and coming back never creates another session. */
 private class IosWorkoutOwner(planId: Int?, sessionId: Int?, quickStart: Boolean, workoutName: String?, logSet: String?,
-    words: WorkoutText, language: String, programWeek: Int?, repeatSessionId: Int?, cardio: Boolean) : ViewModel() {
+    words: WorkoutText, language: String, programWeek: Int?, repeatSessionId: Int?, cardio: Boolean
+) : ViewModel(QuietMain.scope(immediate = true)) {
     private var currentWords = words
     private val languages = MutableStateFlow(language)
     private val timers = IosWorkoutTimers(context = ::timerContext)

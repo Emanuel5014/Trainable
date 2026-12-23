@@ -59,6 +59,7 @@ import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import com.emanuel5014.trainable.ui.theme.LocalAppLook
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
@@ -369,7 +370,9 @@ object SectionWarmUp {
 
 /**
  * The sections of the app one over the other, changed by a swipe anywhere, the bar or the grey title ([SectionPivot]).
- * They are all kept composed, as in any pager of tabs.
+ * They are all kept composed, as in any pager of tabs; but each time the pager comes back (the way back from a page
+ * builds it again) only the section on screen is made at once, and the ones out of sight follow one step at a time
+ * when the page that leaves is gone: five sections built in the first frame of the way back held it still.
  */
 @Composable
 fun SectionPager(state: PagerState, modifier: Modifier = Modifier, page: @Composable (Int) -> Unit) {
@@ -385,6 +388,18 @@ fun SectionPager(state: PagerState, modifier: Modifier = Modifier, page: @Compos
     }
     LaunchedEffect(pivot) { pivot.watch() }
     LaunchedEffect(pivot) { pivot.watchFinger() }
+    val all = state.pageCount - 1
+    var beside by remember { mutableIntStateOf(if (SectionWarmUp.active) all else 0) }
+    LaunchedEffect(SectionWarmUp.active) {
+        if (SectionWarmUp.active) beside = all
+    }
+    LaunchedEffect(Unit) {
+        if (beside < all) delay(RedesignMotion.PAGE + SECTIONS_WAIT)
+        while (beside < all) {
+            beside++
+            repeat(SECTIONS_APART) { withFrameNanos { } }
+        }
+    }
     LaunchedEffect(pivot) {
         try {
             snapshotFlow { pivot.shown }.collect { NavBarActionManager.section = it }
@@ -406,7 +421,7 @@ fun SectionPager(state: PagerState, modifier: Modifier = Modifier, page: @Compos
             state = state,
             modifier = modifier.fillMaxSize().nestedScroll(ends),
             userScrollEnabled = !BottomBarManager.swipeLocked,
-            beyondViewportPageCount = state.pageCount - 1,
+            beyondViewportPageCount = if (SectionWarmUp.active) all else beside,
             flingBehavior = pivot.fling,
             overscrollEffect = null
         ) { index ->
@@ -431,6 +446,10 @@ fun SectionPager(state: PagerState, modifier: Modifier = Modifier, page: @Compos
         }
     }
 }
+
+/** After the page that leaves is gone (ms), and the frames between a step of the sections out of sight and the next. */
+private const val SECTIONS_WAIT = 150L
+private const val SECTIONS_APART = 4
 
 /** What moves and fades for one element of a section that comes in or goes out. */
 internal class PivotItemNode(var page: PivotPage?, var still: Boolean) : Modifier.Node(), LayoutModifierNode {
