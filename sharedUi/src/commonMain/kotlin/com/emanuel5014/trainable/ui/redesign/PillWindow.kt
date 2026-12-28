@@ -45,6 +45,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -162,6 +163,15 @@ enum class PillWindowPlace {
     Island
 }
 
+/** A body of its own for a [PillWindow], in place of the plain sheet, its line and its shadow. */
+interface PillAura {
+    /**
+     * Drawn under the window, in its coordinates and free to go past its edges. [at] is where the window is on the
+     * screen, [open] goes from the pill (0) to the window (1), [alpha] is how much of it is there.
+     */
+    fun DrawScope.surface(corner: Float, at: Offset, open: Float, alpha: Float)
+}
+
 /** The ways out of a [PillWindow]. */
 @Stable
 class PillWindowControl internal constructor(
@@ -193,6 +203,7 @@ fun PillWindow(
     onClosed: () -> Unit = {},
     place: PillWindowPlace = PillWindowPlace.Over,
     header: (@Composable (open: () -> Float) -> Unit)? = null,
+    aura: PillAura? = null,
     content: @Composable ColumnScope.(PillWindowControl) -> Unit
 ) {
     if (!origin.open) return
@@ -208,14 +219,14 @@ fun PillWindow(
     Dialog(onDismissRequest = { dismiss[0]() }, properties = flyingWindowProperties()) {
         BareWindow()
         LocalPlatformGlass.current.NoOverlayBlur()
-        RedesignText { Grown(origin, start, colors, radius, title, face, onClosed, place, header, { dismiss[0] = it }, content) }
+        RedesignText { Grown(origin, start, colors, radius, title, face, onClosed, place, header, aura, { dismiss[0] = it }, content) }
     }
 }
 
 @Composable
 private fun Grown(
     origin: PillOrigin, start: Rect, colors: RedesignColors, radius: Dp, title: String, face: @Composable () -> Unit, onClosed: () -> Unit,
-    place: PillWindowPlace, header: (@Composable (open: () -> Float) -> Unit)?, onDismiss: (() -> Unit) -> Unit,
+    place: PillWindowPlace, header: (@Composable (open: () -> Float) -> Unit)?, aura: PillAura?, onDismiss: (() -> Unit) -> Unit,
     content: @Composable ColumnScope.(PillWindowControl) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -367,6 +378,7 @@ private fun Grown(
             return Rect(lerp(from.left, left, t), lerp(from.top, y, t), lerp(from.right, left + width, t), lerp(from.bottom, y + full[0], t))
         }
         val shape = remember(radius, density) { PillShape(with(density) { radius.toPx() }, with(density) { OpenRadius.toPx() }) { grown.value } }
+        fun bodyAlpha() = if (upwards) 1f else (grown.value / 0.55f).coerceIn(0f, 1f)
         val close = stringResource(Res.string.close)
 
         Box(
@@ -399,14 +411,19 @@ private fun Grown(
                     val window = measurable.measure(Constraints(maxWidth = width.roundToInt(), maxHeight = (bottom() - top()).roundToInt().coerceAtLeast(0)))
                     layout(constraints.maxWidth, constraints.maxHeight) { rect().let { window.place(it.left.roundToInt(), it.top.roundToInt()) } }
                 }
+                .then(if (aura == null) Modifier else Modifier.drawBehind {
+                    val corner = minOf(lerp(radius.toPx(), OpenRadius.toPx(), grown.value), size.minDimension / 2)
+                    if (up) with(aura) { surface(corner, rect().topLeft, grown.value.coerceIn(0f, 1f), bodyAlpha() * there.value) }
+                })
                 .graphicsLayer { alpha = if (up) there.value else 0f }
-                .then(if (colors.frosted || colors.dark) Modifier else Modifier.graphicsLayer {
+                .then(if (aura != null || colors.frosted || colors.dark) Modifier else Modifier.graphicsLayer {
                     shadowElevation = 16.dp.toPx() * grown.value
                     this.shape = shape
                 })
                 .clip(shape)
-                .drawBehind { drawRect(colors.sheetBody, alpha = if (upwards) 1f else (grown.value / 0.55f).coerceIn(0f, 1f)) }
-                .border(0.5.dp, colors.sheetRim.copy(alpha = colors.sheetRim.alpha * veil.value), shape)
+                .then(if (aura != null) Modifier else Modifier
+                    .drawBehind { drawRect(colors.sheetBody, alpha = bodyAlpha()) }
+                    .border(0.5.dp, colors.sheetRim.copy(alpha = colors.sheetRim.alpha * veil.value), shape))
                 .pointerInput(Unit) { detectTapGestures {} }
                 .then(if (frost != null) Modifier.frostedUnder(frost) else Modifier)
                 .semantics { paneTitle = title }

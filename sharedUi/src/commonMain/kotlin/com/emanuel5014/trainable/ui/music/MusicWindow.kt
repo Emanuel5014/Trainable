@@ -9,7 +9,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.foundation.border
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -75,14 +74,22 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The music of the phone under the pill it opens out of, which stays at the top of it: the cover, the title, where it is
- * and the three buttons. [heard] is null until the player is known. [face] is the pill on the page, [header] the same one in the window.
+ * and the three buttons, on a surface lit by the colours of the cover ([rememberMusicAura]). [heard] is null until the player is known. [face] is the pill on the page, [header] the same one in the window.
  */
 @Composable
 fun MusicWindow(
     origin: PillOrigin, music: MusicControls, heard: MusicNow?, colors: RedesignColors, face: @Composable () -> Unit, header: @Composable () -> Unit
-) = PillWindow(
-    origin, colors, radius = 16.dp, title = stringResource(Res.string.music_controls), place = PillWindowPlace.Island, face = face, header = { header() }
 ) {
+    // Looked for before the window opens: it opens in the colours of the cover
+    val cover = rememberCoverColors(heard?.track?.cover)
+    if (origin.open) PillWindow(
+        origin, colors, radius = 16.dp, title = stringResource(Res.string.music_controls), place = PillWindowPlace.Island, face = face, header = { header() },
+        aura = rememberMusicAura(cover, heard?.playing == true, colors)
+    ) { MusicPanel(music, heard, rememberCoverPanelColors(cover, colors)) }
+}
+
+@Composable
+private fun MusicPanel(music: MusicControls, heard: MusicNow?, colors: RedesignColors) {
     val now = heard ?: MusicNow()
     // A tap shows at once; what the player answers comes a moment later and has the last word
     var asked by remember { mutableStateOf<Boolean?>(null) }
@@ -147,13 +154,17 @@ private fun Cover(cover: ImageBitmap?, colors: RedesignColors, size: Dp = 72.dp,
 
 private val BubbleGap = 6.dp
 
+/** What the ring beats into past the bubble, which takes no room for it: a layer that fades cuts what is outside of it. */
+private val RingRoom = 2.dp
+
 /** How long the music may be silent, from one track to the next, before its bubble goes. */
 private const val SILENCE_MS = 1200L
 
 /**
- * The cover of what is playing, in a small circle that comes out of the pill on its left and goes back into it when the
- * music stops. It takes its room from the row as it comes, so that the pill makes way. While the app still has to be
- * allowed to see the music ([MusicNow.missing]) it is there all the time, with a music note in place of a cover.
+ * The cover of what is playing, in a small circle with a ring that beats around it ([MusicRing]). It comes out of the
+ * pill on its left and goes back into it when the music stops, taking its room from the row as it comes, so that the pill
+ * makes way. While the app still has to be allowed to see the music ([MusicNow.missing]) it is there all the time, with a
+ * music note in place of a cover.
  */
 @Composable
 fun MusicBubble(now: MusicNow?, size: Dp, colors: RedesignColors, line: Color, modifier: Modifier = Modifier) {
@@ -189,20 +200,22 @@ fun MusicBubble(now: MusicNow?, size: Dp, colors: RedesignColors, line: Color, m
             .layout { measurable, constraints ->
                 val bubble = measurable.measure(Constraints())
                 val gap = BubbleGap.roundToPx()
+                val room = RingRoom.roundToPx()
+                val width = bubble.width - room * 2
                 // No room for it beside the buttons of a very narrow screen
-                if (constraints.maxWidth < bubble.width + gap) return@layout layout(0, 0) {}
-                layout(((bubble.width + gap) * out).roundToInt().coerceIn(0, constraints.maxWidth), bubble.height) {
-                    bubble.placeWithLayer(((gap + bubble.width) * out).roundToInt() - bubble.width, 0) {
+                if (constraints.maxWidth < width + gap) return@layout layout(0, 0) {}
+                layout(((width + gap) * out).roundToInt().coerceIn(0, constraints.maxWidth), bubble.height - room * 2) {
+                    bubble.placeWithLayer(((gap + width) * out).roundToInt() - width - room, -room) {
                         scaleX = 0.5f + 0.5f * out
                         scaleY = scaleX
                         alpha = (out * 1.6f).coerceIn(0f, 1f)
                     }
                 }
             }
+            .padding(RingRoom)
             .semantics { contentDescription = about }
     ) {
-        Cover(if (asking) null else seen?.cover, colors, size, CircleShape)
-        Box(Modifier.size(size).border(1.dp, line, CircleShape))
+        MusicRing(now?.playing == true, size, colors, line) { Cover(if (asking) null else seen?.cover, colors, size, CircleShape) }
     }
 }
 
