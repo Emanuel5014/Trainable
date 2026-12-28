@@ -104,7 +104,6 @@
     <string name="one_rep_max_estimated">Stimato dai tuoi log: %1$s</string>
     <string name="one_rep_max_weight">Peso</string>
     <string name="rep_mode_amrap">Max rep</string>
-    <string name="rep_mode_fixed">Serie × rep</string>
     <string name="rep_mode_total">Rep totali</string>
     <string name="reps_goal_error">Inserisci un numero intero da 1 a 999</string>
     <string name="reps_goal_label">Obiettivo ripetizioni</string>

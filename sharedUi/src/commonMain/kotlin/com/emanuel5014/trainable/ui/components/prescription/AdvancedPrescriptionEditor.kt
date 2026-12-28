@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +47,7 @@ import com.emanuel5014.trainable.domain.prescription.PrescriptionResolver
 import com.emanuel5014.trainable.domain.prescription.ResolvedPrescription
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.add_week
+import com.emanuel5014.trainable.sharedui.resources.analytics_more_options
 import com.emanuel5014.trainable.sharedui.resources.copy_previous_week
 import com.emanuel5014.trainable.sharedui.resources.delete
 import com.emanuel5014.trainable.sharedui.resources.delete_week
@@ -134,6 +136,7 @@ fun AdvancedPrescriptionEditor(
 
     var showOneRepMaxDialog by remember { mutableStateOf(false) }
     var weekToDelete by remember { mutableStateOf<Int?>(null) }
+    var weekActions by remember { mutableStateOf(false) }
 
     val excluded = weeks?.excludedWeeks
     val isWeekExcluded = excluded != null && week in excluded
@@ -155,22 +158,36 @@ fun AdvancedPrescriptionEditor(
         if (weeks != null) {
             FieldLabel(stringResource(Res.string.program_weeks), colors)
             SheetRows(colors) {
-                WeekCircles(
-                    weeksCount = weeksCount,
-                    selected = selectedWeek,
-                    current = weeks.currentWeek?.takeIf { weeksCount > 1 },
-                    skipped = excluded.orEmpty(),
-                    onSelect = { selectedWeek = it },
-                    onAdd = if (weeksCount < MAX_WEEKS) {
-                        {
-                            weeks.onWeeksCountChange(weeksCount + 1)
-                            selectedWeek = weeksCount + 1
-                        }
-                    } else null,
-                    colors = colors
-                )
                 val canCopy = selectedWeek > 1 && !isWeekExcluded
-                if (weeksCount > 1 && (canCopy || weeks.onDeleteWeek != null)) Row(
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WeekCircles(
+                        weeksCount = weeksCount,
+                        selected = selectedWeek,
+                        current = weeks.currentWeek?.takeIf { weeksCount > 1 },
+                        skipped = excluded.orEmpty(),
+                        onSelect = { selectedWeek = it },
+                        onAdd = if (weeksCount < MAX_WEEKS) {
+                            {
+                                weeks.onWeeksCountChange(weeksCount + 1)
+                                selectedWeek = weeksCount + 1
+                            }
+                        } else null,
+                        colors = colors,
+                        modifier = Modifier.weight(1f)
+                    )
+                    // One week has nothing to copy, delete or skip
+                    if (weeksCount > 1) Box(
+                        Modifier.padding(end = 8.dp).size(WeekCircle).clip(CircleShape).background(if (weekActions) colors.pick else colors.track)
+                            .redesignPress(role = Role.Button) { weekActions = !weekActions },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.MoreVert, contentDescription = stringResource(Res.string.analytics_more_options),
+                            tint = if (weekActions) colors.onPick else colors.on, modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                if (weekActions && weeksCount > 1 && (canCopy || weeks.onDeleteWeek != null)) Row(
                     modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -184,7 +201,8 @@ fun AdvancedPrescriptionEditor(
                         stringResource(Res.string.delete_week), colors, Modifier.weight(3f), icon = Icons.Rounded.DeleteOutline, danger = true
                     ) { weekToDelete = selectedWeek }
                 }
-                if (weeksCount > 1 && excluded != null) {
+                // A skipped week always shows why it is empty, and how to bring it back
+                if ((weekActions || isWeekExcluded) && weeksCount > 1 && excluded != null) {
                     SheetRowSeparator(colors, inset = 16.dp)
                     SheetToggleRow(stringResource(Res.string.skip_this_week), null, isWeekExcluded, colors) { skip ->
                         weeks.onExcludedWeeksChange(if (skip) excluded + week else excluded - week)
@@ -275,13 +293,14 @@ private fun WeekCircles(
     skipped: Set<Int>,
     onSelect: (Int) -> Unit,
     onAdd: (() -> Unit)?,
-    colors: RedesignColors
+    colors: RedesignColors,
+    modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
     val hapticEnabled by LocalHapticsSetting.current.collectAsState(initial = true)
     val scroll = rememberScrollState()
     val density = LocalDensity.current
-    BoxWithConstraints {
+    BoxWithConstraints(modifier) {
         val half = maxWidth / 2
         // The chosen week stays in the middle of a long programme
         LaunchedEffect(selected, weeksCount) {

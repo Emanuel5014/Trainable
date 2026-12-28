@@ -104,7 +104,6 @@
     <string name="one_rep_max_estimated">Estimated from your logs: %1$s</string>
     <string name="one_rep_max_weight">Weight</string>
     <string name="rep_mode_amrap">Max reps</string>
-    <string name="rep_mode_fixed">Sets × reps</string>
     <string name="rep_mode_total">Total reps</string>
     <string name="reps_goal_error">Enter a whole number from 1 to 999</string>
     <string name="reps_goal_label">Reps goal</string>

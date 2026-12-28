@@ -104,7 +104,6 @@
     <string name="one_rep_max_estimated">Kayıtlarından tahmin: %1$s</string>
     <string name="one_rep_max_weight">Ağırlık</string>
     <string name="rep_mode_amrap">Maks tekrar</string>
-    <string name="rep_mode_fixed">Set × tekrar</string>
     <string name="rep_mode_total">Toplam tekrar</string>
     <string name="reps_goal_error">1 ile 999 arasında bir tam sayı gir</string>
     <string name="reps_goal_label">Tekrar hedefi</string>

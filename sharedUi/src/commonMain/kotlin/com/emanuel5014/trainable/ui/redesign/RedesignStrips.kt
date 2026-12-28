@@ -63,10 +63,12 @@ fun IntStrip(
     /** What is typed when it is not what is shown: a "1:30" is typed in seconds. */
     typedUnit: String? = unit,
     format: (Int) -> String = { it.toString() },
+    /** What goes over the strip in place of its name. */
+    title: (@Composable () -> Unit)? = null,
     onPick: (Int) -> Unit
 ) = Column {
     var typing by remember { mutableStateOf(false) }
-    StripTitle(label, colors, unit)
+    if (title != null) title() else StripTitle(label, colors, unit)
     NumberStrip(value, range, onPick, label, colors, Modifier.padding(bottom = 6.dp), step = step, wide = wide, onType = { typing = true }, format = format)
     if (typing) TypeValueDialog(
         if (typedUnit != null) "$label ($typedUnit)" else label, value.toString(), colors,
@@ -91,13 +93,15 @@ fun DecimalStrip(
     /** A value this close to a step is that step. */
     near: Float = 0.02f,
     format: (Float) -> String = PrescriptionFormatter::number,
+    /** What goes over the strip in place of its name. */
+    title: (@Composable () -> Unit)? = null,
     onPick: (Float) -> Unit
 ) = Column {
     var typing by remember { mutableStateOf(false) }
     val steps = remember(range, step) { List(((range.endInclusive - range.start) / step).roundToInt() + 1) { range.start + it * step } }
     // A weight kept in kilograms and shown in pounds comes back a hair away from its step: it is that step
     val shown = steps.firstOrNull { abs(it - value) < near } ?: value
-    StripTitle(label, colors, unit, trailing)
+    if (title != null) title() else StripTitle(label, colors, unit, trailing)
     ValueStrip(
         valuesWith(steps, shown), shown, onPick, label, colors, Modifier.padding(bottom = 6.dp), wide = true, onType = { typing = true }, format = format
     )

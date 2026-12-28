@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,17 +65,13 @@ fun OneRepMaxCard(
     val estimate = estimatedKg?.takeIf { it > 0f }
     SheetRows(colors, modifier) {
         Row(
-            modifier = Modifier.fillMaxWidth().redesignPress(role = Role.Button, onClick = onEdit).padding(12.dp),
+            modifier = Modifier.fillMaxWidth().redesignPress(role = Role.Button, onClick = onEdit).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.size(36.dp).background(colors.tile, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = colors.onTile, modifier = Modifier.size(20.dp))
-            }
             Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.one_rep_max), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = colors.accent)
                 Text(
-                    oneRepMaxKg?.let { formatWeight(it, weightUnit) } ?: stringResource(Res.string.set_one_rep_max), fontSize = 20.sp, lineHeight = 26.sp,
+                    stringResource(if (oneRepMaxKg != null) Res.string.one_rep_max else Res.string.set_one_rep_max), fontSize = 16.sp, lineHeight = 21.sp,
                     fontWeight = FontWeight.Bold, color = colors.on
                 )
                 if (estimate != null) Text(
@@ -84,6 +79,9 @@ fun OneRepMaxCard(
                     fontWeight = FontWeight.Medium, color = colors.onVariant
                 )
             }
+            if (oneRepMaxKg != null) Text(
+                formatWeight(oneRepMaxKg, weightUnit), fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, color = colors.on, maxLines = 1
+            )
             if (oneRepMaxKg == null && estimate != null) SheetButton(stringResource(Res.string.use_estimate), colors) { onUseEstimate(estimate) }
             else Box(Modifier.size(Redesign.TopControl).background(colors.track, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Edit, contentDescription = stringResource(Res.string.edit_one_rep_max), tint = colors.on, modifier = Modifier.size(20.dp))

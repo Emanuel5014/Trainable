@@ -104,7 +104,6 @@
     <string name="one_rep_max_estimated">Estimé depuis tes séances : %1$s</string>
     <string name="one_rep_max_weight">Poids</string>
     <string name="rep_mode_amrap">Reps max</string>
-    <string name="rep_mode_fixed">Séries × reps</string>
     <string name="rep_mode_total">Reps totales</string>
     <string name="reps_goal_error">Saisis un nombre entier de 1 à 999</string>
     <string name="reps_goal_label">Objectif rép.</string>

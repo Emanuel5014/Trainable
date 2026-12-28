@@ -104,7 +104,6 @@
     <string name="one_rep_max_estimated">Aus deinen Logs geschätzt: %1$s</string>
     <string name="one_rep_max_weight">Gewicht</string>
     <string name="rep_mode_amrap">Max. Wdh.</string>
-    <string name="rep_mode_fixed">Sätze × Wdh.</string>
     <string name="rep_mode_total">Gesamt-Wdh.</string>
     <string name="reps_goal_error">Gib eine ganze Zahl von 1 bis 999 ein</string>
     <string name="reps_goal_label">Ziel-Wdh.</string>

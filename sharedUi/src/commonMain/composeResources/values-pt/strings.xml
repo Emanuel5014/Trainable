@@ -104,7 +104,6 @@
     <string name="one_rep_max_estimated">Estimado pelos seus registros: %1$s</string>
     <string name="one_rep_max_weight">Peso</string>
     <string name="rep_mode_amrap">Reps máx.</string>
-    <string name="rep_mode_fixed">Séries × reps</string>
     <string name="rep_mode_total">Reps totais</string>
     <string name="reps_goal_error">Insira um número inteiro de 1 a 999</string>
     <string name="reps_goal_label">Meta de reps</string>
