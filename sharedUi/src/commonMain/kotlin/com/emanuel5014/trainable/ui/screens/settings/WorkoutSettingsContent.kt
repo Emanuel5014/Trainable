@@ -120,12 +120,14 @@ import com.emanuel5014.trainable.util.PlateCalculator
 import com.emanuel5014.trainable.util.TimerAdjustment
 import com.emanuel5014.trainable.util.WeightUnitConverter
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.datetime.number
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material.icons.rounded.MusicNote
 import com.emanuel5014.trainable.sharedui.resources.music_controls
 import com.emanuel5014.trainable.ui.music.LocalMusicControls
+import com.emanuel5014.trainable.ui.music.MusicReach
 
 /** Settings › Workout: what the workout offers, its timers, how routines are written, deloads and the journal. */
 @Composable
@@ -159,11 +161,23 @@ private fun DuringWorkoutCard(state: SettingsState) {
             icon = Icons.Rounded.Timer, description = stringResource(Res.string.workout_timer_desc), modifier = Modifier.settingsTarget(SettingKey.WorkoutTimer)
         )
         LocalMusicControls.current?.let { music ->
-            SettingsToggleRow(
-                stringResource(Res.string.music_controls), musicControls, state::setMusicControls,
-                icon = Icons.Rounded.MusicNote, description = stringResource(music.reach.description),
-                modifier = Modifier.settingsTarget(SettingKey.MusicControls)
-            )
+            // iOS: Spotify in place of Apple's Music app, with a code of the user's own
+            val spotify = music.spotify
+            // Which player it is changes the moment the code is saved or removed
+            val code by (spotify?.clientId ?: flowOf("")).collectAsState(initial = "")
+            val reach = when {
+                spotify == null -> music.reach
+                code.isEmpty() -> MusicReach.AppleMusic
+                else -> MusicReach.Spotify
+            }
+            val toggle = @Composable {
+                SettingsToggleRow(
+                    stringResource(Res.string.music_controls), musicControls, state::setMusicControls,
+                    icon = Icons.Rounded.MusicNote, description = stringResource(reach.description),
+                    modifier = Modifier.settingsTarget(SettingKey.MusicControls)
+                )
+            }
+            if (spotify == null) toggle() else SettingsNest(musicControls, parent = toggle) { SpotifyRow(spotify) }
         }
         SettingsToggleRow(
             stringResource(Res.string.inline_exercise_modifications), inlineExerciseModificationsEnabled, state::setInlineExerciseModificationsEnabled,

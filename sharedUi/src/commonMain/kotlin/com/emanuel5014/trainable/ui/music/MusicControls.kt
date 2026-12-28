@@ -4,6 +4,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.ImageBitmap
 import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.heart_allow
+import com.emanuel5014.trainable.sharedui.resources.music_access_spotify
+import com.emanuel5014.trainable.sharedui.resources.music_controls_desc_spotify
+import com.emanuel5014.trainable.sharedui.resources.music_spotify_open
 import com.emanuel5014.trainable.sharedui.resources.music_access_android
 import com.emanuel5014.trainable.sharedui.resources.music_access_ios
 import com.emanuel5014.trainable.sharedui.resources.music_controls_desc
@@ -46,12 +50,37 @@ data class MusicNow(
 )
 
 /** How far the system lets this app go: what the settings say about it, and what is asked of the user. */
-enum class MusicReach(internal val description: StringResource, internal val missing: StringResource) {
+enum class MusicReach(
+    internal val description: StringResource,
+    internal val missing: StringResource,
+    /** The button that takes the user to what is missing. */
+    internal val allow: StringResource = Res.string.heart_allow
+) {
     /** Android: any player. */
     AnyPlayer(Res.string.music_controls_desc, Res.string.music_access_android),
 
     /** iOS: Apple's own app alone. */
-    AppleMusic(Res.string.music_controls_desc_ios, Res.string.music_access_ios)
+    AppleMusic(Res.string.music_controls_desc_ios, Res.string.music_access_ios),
+
+    /** iOS, with the user's own code from Spotify ([SpotifySetup]): Spotify, through its own app. */
+    Spotify(Res.string.music_controls_desc_spotify, Res.string.music_access_spotify, Res.string.music_spotify_open)
+}
+
+/**
+ * iOS: Spotify answers an app only through a code it gives out itself, and to five people a code at most. So each user
+ * registers the app with Spotify for themselves and gives it the code they get.
+ */
+interface SpotifySetup {
+    /** The user's Client ID, empty when there is none: Apple's Music app is then the one commanded. */
+    val clientId: Flow<String>
+
+    fun setClientId(id: String)
+
+    /** What Spotify's form asks for, as this very install needs it. */
+    val redirectUri: String
+    val bundleId: String
+
+    fun copy(text: String)
 }
 
 /** The music of the phone, whatever app plays it, as far as the system lets this one command it. */
@@ -68,6 +97,9 @@ interface MusicControls {
 
     /** Takes the user to what [MusicNow.missing] asks for. */
     fun allow()
+
+    /** Null where Spotify needs no code of the user's, or cannot be commanded at all. */
+    val spotify: SpotifySetup? get() = null
 }
 
 /** Null where there is none: the clock of the workout then opens nothing. */

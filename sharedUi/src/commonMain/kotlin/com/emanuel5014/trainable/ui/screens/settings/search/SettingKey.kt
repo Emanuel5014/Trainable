@@ -20,7 +20,7 @@ enum class SettingKey {
     ProfilePhoto, Nickname, CardBackground, ProfileReset,
 
     // Workout
-    WorkoutTimer, MusicControls, InlineChanges, MachineSetup, SetDetails, Rpe, PlateCalculator, GymPlates,
+    WorkoutTimer, MusicControls, Spotify, InlineChanges, MachineSetup, SetDetails, Rpe, PlateCalculator, GymPlates,
     RestTimer, TimerButtons, TimerAdd, TimerSubtract, SetDoneButton, CardioAutoStop, CardioScreenOn, TimedAutoStop, TimedAutoAdvance, TimedScreenOn,
     StartingWeight, StartingReps, HeavierSuggestion, AdvancedProgramming, OneRepMaxes, LoadRounding,
     DeloadWeight, DeloadGoal,
@@ -46,7 +46,7 @@ enum class SettingKey {
 /** What has to be on, or on this phone, for a row outside the home to be there. The home's own rows say it by being there. */
 enum class SettingNeed {
     // Known here, from what is switched on
-    Music, Plates, TimedStop, Advanced, Journal, HealthStore, HeartRate, ExerciseMedia, EditablePresets, AiScan,
+    Music, Spotify, Plates, TimedStop, Advanced, Journal, HealthStore, HeartRate, ExerciseMedia, EditablePresets, AiScan,
     Material, Contrast, CustomColor, WorkoutGlow, Glass, GlassOverlays, Timers, LiveCard, LiveCardAlert, Membership,
 
     // Said by the platform

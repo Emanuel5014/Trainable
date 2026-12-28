@@ -179,6 +179,10 @@ private fun workout(): List<SettingEntry> {
     return listOf(
         row(SettingKey.WorkoutTimer, Res.string.workout_timer, Res.string.workout_timer_desc, Icons.Rounded.Timer, session),
         row(SettingKey.MusicControls, Res.string.music_controls, null, Icons.Rounded.MusicNote, session, SettingNeed.Music),
+        row(
+            SettingKey.Spotify, Res.string.music_spotify, Res.string.music_spotify_desc, Icons.Rounded.MusicNote, session, SettingNeed.Spotify,
+            under = Res.string.music_controls
+        ),
         row(SettingKey.InlineChanges, Res.string.inline_exercise_modifications, Res.string.inline_exercise_modifications_desc, Icons.Rounded.Add, session),
         row(SettingKey.MachineSetup, Res.string.exercise_setup_setting, Res.string.exercise_setup_setting_desc, Icons.Rounded.EventSeat, session),
         row(SettingKey.SetDetails, Res.string.set_performance_setting, Res.string.set_performance_setting_desc, Icons.Rounded.Tune, session),

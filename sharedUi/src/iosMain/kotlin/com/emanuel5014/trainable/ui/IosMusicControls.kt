@@ -4,17 +4,27 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.emanuel5014.trainable.ui.music.MusicControls
 import com.emanuel5014.trainable.ui.music.MusicNow
 import com.emanuel5014.trainable.ui.music.MusicReach
+import com.emanuel5014.trainable.ui.music.SpotifySetup
 import com.emanuel5014.trainable.ui.music.Track
 import com.emanuel5014.trainable.ui.screens.physicalcheck.decodePhotoBitmap
 import com.emanuel5014.trainable.data.repository.toByteArray
 import kotlin.math.roundToLong
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import platform.CoreGraphics.CGSizeMake
+import platform.Foundation.NSBundle
 import platform.Foundation.NSURL
 import platform.MediaPlayer.MPMediaItem
 import platform.MediaPlayer.MPMediaLibrary
@@ -25,10 +35,60 @@ import platform.MediaPlayer.MPMusicPlayerController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.UIKit.UIImagePNGRepresentation
+import platform.UIKit.UIPasteboard
 
-/** Apple's Music app: iOS lets no app command, or even see, what another one plays. */
-@OptIn(ExperimentalForeignApi::class)
+/**
+ * The music the workout commands on iOS: Spotify once the user has given the app a code of theirs ([SpotifySetup]),
+ * Apple's Music app otherwise.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 object IosMusicControls : MusicControls {
+    private val scope = MainScope()
+
+    /** Null until the settings are read: nothing is asked of either player before. */
+    private val code = IosAppGraph.preferences.spotifyClientId
+        .onEach { IosSpotify.clientId = it }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    private val player: MusicControls get() = if (code.value.isNullOrEmpty()) AppleMusicControls else IosSpotify
+
+    override val reach get() = player.reach
+
+    override val now: Flow<MusicNow> = code.flatMapLatest {
+        when {
+            it == null -> emptyFlow()
+            it.isEmpty() -> AppleMusicControls.now
+            else -> IosSpotify.now
+        }
+    }
+
+    override fun toggle() = player.toggle()
+    override fun next() = player.next()
+    override fun previous() = player.previous()
+    override fun seek(positionMs: Long) = player.seek(positionMs)
+    override fun allow() = player.allow()
+
+    /** True when [url] is Spotify coming back with its permission. */
+    fun open(url: String): Boolean = IosSpotify.open(url)
+
+    override val spotify = object : SpotifySetup {
+        override val clientId get() = IosAppGraph.preferences.spotifyClientId
+        override val redirectUri get() = IosSpotify.REDIRECT
+        override val bundleId get() = NSBundle.mainBundle.bundleIdentifier.orEmpty()
+
+        override fun setClientId(id: String) {
+            scope.launch { IosAppGraph.preferences.setSpotifyClientId(id) }
+        }
+
+        override fun copy(text: String) {
+            UIPasteboard.generalPasteboard.string = text
+        }
+    }
+}
+
+/** Apple's Music app: the only one iOS lets another app command, or even see, without a kit of the player's own. */
+@OptIn(ExperimentalForeignApi::class)
+private object AppleMusicControls : MusicControls {
     private val player get() = MPMusicPlayerController.systemMusicPlayer
     private val allowed get() = MPMediaLibrary.authorizationStatus() == MPMediaLibraryAuthorizationStatusAuthorized
 

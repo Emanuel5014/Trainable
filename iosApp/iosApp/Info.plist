@@ -52,7 +52,10 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
-	<!-- trainable:// links from the home-screen widgets (IosWidgetLinks.kt) -->
+	<!-- Whether the Spotify app is on the phone, before it is opened to link it (SpotifyRemoteService) -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array><string>spotify</string></array>
+	<!-- trainable:// links from the home-screen widgets (IosWidgetLinks.kt), and Spotify coming back (IosSpotify.kt) -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

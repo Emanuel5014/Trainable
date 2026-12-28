@@ -11,6 +11,8 @@
 		A10000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* ContentView.swift */; };
 		A10000000000000000000003 /* LocalLlmService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* LocalLlmService.swift */; };
 		A10000000000000000000004 /* LiteRTLM in Frameworks */ = {isa = PBXBuildFile; productRef = C80000000000000000000002 /* LiteRTLM */; };
+		A10000000000000000000005 /* SpotifyiOS in Frameworks */ = {isa = PBXBuildFile; productRef = C80000000000000000000004 /* SpotifyiOS */; };
+		A10000000000000000000006 /* SpotifyRemoteService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* SpotifyRemoteService.swift */; };
 		B10000000000000000000001 /* WorkoutLiveActivityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000001; };
 		B10000000000000000000002 /* Timer attributes in app */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002; };
 		B10000000000000000000003 /* Timer attributes in extension */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002; };
@@ -33,6 +35,7 @@
 		A20000000000000000000001 /* TrainableApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainableApp.swift; sourceTree = "<group>"; };
 		A20000000000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A20000000000000000000004 /* LocalLlmService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalLlmService.swift; sourceTree = "<group>"; };
+		A20000000000000000000005 /* SpotifyRemoteService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyRemoteService.swift; sourceTree = "<group>"; };
 		A20000000000000000000003 /* Trainable.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Trainable.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B20000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutLiveActivityService.swift; sourceTree = "<group>"; };
 		B20000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainableTimerAttributes.swift; sourceTree = "<group>"; };
@@ -57,6 +60,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000004 /* LiteRTLM in Frameworks */,
+				A10000000000000000000005 /* SpotifyiOS in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -84,6 +88,7 @@
 				F20000000000000000000003 /* FastThrow.c */,
 				E20000000000000000000004 /* Trainable.entitlements */,
 				A20000000000000000000004 /* LocalLlmService.swift */,
+				A20000000000000000000005 /* SpotifyRemoteService.swift */,
 				D20000000000000000000001 /* AppIcon.icon */,
 				D20000000000000000000003 /* Assets.xcassets */,
 			);
@@ -121,6 +126,7 @@
 			name = iosApp;
 			packageProductDependencies = (
 				C80000000000000000000002 /* LiteRTLM */,
+				C80000000000000000000004 /* SpotifyiOS */,
 			);
 			productName = iosApp;
 			productReference = A20000000000000000000003 /* Trainable.app */;
@@ -157,6 +163,7 @@
 			mainGroup = A40000000000000000000001;
 			packageReferences = (
 				C80000000000000000000001 /* XCRemoteSwiftPackageReference "LiteRT-LM" */,
+				C80000000000000000000003 /* XCRemoteSwiftPackageReference "ios-sdk" */,
 			);
 			productRefGroup = A40000000000000000000003 /* Products */;
 			projectDirPath = "";
@@ -170,10 +177,12 @@
 
 /* Begin XCRemoteSwiftPackageReference section */
 		C80000000000000000000001 /* XCRemoteSwiftPackageReference "LiteRT-LM" */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/google-ai-edge/LiteRT-LM.git"; requirement = {kind = exactVersion; version = 0.18.1; }; };
+		C80000000000000000000003 /* XCRemoteSwiftPackageReference "ios-sdk" */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/spotify/ios-sdk.git"; requirement = {kind = exactVersion; version = 5.0.1; }; };
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		C80000000000000000000002 /* LiteRTLM */ = {isa = XCSwiftPackageProductDependency; package = C80000000000000000000001 /* XCRemoteSwiftPackageReference "LiteRT-LM" */; productName = LiteRTLM; };
+		C80000000000000000000004 /* SpotifyiOS */ = {isa = XCSwiftPackageProductDependency; package = C80000000000000000000003 /* XCRemoteSwiftPackageReference "ios-sdk" */; productName = SpotifyiOS; };
 /* End XCSwiftPackageProductDependency section */
 
 /* Begin PBXResourcesBuildPhase section */
@@ -218,6 +227,7 @@
 				A10000000000000000000001 /* TrainableApp.swift in Sources */,
 				A10000000000000000000002 /* ContentView.swift in Sources */,
 				A10000000000000000000003 /* LocalLlmService.swift in Sources */,
+				A10000000000000000000006 /* SpotifyRemoteService.swift in Sources */,
 				B10000000000000000000001 /* Native Live Activity bridge */,
 				B10000000000000000000002 /* Timer attributes */,
 				B10000000000000000000006 /* TimerControlIntent in app */,

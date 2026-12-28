@@ -481,6 +481,7 @@ private suspend fun loadIndex(environment: ResourceEnvironment, source: Settings
 @Composable
 private fun metNeeds(state: SettingsState, platform: Set<SettingNeed>): Set<SettingNeed> {
     val plates by state.plateCalculatorEnabled.collectAsState()
+    val music by state.musicControls.collectAsState()
     val timedStop by state.autoStopTimeWeightAtTarget.collectAsState()
     val advanced by state.advancedProgrammingEnabled.collectAsState()
     val journal by state.journalEnabled.collectAsState()
@@ -499,6 +500,7 @@ private fun metNeeds(state: SettingsState, platform: Set<SettingNeed>): Set<Sett
     val theme = remember(stored, systemColors) { stored?.migrated(systemColors, emptyList()) }
     val checks = listOf(
         SettingNeed.Music to (LocalMusicControls.current != null),
+        SettingNeed.Spotify to (music && LocalMusicControls.current?.spotify != null),
         SettingNeed.Plates to plates,
         SettingNeed.TimedStop to timedStop,
         SettingNeed.Advanced to advanced,

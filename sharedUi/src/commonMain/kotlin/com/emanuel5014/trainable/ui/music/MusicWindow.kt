@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.domain.exercise.DurationDigits
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.emom_action_pause
-import com.emanuel5014.trainable.sharedui.resources.heart_allow
 import com.emanuel5014.trainable.sharedui.resources.music_controls
 import com.emanuel5014.trainable.sharedui.resources.music_next
 import com.emanuel5014.trainable.sharedui.resources.music_nothing
@@ -127,7 +126,7 @@ private fun MusicPanel(music: MusicControls, heard: MusicNow?, cover: List<Cover
                 }
             }
         }
-        if (now.missing) SheetButton(stringResource(Res.string.heart_allow), colors, Modifier.fillMaxWidth(), onClick = music::allow)
+        if (now.missing) SheetButton(stringResource(music.reach.allow), colors, Modifier.fillMaxWidth(), onClick = music::allow)
         now.track?.takeIf { it.lengthMs > 0 }?.let { Position(it, playing, colors, music::seek) }
         if (now.commands) Row(
             Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp, Alignment.CenterHorizontally)

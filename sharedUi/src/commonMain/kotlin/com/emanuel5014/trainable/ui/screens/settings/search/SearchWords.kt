@@ -397,6 +397,15 @@ private fun words(key: SettingKey): Words = when (key) {
         pt = "canção canções leitor reprodução",
         tr = "şarkı çalar oynatma"
     )
+    SettingKey.Spotify -> Words(
+        en = "Spotify client id code developer music player",
+        it = "codice sviluppatore musica lettore",
+        de = "code entwickler musik player",
+        es = "código desarrollador música reproductor",
+        fr = "code développeur musique lecteur",
+        pt = "código programador desenvolvedor música leitor",
+        tr = "kod geliştirici müzik çalar"
+    )
     SettingKey.InlineChanges -> Words(
         en = "Inline Modifications edit add sets exercises reorder change routine during",
         it = "modifica aggiungi serie esercizi riordina cambia scheda durante",
