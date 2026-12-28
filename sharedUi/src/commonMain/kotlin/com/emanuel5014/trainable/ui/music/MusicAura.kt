@@ -54,54 +54,61 @@ import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The colours of the [cover], best first; none until they are found and where it has none. */
+/** The colours of the [cover], best first; none until they are found. */
 @Composable
-internal fun rememberCoverColors(cover: ImageBitmap?): List<Color> {
-    val found by produceState(emptyList<Color>(), cover) {
-        value = cover?.let { withContext(Dispatchers.Default) { runCatching { PhotoThemeColors.extract(it, 3) }.getOrNull() } }
-            ?.filter { it != NO_COLOUR }?.map { Color(it) }.orEmpty()
+internal fun rememberCoverTints(cover: ImageBitmap?): List<CoverTint> {
+    val found by produceState(emptyList<CoverTint>(), cover) {
+        value = cover?.let {
+            withContext(Dispatchers.Default) {
+                runCatching {
+                    val small = PhotoThemeColors.small(it)
+                    CoverPalette.of(IntArray(small.width * small.height).also { pixels -> small.readPixels(pixels) }, small.width)
+                }.getOrNull()
+            }
+        }.orEmpty()
     }
     return found
 }
 
-/** What [PhotoThemeColors] answers for a picture of greys. */
-private const val NO_COLOUR = 0xFF4285F4.toInt()
-
-/** Under this a colour is a grey, and stays one: a black and white theme has white lights. */
-private const val GREY = 8.0
-private const val LIVELY = 56.0
-
-/** This colour, full, in another tone and with its hue turned. */
-private fun Color.toned(tone: Double, turn: Double = 0.0): Color {
-    val hct = Hct.fromInt(toArgb())
-    return Color(Hct.from((hct.hue + turn + 360.0) % 360.0, if (hct.chroma < GREY) hct.chroma else max(hct.chroma, LIVELY), tone).toInt())
-}
-
 /**
- * The four lights of the window, left to right, out of the colours [seeds] of the cover: where it has fewer, the hues
- * next to the one it has, lighter as they turn, as light itself does.
+ * This colour in another tone, still itself: a little more vivid than in the cover, as light is, and more where a dark one
+ * comes to the light, which would look duller than it does there. A grey stays a grey.
  */
-internal fun auraLights(seeds: List<Color>, dark: Boolean): List<Color> {
-    val first = seeds.first()
-    val tone = if (dark) 62.0 else 70.0
-    return listOf(
-        seeds.getOrNull(1)?.toned(tone) ?: first.toned(tone, -24.0),
-        first.toned(tone),
-        seeds.getOrNull(2)?.toned(tone + 6) ?: first.toned(tone + 10, 30.0),
-        seeds.getOrNull(1)?.toned(tone + 4, 12.0) ?: first.toned(tone + 4, -12.0)
-    )
+private fun Hct.at(tone: Double): Color {
+    val vivid = if (chroma < 6.0) 1.0 else 1.15 + (tone - this.tone).coerceIn(0.0, 60.0) / 120.0
+    return Color(Hct.from(hue, chroma * vivid, tone).toInt())
 }
+
+/** The four lights of the window, left to right: the colours of the cover and no other, or [accent] where there is none. */
+internal fun auraLights(tints: List<CoverTint>, accent: Color, dark: Boolean): List<Color> {
+    val taken = lightsOf(tints, Lights.size).map { it.argb }.ifEmpty { List(Lights.size) { accent.toArgb() } }
+    return taken.mapIndexed { i, argb ->
+        val hct = Hct.fromInt(argb)
+        // A cover in one colour has it in more than one shade
+        hct.at((if (dark) hct.tone.coerceIn(48.0, 74.0) else hct.tone.coerceIn(60.0, 82.0)) + SHADES[i])
+    }
+}
+
+private val SHADES = doubleArrayOf(-3.0, 4.0, -1.0, 6.0)
 
 /** The colours of the window's own controls: what the theme colours in the app has here the colour of the cover. */
 @Composable
-internal fun rememberCoverPanelColors(seeds: List<Color>, colors: RedesignColors): RedesignColors {
-    val seed = seeds.firstOrNull()
-    val action by animateColorAsState(seed?.toned(if (colors.dark) 80.0 else 42.0) ?: colors.action, tween(RedesignMotion.PAGE), label = "coverAction")
-    val end by animateColorAsState(seed?.toned(if (colors.dark) 86.0 else 54.0, 24.0) ?: colors.gradientEnd, tween(RedesignMotion.PAGE), label = "coverEnd")
-    if (seed == null) return colors
+internal fun rememberCoverPanelColors(tints: List<CoverTint>, colors: RedesignColors): RedesignColors {
+    val (first, second) = remember(tints, colors.dark) { controlColors(tints, colors.dark) } ?: (null to null)
+    val action by animateColorAsState(first ?: colors.action, tween(RedesignMotion.PAGE), label = "coverAction")
+    val end by animateColorAsState(second ?: colors.gradientEnd, tween(RedesignMotion.PAGE), label = "coverEnd")
+    if (first == null) return colors
     return colors.copy(
         accent = action, action = action, onAction = inkOn(action), gradientStart = action, gradientEnd = end, onGradientStart = inkOn(action), onGradientEnd = inkOn(end)
     )
+}
+
+/** The colour of the controls and the one it turns into along a bar, both read well on the window. */
+internal fun controlColors(tints: List<CoverTint>, dark: Boolean): Pair<Color, Color>? {
+    val first = tints.firstOrNull() ?: return null
+    val main = Hct.fromInt(first.argb)
+    val next = tints.getOrNull(1)?.let { Hct.fromInt(it.argb) } ?: main
+    return main.at(if (dark) 80.0 else 42.0) to next.at(if (dark) 84.0 else 50.0)
 }
 
 /**
@@ -110,9 +117,9 @@ internal fun rememberCoverPanelColors(seeds: List<Color>, colors: RedesignColors
  * full of energy and settles; while the music plays the lights beat with [MusicRing], paused it is a still, firm sheet.
  */
 @Composable
-internal fun rememberMusicAura(seeds: List<Color>, playing: Boolean, colors: RedesignColors, shaded: Boolean = canShade): PillAura {
+internal fun rememberMusicAura(tints: List<CoverTint>, playing: Boolean, colors: RedesignColors, shaded: Boolean = canShade): PillAura {
     val still = rememberReduceMotion()
-    val lights = auraLights(seeds.ifEmpty { listOf(colors.accent) }, colors.dark).map { animateColorAsState(it, tween(RedesignMotion.PAGE), label = "auraLight") }
+    val lights = auraLights(tints, colors.accent, colors.dark).map { animateColorAsState(it, tween(RedesignMotion.PAGE), label = "auraLight") }
     val alive = animateFloatAsState(if (playing) 1f else 0f, tween(RedesignMotion.PAGE), label = "auraAlive")
     val burst = remember { Animatable(0f) }
     LaunchedEffect(playing, still) {

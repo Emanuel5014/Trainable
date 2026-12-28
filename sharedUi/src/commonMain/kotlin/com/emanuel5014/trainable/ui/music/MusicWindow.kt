@@ -81,7 +81,7 @@ fun MusicWindow(
     origin: PillOrigin, music: MusicControls, heard: MusicNow?, colors: RedesignColors, face: @Composable () -> Unit, header: @Composable () -> Unit
 ) {
     // Looked for before the window opens: it opens in the colours of the cover
-    val cover = rememberCoverColors(heard?.track?.cover)
+    val cover = rememberCoverTints(heard?.track?.cover)
     if (origin.open) PillWindow(
         origin, colors, radius = 16.dp, title = stringResource(Res.string.music_controls), place = PillWindowPlace.Island, face = face, header = { header() },
         aura = rememberMusicAura(cover, heard?.playing == true, colors)

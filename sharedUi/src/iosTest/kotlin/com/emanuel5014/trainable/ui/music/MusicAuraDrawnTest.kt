@@ -42,7 +42,7 @@ class MusicAuraDrawnTest {
     private fun check(shaded: Boolean) = runBlocking {
         val scene = ImageComposeScene(900, 900, Density(2f)) {
             CompositionLocalProvider(LocalLifecycleOwner provides Shown) {
-                val aura = rememberMusicAura(listOf(Color(0xFFE05080)), playing = true, rememberRedesignColors(), shaded)
+                val aura = rememberMusicAura(listOf(CoverTint(0xFFE05080.toInt(), 1f, 0.5f)), playing = true, rememberRedesignColors(), shaded)
                 Box(Modifier.fillMaxSize().background(Color.Green), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(260.dp).drawBehind { with(aura) { surface(72f, Offset(190f, 190f), 1f, 1f) } })
                 }
