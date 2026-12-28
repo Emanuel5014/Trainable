@@ -154,14 +154,14 @@ private fun Cover(cover: ImageBitmap?, colors: RedesignColors, size: Dp = 72.dp,
 
 private val BubbleGap = 6.dp
 
-/** What the ring beats into past the bubble, which takes no room for it: a layer that fades cuts what is outside of it. */
-private val RingRoom = 2.dp
+/** What the light melts into past the bubble, which takes no room for it: a layer that fades cuts what is outside of it. */
+private val GlowRoom = 7.dp
 
 /** How long the music may be silent, from one track to the next, before its bubble goes. */
 private const val SILENCE_MS = 1200L
 
 /**
- * The cover of what is playing, in a small circle with a ring that beats around it ([MusicRing]). It comes out of the
+ * The cover of what is playing, in a small circle on a disc that beats, its window in small ([MusicDisc]). It comes out of the
  * pill on its left and goes back into it when the music stops, taking its room from the row as it comes, so that the pill
  * makes way. While the app still has to be allowed to see the music ([MusicNow.missing]) it is there all the time, with a
  * music note in place of a cover.
@@ -191,6 +191,7 @@ fun MusicBubble(now: MusicNow?, size: Dp, colors: RedesignColors, line: Color, m
         label = "bubble"
     )
     val seen = track
+    val tints = rememberCoverTints(seen?.cover)
     if (!asking && seen == null) return
     val about = if (asking || seen == null) stringResource(Res.string.music_controls) else listOfNotNull(seen.title, seen.artist).joinToString(", ")
     // Gone, it is not there for a screen reader either
@@ -200,7 +201,7 @@ fun MusicBubble(now: MusicNow?, size: Dp, colors: RedesignColors, line: Color, m
             .layout { measurable, constraints ->
                 val bubble = measurable.measure(Constraints())
                 val gap = BubbleGap.roundToPx()
-                val room = RingRoom.roundToPx()
+                val room = GlowRoom.roundToPx()
                 val width = bubble.width - room * 2
                 // No room for it beside the buttons of a very narrow screen
                 if (constraints.maxWidth < width + gap) return@layout layout(0, 0) {}
@@ -212,10 +213,10 @@ fun MusicBubble(now: MusicNow?, size: Dp, colors: RedesignColors, line: Color, m
                     }
                 }
             }
-            .padding(RingRoom)
+            .padding(GlowRoom)
             .semantics { contentDescription = about }
     ) {
-        MusicRing(now?.playing == true, size, colors, line) { Cover(if (asking) null else seen?.cover, colors, size, CircleShape) }
+        MusicDisc(now?.playing == true, size, tints, colors, line) { Cover(if (asking) null else seen?.cover, colors, size, CircleShape) }
     }
 }
 

@@ -89,6 +89,21 @@ internal fun auraLights(tints: List<CoverTint>, accent: Color, dark: Boolean): L
     }
 }
 
+/** [auraLights], turning into those of the next cover. */
+@Composable
+internal fun rememberAuraLights(tints: List<CoverTint>, colors: RedesignColors): List<State<Color>> {
+    val lights = remember(tints, colors.accent, colors.dark) { auraLights(tints, colors.accent, colors.dark) }
+    val now = lights.map { animateColorAsState(it, tween(RedesignMotion.PAGE), label = "auraLight") }
+    return remember { now }
+}
+
+/** The colour of these lights at [x], from 0 to 1. */
+internal fun List<State<Color>>.along(x: Float): Color {
+    val at = x.coerceIn(0f, 1f) * (size - 1)
+    val i = at.toInt().coerceAtMost(size - 2)
+    return lerp(this[i].value, this[i + 1].value, at - i)
+}
+
 private val SHADES = doubleArrayOf(-3.0, 4.0, -1.0, 6.0)
 
 /** The colours of the window's own controls: what the theme colours in the app has here the colour of the cover. */
@@ -114,12 +129,12 @@ internal fun controlColors(tints: List<CoverTint>, dark: Boolean): Pair<Color, C
 /**
  * The surface of the music's window: one body with no line around it, firm at the top and softer and softer going down,
  * where the colours of the cover rise in it and melt with its edge into the page. Dust drifts in it, by the edge. It opens
- * full of energy and settles; while the music plays the lights beat with [MusicRing], paused it is a still, firm sheet.
+ * full of energy and settles; while the music plays the lights beat as [MusicDisc] does, paused it is a still, firm sheet.
  */
 @Composable
 internal fun rememberMusicAura(tints: List<CoverTint>, playing: Boolean, colors: RedesignColors, shaded: Boolean = canShade): PillAura {
     val still = rememberReduceMotion()
-    val lights = auraLights(tints, colors.accent, colors.dark).map { animateColorAsState(it, tween(RedesignMotion.PAGE), label = "auraLight") }
+    val lights = rememberAuraLights(tints, colors)
     val alive = animateFloatAsState(if (playing) 1f else 0f, tween(RedesignMotion.PAGE), label = "auraAlive")
     val burst = remember { Animatable(0f) }
     LaunchedEffect(playing, still) {
@@ -228,11 +243,7 @@ private class MusicAura(
         // Lighter than the lights it comes out of (darker on a light page), and of the colour that is under it
         val ink = if (colors.dark) Color.White else Color.Black
         drawIntoCanvas { canvas ->
-            field.draw(canvas, paint, 0.85f * strength) { x ->
-                val along = (x / size.width).coerceIn(0f, 1f) * (lights.size - 1)
-                val i = along.toInt().coerceAtMost(lights.size - 2)
-                lerp(lerp(lights[i].value, lights[i + 1].value, along - i), ink, 0.3f)
-            }
+            field.draw(canvas, paint, 0.85f * strength) { x -> lerp(lights.along(x / size.width), ink, 0.3f) }
         }
     }
 }
