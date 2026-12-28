@@ -50,6 +50,7 @@ import com.materialkolor.hct.Hct
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -127,8 +128,8 @@ internal fun controlColors(tints: List<CoverTint>, dark: Boolean): Pair<Color, C
 }
 
 /**
- * The surface of the music's window: one body with no line around it, firm at the top and softer and softer going down,
- * where the colours of the cover rise in it and melt with its edge into the page. Dust drifts in it, by the edge. It opens
+ * The surface of the music's window: one body with no line around it, frosted as the other windows, sharp at the top and
+ * softer and softer going down, where the colours of the cover rise in it and melt with its edge into the page. Dust drifts in it, by the edge. It opens
  * full of energy and settles; while the music plays the lights beat as [MusicDisc] does, paused it is a still, firm sheet.
  */
 @Composable
@@ -216,11 +217,13 @@ private class MusicAura(
     /** Where the system has no shaders: sheets one in the other make the soft edge, and the lights are drawn on them. */
     private fun DrawScope.layered(corner: Float, soft: Float, alpha: Float) {
         val body = colors.sheetBody.copy(alpha = 1f)
+        // All of them together let through what the body does
+        val each = 1f - (1f - colors.sheetBody.alpha.coerceAtMost(0.985f)).pow(1f / SHEETS)
         for (i in 0 until SHEETS) {
             val out = soft * 0.6f * (1f - 2f * i / (SHEETS - 1))
             drawRoundRect(
                 body, Offset(-out * 0.3f, -out * 0.15f), Size(size.width + out * 0.6f, size.height + out * 1.15f), CornerRadius((corner + out).coerceAtLeast(0f)),
-                alpha = (if (i == SHEETS - 1) 0.9f else 0.28f) * alpha
+                alpha = each * alpha
             )
         }
         path.rewind()
@@ -291,8 +294,8 @@ half4 main(float2 p) {
     float edge = smoothstep(-soft * 2.5 - 1.0, soft, d) * rise;
     float lit = clamp((1.0 - exp(-1.5 * weight)) * (0.25 + 0.6 * rise) + 0.25 * edge * min(1.0, weight * 2.0), 0.0, 1.0);
 
-    float solid = mix(0.97, body.a, smoothstep(0.15, 0.9, down));
-    float a = mix(solid, 1.0, lit);
+    // Frosted as every window: the page, blurred, is seen through the body and, less, through the lights
+    float a = mix(body.a, mix(body.a, 1.0, 0.6), lit);
     float3 color = mix(body.rgb, sum / weight, lit);
 
     // At rest the sheet has the thin line of the others

@@ -50,7 +50,6 @@ import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import kotlin.math.ceil
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.StringResource
 
 enum class HubMode { Logging, Editing, EditingSet, Resting, MiniSet, Completed, Cardio, Emom }
 
@@ -60,27 +59,32 @@ enum class HubMode { Logging, Editing, EditingSet, Resting, MiniSet, Completed, 
  */
 @Composable
 fun TimerToggle(
-    isRunning: Boolean, onToggle: () -> Unit, colors: RedesignColors, modifier: Modifier = Modifier, size: Dp = 80.dp, startLabel: StringResource = Res.string.start
+    isRunning: Boolean, onToggle: () -> Unit, colors: RedesignColors, modifier: Modifier = Modifier, size: Dp = 80.dp
 ) {
-    val label = stringResource(if (isRunning) Res.string.emom_action_pause else startLabel)
+    val label = stringResource(if (isRunning) Res.string.emom_action_pause else Res.string.start)
     val press = rememberRedesignPress()
-    val swap by animateFloatAsState(
-        if (isRunning) 1f else 0f, if (rememberReduceMotion()) snap() else tween(RedesignMotion.BACK, easing = RedesignMotion.Open), label = "timerToggleIcon"
-    )
     TimerDisc(
         isRunning, size, colors,
         modifier.pressShrink(press).redesignClick(press, Role.Button, onClickLabel = label, onClick = onToggle).semantics { contentDescription = label }
-    ) {
-        // One turns into the other
-        ToggleIcon(Icons.Rounded.PlayArrow, size, colors) { 1f - swap }
-        ToggleIcon(Icons.Rounded.Pause, size, colors) { swap }
+    ) { PlayPauseIcon(isRunning, size * 0.42f, colors.onAction) }
+}
+
+/** What a tap does now, play or pause: one turns into the other. */
+@Composable
+internal fun PlayPauseIcon(isRunning: Boolean, size: Dp, tint: Color) {
+    val swap by animateFloatAsState(
+        if (isRunning) 1f else 0f, if (rememberReduceMotion()) snap() else tween(RedesignMotion.BACK, easing = RedesignMotion.Open), label = "timerToggleIcon"
+    )
+    Box(contentAlignment = Alignment.Center) {
+        ToggleIcon(Icons.Rounded.PlayArrow, size, tint) { 1f - swap }
+        ToggleIcon(Icons.Rounded.Pause, size, tint) { swap }
     }
 }
 
 @Composable
-private fun ToggleIcon(icon: ImageVector, size: Dp, colors: RedesignColors, seen: () -> Float) = Icon(
-    icon, contentDescription = null, tint = colors.onAction,
-    modifier = Modifier.size(size * 0.42f).graphicsLayer {
+private fun ToggleIcon(icon: ImageVector, size: Dp, tint: Color, seen: () -> Float) = Icon(
+    icon, contentDescription = null, tint = tint,
+    modifier = Modifier.size(size).graphicsLayer {
         val at = seen()
         alpha = at
         scaleX = 0.5f + 0.5f * at

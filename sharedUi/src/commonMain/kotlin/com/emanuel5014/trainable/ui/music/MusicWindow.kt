@@ -40,6 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -51,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.domain.exercise.DurationDigits
 import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.emom_action_pause
 import com.emanuel5014.trainable.sharedui.resources.heart_allow
 import com.emanuel5014.trainable.sharedui.resources.music_controls
 import com.emanuel5014.trainable.sharedui.resources.music_next
@@ -67,7 +72,7 @@ import com.emanuel5014.trainable.ui.redesign.RedesignSlider
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
-import com.emanuel5014.trainable.ui.screens.workout.TimerToggle
+import com.emanuel5014.trainable.ui.screens.workout.PlayPauseIcon
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -85,11 +90,11 @@ fun MusicWindow(
     if (origin.open) PillWindow(
         origin, colors, radius = 16.dp, title = stringResource(Res.string.music_controls), place = PillWindowPlace.Island, face = face, header = { header() },
         aura = rememberMusicAura(cover, heard?.playing == true, colors)
-    ) { MusicPanel(music, heard, rememberCoverPanelColors(cover, colors)) }
+    ) { MusicPanel(music, heard, cover, rememberCoverPanelColors(cover, colors)) }
 }
 
 @Composable
-private fun MusicPanel(music: MusicControls, heard: MusicNow?, colors: RedesignColors) {
+private fun MusicPanel(music: MusicControls, heard: MusicNow?, cover: List<CoverTint>, colors: RedesignColors) {
     val now = heard ?: MusicNow()
     // A tap shows at once; what the player answers comes a moment later and has the last word
     var asked by remember { mutableStateOf<Boolean?>(null) }
@@ -125,17 +130,13 @@ private fun MusicPanel(music: MusicControls, heard: MusicNow?, colors: RedesignC
         if (now.missing) SheetButton(stringResource(Res.string.heart_allow), colors, Modifier.fillMaxWidth(), onClick = music::allow)
         now.track?.takeIf { it.lengthMs > 0 }?.let { Position(it, playing, colors, music::seek) }
         if (now.commands) Row(
-            Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally)
+            Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp, Alignment.CenterHorizontally)
         ) {
             Skip(Icons.Rounded.SkipPrevious, stringResource(Res.string.music_previous), colors, music::previous)
-            TimerToggle(
-                playing,
-                onToggle = {
-                    asked = !playing
-                    music.toggle()
-                },
-                colors = colors, size = 68.dp, startLabel = Res.string.music_play
-            )
+            PlayPause(playing, cover, colors) {
+                asked = !playing
+                music.toggle()
+            }
             Skip(Icons.Rounded.SkipNext, stringResource(Res.string.music_next), colors, music::next)
         }
     }
@@ -220,10 +221,34 @@ fun MusicBubble(now: MusicNow?, size: Dp, colors: RedesignColors, line: Color, m
     }
 }
 
+/** Bare on the window, as the buttons beside it, with some more of its light behind: less when nothing plays. */
+@Composable
+private fun PlayPause(playing: Boolean, cover: List<CoverTint>, colors: RedesignColors, onClick: () -> Unit) {
+    // Only the colour the cover has most of: two of them would make a ring
+    val light = rememberAuraLights(cover.take(1), colors)[1]
+    val glow by animateFloatAsState(if (playing) 1f else 0.45f, tween(RedesignMotion.PAGE), label = "playGlow")
+    val label = stringResource(if (playing) Res.string.emom_action_pause else Res.string.music_play)
+    Box(
+        Modifier
+            .drawBehind {
+                val middle = Offset(center.x, center.y + 6.dp.toPx())
+                val reach = 68.dp.toPx()
+                val color = light.value
+                val brush = Brush.radialGradient(
+                    0f to color.copy(alpha = 0.5f), 0.3f to color.copy(alpha = 0.36f), 0.6f to color.copy(alpha = 0.13f), 0.8f to color.copy(alpha = 0.04f),
+                    1f to color.copy(alpha = 0f), center = middle, radius = reach
+                )
+                scale(1f, 0.9f, middle) { drawCircle(brush, reach, middle, alpha = glow) }
+            }
+            .redesignButton(CircleShape, onClick = onClick).size(76.dp).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) { PlayPauseIcon(playing, 56.dp, colors.on) }
+}
+
 @Composable
 private fun Skip(icon: ImageVector, label: String, colors: RedesignColors, onClick: () -> Unit) = Box(
-    Modifier.redesignButton(CircleShape, colors.track, onClick = onClick).size(52.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center
-) { Icon(icon, contentDescription = null, tint = colors.on, modifier = Modifier.size(28.dp)) }
+    Modifier.redesignButton(CircleShape, onClick = onClick).size(56.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center
+) { Icon(icon, contentDescription = null, tint = colors.on, modifier = Modifier.size(40.dp)) }
 
 /** Where the track is, moved with a finger when the player lets it. */
 @Composable
