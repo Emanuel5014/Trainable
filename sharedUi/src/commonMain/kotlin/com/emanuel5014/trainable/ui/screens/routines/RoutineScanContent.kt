@@ -1,6 +1,5 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
-import com.emanuel5014.trainable.ui.redesign.ProgressLine
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -19,6 +18,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -44,7 +52,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -75,7 +82,6 @@ import com.emanuel5014.trainable.sharedui.resources.scan_draft_discard_title
 import com.emanuel5014.trainable.sharedui.resources.scan_draft_resume
 import com.emanuel5014.trainable.sharedui.resources.scan_draft_subtitle
 import com.emanuel5014.trainable.sharedui.resources.scan_draft_title
-import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
 import com.emanuel5014.trainable.ui.components.shared.ScanConsentDialog
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
@@ -207,7 +213,13 @@ fun <Metrics> rememberRoutineScanUi(
 }
 
 
-/** The scan at work, over everything: what it is doing and for how long, what the model is thinking, and the way to stop it. */
+/** The room the shape of the scan draws in: itself and the light around it. */
+private val ScanShapeRoom = 136.dp
+
+/**
+ * The scan at work, over everything: what it is doing and for how long, what the model is thinking, and the way to stop
+ * it. Its light ([rememberScanLight]) says how far it is: a shape in the window and a cloth of dots behind it.
+ */
 @Composable
 fun ScanProgressOverlay(
     phase: ScanPhase,
@@ -233,16 +245,14 @@ fun ScanProgressOverlay(
     }
 
     val shape = RoundedRectangle(Redesign.BigCardRadius)
-    Box(
-        // The veil takes every touch: nothing under it can be pressed while the sheet is being read
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = if (colors.dark) 0.6f else 0.4f))
-            .pointerInput(Unit) { detectTapGestures {} }
-            .safeDrawingPadding()
-            .padding(20.dp),
-        contentAlignment = Alignment.Center
-    ) {
+    val light = rememberScanLight(phase, written = stream.thinking.length + stream.output.length, colors)
+    // The veil takes every touch: nothing under it can be pressed while the sheet is being read
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures {} }) {
+        // Kept as a picture of its own, drawn again only when the cloth moves and not each time the shape does
+        Spacer(
+            Modifier.matchParentSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawBehind { with(light) { backdrop() } }
+        )
+        Box(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp), contentAlignment = Alignment.Center) {
         RedesignText {
             Column(
                 modifier = Modifier
@@ -256,7 +266,10 @@ fun ScanProgressOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                GymLoadingIndicator()
+                Box(Modifier.size(72.dp).semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }, contentAlignment = Alignment.Center) {
+                    // Wider than its place, for the light it gives around; on a layer of its own, the only thing drawn at every frame
+                    Canvas(Modifier.requiredSize(ScanShapeRoom).graphicsLayer()) { with(light) { shape() } }
+                }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         stringResource(Res.string.ai_scanning), fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = colors.on,
@@ -267,7 +280,6 @@ fun ScanProgressOverlay(
                         color = colors.onVariant, textAlign = TextAlign.Center
                     )
                 }
-                ProgressLine(null, colors, Modifier.padding(horizontal = 8.dp))
 
                 resourceAnalytics()
 
@@ -292,6 +304,7 @@ fun ScanProgressOverlay(
                     stringResource(Res.string.ai_scan_stop), colors, Modifier.fillMaxWidth(), icon = Icons.Rounded.Close, danger = true, height = 48.dp
                 ) { showCancelConfirmation = true }
             }
+        }
         }
     }
 
