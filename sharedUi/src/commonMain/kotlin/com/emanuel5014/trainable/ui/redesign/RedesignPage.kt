@@ -82,6 +82,7 @@ import com.emanuel5014.trainable.ui.components.withButtonHaptic
 import com.emanuel5014.trainable.ui.glass.CardGlassSource
 import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.ui.profile.ProfilePhoto
+import com.emanuel5014.trainable.ui.guide.guideCover
 import com.emanuel5014.trainable.ui.profile.rememberProfilePhoto
 import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
 import com.emanuel5014.trainable.ui.theme.headerGlass
@@ -91,6 +92,7 @@ import kotlinx.coroutines.flow.merge
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.random.Random
 
 /** What a section of the app is drawn with: its colours, the drawing behind it and the copy of it its cards frost. */
 @Immutable
@@ -260,6 +262,8 @@ fun SelectionTopBar(
 fun TopBarVeil(top: Dp, alpha: () -> Float, colors: RedesignColors, fade: Dp = 28.dp) {
     val barBottom = top + Redesign.TopBarHeight + 8.dp
     val veil = barBottom + fade
+    // Each page has its own: the ones beside it in the tabs must not take its place in the guide
+    val cover = remember { "topbar-" + Random.nextInt() }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -267,7 +271,10 @@ fun TopBarVeil(top: Dp, alpha: () -> Float, colors: RedesignColors, fade: Dp = 2
             .pivotStill(PivotMath.LEAVE)
             .graphicsLayer { this.alpha = alpha() }
             .background(Brush.verticalGradient(0f to colors.page, barBottom / veil to colors.page, 1f to Color.Transparent))
-    )
+    ) {
+        // What scrolls under the bar is out of sight: the guide has no tip for it until it comes back down
+        Box(Modifier.fillMaxWidth().height(barBottom).guideCover(cover))
+    }
 }
 
 /**

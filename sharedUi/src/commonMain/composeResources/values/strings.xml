@@ -2074,7 +2074,7 @@
     <string name="guide_step_set">Log your first set</string>
     <string name="guide_step_set_hint">Weight, reps, then the rest timer</string>
     <string name="guide_step_history">See it again in History</string>
-    <string name="guide_step_history_hint">And follow your progress in Analytics</string>
+    <string name="guide_step_history_hint">And follow your progress in Stats</string>
     <string name="guide_step_backup">Keep your data safe</string>
     <string name="guide_step_backup_hint">Automatic backup, Nextcloud, or one made by hand</string>
     <string name="guide_first_steps_title">First steps</string>
@@ -2095,7 +2095,7 @@
     <string name="guide_question_topic_workout">Do a workout</string>
     <string name="guide_question_topic_workout_hint">Logging sets and the handy gestures</string>
     <string name="guide_question_topic_progress">Follow your progress</string>
-    <string name="guide_question_topic_progress_hint">History, analytics and backup</string>
+    <string name="guide_question_topic_progress_hint">History, stats and backup</string>
     <string name="guide_question_yes">Yes, show me</string>
     <string name="guide_question_no">No, I'll find my way</string>
     <string name="guide_question_footnote">You can turn it back on any time in Settings › Guide.</string>
@@ -2110,7 +2110,7 @@
     <string name="guide_tip_workout_set_done">Set done</string>
     <string name="guide_tip_workout_set_done_body">Tap here when you finish the set: it is saved and the rest timer starts.</string>
     <string name="guide_tip_workout_set_values">Weight and reps</string>
-    <string name="guide_tip_workout_set_values_body">Tap the card to change them before you log the set.</string>
+    <string name="guide_tip_workout_set_values_body">Tap the weight or the reps to change them before you log the set.</string>
     <string name="guide_tip_workout_nav">Change exercise</string>
     <string name="guide_tip_workout_nav_body">Tap to go to the next or the previous one. Hold a button to see the whole list and jump anywhere.</string>
     <string name="guide_tip_workout_set_row">Fix or remove a set</string>
@@ -2136,7 +2136,7 @@
     <string name="guide_tip_detail_week">Weeks</string>
     <string name="guide_tip_detail_week_body">Tap a week to see what it asks for. Start then begins the week you are looking at.</string>
     <string name="guide_tip_dashboard_resume">A workout left open</string>
-    <string name="guide_tip_dashboard_resume_body">Tap it to pick it up where you left. To throw it away, open it and choose “Cancel Workout” from its actions.</string>
+    <string name="guide_tip_dashboard_resume_body">Tap it to pick it up where you left. Hold it to cancel the workout.</string>
     <string name="guide_tip_dashboard_quick">Quick workout</string>
     <string name="guide_tip_dashboard_quick_body">No routine needed: start now and pick the exercises as you go. You can turn it into a routine later.</string>
     <string name="guide_tip_dashboard_logo">A hidden door</string>
@@ -2146,7 +2146,7 @@
     <string name="guide_tip_history_row_swipe">Swipe a workout</string>
     <string name="guide_tip_history_row_swipe_body">Right to edit it, left to delete it. Tap it to see every set.</string>
     <string name="guide_tip_history_compare">Compare two workouts</string>
-    <string name="guide_tip_history_compare_body">Hold one, choose Select, then tap another to see them side by side.</string>
+    <string name="guide_tip_history_compare_body">Hold one, choose Select, tap another, then the compare button at the top: you see them side by side.</string>
     <string name="guide_tip_history_add">Forgot to log one?</string>
     <string name="guide_tip_history_add_body">From here you add a workout or a cardio session you already did, with its date.</string>
     <string name="guide_tip_analytics_reorder">Your own page</string>

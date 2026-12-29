@@ -130,15 +130,22 @@ fun HubNav(
         nextName != null -> NavFace(stringResource(Res.string.next_exercise_btn), ExerciseTranslations.translate(nextName, languageCode), position)
         else -> null
     }
+    // The guide rings the buttons that are there: the row when it has both, the only one otherwise
+    val anchor = Modifier.guideAnchor(GuideTip.WorkoutNav, enabled = previousName != null || nextName != null)
+    val both = previous != null && next != null
     BoxWithConstraints(
-        modifier = modifier.fillMaxWidth().holdForExerciseOverview().guideAnchor(GuideTip.WorkoutNav, enabled = previousName != null || nextName != null)
+        modifier = modifier.fillMaxWidth().holdForExerciseOverview().then(if (both) anchor else Modifier)
             .padding(horizontal = 4.dp)
     ) {
         val pill = (maxWidth - PillGap) * PillShare
         // The wave starts from the button the names come from
-        NavPill(previous, pill, towardsEnd = false, forward, if (forward) 70 else 0, colors, Modifier.align(Alignment.CenterStart), onClick = onPrevious)
         NavPill(
-            next, pill, towardsEnd = true, forward, if (forward) 0 else 70, colors, Modifier.align(Alignment.CenterEnd),
+            previous, pill, towardsEnd = false, forward, if (forward) 70 else 0, colors,
+            Modifier.align(Alignment.CenterStart).then(if (!both && previous != null) anchor else Modifier), onClick = onPrevious
+        )
+        NavPill(
+            next, pill, towardsEnd = true, forward, if (forward) 0 else 70, colors,
+            Modifier.align(Alignment.CenterEnd).then(if (!both && next != null) anchor else Modifier),
             filled = emphasis == HubNavEmphasis.Filled && !isLast, finish = isLast, onClick = if (isLast) onFinish else onNext
         )
     }

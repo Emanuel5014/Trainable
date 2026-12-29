@@ -459,7 +459,6 @@ private fun HubGrabber(sheet: HubSheetState, hapticEnabled: Boolean, onDismiss: 
         modifier = Modifier
             .fillMaxWidth()
             .height(GRABBER_HEIGHT)
-            .guideAnchor(GuideTip.WorkoutHubPill, enabled = !sheet.locked)
             .draggable(
                 state = dragState,
                 orientation = Orientation.Vertical,
@@ -476,13 +475,19 @@ private fun HubGrabber(sheet: HubSheetState, hapticEnabled: Boolean, onDismiss: 
             ),
         contentAlignment = Alignment.Center
     ) {
+        // The guide rings the handle with a little room around it, not the whole width it can be touched on
         Box(
-            modifier = Modifier
-                .width(36.dp)
-                .height(4.dp)
-                .clip(CircleShape)
-                .background(rememberRedesignColors().onVariant.copy(alpha = 0.4f))
-        )
+            Modifier.width(92.dp).height(GRABBER_HEIGHT - 8.dp).guideAnchor(GuideTip.WorkoutHubPill, enabled = !sheet.locked),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(rememberRedesignColors().onVariant.copy(alpha = 0.4f))
+            )
+        }
     }
 }
 

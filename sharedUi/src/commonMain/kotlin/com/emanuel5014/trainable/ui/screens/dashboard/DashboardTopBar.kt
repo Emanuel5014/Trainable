@@ -90,8 +90,9 @@ internal fun DashboardTopBar(
         colors = colors,
         modifier = modifier,
         onLogoTripleClick = onLogoTripleClick,
-        // The logo sits right above the first-steps card: its tip waits until that card is gone
-        logoModifier = Modifier.guideAnchor(GuideTip.DashboardLogo, enabled = guideStepDone(FirstStep.Set) && !guideFirstStepsShown())
+        // The logo sits right above the first-steps card: its tip waits until that card is gone. It is part of the
+        // bar, which hides from the guide what scrolls under it
+        logoModifier = Modifier.guideAnchor(GuideTip.DashboardLogo, enabled = guideStepDone(FirstStep.Set) && !guideFirstStepsShown(), onCover = true)
     ) {
         MembershipChip(
             width = lerp(ChipWide, Redesign.TopControl, collapse),

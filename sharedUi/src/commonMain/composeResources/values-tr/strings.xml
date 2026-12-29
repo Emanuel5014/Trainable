@@ -2108,7 +2108,7 @@
     <string name="guide_tip_workout_set_done">Set tamam</string>
     <string name="guide_tip_workout_set_done_body">Seti bitirince buraya dokun: kaydedilir ve dinlenme başlar.</string>
     <string name="guide_tip_workout_set_values">Ağırlık ve tekrar</string>
-    <string name="guide_tip_workout_set_values_body">Seti kaydetmeden önce değiştirmek için karta dokun.</string>
+    <string name="guide_tip_workout_set_values_body">Seti kaydetmeden önce değiştirmek için ağırlığa ya da tekrarlara dokun.</string>
     <string name="guide_tip_workout_nav">Egzersiz değiştir</string>
     <string name="guide_tip_workout_nav_body">Sonrakine ya da öncekine geçmek için dokun. Tüm listeyi görüp istediğine atlamak için bir düğmeyi basılı tut.</string>
     <string name="guide_tip_workout_set_row">Seti düzelt ya da kaldır</string>
@@ -2134,7 +2134,7 @@
     <string name="guide_tip_detail_week">Haftalar</string>
     <string name="guide_tip_detail_week_body">Ne istediğini görmek için bir haftaya dokun. Başla, baktığın haftadan başlatır.</string>
     <string name="guide_tip_dashboard_resume">Yarım kalan antrenman</string>
-    <string name="guide_tip_dashboard_resume_body">Kaldığın yerden devam etmek için dokun. Atmak için aç ve işlemlerinden “Antrenmanı İptal Et”i seç.</string>
+    <string name="guide_tip_dashboard_resume_body">Kaldığın yerden devam etmek için dokun. İptal etmek için basılı tut.</string>
     <string name="guide_tip_dashboard_quick">Hızlı antrenman</string>
     <string name="guide_tip_dashboard_quick_body">Program gerekmez: hemen başla, egzersizleri o anda seç. Sonra bunu bir programa çevirebilirsin.</string>
     <string name="guide_tip_dashboard_logo">Gizli bir kapı</string>
@@ -2144,7 +2144,7 @@
     <string name="guide_tip_history_row_swipe">Bir antrenmanı kaydır</string>
     <string name="guide_tip_history_row_swipe_body">Sağa düzenler, sola siler. Tüm setleri görmek için dokun.</string>
     <string name="guide_tip_history_compare">İki antrenmanı karşılaştır</string>
-    <string name="guide_tip_history_compare_body">Birine basılı tut, Seç'e dokun, sonra başka birine dokun: ikisini yan yana gör.</string>
+    <string name="guide_tip_history_compare_body">Birine basılı tut, Seç'e dokun, başka birine dokun, sonra üstteki karşılaştır düğmesine bas: ikisini yan yana gör.</string>
     <string name="guide_tip_history_add">Birini kaydetmeyi unuttun mu?</string>
     <string name="guide_tip_history_add_body">Buradan daha önce yaptığın bir antrenmanı ya da kardiyoyu tarihiyle eklersin.</string>
     <string name="guide_tip_analytics_reorder">Kendi sayfan</string>

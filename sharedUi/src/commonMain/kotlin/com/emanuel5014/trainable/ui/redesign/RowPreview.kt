@@ -83,6 +83,7 @@ import androidx.compose.ui.util.lerp
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.home_preview
 import com.emanuel5014.trainable.ui.components.BottomBarManager
+import com.emanuel5014.trainable.ui.guide.guideCover
 import com.emanuel5014.trainable.ui.util.PlatformBackHandler
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -247,6 +248,8 @@ fun RowPreview(
     Box(
         Modifier
             .fillMaxSize()
+            // The window is drawn in the page, under the guide: the tips of what it hides wait until it is closed
+            .guideCover("preview")
             .graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) }
             .background(if (colors.dark) Color.Black.copy(alpha = 0.40f) else Color.White.copy(alpha = 0.45f))
             .pointerInput(Unit) { detectTapGestures { close {} } }

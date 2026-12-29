@@ -77,6 +77,7 @@ import com.emanuel5014.trainable.ui.guide.GuideDestination
 import com.emanuel5014.trainable.ui.guide.GuideTip
 import com.emanuel5014.trainable.ui.guide.LocalGuide
 import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.guide.guideFirstStepsShown
 import com.emanuel5014.trainable.ui.guide.guideStepDone
 import com.emanuel5014.trainable.ui.profile.ProfilePhoto
 import com.emanuel5014.trainable.ui.profile.rememberProfilePhoto
@@ -355,7 +356,8 @@ fun DashboardContent(
                                 weeklyGoal = uiState.weeklyGoal,
                                 cardioThisWeek = uiState.cardioWorkoutsThisWeek,
                                 days = uiState.weekDays,
-                                modifier = Modifier.pivotItem().guideAnchor(GuideTip.DashboardWidgets, enabled = pastFirstSet),
+                                // Its bubble opens over the first-steps card right above: the tip waits until that card is gone
+                                modifier = Modifier.pivotItem().guideAnchor(GuideTip.DashboardWidgets, enabled = pastFirstSet && !guideFirstStepsShown()),
                                 isActive = isActive,
                                 bottom = when {
                                     nextRoutine != null -> {

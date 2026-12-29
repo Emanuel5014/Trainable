@@ -2096,7 +2096,7 @@
     <string name="guide_step_set">Registre sua primeira série</string>
     <string name="guide_step_set_hint">Peso, repetições e depois o descanso</string>
     <string name="guide_step_history">Veja de novo no Histórico</string>
-    <string name="guide_step_history_hint">E acompanhe seu progresso em Estatísticas</string>
+    <string name="guide_step_history_hint">E acompanhe seu progresso em Análises</string>
     <string name="guide_step_backup">Proteja seus dados</string>
     <string name="guide_step_backup_hint">Backup automático, Nextcloud ou um feito à mão</string>
     <string name="guide_first_steps_title">Primeiros passos</string>
@@ -2117,7 +2117,7 @@
     <string name="guide_question_topic_workout">Fazer um treino</string>
     <string name="guide_question_topic_workout_hint">Registrar séries e os gestos úteis</string>
     <string name="guide_question_topic_progress">Acompanhar o progresso</string>
-    <string name="guide_question_topic_progress_hint">Histórico, estatísticas e backup</string>
+    <string name="guide_question_topic_progress_hint">Histórico, análises e backup</string>
     <string name="guide_question_yes">Sim, me mostre</string>
     <string name="guide_question_no">Não, eu me viro</string>
     <string name="guide_question_footnote">Você pode reativar quando quiser em Configurações › Guia.</string>
@@ -2132,7 +2132,7 @@
     <string name="guide_tip_workout_set_done">Série feita</string>
     <string name="guide_tip_workout_set_done_body">Toque aqui ao terminar a série: ela é salva e o descanso começa.</string>
     <string name="guide_tip_workout_set_values">Peso e repetições</string>
-    <string name="guide_tip_workout_set_values_body">Toque no cartão para alterá-los antes de registrar a série.</string>
+    <string name="guide_tip_workout_set_values_body">Toque no peso ou nas repetições para alterá-los antes de registrar a série.</string>
     <string name="guide_tip_workout_nav">Trocar de exercício</string>
     <string name="guide_tip_workout_nav_body">Toque para ir ao próximo ou ao anterior. Segure um botão para ver a lista inteira e pular para onde quiser.</string>
     <string name="guide_tip_workout_set_row">Corrija ou remova uma série</string>
@@ -2158,7 +2158,7 @@
     <string name="guide_tip_detail_week">Semanas</string>
     <string name="guide_tip_detail_week_body">Toque em uma semana para ver o que ela pede. Começar inicia a semana que você está vendo.</string>
     <string name="guide_tip_dashboard_resume">Um treino em aberto</string>
-    <string name="guide_tip_dashboard_resume_body">Toque para retomar de onde parou. Para descartar, abra-o e escolha “Cancelar Treino” nas ações.</string>
+    <string name="guide_tip_dashboard_resume_body">Toque para retomar de onde parou. Mantenha pressionado para cancelar.</string>
     <string name="guide_tip_dashboard_quick">Treino rápido</string>
     <string name="guide_tip_dashboard_quick_body">Sem rotina: comece já e escolha os exercícios na hora. Depois você pode transformar em uma rotina.</string>
     <string name="guide_tip_dashboard_logo">Uma porta escondida</string>
@@ -2168,7 +2168,7 @@
     <string name="guide_tip_history_row_swipe">Deslize um treino</string>
     <string name="guide_tip_history_row_swipe_body">Para a direita edita, para a esquerda exclui. Toque para ver todas as séries.</string>
     <string name="guide_tip_history_compare">Compare dois treinos</string>
-    <string name="guide_tip_history_compare_body">Mantém um premido, escolhe Selecionar e toca noutro: vês os dois lado a lado.</string>
+    <string name="guide_tip_history_compare_body">Mantém um premido, escolhe Selecionar, toca noutro e depois no botão de comparar, no topo: vês os dois lado a lado.</string>
     <string name="guide_tip_history_add">Esqueceu de registrar um?</string>
     <string name="guide_tip_history_add_body">Daqui você adiciona um treino ou um cardio já feito, com a data.</string>
     <string name="guide_tip_analytics_reorder">Sua própria página</string>

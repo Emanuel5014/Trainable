@@ -20,27 +20,23 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.emanuel5014.trainable.ui.collectAsState
@@ -62,6 +58,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -74,10 +71,13 @@ import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.guide_tip_got_it
 import com.emanuel5014.trainable.sharedui.resources.guide_tip_never
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignText
+import com.emanuel5014.trainable.ui.redesign.redesignButton
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.util.uppercaseUi
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.max
@@ -144,7 +144,9 @@ fun GuideHost(guide: GuideController, modifier: Modifier = Modifier) {
     val safeArea = WindowInsets.safeDrawing
     val density = LocalDensity.current
     val reduceMotion = rememberReduceMotion()
-    val color = Primary
+    // The colour of the main buttons in the look the app wears (Ritmo's own, or Material's)
+    val colors = rememberRedesignColors()
+    val color = colors.action
     var bubble by remember(tip) { mutableStateOf<IntRect?>(null) }
 
     val appear = remember(tip) { Animatable(if (reduceMotion) 1f else 0f) }
@@ -156,7 +158,12 @@ fun GuideHost(guide: GuideController, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
         Canvas(Modifier.fillMaxSize()) {
             val inset = 5.dp.toPx()
-            val ring = Rect(target.left - inset, target.top - inset, target.right + inset, target.bottom + inset)
+            // An element as wide as the screen keeps its ring on it
+            val edge = 4.dp.toPx()
+            val ring = Rect(
+                max(target.left - inset, edge), max(target.top - inset, edge),
+                min(target.right + inset, size.width - edge), min(target.bottom + inset, size.height - edge)
+            )
             val corner = min(min(ring.width, ring.height) / 2f, 28.dp.toPx())
             val visible = appear.value.coerceIn(0f, 1f)
             drawRoundRect(
@@ -191,6 +198,7 @@ fun GuideHost(guide: GuideController, modifier: Modifier = Modifier) {
             content = {
                 TipBubble(
                     tip = tip,
+                    colors = colors,
                     onGotIt = { guide.gotIt(tip) },
                     onNever = { guide.setTipsEnabled(false) },
                     modifier = Modifier.graphicsLayer {
@@ -234,45 +242,42 @@ fun GuideHost(guide: GuideController, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * The bubble of a tip, in the colour of the main buttons so it is told apart from the cards of the page: its title,
+ * what it says, and the two ways out of it.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TipBubble(tip: GuideTip, onGotIt: () -> Unit, onNever: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        color = Primary,
-        contentColor = OnPrimary,
-        shape = RoundedCornerShape(24.dp),
+private fun TipBubble(tip: GuideTip, colors: RedesignColors, onGotIt: () -> Unit, onNever: () -> Unit, modifier: Modifier = Modifier) = RedesignText {
+    val ink = colors.onAction
+    Column(
         modifier = modifier
             .semantics { liveRegion = LiveRegionMode.Polite }
             // Taps on the bubble stay on the bubble
             .pointerInput(Unit) { detectTapGestures { } }
+            .background(colors.action, RoundedCornerShape(Redesign.RowRadius))
+            .padding(start = 18.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(tip.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
-            Text(stringResource(tip.body), style = MaterialTheme.typography.bodyMedium)
-            FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                itemVerticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(
-                    onClick = onNever,
-                    colors = ButtonDefaults.textButtonColors(contentColor = OnPrimary),
-                    contentPadding = PaddingValues(horizontal = 4.dp),
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text(stringResource(Res.string.guide_tip_never).uppercaseUi(), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, letterSpacing = 0.5.sp)
-                }
-                Button(
-                    onClick = onGotIt,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = OnPrimary, contentColor = Primary),
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    modifier = Modifier.heightIn(min = 44.dp)
-                ) {
-                    Text(stringResource(Res.string.guide_tip_got_it).uppercaseUi(), fontWeight = FontWeight.Black, fontSize = 13.sp, letterSpacing = 0.5.sp)
-                }
-            }
+        Text(stringResource(tip.title), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight(650), color = ink)
+        Text(
+            stringResource(tip.body), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = ink.copy(alpha = 0.9f),
+            modifier = Modifier.padding(end = 6.dp)
+        )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.heightIn(min = Redesign.TopControl).redesignPress(role = Role.Button, onClick = onNever).padding(end = 12.dp),
+                contentAlignment = Alignment.Center
+            ) { Text(stringResource(Res.string.guide_tip_never), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight(650), color = ink) }
+            Box(
+                Modifier.height(Redesign.TopControl).redesignButton(CircleShape, ink, onClick = onGotIt).padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center
+            ) { Text(stringResource(Res.string.guide_tip_got_it), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight(650), color = colors.action) }
         }
     }
 }

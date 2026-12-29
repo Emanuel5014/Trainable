@@ -2073,7 +2073,7 @@
     <string name="guide_step_set">Ersten Satz eintragen</string>
     <string name="guide_step_set_hint">Gewicht, Wiederholungen, dann die Pause</string>
     <string name="guide_step_history">Im Verlauf ansehen</string>
-    <string name="guide_step_history_hint">Und den Fortschritt in den Statistiken verfolgen</string>
+    <string name="guide_step_history_hint">Und den Fortschritt in Analyse verfolgen</string>
     <string name="guide_step_backup">Daten sichern</string>
     <string name="guide_step_backup_hint">Automatisches Backup, Nextcloud oder eines von Hand</string>
     <string name="guide_first_steps_title">Erste Schritte</string>
@@ -2094,7 +2094,7 @@
     <string name="guide_question_topic_workout">Ein Training machen</string>
     <string name="guide_question_topic_workout_hint">Sätze eintragen und nützliche Gesten</string>
     <string name="guide_question_topic_progress">Fortschritt verfolgen</string>
-    <string name="guide_question_topic_progress_hint">Verlauf, Statistiken und Backup</string>
+    <string name="guide_question_topic_progress_hint">Verlauf, Analyse und Backup</string>
     <string name="guide_question_yes">Ja, zeig es mir</string>
     <string name="guide_question_no">Nein, ich komme klar</string>
     <string name="guide_question_footnote">Du kannst es jederzeit unter Einstellungen › Anleitung wieder einschalten.</string>
@@ -2109,7 +2109,7 @@
     <string name="guide_tip_workout_set_done">Satz erledigt</string>
     <string name="guide_tip_workout_set_done_body">Tippe hier, wenn der Satz fertig ist: Er wird gespeichert und die Pause startet.</string>
     <string name="guide_tip_workout_set_values">Gewicht und Wiederholungen</string>
-    <string name="guide_tip_workout_set_values_body">Tippe auf die Karte, um sie vor dem Eintragen zu ändern.</string>
+    <string name="guide_tip_workout_set_values_body">Tippe auf Gewicht oder Wiederholungen, um sie vor dem Eintragen zu ändern.</string>
     <string name="guide_tip_workout_nav">Übung wechseln</string>
     <string name="guide_tip_workout_nav_body">Tippe für die nächste oder vorherige Übung. Halte eine Taste gedrückt, um die ganze Liste zu sehen und zu springen.</string>
     <string name="guide_tip_workout_set_row">Satz ändern oder entfernen</string>
@@ -2135,7 +2135,7 @@
     <string name="guide_tip_detail_week">Wochen</string>
     <string name="guide_tip_detail_week_body">Tippe auf eine Woche, um ihren Plan zu sehen. Starten beginnt dann mit der angezeigten Woche.</string>
     <string name="guide_tip_dashboard_resume">Ein offenes Training</string>
-    <string name="guide_tip_dashboard_resume_body">Tippe darauf, um dort weiterzumachen. Zum Verwerfen öffne es und wähle „Training abbrechen“ in seinen Aktionen.</string>
+    <string name="guide_tip_dashboard_resume_body">Tippe darauf, um dort weiterzumachen. Halte es gedrückt, um das Training abzubrechen.</string>
     <string name="guide_tip_dashboard_quick">Schnelles Training</string>
     <string name="guide_tip_dashboard_quick_body">Ohne Routine: Starte sofort und wähle die Übungen unterwegs. Später kannst du daraus eine Routine machen.</string>
     <string name="guide_tip_dashboard_logo">Eine versteckte Tür</string>
@@ -2145,7 +2145,7 @@
     <string name="guide_tip_history_row_swipe">Training wischen</string>
     <string name="guide_tip_history_row_swipe_body">Nach rechts bearbeiten, nach links löschen. Tippe darauf, um alle Sätze zu sehen.</string>
     <string name="guide_tip_history_compare">Zwei Trainings vergleichen</string>
-    <string name="guide_tip_history_compare_body">Halte eines gedrückt, wähle Auswählen und tippe auf ein zweites: So siehst du beide nebeneinander.</string>
+    <string name="guide_tip_history_compare_body">Halte eines gedrückt, wähle Auswählen, tippe auf ein zweites und dann oben auf Vergleichen: So siehst du beide nebeneinander.</string>
     <string name="guide_tip_history_add">Eines vergessen?</string>
     <string name="guide_tip_history_add_body">Hier fügst du ein bereits absolviertes Training oder Cardio mit Datum hinzu.</string>
     <string name="guide_tip_analytics_reorder">Deine eigene Seite</string>
