@@ -153,7 +153,10 @@ fun SetLogRow(
     /** The set under this one stands out in its capsule, which needs no line over it. */
     nextLit: Boolean = false,
     /** Whoever lists the sets draws the body of their card, whole, behind them: frosting each row would show where they meet. */
-    onCard: Boolean = false
+    onCard: Boolean = false,
+    /** "Compare reps": the reps the set did not start from, beside its own in another colour, and what they are for a screen reader. */
+    comparedReps: Int? = null,
+    comparedRepsLabel: String? = null
 ) {
     val colors = rememberRedesignColors()
     val first = position.index == 0
@@ -247,7 +250,11 @@ fun SetLogRow(
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                                 itemVerticalAlignment = Alignment.CenterVertically
                             ) {
-                                SetValue(value, valueUnit, rolls = valueText == null && timeSeconds == null && !isTimeAndReps, ink, colors)
+                                if (comparedReps == null) SetValue(value, valueUnit, rolls = valueText == null && timeSeconds == null && !isTimeAndReps, ink, colors)
+                                else Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    SetValue(value, valueUnit, rolls = valueText == null && timeSeconds == null && !isTimeAndReps, ink, colors, Modifier.alignByBaseline())
+                                    OtherReps(comparedReps, comparedRepsLabel, colors, Modifier.alignByBaseline())
+                                }
                                 if (isWarmup) SmallBadge(stringResource(Res.string.warmup_label), colors)
                             }
                             if (onToggleExpanded != null) RowIcon(
@@ -285,7 +292,7 @@ fun SetLogRow(
 
 /** What the set asks or what was done: the numbers that change roll to the new ones. */
 @Composable
-private fun SetValue(value: String, unit: String, rolls: Boolean, ink: Color, colors: RedesignColors) {
+private fun SetValue(value: String, unit: String, rolls: Boolean, ink: Color, colors: RedesignColors, modifier: Modifier = Modifier) {
     val style = LocalTextStyle.current.merge(TextStyle(fontSize = 19.sp, lineHeight = 23.sp, fontWeight = FontWeight.ExtraBold))
     // Plain text until it first changes: a long list has no need of so many counters
     var shown by remember { mutableStateOf(value) }
@@ -293,14 +300,23 @@ private fun SetValue(value: String, unit: String, rolls: Boolean, ink: Color, co
     if (rolls && value != shown) changed = true
     LaunchedEffect(value) { shown = value }
     val at = shown.indexOf(" $unit", ignoreCase = true)
-    if (!changed || !rolls || at < 0) return Text(withSmallUnit(value, unit, colors), style = style, color = ink)
+    if (!changed || !rolls || at < 0) return Text(withSmallUnit(value, unit, colors), modifier, style = style, color = ink)
     val end = at + unit.length + 1
-    Row(Modifier.clearAndSetSemantics { text = AnnotatedString(value) }) {
+    Row(modifier.clearAndSetSemantics { text = AnnotatedString(value) }) {
         RollingText(shown.substring(0, at), Modifier.alignByBaseline(), style, ink)
         Text(shown.substring(at, end), style = style.merge(TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold)), color = colors.onVariant, modifier = Modifier.alignByBaseline())
         RollingText(shown.substring(end), Modifier.alignByBaseline(), style, ink)
     }
 }
+
+/** The other reps of the set ("Compare reps"): a number in the accent colour, a little smaller than the set's own. */
+@Composable
+private fun OtherReps(reps: Int, label: String?, colors: RedesignColors, modifier: Modifier) = Text(
+    reps.toString(),
+    modifier = modifier.testTag("set_compared_reps").semantics { if (label != null) contentDescription = "$label: $reps" },
+    style = LocalTextStyle.current.merge(TextStyle(fontSize = 16.sp, lineHeight = 23.sp, fontWeight = FontWeight.ExtraBold)),
+    color = colors.accent
+)
 
 /** "72,5 kg × 8" with its unit small and quiet, so the numbers read first. */
 internal fun withSmallUnit(value: String, unit: String, colors: RedesignColors): AnnotatedString = buildAnnotatedString {

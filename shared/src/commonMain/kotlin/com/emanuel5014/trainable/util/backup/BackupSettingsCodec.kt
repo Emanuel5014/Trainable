@@ -122,6 +122,7 @@ object BackupSettingsCodec {
         prefs[UserPreferencesRepository.MEMBERSHIP_CARD_DECORATION]?.let { json.put("membership_card_decoration", it) }
         json.put("starting_weight_enabled", prefs[UserPreferencesRepository.STARTING_WEIGHT_ENABLED] ?: false)
         json.put("reps_from_last_workout", prefs[UserPreferencesRepository.REPS_FROM_LAST_WORKOUT] ?: true)
+        json.put("compare_reps", prefs[UserPreferencesRepository.COMPARE_REPS] ?: false)
         prefs[UserPreferencesRepository.DELOAD_WEIGHT_PERCENT]?.let { json.put("deload_weight_percent", it) }
         json.put("deload_counts_for_goal", prefs[UserPreferencesRepository.DELOAD_COUNTS_FOR_GOAL] ?: true)
         prefs[UserPreferencesRepository.WEEK_START_DAY]?.let { json.put("week_start_day", it) }
@@ -319,6 +320,8 @@ object BackupSettingsCodec {
             prefs[UserPreferencesRepository.STARTING_WEIGHT_ENABLED] = jsonObject.getBoolean("starting_weight_enabled")
         if (jsonObject.has("reps_from_last_workout"))
             prefs[UserPreferencesRepository.REPS_FROM_LAST_WORKOUT] = jsonObject.getBoolean("reps_from_last_workout")
+        if (jsonObject.has("compare_reps"))
+            prefs[UserPreferencesRepository.COMPARE_REPS] = jsonObject.getBoolean("compare_reps")
         if (jsonObject.has("deload_weight_percent"))
             prefs[UserPreferencesRepository.DELOAD_WEIGHT_PERCENT] = jsonObject.getInt("deload_weight_percent")
         if (jsonObject.has("deload_counts_for_goal"))

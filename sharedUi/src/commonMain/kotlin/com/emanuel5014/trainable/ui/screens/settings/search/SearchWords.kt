@@ -568,6 +568,15 @@ private fun words(key: SettingKey): Words = when (key) {
         pt = "reps último treino plano",
         tr = "ilk son antrenman program"
     )
+    SettingKey.CompareReps -> Words(
+        en = "Compare reps repetitions both routine last workout colour color beside",
+        it = "confronta reps entrambe scheda ultima volta colore accanto",
+        de = "vergleichen reps beide plan letztes mal farbe daneben",
+        es = "comparar reps ambas rutina última vez color junto",
+        fr = "comparer reps deux programme dernière fois couleur côté",
+        pt = "comparar reps ambas plano última vez cor lado",
+        tr = "karşılaştır iki program son sefer renk yanında"
+    )
     SettingKey.HeavierSuggestion -> Words(
         en = "Suggest a heavier weight progression double progressive overload increase",
         it = "progressione sovraccarico aumenta carico consiglia",

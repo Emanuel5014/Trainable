@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Add
@@ -39,6 +40,8 @@ import com.emanuel5014.trainable.domain.prescription.PrescriptionFormatter
 import com.emanuel5014.trainable.domain.session.DeloadRules
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.advanced_programming
+import com.emanuel5014.trainable.sharedui.resources.compare_reps
+import com.emanuel5014.trainable.sharedui.resources.compare_reps_desc
 import com.emanuel5014.trainable.sharedui.resources.advanced_programming_desc
 import com.emanuel5014.trainable.sharedui.resources.auto_advance_timed_sets
 import com.emanuel5014.trainable.sharedui.resources.auto_advance_timed_sets_desc
@@ -326,6 +329,7 @@ private fun RoutinesAndExercisesCard(state: SettingsState, onNavigateToOneRepMax
     val weightUnit by state.weightUnit.collectAsState()
     val startingWeightEnabled by state.startingWeightEnabled.collectAsState()
     val repsFromLastWorkout by state.repsFromLastWorkout.collectAsState()
+    val compareReps by state.compareReps.collectAsState()
     val progressionSuggestion by state.progressionSuggestionEnabled.collectAsState()
     val advancedProgramming by state.advancedProgrammingEnabled.collectAsState()
     val loadRoundingIncrement by state.loadRoundingIncrement.collectAsState()
@@ -347,6 +351,12 @@ private fun RoutinesAndExercisesCard(state: SettingsState, onNavigateToOneRepMax
                 repsFromLastWorkout, state::setRepsFromLastWorkout, colors
             )
         }
+        // The other of the two beside the reps of each set to do, in another colour
+        SettingsToggleRow(
+            stringResource(Res.string.compare_reps), compareReps, state::setCompareReps,
+            icon = Icons.AutoMirrored.Rounded.CompareArrows, description = stringResource(Res.string.compare_reps_desc),
+            modifier = Modifier.settingsTarget(SettingKey.CompareReps)
+        )
         // Double progression: "Try 42.5 kg" once every set of the last workout reached the top of the rep range
         SettingsToggleRow(
             stringResource(Res.string.progression_suggestion_setting), progressionSuggestion, state::setProgressionSuggestionEnabled,

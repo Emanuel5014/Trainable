@@ -6,6 +6,8 @@ import com.emanuel5014.trainable.data.local.entity.straightReps
 import com.emanuel5014.trainable.data.local.entity.parts
 import com.emanuel5014.trainable.data.local.entity.pauses
 import com.emanuel5014.trainable.data.local.entity.performed
+import com.emanuel5014.trainable.domain.prescription.ComparedReps
+import com.emanuel5014.trainable.domain.prescription.LegacyReps
 import com.emanuel5014.trainable.domain.prescription.SetPerformance
 import com.emanuel5014.trainable.data.local.entity.SetLogKind
 import com.emanuel5014.trainable.data.local.entity.TIME_AND_REPS
@@ -155,6 +157,10 @@ data class WorkoutState(
     /** Whether the workout asks how hard each set felt, and on which scale. */
     val rpeEnabled: Boolean = false,
     val rpeScale: RpeScale = RpeScale.BASIC,
+    /** "Compare reps": the sets to do also write the reps they did not start from. */
+    val compareReps: Boolean = false,
+    /** "Starting reps: last workout" when this workout opened: its sets started from last time's reps. */
+    val repsFromLast: Boolean = true,
     /** Pending "new 1RM?" prompts shown before the session is closed. */
     val oneRepMaxSuggestions: List<OneRepMaxSuggestion> = emptyList(),
     /** The set just logged came out short of its reps: the rest card offers to finish it after a short pause. */
@@ -477,6 +483,23 @@ data class WorkoutSetState(
         val load = WeightUnitConverter.formatWithUnit(WeightUnitConverter.convertDisplay(weight, weightUnit), weightUnit)
         return "$load × ${if (isAmrap) maxLabel else reps.toString()}"
     }
+}
+
+/**
+ * "Compare reps": what [set] writes beside its reps while it is to do, the routine's reps or last time's (see
+ * [LegacyReps.comparedReps]). Nothing for a set that is done or a warm-up, for a rep range (its goal is already on the
+ * set) and for timed and cardio exercises, whose reps are not a number the routine gives.
+ */
+fun WorkoutExerciseState.comparedRepsOf(set: WorkoutSetState, startedFromLast: Boolean): ComparedReps? {
+    if (set.isCompleted || set.isWarmup || set.repsRange != null || isCardio || isTimed) return null
+    // Blocks always open at what they prescribe: last time's reps are the other number, also beside "MAX"
+    if (isAdvanced) return LegacyReps.comparedReps(null, set.previousReps, set.reps.takeIf { !set.isAmrap }, startedFromLast = false)
+    // A swapped-in exercise only keeps the plan exercise it replaced for the record: the routine says nothing of its reps
+    val routine = planDetails?.takeIf { swappedExerciseId == null }?.let { plan ->
+        val reps = LegacyReps.parse(plan.repsTarget, plan.serieTarget)
+        reps.getOrElse(set.setNumber - 1) { reps.lastOrNull() }
+    }
+    return LegacyReps.comparedReps(routine, set.previousReps, set.reps, startedFromLast)
 }
 
 data class OneRepMaxSuggestion(

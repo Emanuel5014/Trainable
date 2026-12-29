@@ -559,6 +559,8 @@
     <string name="starting_reps_desc">Where the reps of each set start when you open a workout from a routine: what the routine says, or what you did last time in that routine. Rep ranges and timed exercises always start from last time.</string>
     <string name="starting_reps_routine">Routine</string>
     <string name="starting_reps_last_workout">Last workout</string>
+    <string name="compare_reps">Compare reps</string>
+    <string name="compare_reps_desc">Beside the reps of each set to do, also shows the other number in another colour: the routine's when the sets start from the last workout, last time's when they start from the routine.</string>
     <string name="swipe_actions">Swipe Actions</string>
     <string name="swipe_actions_desc">Enable swipe to edit/archive/delete items and navigate between exercises</string>
     <string name="tactile_feedback">Tactile Feedback</string>

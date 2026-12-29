@@ -562,6 +562,8 @@
     <string name="starting_reps_desc">D'où partent les répétitions de chaque série quand tu ouvres une séance depuis une routine : ce qu'indique la routine ou ce que tu as fait la dernière fois dans cette routine. Les fourchettes et les exercices chronométrés partent toujours de la dernière fois.</string>
     <string name="starting_reps_routine">Routine</string>
     <string name="starting_reps_last_workout">Dernière séance</string>
+    <string name="compare_reps">Comparer les répétitions</string>
+    <string name="compare_reps_desc">À côté des répétitions de chaque série à faire, affiche aussi l'autre nombre dans une autre couleur : celui de la routine si les séries partent de la dernière séance, celui de la dernière fois si elles partent de la routine.</string>
     <string name="swipe_actions">Actions Swipe</string>
     <string name="swipe_actions_desc">Active le balayage pour modifier/archiver/supprimer des éléments et naviguer entre les exercices</string>
     <string name="tactile_feedback">Retour Haptique</string>

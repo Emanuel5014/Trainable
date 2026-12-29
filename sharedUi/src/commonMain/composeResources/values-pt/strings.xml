@@ -562,6 +562,8 @@
     <string name="starting_reps_desc">De onde partem as repetições de cada série ao abrir um treino a partir de uma rotina: o que a rotina indica ou o que fez da última vez nessa rotina. Os intervalos e os exercícios por tempo partem sempre da última vez.</string>
     <string name="starting_reps_routine">Rotina</string>
     <string name="starting_reps_last_workout">Último treino</string>
+    <string name="compare_reps">Comparar repetições</string>
+    <string name="compare_reps_desc">Ao lado das repetições de cada série por fazer mostra, noutra cor, também o outro número: o da rotina se as séries partem do último treino, o da última vez se partem da rotina.</string>
     <string name="swipe_actions">Ações de Deslize</string>
     <string name="swipe_actions_desc">Ativar deslize para editar/arquivar/excluir itens e navegar entre exercícios</string>
     <string name="tactile_feedback">Feedback Tátil</string>

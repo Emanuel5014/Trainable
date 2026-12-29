@@ -559,6 +559,8 @@
     <string name="starting_reps_desc">Womit die Wiederholungen jedes Satzes beginnen, wenn du ein Training aus einer Routine öffnest: was in der Routine steht oder was du beim letzten Mal in dieser Routine gemacht hast. Wiederholungsbereiche und Zeitübungen starten immer vom letzten Mal.</string>
     <string name="starting_reps_routine">Routine</string>
     <string name="starting_reps_last_workout">Letztes Training</string>
+    <string name="compare_reps">Wiederholungen vergleichen</string>
+    <string name="compare_reps_desc">Zeigt neben den Wiederholungen jedes offenen Satzes in einer anderen Farbe auch die andere Zahl: die der Routine, wenn die Sätze beim letzten Training beginnen, die vom letzten Mal, wenn sie bei der Routine beginnen.</string>
     <string name="swipe_actions">Wischaktionen</string>
     <string name="swipe_actions_desc">Wischen zum Bearbeiten/Archivieren/Löschen aktivieren und zwischen Übungen navigieren</string>
     <string name="tactile_feedback">Haptisches Feedback</string>

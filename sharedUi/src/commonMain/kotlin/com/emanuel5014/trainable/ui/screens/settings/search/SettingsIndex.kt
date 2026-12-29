@@ -1,6 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.settings.search
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AccountCircle
@@ -213,6 +214,7 @@ private fun workout(): List<SettingEntry> {
         row(SettingKey.TimedScreenOn, Res.string.keep_screen_on_set_timer, Res.string.keep_screen_on_set_timer_desc, Icons.Rounded.PhoneAndroid, timers),
         row(SettingKey.StartingWeight, Res.string.starting_weight, Res.string.starting_weight_desc, Icons.Rounded.Scale, routines),
         row(SettingKey.StartingReps, Res.string.starting_reps, Res.string.starting_reps_desc, Icons.Rounded.Repeat, routines),
+        row(SettingKey.CompareReps, Res.string.compare_reps, Res.string.compare_reps_desc, Icons.AutoMirrored.Rounded.CompareArrows, routines),
         row(
             SettingKey.HeavierSuggestion, Res.string.progression_suggestion_setting, Res.string.progression_suggestion_setting_desc,
             Icons.AutoMirrored.Rounded.TrendingUp, routines

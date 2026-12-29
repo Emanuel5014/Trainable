@@ -22,7 +22,7 @@ enum class SettingKey {
     // Workout
     WorkoutTimer, MusicControls, Spotify, InlineChanges, MachineSetup, SetDetails, Rpe, PlateCalculator, GymPlates,
     RestTimer, TimerButtons, TimerAdd, TimerSubtract, SetDoneButton, CardioAutoStop, CardioScreenOn, TimedAutoStop, TimedAutoAdvance, TimedScreenOn,
-    StartingWeight, StartingReps, HeavierSuggestion, AdvancedProgramming, OneRepMaxes, LoadRounding,
+    StartingWeight, StartingReps, CompareReps, HeavierSuggestion, AdvancedProgramming, OneRepMaxes, LoadRounding,
     DeloadWeight, DeloadGoal,
     Journal, JournalAtFinish, JournalRating, JournalTags, HeartRate, MaxHeartRate,
 

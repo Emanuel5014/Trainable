@@ -236,6 +236,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setRepsFromLastWorkout(enabled: Boolean) = state.setRepsFromLastWorkout(enabled)
 
+    val compareReps = state.compareReps
+
+    fun setCompareReps(enabled: Boolean) = state.setCompareReps(enabled)
+
     val setPerformanceEnabled = state.setPerformanceEnabled
 
     fun setSetPerformanceEnabled(enabled: Boolean) = state.setSetPerformanceEnabled(enabled)

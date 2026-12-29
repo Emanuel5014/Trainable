@@ -207,6 +207,11 @@ class UserPreferencesRepository(
      * in the last workout of the routine (when there is one). On by default: what was really done last time wins.
      */
     val REPS_FROM_LAST_WORKOUT = booleanPreferencesKey("reps_from_last_workout")
+    /**
+     * The sets to do of a workout also write, in another colour, the reps they did not start from: the routine's beside
+     * last time's, or last time's beside the routine's (see [REPS_FROM_LAST_WORKOUT]). Off by default.
+     */
+    val COMPARE_REPS = booleanPreferencesKey("compare_reps")
     /** Deload workouts: the share (40..100%) of the last normal workout's weight they propose. 60 by default. */
     val DELOAD_WEIGHT_PERCENT = intPreferencesKey("deload_weight_percent")
     /** Deload workouts count as days trained (weekly goal, widgets, training days). On by default. */
@@ -1052,6 +1057,15 @@ class UserPreferencesRepository(
     suspend fun setRepsFromLastWorkout(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[REPS_FROM_LAST_WORKOUT] = enabled
+        }
+    }
+
+    val compareReps: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[COMPARE_REPS] ?: false }
+
+    suspend fun setCompareReps(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[COMPARE_REPS] = enabled
         }
     }
 

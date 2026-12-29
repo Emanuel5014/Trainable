@@ -562,6 +562,8 @@
     <string name="starting_reps_desc">Da dove partono le ripetizioni di ogni serie quando apri un allenamento da una scheda: quelle scritte nella scheda o quelle che hai fatto l'ultima volta in quella scheda. I range e gli esercizi a tempo partono sempre dall'ultima volta.</string>
     <string name="starting_reps_routine">Scheda</string>
     <string name="starting_reps_last_workout">Ultimo allenamento</string>
+    <string name="compare_reps">Confronto ripetizioni</string>
+    <string name="compare_reps_desc">Accanto alle ripetizioni di ogni serie da fare mostra, in un altro colore, anche l'altro numero: quello della scheda se le serie partono dall'ultimo allenamento, quello dell'ultima volta se partono dalla scheda.</string>
     <string name="swipe_actions">Azioni Rapide Swipe</string>
     <string name="swipe_actions_desc">Abilita lo swipe per modificare/eliminare elementi e navigare tra gli esercizi</string>
     <string name="tactile_feedback">Feedback Aptico</string>

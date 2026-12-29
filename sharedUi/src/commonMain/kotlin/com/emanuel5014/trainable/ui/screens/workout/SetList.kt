@@ -90,6 +90,8 @@ import com.emanuel5014.trainable.sharedui.resources.quick_add_set
 import com.emanuel5014.trainable.sharedui.resources.remove_set
 import com.emanuel5014.trainable.sharedui.resources.remove_set_confirm
 import com.emanuel5014.trainable.sharedui.resources.reps_done_label
+import com.emanuel5014.trainable.sharedui.resources.starting_reps_last_workout
+import com.emanuel5014.trainable.sharedui.resources.starting_reps_routine
 import com.emanuel5014.trainable.sharedui.resources.time_weight_finish_set
 import com.emanuel5014.trainable.sharedui.resources.time_weight_reset_timer
 import com.emanuel5014.trainable.sharedui.resources.total_reps_progress
@@ -208,6 +210,7 @@ fun ColumnScope.SetList(
                 ) {
                     val isExpanded = targetExState.isTimed && (expandedSetIndex == index) && !set.isCompleted
                     val plan = set.prescription
+                    val compared = if (state.compareReps) targetExState.comparedRepsOf(set, state.repsFromLast) else null
                     if (targetExState.isAdvanced && position.index == 0) BlockTitle(
                         targetExState, set, prescriptionLabels, colors, Modifier.onSizeChanged { titles[index] = it.height }.padding(top = if (index == 0) 0.dp else BlockGap, bottom = 8.dp),
                         // The load of a block that still has sets to do can be moved from its title
@@ -215,6 +218,8 @@ fun ColumnScope.SetList(
                     )
                     SetLogRow(
                         onCard = frosted,
+                        comparedReps = compared?.reps,
+                        comparedRepsLabel = compared?.let { stringResource(if (it.fromRoutine) Res.string.starting_reps_routine else Res.string.starting_reps_last_workout) },
                         modifier = Modifier.guideAnchor(GuideTip.WorkoutSetRow, enabled = index == 0 && targetIndex == state.currentExerciseIndex),
                         position = position,
                         previousDone = position.index > 0 && targetExState.sets.getOrNull(index - 1)?.isCompleted == true,

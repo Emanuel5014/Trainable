@@ -67,4 +67,18 @@ object LegacyReps {
      */
     fun startingReps(repsTarget: String, targetSets: Int, lastWorkout: List<Int>, repsProgress: Boolean = false): List<Int> =
         if (repsProgress && lastWorkout.isNotEmpty()) lastWorkout else parse(repsTarget, targetSets)
+
+    /**
+     * "Compare reps": the number a set to do did not start from, written beside its own ([shown]). A set that opened at
+     * last time's reps ([startedFromLast], and there was a last time) gets the [routine]'s; one that opened at the
+     * routine's gets [last] time's. Null when there is no such number, or it would only repeat the one beside it.
+     */
+    fun comparedReps(routine: Int?, last: Int?, shown: Int?, startedFromLast: Boolean): ComparedReps? {
+        val fromRoutine = startedFromLast && last != null
+        val reps = (if (fromRoutine) routine else last) ?: return null
+        return if (reps == shown) null else ComparedReps(reps, fromRoutine)
+    }
 }
+
+/** The reps written beside those of a set: the routine's ([fromRoutine]) or the ones done last time. */
+data class ComparedReps(val reps: Int, val fromRoutine: Boolean)

@@ -586,6 +586,8 @@ class WorkoutModel(
             }
         }
 
+        modelScope.launch { userPreferencesRepository.compareReps.collect { on -> _state.update { it.copy(compareReps = on) } } }
+
         modelScope.launch {
             userPreferencesRepository.progressionSuggestionEnabled.collect { enabled ->
                 _state.update { it.copy(progressionSuggestionEnabled = enabled) }
@@ -869,6 +871,7 @@ class WorkoutModel(
         val resumeAdvanced = userPreferencesRepository.advancedProgrammingEnabled.first()
         val resumeRepsFromLast = userPreferencesRepository.repsFromLastWorkout.first()
         repsFromLastWorkout = resumeRepsFromLast
+        _state.update { it.copy(repsFromLast = resumeRepsFromLast) }
         val resumeWeek = sessionWithSets.session.programWeek
             ?: resumePlan.currentWeek.coerceIn(1, resumePlan.weeksCount.coerceAtLeast(1))
         val resumeUnit = userPreferencesRepository.weightUnit.first()
@@ -1318,6 +1321,7 @@ class WorkoutModel(
         val advanced = userPreferencesRepository.advancedProgrammingEnabled.first()
         val repsFromLast = userPreferencesRepository.repsFromLastWorkout.first()
         repsFromLastWorkout = repsFromLast
+        _state.update { it.copy(repsFromLast = repsFromLast) }
         val week = if (advanced) (requestedProgramWeek ?: plan.currentWeek).coerceIn(1, plan.weeksCount.coerceAtLeast(1)) else 1
         val programWeek = if (advanced && plan.weeksCount > 1) week else null
         if (programWeek != null) workoutRepository.setSessionProgramWeek(sessionId, programWeek)

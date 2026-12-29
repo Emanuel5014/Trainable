@@ -559,6 +559,8 @@
     <string name="starting_reps_desc">Bir programdan antrenman açtığında her setin tekrarlarının nereden başlayacağı: programda yazan ya da o programda son seferde yaptığın. Tekrar aralıkları ve süreli egzersizler her zaman son seferden başlar.</string>
     <string name="starting_reps_routine">Program</string>
     <string name="starting_reps_last_workout">Son antrenman</string>
+    <string name="compare_reps">Tekrarları karşılaştır</string>
+    <string name="compare_reps_desc">Yapılacak her setin tekrarlarının yanında diğer sayıyı da başka bir renkte gösterir: setler son antrenmandan başlıyorsa programdaki, programdan başlıyorsa son seferki.</string>
     <string name="swipe_actions">Kaydırma İşlemleri</string>
     <string name="swipe_actions_desc">Öğeleri düzenlemek/arşivlemek/silmek ve egzersizler arasında geçmek için kaydırmayı etkinleştir</string>
     <string name="tactile_feedback">Dokunsal Geri Bildirim</string>

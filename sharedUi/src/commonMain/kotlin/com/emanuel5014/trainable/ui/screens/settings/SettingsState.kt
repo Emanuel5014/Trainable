@@ -356,6 +356,12 @@ class SettingsState(
         initialValue = true
     )
 
+    val compareReps = userPrefsRepository.compareReps.stateIn(
+        scope = scope,
+        started = started,
+        initialValue = false
+    )
+
     val deloadWeightPercent = userPrefsRepository.deloadWeightPercent.stateIn(
         scope = scope,
         started = started,
@@ -657,6 +663,12 @@ class SettingsState(
     fun setRepsFromLastWorkout(enabled: Boolean) {
         scope.launch {
             userPrefsRepository.setRepsFromLastWorkout(enabled)
+        }
+    }
+
+    fun setCompareReps(enabled: Boolean) {
+        scope.launch {
+            userPrefsRepository.setCompareReps(enabled)
         }
     }
 
