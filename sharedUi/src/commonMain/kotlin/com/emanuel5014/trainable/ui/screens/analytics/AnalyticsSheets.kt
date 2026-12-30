@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
@@ -100,6 +102,7 @@ import com.emanuel5014.trainable.ui.components.LocalExerciseMediaEnabled
 import com.emanuel5014.trainable.ui.components.RecordedExerciseRow
 import com.emanuel5014.trainable.ui.components.pickerBottomInset
 import com.emanuel5014.trainable.ui.components.sheetGroup
+import com.emanuel5014.trainable.ui.components.floatingButtonBottom
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
@@ -320,7 +323,7 @@ internal fun RoutineChartSheet(
 
 private const val WEIGHTS_SHOWN = 8
 
-/** Logs the body weight of a day, and lists the ones already logged, each to be taken away. */
+/** Lists the body weights already logged, each to be taken away, and under them logs the one of a day. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BodyWeightSheet(
@@ -345,49 +348,55 @@ internal fun BodyWeightSheet(
     RedesignSheet(
         colors = colors,
         onDismiss = onDismiss,
-        header = { SheetTitle(stringResource(Res.string.body_weight_log), colors) }
+        header = { SheetTitle(stringResource(Res.string.body_weight_log), colors) },
+        // The weights scroll on their own: what is written and saved stays at the bottom, under the thumb
+        scrolls = false
     ) { close ->
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(colors.rowBackground)
-                .padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = floatingButtonBottom()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TypedNumberField(
-                input, onInputChange, label, weightUnit, colors, Modifier.weight(1f), hint = log.firstOrNull()?.let { WeightUnitConverter.format(it.value) } ?: "0"
-            ) { text -> text.isEmpty() || (text.replace(',', '.').toFloatOrNull() ?: 0f) > 0f }
-            ChoiceChip(DateFormatter.formatShort(day ?: today), stringResource(Res.string.analytics_select_date), colors) { pickDay = true }
-        }
-        SheetButton(stringResource(Res.string.save), colors, Modifier.fillMaxWidth(), main = true, enabled = valid) {
-            onSave(day ?: Clock.System.now().toEpochMilliseconds())
-            close()
-        }
-
-        if (log.isNotEmpty()) {
-            SheetLabel(stringResource(Res.string.analytics_body_weight_history), colors, Modifier.padding(top = 10.dp))
-            RowGroup(colors) {
-                val rows = if (all) log else log.take(WEIGHTS_SHOWN)
-                rows.forEachIndexed { i, entry ->
-                    if (i > 0) RowLine(colors)
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            DateFormatter.format(entry.timestamp), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium,
-                            color = colors.onVariant, modifier = Modifier.weight(1f)
-                        )
-                        Text(WeightUnitConverter.formatWithUnit(entry.value, weightUnit), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)
-                        DeleteCircle(colors, Modifier.padding(start = 6.dp)) { toDelete = entry }
+            if (log.isNotEmpty()) {
+                SheetLabel(stringResource(Res.string.analytics_body_weight_history), colors)
+                RowGroup(colors, Modifier.weight(1f, fill = false).clip(RoundedCornerShape(28.dp)).verticalScroll(rememberScrollState())) {
+                    val rows = if (all) log else log.take(WEIGHTS_SHOWN)
+                    rows.forEachIndexed { i, entry ->
+                        if (i > 0) RowLine(colors)
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                DateFormatter.format(entry.timestamp), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium,
+                                color = colors.onVariant, modifier = Modifier.weight(1f)
+                            )
+                            Text(WeightUnitConverter.formatWithUnit(entry.value, weightUnit), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)
+                            DeleteCircle(colors, Modifier.padding(start = 6.dp)) { toDelete = entry }
+                        }
                     }
                 }
+                if (log.size > WEIGHTS_SHOWN && !all) SheetButton(
+                    "${stringResource(Res.string.overview_show_all)} (${log.size})", colors, Modifier.align(Alignment.CenterHorizontally)
+                ) { all = true }
             }
-            if (log.size > WEIGHTS_SHOWN && !all) SheetButton(
-                "${stringResource(Res.string.overview_show_all)} (${log.size})", colors, Modifier.align(Alignment.CenterHorizontally)
-            ) { all = true }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(colors.rowBackground)
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TypedNumberField(
+                    input, onInputChange, label, weightUnit, colors, Modifier.weight(1f), hint = log.firstOrNull()?.let { WeightUnitConverter.format(it.value) } ?: "0"
+                ) { text -> text.isEmpty() || (text.replace(',', '.').toFloatOrNull() ?: 0f) > 0f }
+                ChoiceChip(DateFormatter.formatShort(day ?: today), stringResource(Res.string.analytics_select_date), colors) { pickDay = true }
+            }
+            SheetButton(stringResource(Res.string.save), colors, Modifier.fillMaxWidth(), main = true, enabled = valid) {
+                onSave(day ?: Clock.System.now().toEpochMilliseconds())
+                close()
+            }
         }
     }
 
