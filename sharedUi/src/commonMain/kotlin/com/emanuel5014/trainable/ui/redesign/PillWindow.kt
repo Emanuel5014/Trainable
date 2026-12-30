@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -334,10 +336,13 @@ private fun Grown(
 
     val frost = rememberFrostLayer(veil = true) { veil.value }
     val bars = WindowInsets.statusBars.getTop(density) to WindowInsets.navigationBars.getBottom(density)
+    val safe = WindowInsets.safeDrawing
+    val direction = LocalLayoutDirection.current
     val keys = keyboardRoom()
     val room = remember { Animatable(0f) }
     LaunchedEffect(keys) { room.animateTo(keys.toFloat(), tween(250, easing = RedesignMotion.Smooth)) }
 
+    val fold = LocalFold.current
     BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { where = it.positionOnScreen() }) {
         val screen = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val inset = if (travels) 0.dp else if (island) 12.dp else maxOf(8.dp, OpenRadius - radius)
@@ -345,9 +350,14 @@ private fun Grown(
         val full = remember { floatArrayOf(0f) }
         // iOS pushes the whole window up for a field the keyboard would cover: the window stays where it is on the screen
         fun pushed() = where?.y ?: 0f
-        fun top() = with(density) { bars.first + 8.dp.toPx() } - pushed()
+        // On a bench it stays on its pill's half; one in the middle goes to the lower one, or over the keyboard
+        val lower = fold?.across == true && (if (centered) keys == 0 else start.center.y - pushed() > fold.middle)
+        val upper = fold?.across == true && !lower
+        fun top() = with(density) { maxOf(bars.first + 8.dp.toPx(), if (lower) fold!!.to + ScreenEdge.toPx() else 0f) } - pushed()
         // What floats by the edge of the screen already keeps clear of the system's bar
-        fun bottom() = with(density) { screen.height - maxOf(room.value, if (upwards) 0f else bars.second.toFloat()) - ScreenEdge.toPx() } - pushed()
+        fun bottom() = with(density) {
+            minOf(screen.height - maxOf(room.value, if (upwards) 0f else bars.second.toFloat()), if (upper) fold!!.from else screen.height) - ScreenEdge.toPx()
+        } - pushed()
         val (left, width) = with(density) {
             val margin = Redesign.Margin.toPx()
             val at = start.translate(-(where ?: Offset.Zero))
@@ -357,14 +367,20 @@ private fun Grown(
                 PillWindowPlace.Center -> CenteredWindowSide.toPx()
                 PillWindowPlace.Island -> IslandSide.toPx()
             }
-            val wide = minOf(screen.width - side * 2, (if (centered) MaxCenteredWidth else if (island) MaxIslandWidth else MaxWindowWidth).toPx())
+            // What the system leaves of the width: on the iPhone Duo its strip is on one side
+            val book = fold?.takeIf { !it.across }
+            // In a book it stays on its pill's page; one in the middle goes to the right one
+            val onRight = book != null && (centered || at.center.x > book.middle)
+            val from = maxOf(safe.getLeft(density, direction).toFloat(), if (onRight) book!!.to else 0f)
+            val room = minOf(screen.width - safe.getRight(density, direction), if (book != null && !onRight) book.from else screen.width) - from
+            val wide = minOf(room - side * 2, (if (centered) MaxCenteredWidth else if (island) MaxIslandWidth else MaxWindowWidth).toPx())
             val x = when (place) {
                 PillWindowPlace.Over -> at.left - inset.toPx()
                 PillWindowPlace.Up -> at.right - wide
-                PillWindowPlace.Center -> (screen.width - wide) / 2
+                PillWindowPlace.Center -> from + (room - wide) / 2
                 PillWindowPlace.Island -> at.center.x - wide / 2
             }
-            x.coerceIn(side, maxOf(side, screen.width - side - wide)).let { if (wide >= screen.width - side * 2) side else it } to wide
+            x.coerceIn(from + side, maxOf(from + side, from + room - side - wide)).let { if (wide >= room - side * 2) from + side else it } to wide
         }
         fun rect(): Rect {
             val from = home.translate(-(where ?: Offset.Zero))
@@ -372,7 +388,7 @@ private fun Grown(
             val y = when (place) {
                 PillWindowPlace.Over, PillWindowPlace.Island -> from.top - ins
                 PillWindowPlace.Up -> from.bottom - full[0]
-                PillWindowPlace.Center -> (screen.height - full[0]) / 2 - pushed()
+                PillWindowPlace.Center -> (if (fold?.across == true) (top() + bottom() - full[0]) / 2 else (screen.height - full[0]) / 2 - pushed())
             }.coerceAtMost(bottom() - full[0]).coerceAtLeast(top())
             val t = grown.value
             return Rect(lerp(from.left, left, t), lerp(from.top, y, t), lerp(from.right, left + width, t), lerp(from.bottom, y + full[0], t))

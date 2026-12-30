@@ -1,5 +1,10 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import com.kyant.shapes.RoundedRectangle
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxSize
 import com.emanuel5014.trainable.ui.components.floatingButtonBottom
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.layout.onSizeChanged
@@ -8,6 +13,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -68,6 +74,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -209,12 +217,18 @@ private fun SheetWindow(
     val rim = with(LocalDensity.current) {
         Brush.verticalGradient(listOf(colors.sheetRim, colors.sheetRim.copy(alpha = 0f)), startY = 0f, endY = SheetRadius.toPx())
     }
-    val window = LocalWindowInfo.current.containerSize
+    // On its own side of the fold. It lies in the middle of what is left: to what grows out of a button, in the middle of a wider window
+    val apart = offTheFold()
+    val screen = LocalWindowInfo.current.containerSize
+    val aside = apart?.calculateLeftPadding(LayoutDirection.Ltr) ?: 0.dp
+    val window = IntSize(screen.width + with(LocalDensity.current) { aside.roundToPx() }, screen.height)
+    val top = maxOf(topInset, apart?.calculateTopPadding() ?: 0.dp) + 8.dp
+    val sides = sheetSides()
     val outline = remember(origin, window) { origin?.shape(shape, SheetRadius, window) ?: shape }
     // The page darkens as the sheet grows, not before
     val veil = origin?.presence ?: 1f
     var tall by remember { mutableIntStateOf(0) }
-    val over = with(LocalDensity.current) { (topInset + 8.dp).roundToPx() }
+    val over = with(LocalDensity.current) { top.roundToPx() }
     // How far up the sheet is: the page under it clears as the sheet goes down
     fun risen(): Float {
         val at = runCatching { state.requireOffset() }.getOrNull() ?: return 0f
@@ -223,7 +237,7 @@ private fun SheetWindow(
     SideEffect { origin?.follows { (runCatching { state.requireOffset() }.getOrNull() ?: 0f) + over } }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        modifier = Modifier.padding(top = topInset + 8.dp),
+        modifier = Modifier.absolutePadding(left = aside, top = top),
         sheetState = state,
         // The surface is the sheet's own, which stretches with its movement: nothing shows through under it
         shape = outline,
@@ -262,7 +276,7 @@ private fun SheetWindow(
                         .background(colors.on.copy(alpha = 0.22f), CircleShape)
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 28.dp, end = SheetMargin, top = 8.dp, bottom = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(sides).padding(start = 28.dp, end = SheetMargin, top = 8.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { header(close) }
@@ -277,8 +291,8 @@ private fun SheetWindow(
                     }
                 }
                 val scroll = rememberScrollState()
-                if (!scrolls) Column(Modifier.weight(1f, fill = false)) { content(close) }
-                else Box(Modifier.weight(1f, fill = false)) {
+                if (!scrolls) Column(Modifier.weight(1f, fill = false).padding(sides)) { content(close) }
+                else Box(Modifier.weight(1f, fill = false).padding(sides)) {
                     Column(
                         modifier = Modifier
                             .fadeEdges(scroll, footer = if (footer != null) bottom else null)
@@ -306,6 +320,66 @@ private fun SheetWindow(
                 }
             }
         } } }
+    }
+}
+
+/** The corners of a [RedesignPanel], those of the panel of a workout, and from its edge to what is in it. */
+private val PanelRadius = 36.dp
+private val PanelMargin = 16.dp
+
+/**
+ * What a sheet shows, always there beside a list: a card as tall as it is given, with its [header], what scrolls under it
+ * and a [footer] of 56 dp buttons that floats over the end of the content. [body] is what it is made of over a drawing.
+ */
+@Composable
+fun RedesignPanel(
+    colors: RedesignColors,
+    body: Color,
+    modifier: Modifier = Modifier,
+    header: @Composable RowScope.() -> Unit,
+    footer: (@Composable RowScope.() -> Unit)?,
+    spacing: Dp = 12.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val glass = LocalCardGlass.current
+    val shape = RoundedCornerShape(PanelRadius)
+    Column(
+        modifier
+            .redesignSurface(RoundedRectangle(PanelRadius), if (glass != null) body else colors.sheet)
+            .border(0.5.dp, colors.sheetRim, shape)
+            .clip(shape)
+    ) {
+        // The cards in it lie on the panel, not on the page
+        CompositionLocalProvider(LocalCardGlass provides null) { RedesignText {
+            Row(
+                Modifier.fillMaxWidth().padding(start = PanelMargin + 4.dp, end = PanelMargin, top = PanelMargin, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, content = header
+            )
+            val scroll = rememberScrollState()
+            Box(Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .fadeEdges(scroll, footer = if (footer != null) PanelMargin else null)
+                        .verticalScroll(scroll)
+                        .padding(horizontal = PanelMargin)
+                        .padding(bottom = if (footer != null) PanelMargin + FooterHeight + FooterGap else PanelMargin),
+                    verticalArrangement = Arrangement.spacedBy(spacing),
+                    content = content
+                )
+                if (footer != null) Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .pointerInput(Unit) {}
+                        .padding(horizontal = PanelMargin)
+                        .padding(bottom = PanelMargin),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = footer
+                )
+            }
+        } }
     }
 }
 

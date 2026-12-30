@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.redesign.pagePadding
 import com.emanuel5014.trainable.ui.components.SetCardRadius
 import com.emanuel5014.trainable.ui.redesign.ProgressLine
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -188,7 +188,7 @@ fun ColumnScope.SetList(
             state = exerciseListState,
             modifier = Modifier.fillMaxSize(),
             overscrollEffect = overscroll?.withoutVisualEffect(),
-            contentPadding = PaddingValues(start = Redesign.Margin, end = Redesign.Margin, bottom = 24.dp)
+            contentPadding = pagePadding(top = 0.dp, bottom = 24.dp)
         ) {
             itemsIndexed(targetExState.sets) { index, set ->
                 val isActive = index == targetActiveSetIndex && !set.isCompleted
@@ -355,6 +355,7 @@ fun ColumnScope.SetList(
 private fun BlockCard(list: LazyListState, first: Int, last: Int, title: () -> Int, body: Color, still: Boolean) {
     val enter = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { if (enter.value < 1f) enter.animateTo(1f, WorkoutMotion.spatial()) }
+    val sides = pagePadding(top = 0.dp, bottom = 0.dp)
     Box(
         Modifier
             .zIndex(-1f)
@@ -366,10 +367,11 @@ private fun BlockCard(list: LazyListState, first: Int, last: Int, title: () -> I
                 val beyond = SetCardRadius.roundToPx() * 2
                 val top = start?.let { it.offset + title() } ?: -beyond
                 val bottom = end?.let { it.offset + it.size } ?: (info.viewportEndOffset + beyond)
-                val margin = Redesign.Margin.roundToPx()
+                val left = sides.calculateLeftPadding(layoutDirection).roundToPx()
+                val right = sides.calculateRightPadding(layoutDirection).roundToPx()
                 if (bottom <= top || info.visibleItemsInfo.none { it.index in first..last }) return@layout layout(0, 0) {}
-                val card = measurable.measure(Constraints.fixed(constraints.maxWidth - 2 * margin, bottom - top))
-                layout(0, 0) { card.place(margin, top) }
+                val card = measurable.measure(Constraints.fixed(constraints.maxWidth - left - right, bottom - top))
+                layout(0, 0) { card.place(left, top) }
             }
             .graphicsLayer {
                 translationY = (1f - enter.value) * 24.dp.toPx()

@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable.ui.components
 
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.ui.platform.LocalLayoutDirection
+import com.emanuel5014.trainable.ui.redesign.windowSides
+import com.emanuel5014.trainable.ui.redesign.pageSides
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
@@ -94,13 +98,29 @@ fun floatingNavSystemInset(): Dp = WindowInsets.tappableElement.asPaddingValues(
 @Composable
 fun floatingButtonBottom(): Dp = FloatingNavBar.Margin + floatingNavSystemInset()
 
+/**
+ * The same for what stands beside the bar, in the right column of a wide window: as low as the floating bar, which is in
+ * the left one, but over the classic bar, which goes from side to side.
+ */
+@Composable
+internal fun besideBarBottom(): Dp =
+    if (LocalNavBarStyle.current == NavBarStyle.Classic) navBarTop() + 12.dp else floatingButtonBottom()
+
 /** What a page keeps free over [floatingButtonBottom]: the button, and room to read the last row over it. */
 val FloatingButtonRoom = FloatingNavBar.ActionHeight + 20.dp
 
-/** The button of a Scaffold, which would keep it over the system's bar and 16 more: down to [floatingButtonBottom]. */
+/**
+ * The button of a Scaffold, which would keep it over the system's bar and 16 more: down to [bottom]. On a
+ * window wider than the page it follows the page in from the edge.
+ */
 @Composable
-fun Modifier.scaffoldButtonBottom(): Modifier =
-    offset(y = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp - floatingButtonBottom())
+fun Modifier.scaffoldButtonBottom(bottom: Dp = floatingButtonBottom()): Modifier {
+    val direction = LocalLayoutDirection.current
+    return offset(
+        x = windowSides().calculateEndPadding(direction) - pageSides().calculateEndPadding(direction),
+        y = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp - bottom
+    )
+}
 
 /** The floating bar's measures: 64 high, 20 from the sides and the bottom, its pill 4 inside the rim. */
 object FloatingNavBar {

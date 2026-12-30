@@ -198,26 +198,28 @@ fun EmomExerciseContent(
                     )
                 }
             },
+            clock = { scale ->
+                Column(Modifier.padding(horizontal = Redesign.Margin), horizontalAlignment = Alignment.CenterHorizontally) {
+                    StageClock(snapshot.secondsLeft, 58f * scale, clockColor, colors, Modifier.countdownPulse(elapsed, inCountdown))
+                    StageWord(
+                        stringResource(
+                            when {
+                                isPaused -> Res.string.emom_status_paused
+                                snapshot.phase == EmomPhase.Idle -> Res.string.emom_status_ready
+                                snapshot.phase == EmomPhase.LeadIn -> Res.string.emom_status_get_ready
+                                snapshot.phase == EmomPhase.Rest -> Res.string.emom_status_rest
+                                EmomClock.isGoFlash(elapsed) -> Res.string.emom_status_go
+                                else -> Res.string.emom_status_work
+                            }
+                        ), clockColor, colors
+                    )
+                }
+            },
             under = {
                 Column(
-                    Modifier.fillMaxWidth().padding(horizontal = Redesign.Margin), horizontalAlignment = Alignment.CenterHorizontally,
+                    Modifier.fillMaxWidth().padding(horizontal = Redesign.Margin).padding(top = 14.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        StageClock(snapshot.secondsLeft, 58f, clockColor, colors, Modifier.countdownPulse(elapsed, inCountdown))
-                        StageWord(
-                            stringResource(
-                                when {
-                                    isPaused -> Res.string.emom_status_paused
-                                    snapshot.phase == EmomPhase.Idle -> Res.string.emom_status_ready
-                                    snapshot.phase == EmomPhase.LeadIn -> Res.string.emom_status_get_ready
-                                    snapshot.phase == EmomPhase.Rest -> Res.string.emom_status_rest
-                                    EmomClock.isGoFlash(elapsed) -> Res.string.emom_status_go
-                                    else -> Res.string.emom_status_work
-                                }
-                            ), clockColor, colors
-                        )
-                    }
                     if (roundCount > 0) Rounds(roundCount, colors) { round ->
                         when {
                             sets.getOrNull(startIndex + round)?.isCompleted == true -> colors.accent

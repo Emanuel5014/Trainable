@@ -139,7 +139,9 @@ internal fun RoutineRow(
     /** While the order is being changed; null at the ends. */
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** It is the one open beside the list. */
+    isOpen: Boolean = false
 ) {
     val press = rememberRedesignPress()
     val shape = press.deform(RoundedCornerShape(RowRadius))
@@ -155,9 +157,9 @@ internal fun RoutineRow(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = if (isSelected) 1f else (abs(swipe.offset) / 24.dp.toPx()).coerceAtMost(1f) }
-                    .background(tint, shape)
-                    .border(1.dp, if (isSelected) colors.accent else rim, shape)
+                    .graphicsLayer { alpha = if (isSelected || isOpen) 1f else (abs(swipe.offset) / 24.dp.toPx()).coerceAtMost(1f) }
+                    .background(if (isOpen) colors.accent.copy(alpha = OpenTint) else tint, shape)
+                    .border(1.dp, if (isSelected || isOpen) colors.accent else rim, shape)
             )
         }
     ) {
@@ -173,7 +175,7 @@ internal fun RoutineRow(
                     enabled = !isReordering,
                     onClick = onClick
                 )
-                .then(if (isSelectionMode) Modifier.semantics { selected = isSelected } else Modifier)
+                .then(if (isSelectionMode || isOpen) Modifier.semantics { selected = isSelected || isOpen } else Modifier)
         ) {
             RoutineRowContent(planWithDetails, number, cover, colors, languageCode, isToday, isArchived, isSelected, showWeek = !isReordering) {
                 if (isReordering && (onMoveUp != null || onMoveDown != null)) MoveArrows(colors, onMoveUp, onMoveDown)
@@ -181,6 +183,9 @@ internal fun RoutineRow(
         }
     }
 }
+
+/** How much of the accent is on the row of a list that is open beside it. */
+internal const val OpenTint = 0.17f
 
 /** What a routine's row shows, on its own: the window a held row grows into starts with the same. */
 @Composable

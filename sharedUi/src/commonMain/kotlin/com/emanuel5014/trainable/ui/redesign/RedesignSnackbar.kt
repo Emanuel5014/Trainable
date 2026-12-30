@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,7 @@ fun RedesignSnackbarHost(state: SnackbarHostState, colors: RedesignColors, modif
         Row(
             modifier = Modifier
                 .padding(horizontal = 12.dp, vertical = 8.dp)
+                .widthIn(max = PageWidth)
                 .fillMaxWidth()
                 .clip(shape)
                 .background(colors.sheet)

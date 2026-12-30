@@ -2,6 +2,19 @@
 
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.components.besideBarBottom
+import dev.chrisbanes.haze.HazeState
+import com.emanuel5014.trainable.ui.redesign.pivotItem
+import com.emanuel5014.trainable.ui.redesign.PageColumns
+import com.emanuel5014.trainable.ui.redesign.LocalPivotPage
+import com.emanuel5014.trainable.ui.redesign.InRightColumn
+import com.emanuel5014.trainable.ui.glass.CardGlassSource
+import com.emanuel5014.trainable.ui.components.FloatingButtonRoom
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import com.emanuel5014.trainable.ui.redesign.pagePadding
 import com.emanuel5014.trainable.ui.components.scaffoldButtonBottom
 import com.emanuel5014.trainable.ui.components.floatingButtonBottom
 import dev.chrisbanes.haze.rememberHazeState
@@ -138,6 +151,9 @@ import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
+/** The routine beside the list of them, in the right column of a wide window: what it takes from the page it is in. */
+class RoutinePane(internal val columns: PageColumns, internal val cardGlass: CardGlassSource?, internal val behind: HazeState)
+
 /** One routine: what it is, the week it is on, and its exercises in the order they are done. */
 @Composable
 fun RoutineDetailContent(
@@ -146,7 +162,9 @@ fun RoutineDetailContent(
     scan: RoutineScanUi,
     onNavigateBack: () -> Unit,
     /** Routine, workout to resume, week of a multi-week routine to train (null = its current week). */
-    onStartWorkout: (Int, Int?, Int?) -> Unit
+    onStartWorkout: (Int, Int?, Int?) -> Unit,
+    /** Beside the list instead of on a page of its own: without its background and the way back. */
+    pane: RoutinePane? = null
 ) {
     val uiState by state.uiState.collectAsState()
     val details = uiState.planDetails
@@ -235,15 +253,19 @@ fun RoutineDetailContent(
     // The Start button shrinks to its icon once the list is scrolled away from the top
     val startExpanded by remember { derivedStateOf { !listState.canScrollBackward } }
     val actionGlass = rememberActionGlassSource()
-    val behind = rememberHazeState()
+    val ownBehind = rememberHazeState()
+    val behind = pane?.behind ?: ownBehind
+    val cardGlass = if (pane != null) pane.cardGlass else look.cardGlass
     val entrance = rememberButtonsEntrance(exercises.isNotEmpty())
-    Scaffold(
+    val page: @Composable () -> Unit = { Scaffold(
         // Recorded only for the blur of a running scan
         modifier = Modifier.fillMaxSize(),
-        containerColor = colors.page,
+        containerColor = if (pane != null) Color.Transparent else colors.page,
+        // The column already keeps clear of what the system takes at the sides
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.let { if (pane != null) it.only(WindowInsetsSides.Vertical) else it },
         snackbarHost = { RedesignSnackbarHost(created, look.solid) },
         floatingActionButton = {
-            if (exercises.isNotEmpty()) Column(Modifier.scaffoldButtonBottom(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (exercises.isNotEmpty()) PageButtons(besides = pane != null) {
                 FrostedPageButton(
                     Icons.Rounded.Add, stringResource(Res.string.exercise_add), colors, behind, onClick = ::addExercise,
                     modifier = Modifier.arrives(entrance, after = 90), glass = actionGlass
@@ -262,14 +284,14 @@ fun RoutineDetailContent(
     ) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
         Box(Modifier.fillMaxSize().hazeSource(behind).actionGlassSource(actionGlass)) {
-            ScreenBackgroundLayer(
+            if (pane == null) ScreenBackgroundLayer(
                 background = look.background,
                 colors = colors,
                 photo = look.photo,
                 modifier = Modifier.fillMaxSize().let { base -> look.cardGlass?.record(base) ?: base }
             )
             CompositionLocalProvider(
-                LocalCardGlass provides look.cardGlass,
+                LocalCardGlass provides cardGlass,
                 LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)
             ) {
                 // Drawn once the open or closed top is known, or it would close in front of whoever left it closed
@@ -279,10 +301,15 @@ fun RoutineDetailContent(
                 } else LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
+                    contentPadding = pagePadding(
+                        margin = 0.dp,
                         top = top + Redesign.TopBarHeight + 12.dp,
                         // The last exercise can be read over the two buttons
-                        bottom = if (exercises.isEmpty()) paddingValues.calculateBottomPadding() + 100.dp else floatingButtonBottom() + 152.dp
+                        bottom = when {
+                            exercises.isEmpty() -> paddingValues.calculateBottomPadding() + 100.dp
+                            pane != null -> besideBarBottom() + FloatingButtonRoom
+                            else -> floatingButtonBottom() + 152.dp
+                        }
                     )
                 ) {
                     // The photos run to the edges of the screen: every part keeps its own margin
@@ -362,7 +389,7 @@ fun RoutineDetailContent(
 
             TopBarVeil(top = top, alpha = { bar.veil }, colors = colors)
             RedesignText {
-                PageTopBar(plan?.nome.orEmpty(), { bar.smallTitle }, colors, Modifier.padding(top = top), onBack = onNavigateBack) {
+                PageTopBar(plan?.nome.orEmpty(), { bar.smallTitle }, colors, Modifier.padding(top = top), onBack = onNavigateBack.takeIf { pane == null }) {
                     if (details != null) TopActions(
                         listOf(
                             TopAction(Icons.Rounded.RestartAlt, stringResource(Res.string.reset), tint = MaterialTheme.colorScheme.error) { resetting = true },
@@ -373,7 +400,10 @@ fun RoutineDetailContent(
                 }
             }
         }
-    }
+    } }
+    // The change of tab moves it as one piece
+    if (pane != null) InRightColumn(pane.columns, Modifier.fillMaxSize().pivotItem()) { CompositionLocalProvider(LocalPivotPage provides null, content = page) }
+    else page()
 
     // What opens over the page
 
@@ -500,6 +530,13 @@ fun RoutineDetailContent(
 
     // The scan's own sheets, dialogs and overlay, over everything else
     scan.Overlays(isDark = isDark, viewWeek = viewWeek)
+}
+
+/** The two buttons of the page, one over the other; [besides] each other where the page is low and wide. */
+@Composable
+private fun PageButtons(besides: Boolean, buttons: @Composable () -> Unit) {
+    if (besides) Row(Modifier.scaffoldButtonBottom(besideBarBottom()), horizontalArrangement = Arrangement.spacedBy(12.dp)) { buttons() }
+    else Column(Modifier.scaffoldButtonBottom(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) { buttons() }
 }
 
 /** "Exercises" and how much there is to do. [week] counts only what that week has. */

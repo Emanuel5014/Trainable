@@ -1,5 +1,9 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.ui.redesign.InLeftColumn
+import com.emanuel5014.trainable.ui.redesign.InRightColumn
+import com.emanuel5014.trainable.ui.redesign.pageSides
+import com.emanuel5014.trainable.ui.redesign.rememberPageColumns
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.emanuel5014.trainable.sharedui.resources.quick_name_field
 import com.emanuel5014.trainable.sharedui.resources.quick_name_title
@@ -302,6 +306,7 @@ fun DashboardContent(
             Scaffold(containerColor = Color.Transparent) { paddingValues ->
                 val top = paddingValues.calculateTopPadding()
                 val previewBlur = previewBlur()
+                val columns = rememberPageColumns()
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -322,15 +327,7 @@ fun DashboardContent(
                         LocalCardGlass provides cardGlass,
                         LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(scroll)
-                                .padding(top = top + Redesign.TopBarHeight + 12.dp)
-                                .padding(horizontal = Redesign.Margin)
-                                .padding(bottom = paddingValues.calculateBottomPadding() + bottomClearance),
-                            verticalArrangement = Arrangement.spacedBy(Redesign.Gap)
-                        ) {
+                        val page: @Composable () -> Unit = {
                             DashboardHeader(
                                 today = today, title = title, next = stringResource(Res.string.nav_routines), onNext = onOpenRoutines,
                                 colors = colors, bar = bar
@@ -392,7 +389,8 @@ fun DashboardContent(
                                     modifier = Modifier.pivotItem().fillMaxWidth().pageOrigin(homeRoutineKey(plan.id))
                                 ) { routineLine(action, plan, Modifier) }
                             }
-
+                        }
+                        val widgets: @Composable (Modifier) -> Unit = { modifier ->
                             WidgetsSection(
                                 note = section.note,
                                 widgets = uiState.homeWidgets,
@@ -400,13 +398,35 @@ fun DashboardContent(
                                 weightUnit = uiState.weightUnit,
                                 colors = colors,
                                 openedInto = widgetsOrigin,
+                                large = columns != null,
                                 onMove = actions::moveWidgets,
                                 onManage = {
                                     widgetsOrigin = it
                                     showWidgetsSheet = true
                                 },
-                                modifier = Modifier.padding(top = 8.dp)
+                                modifier = modifier.padding(top = 8.dp)
                             )
+                        }
+                        val pageTop = Modifier.padding(top = top + Redesign.TopBarHeight + 12.dp)
+                        val pageBottom = Modifier.padding(bottom = paddingValues.calculateBottomPadding() + bottomClearance)
+                        if (columns == null) Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(scroll)
+                                .then(pageTop)
+                                .padding(pageSides())
+                                .padding(horizontal = Redesign.Margin)
+                                .then(pageBottom),
+                            verticalArrangement = Arrangement.spacedBy(Redesign.Gap)
+                        ) {
+                            page()
+                            widgets(Modifier)
+                        } else Box(Modifier.fillMaxSize().verticalScroll(scroll).then(pageTop).then(pageBottom)) {
+                            // The two go up together: the numbers beside the week and its routine
+                            InLeftColumn(columns) {
+                                Column(Modifier.padding(horizontal = Redesign.Margin), verticalArrangement = Arrangement.spacedBy(Redesign.Gap)) { page() }
+                            }
+                            InRightColumn(columns) { widgets(Modifier.padding(horizontal = Redesign.Margin)) }
                         }
                     }
 
@@ -423,6 +443,7 @@ fun DashboardContent(
                             expiryMillis = uiState.gymMembershipExpiryDate,
                             onLogoTripleClick = handleNavigateToPhysicalChecks,
                             onMembershipClick = onMembershipClick,
+                            columns = columns,
                             modifier = Modifier.padding(top = top)
                         )
                     }

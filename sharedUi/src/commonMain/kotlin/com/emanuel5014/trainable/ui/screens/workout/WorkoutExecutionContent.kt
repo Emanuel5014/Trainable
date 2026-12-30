@@ -1,5 +1,19 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.WithPageSides
+import com.emanuel5014.trainable.ui.redesign.benchFold
+import com.emanuel5014.trainable.ui.redesign.rememberPageColumns
+import com.emanuel5014.trainable.ui.redesign.windowSides
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalLayoutDirection
+import com.emanuel5014.trainable.ui.redesign.pageSides
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.BlurEffect
 import com.emanuel5014.trainable.ui.redesign.frostRadius
@@ -63,7 +77,6 @@ import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import com.emanuel5014.trainable.ui.screens.history.displayText
-import com.emanuel5014.trainable.ui.util.withoutBottom
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -115,7 +128,9 @@ fun WorkoutExecutionContent(
     // Height of the bottom interaction hub, so the large media card only takes the room left above it
     var hubHeightPx by remember { mutableIntStateOf(0) }
     // The lifter drags the hub between open and a thin strip; it stays where it was left while the screen is open
-    val hubSheet = rememberHubSheetState()
+    val tight = isTightWindow()
+    val low = isLowWindow()
+    val hubSheet = rememberHubSheetState(tight)
     val screenDensity = LocalDensity.current
     val exercisePlatform = LocalExercisePlatformUi.current
     val pickMedia = exercisePlatform.rememberMediaPicker { exerciseId, uri -> viewModel.setExerciseMedia(exerciseId, uri) }
@@ -158,6 +173,13 @@ fun WorkoutExecutionContent(
     }
 
     val currentExState = state.currentExercise
+    // The clocks of a cardio exercise and of an EMOM are screens of their own: only the sets go beside the hub
+    val hasSets = !state.asksCardio && currentExState != null && !currentExState.isCardio && !usesEmomClock(currentExState)
+    // On a bench the sets are over the fold and the hub under it
+    val bench = benchFold?.takeIf { hasSets }
+    val columns = rememberPageColumns()?.takeIf { hasSets && bench == null }
+    /** The hub does not cover the sets. */
+    val apart = columns != null || bench != null
     val activeSetIndex = remember(currentExState?.sets) {
         currentExState?.sets?.indexOfFirst { !it.isCompleted }?.takeIf { it != -1 } ?: ((currentExState?.sets?.size ?: 1) - 1)
     }
@@ -261,7 +283,13 @@ fun WorkoutExecutionContent(
                             onClose = safeNavigateBack,
                             onNavigateToRoutine = onNavigateToRoutine,
                             onSetDeload = viewModel::setDeload,
-                            onSelectExercise = viewModel::goToExercise
+                            onSelectExercise = viewModel::goToExercise,
+                            columns = columns,
+                            tools = {
+                                if (currentExState != null) ExerciseTools(
+                                    currentExState, state.currentExerciseIndex, state, ui, viewModel, onOpenDetail = { detailExerciseId = it }
+                                )
+                            }
                         )
                     }
                 },
@@ -269,7 +297,11 @@ fun WorkoutExecutionContent(
             ) { paddingValues ->
                 // Everything here runs under the system's bottom bar, as the panel does, and ends above it
                 val bottomInset = paddingValues.calculateBottomPadding()
-                Box(modifier = Modifier.fillMaxSize().padding(paddingValues.withoutBottom())) {
+                // Beside the sets the hub does not cover them: they only end over the system's bar
+                val coveredPx = if (bench != null) 1 else if (columns != null) with(screenDensity) { bottomInset.roundToPx() }.coerceAtLeast(1) else hubHeightPx
+                // In two columns the hub starts right under the buttons, higher than what is under the name of the workout
+                val top = Modifier.padding(top = paddingValues.calculateTopPadding())
+                Box(modifier = Modifier.fillMaxSize().then(if (apart) Modifier else top)) {
                     if (state.asksCardio) {
                         LaunchedEffect(Unit) {
                             viewModel.loadQuickWorkoutHistory()
@@ -298,7 +330,7 @@ fun WorkoutExecutionContent(
                     } else if (state.totalExercises == 0) {
                         PageEmpty(
                             Icons.Rounded.FitnessCenter, state.title.displayText(), stringResource(Res.string.no_exercises_in_session), look.colors,
-                            Modifier.fillMaxSize().padding(bottom = bottomInset)
+                            Modifier.fillMaxSize().padding(windowSides()).padding(bottom = bottomInset)
                         ) {
                             SheetButton(
                                 stringResource(Res.string.add_exercise), look.colors, icon = Icons.Rounded.Add, main = true, height = 48.dp
@@ -309,8 +341,15 @@ fun WorkoutExecutionContent(
                         pageTurn.show(targetIndex, still = stillPages)
                         LaunchedEffect(targetIndex) { pageTurn.run() }
                         // The bottom panel frosts this content
-                        Box(Modifier.fillMaxSize().onSizeChanged { pageTurn.width = it.width }.then(panelGlass?.record(Modifier) ?: Modifier)) {
-                        OnWorkoutPage(look) { CompositionLocalProvider(LocalPageTurn provides pageTurn) {
+                        val besideRest = rememberBenchRest(bench, resting = state.remainingRestSeconds > 0)
+                        if (bench != null) BenchRest(bench, besideRest, state, top)
+                        Box(when {
+                            columns != null -> top.padding(end = columns.left.calculateEndPadding(LocalLayoutDirection.current)).clipToBounds()
+                            bench != null -> top.over(bench).then(besideRest.room()).fadesAtTheFold()
+                            else -> Modifier
+                        }.fillMaxSize().onSizeChanged { pageTurn.width = it.width }.then(panelGlass?.record(Modifier) ?: Modifier)) {
+                        val sides = columns?.let { PaddingValues(start = it.left.calculateStartPadding(LocalLayoutDirection.current)) }
+                        OnWorkoutPage(look) { WithPageSides(sides) { CompositionLocalProvider(LocalPageTurn provides pageTurn) {
                         key(targetIndex) {
                             val targetExState = state.exercises.getOrNull(targetIndex)
                             if (targetExState != null) {
@@ -327,20 +366,27 @@ fun WorkoutExecutionContent(
 
                                 LaunchedEffect(targetActiveSetIndex) {
                                     if (targetActiveSetIndex != -1 && targetExState.sets.isNotEmpty()) {
-                                        exerciseListState.bringAboveHub(targetActiveSetIndex, hubHeightPx)
+                                        exerciseListState.bringAboveHub(targetActiveSetIndex, coveredPx)
                                     }
+                                }
+
+                                // On a bench the sets have little room, less with the rest over them: the one to do stays in it
+                                LaunchedEffect(bench, state.remainingRestSeconds > 0) {
+                                    if (bench == null || targetActiveSetIndex !in targetExState.sets.indices) return@LaunchedEffect
+                                    delay(RedesignMotion.PAGE + 60L)
+                                    exerciseListState.bringAboveHub(targetActiveSetIndex, coveredPx)
                                 }
 
                                 // Bring the set being edited above the hub that opens under it
                                 LaunchedEffect(ui.editingSetIndex) {
                                     val editing = ui.editingSetIndex
                                     if (editing != null && targetIndex == state.currentExerciseIndex && editing in targetExState.sets.indices) {
-                                        exerciseListState.bringAboveHub(editing, hubHeightPx)
+                                        exerciseListState.bringAboveHub(editing, coveredPx)
                                     }
                                 }
 
                                 // The header of this exercise shrinks to one row while its sets are scrolled
-                                val headerCollapse = rememberHeaderCollapseState(targetIndex)
+                                val headerCollapse = rememberHeaderCollapseState(targetIndex, if (bench != null) true else if (columns == null) tight else low)
 
                                 Column(
                                     modifier = Modifier
@@ -375,7 +421,7 @@ fun WorkoutExecutionContent(
                                         )
                                 ) {
                                     if (targetExState.isCardio) {
-                                        CardioExerciseContent(
+                                        Column(Modifier.fillMaxSize().padding(pageSides())) { CardioExerciseContent(
                                             exerciseIndex = targetIndex,
                                             exerciseState = targetExState,
                                             languageCode = languageCode,
@@ -385,12 +431,12 @@ fun WorkoutExecutionContent(
                                             onOpenDetail = { detailExerciseId = it },
                                             bottomPadding = with(screenDensity) { hubHeightPx.toDp() } + 8.dp,
                                             alonePadding = 16.dp + bottomInset
-                                        )
+                                        ) }
                                     } else if (usesEmomClock(targetExState)) {
                                         val emomIdle = state.emomRun == null
                                         // The content stays above the hub, whatever step it is on
                                         val emomBottomPadding = if (emomIdle) with(screenDensity) { hubHeightPx.toDp() } + 16.dp else 32.dp + bottomInset
-                                        EmomExerciseContent(
+                                        Column(Modifier.fillMaxSize().padding(pageSides())) { EmomExerciseContent(
                                             exerciseIndex = targetIndex,
                                             exerciseState = targetExState,
                                             languageCode = languageCode,
@@ -399,7 +445,7 @@ fun WorkoutExecutionContent(
                                             onSwap = { ui.showSwapExerciseSheet = true },
                                             onLogManually = { ui.emomManualExercises = ui.emomManualExercises + targetExState.exercise.id },
                                             bottomPadding = emomBottomPadding
-                                        )
+                                        ) }
                                     } else {
                                         var expandedSetIndex by remember(targetIndex) { mutableStateOf<Int?>(targetActiveSetIndex) }
                                         LaunchedEffect(targetActiveSetIndex) {
@@ -416,29 +462,30 @@ fun WorkoutExecutionContent(
                                         var freeMediaPx by remember(targetIndex) { mutableIntStateOf(0) }
                                         val largeMediaVisible = largeMediaFile != null &&
                                             freeMediaPx >= with(localDensity) { MEDIA_CARD_MIN_HEIGHT.roundToPx() }
-                                        LaunchedEffect(largeMediaFile != null) {
+                                        LaunchedEffect(largeMediaFile != null, apart) {
                                             if (largeMediaFile == null) {
                                                 freeMediaPx = 0
                                                 return@LaunchedEffect
                                             }
                                             val bottomGapPx = with(localDensity) { 16.dp.roundToPx() }
                                             snapshotFlow {
+                                                val coveredNow = if (apart) coveredPx else hubHeightPx
                                                 // While the list is scrolled the sets' position says nothing about free room: keep the last value
-                                                if (hubHeightPx <= 0) {
+                                                if (coveredNow <= 0) {
                                                     0
                                                 } else if (exerciseListState.firstVisibleItemIndex != 0 || exerciseListState.firstVisibleItemScrollOffset != 0) {
                                                     null
                                                 } else {
                                                     val info = exerciseListState.layoutInfo
                                                     info.visibleItemsInfo.firstOrNull { it.key == MEDIA_CARD_KEY }
-                                                        ?.let { card -> info.viewportSize.height - card.offset - hubHeightPx - bottomGapPx - headerCollapse.offsetPx.roundToInt() }
+                                                        ?.let { card -> info.viewportSize.height - card.offset - coveredNow - bottomGapPx - headerCollapse.offsetPx.roundToInt() }
                                                         ?.coerceAtLeast(0)
                                                         ?: 0
                                                 }
                                             }.collect { free -> if (free != null) freeMediaPx = free }
                                         }
 
-                                        ExerciseHeader(
+                                        Box((if (bench != null) Modifier.givesWayTo(besideRest) else Modifier).padding(pageSides())) { ExerciseHeader(
                                             targetExState = targetExState,
                                             targetIndex = targetIndex,
                                             state = state,
@@ -450,8 +497,9 @@ fun WorkoutExecutionContent(
                                             pickMedia = pickMedia,
                                             prescriptionLabels = prescriptionLabels,
                                             onOpenDetail = { detailExerciseId = it },
-                                            collapse = headerCollapse
-                                        )
+                                            collapse = headerCollapse,
+                                            withTools = columns == null
+                                        ) }
 
                                         // Only a list that does not fit on screen has anything to gain from a collapsed header
                                         headerCollapse.canCollapse = { exerciseListState.canScrollForward || exerciseListState.canScrollBackward }
@@ -481,7 +529,7 @@ fun WorkoutExecutionContent(
                                             largeMediaFile = largeMediaFile,
                                             largeMediaVisible = largeMediaVisible,
                                             freeMediaPx = freeMediaPx,
-                                            hubHeightPx = hubHeightPx,
+                                            hubHeightPx = coveredPx,
                                             isExerciseCompleted = isExerciseCompleted,
                                             state = state,
                                             ui = ui,
@@ -493,7 +541,7 @@ fun WorkoutExecutionContent(
                                 }
                             }
                         }
-                        } }
+                        } } }
                         }
 
                         // DYNAMIC INTERACTION HUB
@@ -512,7 +560,15 @@ fun WorkoutExecutionContent(
                             hubSheet = hubSheet,
                             onHubHeightChanged = { hubHeightPx = it },
                             languageCode = languageCode,
-                            plateExercises = plateExercises
+                            plateExercises = plateExercises,
+                            column = if (bench != null) underTheFold(bench, bottomInset) else columns?.let {
+                                val direction = LocalLayoutDirection.current
+                                PaddingValues(
+                                    start = it.right.calculateStartPadding(direction) + Redesign.Margin, end = it.right.calculateEndPadding(direction) + Redesign.Margin,
+                                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 7.dp + Redesign.TopBarHeight + 10.dp,
+                                    bottom = maxOf(bottomInset, 8.dp) + 12.dp
+                                )
+                            }
                         )
                         }
                     }

@@ -1,11 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.onboarding
 
+import com.emanuel5014.trainable.ui.redesign.windowSides
 import com.emanuel5014.trainable.ui.components.floatingButtonBottom
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -89,7 +85,7 @@ internal fun WelcomeStep(
     var showRestore by remember { mutableStateOf(false) }
 
     // Three bands instead of one centred stack: they scroll only when a large font or a short screen needs it
-    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().padding(windowSides()), contentAlignment = Alignment.TopCenter) {
         val viewport = maxHeight
         val logo = minOf(maxWidth * 0.28f, viewport * 0.2f).coerceIn(72.dp, 128.dp)
         Column(

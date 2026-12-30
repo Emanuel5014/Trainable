@@ -2,10 +2,12 @@ package com.emanuel5014.trainable.ui.redesign
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -14,9 +16,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +39,7 @@ import com.kyant.shapes.RoundedRectangle
 import org.jetbrains.compose.resources.stringResource
 
 internal val DialogWidth = 300.dp
+private val BenchDialogWidth = 480.dp
 private val DialogButtonHeight = 48.dp
 private val DialogButtonGap = 8.dp
 
@@ -55,16 +61,19 @@ fun RedesignDialog(
     buttons: @Composable () -> Unit
 ) {
     val shape = RoundedRectangle(Redesign.BigCardRadius)
-    val narrow = width <= DialogWidth
+    val apart = offTheFold()
+    val narrow = width <= DialogWidth && apart == null
+    // Over or under a fold there is little height: a wider window shows more of what it asks
+    val room = if (apart != null && benchFold != null) maxOf(width, BenchDialogWidth) else width
     Dialog(onDismiss, if (colors.frosted) veiledDialogProperties(narrow) else DialogProperties(usePlatformDefaultWidth = narrow)) {
         if (colors.frosted) BareWindow(still = false)
         val frost = frostBehind(veil = true)
-        RedesignText {
+        RedesignText { BesideTheFold(apart, onDismiss) {
             Column(
                 modifier = Modifier
                     .imePadding()
-                    .padding(horizontal = if (width > DialogWidth) 16.dp else 0.dp)
-                    .widthIn(max = width)
+                    .padding(horizontal = if (narrow) 0.dp else 16.dp)
+                    .widthIn(max = room)
                     .fillMaxWidth()
                     .clip(shape)
                     .background(colors.sheetBody)
@@ -92,7 +101,20 @@ fun RedesignDialog(
                 }
                 buttons()
             }
-        }
+        } }
+    }
+}
+
+/**
+ * The window the [content] is in lies in the middle of the screen: with what [apart] keeps free on one side of it, the
+ * content is in the middle of the other. A touch there is still one outside the content.
+ */
+@Composable
+private fun BesideTheFold(apart: PaddingValues?, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    if (apart == null) return content()
+    val dismiss by rememberUpdatedState(onDismiss)
+    Box(Modifier.pointerInput(Unit) { detectTapGestures { dismiss() } }.padding(apart)) {
+        Box(Modifier.pointerInput(Unit) { detectTapGestures {} }) { content() }
     }
 }
 

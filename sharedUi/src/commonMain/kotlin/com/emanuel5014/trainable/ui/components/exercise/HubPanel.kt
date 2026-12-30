@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.ui.redesign.pageSides
 import com.emanuel5014.trainable.ui.redesign.sheetBody
 import com.emanuel5014.trainable.ui.glass.LocalPanelFrost
 import androidx.compose.animation.AnimatedVisibility
@@ -18,18 +19,18 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -94,6 +95,7 @@ import com.emanuel5014.trainable.ui.guide.guideAnchor
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.redesign.sheet
 import com.emanuel5014.trainable.ui.redesign.sheetRim
+import com.kyant.shapes.RoundedRectangle
 import com.kyant.shapes.UnevenRoundedRectangle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -192,6 +194,12 @@ class HubSheetState internal constructor(
         animateTo(HubMotion.restingTarget(detent, value))
     }
 
+    /** The window took another shape (the phone was folded or opened): the hub goes where it rests in the new one. */
+    fun restAt(step: Float) {
+        detent = step
+        animateTo(HubMotion.restingTarget(step, locked))
+    }
+
     /** Learns the two heights of the hub, so a drag can follow the finger closely. */
     internal fun onMeasured(heightPx: Int) {
         when {
@@ -213,17 +221,27 @@ class HubSheetState internal constructor(
     }
 }
 
+/** The hub of this screen, which starts as a strip in a [tight] window and open in any other. */
 @Composable
-fun rememberHubSheetState(): HubSheetState {
+fun rememberHubSheetState(tight: Boolean = false): HubSheetState {
+    val start = if (tight) HubMotion.STRIP else HubMotion.OPEN
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     // The step the lifter chose also survives a rotation of the phone
-    return rememberSaveable(
+    val sheet = rememberSaveable(
         saver = Saver<HubSheetState, Float>(
             save = { it.detent },
             restore = { createHubSheetState(scope, it, density) }
         )
-    ) { createHubSheetState(scope, HubMotion.OPEN, density) }
+    ) { createHubSheetState(scope, start, density) }
+    // What was chosen in one shape of the window says nothing about another
+    var shapedTight by rememberSaveable { mutableStateOf(tight) }
+    LaunchedEffect(tight) {
+        if (shapedTight == tight) return@LaunchedEffect
+        shapedTight = tight
+        sheet.restAt(start)
+    }
+    return sheet
 }
 
 private fun createHubSheetState(scope: CoroutineScope, detent: Float, density: Density) = HubSheetState(
@@ -299,7 +317,7 @@ fun HubPanel(
                 shape = shape
             ) {
                 Box(Modifier.closesWheel(stage)) {
-                    Column(modifier = Modifier.fillMaxWidth().windowInsetsPadding(hubInsets())) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(pageSides()).windowInsetsPadding(hubInsets())) {
                         HubGrabber(sheet = sheet, hapticEnabled = hapticEnabled, onDismiss = dismiss)
                         // The open hub takes the room it needs; only when that is more than the screen has does its content scroll under the pill
                         Column(
@@ -315,20 +333,68 @@ fun HubPanel(
                             Spacer(modifier = Modifier.hubSpace(expansion, closed = maxOf(8.dp, GESTURE_ZONE - classicNavSystemInset()), open = 16.dp))
                         }
                     }
-                    HubWheels(stage, PANEL_RADIUS, colors, Modifier.matchParentSize().windowInsetsPadding(hubInsets(atLeast = GESTURE_ZONE - WheelMargin)))
+                    HubWheels(stage, PANEL_RADIUS, colors, Modifier.matchParentSize().padding(pageSides()).windowInsetsPadding(hubInsets(atLeast = GESTURE_ZONE - WheelMargin)))
                 }
             }
         }
     }
 }
 
+/** Whether what is composed is in the hub of a wide window, a column of its own ([HubColumn]) with room for everything. */
+internal val LocalHubColumn = staticCompositionLocalOf { false }
+
+/** The same, in a column tall enough for the large things: the number wheels always open, the ring of the rest over its words. */
+internal val inRoomyColumn: Boolean @Composable get() = LocalHubColumn.current && LocalHubStage.current == null
+
+/** How tall the column has to be for the number wheels to stay open in it. */
+private val COLUMN_WHEELS = 480.dp
+private val COLUMN_SHAPE = RoundedCornerShape(PANEL_RADIUS)
+private val GLASS_COLUMN_SHAPE = RoundedRectangle(PANEL_RADIUS)
+
 /**
- * What the hub keeps free of the system's bars. At the bottom only the room of the gesture handle, so that its buttons
+ * The hub beside the sets, in a window wide enough for two columns: a card as tall as the page, always open. Its number
+ * wheels are always there too, unless the card is too low for them: they then open over it as they do in [HubPanel].
+ * [content] is told whether it has that room.
+ */
+@Composable
+fun HubColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.(roomy: Boolean) -> Unit) {
+    val stageScope = rememberCoroutineScope()
+    val stage = remember { HubStage(stageScope) }
+    val glass = LocalPanelGlass.current
+    val frost = LocalPanelFrost.current
+    val colors = rememberRedesignColors()
+    BoxWithConstraints(modifier.testTag("hub_column")) {
+        val height = maxHeight
+        val wheels = height >= COLUMN_WHEELS
+        if (glass != null) Box(Modifier.matchParentSize().then(glass.frost(Modifier, GLASS_COLUMN_SHAPE, colors.sheet, 0.dp)))
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (glass == null) frost?.frost(Modifier, { COLUMN_SHAPE }, colors.sheetBody) ?: Modifier else Modifier)
+                .then(if (glass == null) Modifier.border(0.5.dp, colors.sheetRim, COLUMN_SHAPE) else Modifier),
+            color = if (glass == null && frost == null) colors.sheet else Color.Transparent,
+            shape = COLUMN_SHAPE
+        ) {
+            Box(Modifier.closesWheel(stage)) {
+                CompositionLocalProvider(LocalHubColumn provides true, LocalHubStage provides stage.takeUnless { wheels }) {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = height)
+                            .padding(horizontal = 16.dp, vertical = if (wheels) 18.dp else 10.dp)
+                    ) { content(wheels) }
+                }
+                if (!wheels) HubWheels(stage, PANEL_RADIUS, colors, Modifier.matchParentSize())
+            }
+        }
+    }
+}
+
+/**
+ * What the hub keeps free of the system's bar at the bottom: only the room of the gesture handle, so that its buttons
  * stay close to the edge of the phone; the whole bar where it has buttons.
  */
 @Composable
 private fun hubInsets(atLeast: Dp = 0.dp): WindowInsets =
-    WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal).union(WindowInsets(bottom = maxOf(classicNavSystemInset(), atLeast)))
+    WindowInsets(bottom = maxOf(classicNavSystemInset(), atLeast))
 
 /** A thin line along the top edge and its corners: the sides and the bottom are those of the screen. */
 private fun Modifier.topRim(color: Color): Modifier = drawWithContent {

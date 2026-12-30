@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
+import com.emanuel5014.trainable.ui.redesign.pagePadding
+import com.emanuel5014.trainable.ui.redesign.pageSides
 import com.emanuel5014.trainable.ui.components.FloatingButtonRoom
 import com.emanuel5014.trainable.ui.components.floatingButtonBottom
 import androidx.compose.foundation.ScrollState
@@ -8,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -160,6 +161,7 @@ fun SettingsSectionPage(
                     .fillMaxSize()
                     .onSizeChanged { search.pageHeight = it.height }
                     .verticalScroll(scroll)
+                    .padding(pageSides())
                     .padding(horizontal = Redesign.Margin)
                     .padding(top = top + Redesign.TopBarHeight + 12.dp)
             ) {
@@ -206,6 +208,7 @@ fun SettingsPage(
                     .fillMaxSize()
                     .imePadding()
                     .verticalScroll(scroll)
+                    .padding(pageSides())
                     .padding(horizontal = Redesign.Margin)
                     .padding(top = top + Redesign.TopBarHeight + 12.dp, bottom = if (floating == null) bottom + 32.dp else floatingButtonBottom() + FloatingButtonRoom),
                 verticalArrangement = Arrangement.spacedBy(GroupGap)
@@ -251,7 +254,7 @@ fun Modifier.staysUnderBar(scroll: ScrollState, enabled: Boolean): Modifier {
 
 @Composable
 private fun Floating(button: @Composable () -> Unit) =
-    Box(Modifier.fillMaxSize().imePadding().padding(end = Redesign.Margin, bottom = floatingButtonBottom()), contentAlignment = Alignment.BottomEnd) { button() }
+    Box(Modifier.fillMaxSize().imePadding().padding(pageSides()).padding(end = Redesign.Margin, bottom = floatingButtonBottom()), contentAlignment = Alignment.BottomEnd) { button() }
 
 /** The same page over a list that may be long. */
 @Composable
@@ -294,8 +297,7 @@ fun SettingsListPage(
                 state = state,
                 userScrollEnabled = scrolls,
                 modifier = Modifier.fillMaxSize().imePadding().then(listModifier),
-                contentPadding = PaddingValues(
-                    start = Redesign.Margin, end = Redesign.Margin,
+                contentPadding = pagePadding(
                     top = top + Redesign.TopBarHeight + 12.dp, bottom = if (floating == null) bottom + 32.dp else floatingButtonBottom() + FloatingButtonRoom
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing)

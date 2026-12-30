@@ -240,6 +240,7 @@ fun RowPreview(
     val insets = WindowInsets.systemBars.asPaddingValues()
     val insetTop = insets.calculateTopPadding() + 16.dp
     val insetBottom = insets.calculateBottomPadding() + 16.dp
+    val sides = windowSides()
     val shape = RoundedCornerShape(WindowRadius)
     val full = remember { arrayOf(IntSize.Zero) }
     val pad = with(density) { reach.toPx() }
@@ -258,13 +259,15 @@ fun RowPreview(
         Modifier
             .layout { measurable, constraints ->
                 val margin = Redesign.Margin.roundToPx()
-                val width = (constraints.maxWidth - 2 * margin).coerceAtMost(440.dp.roundToPx())
+                val left = sides.calculateLeftPadding(layoutDirection).roundToPx()
+                val room = constraints.maxWidth - left - sides.calculateRightPadding(layoutDirection).roundToPx()
+                val width = (room - 2 * margin).coerceAtMost(440.dp.roundToPx())
                 val top = insetTop.roundToPx()
                 val bottom = constraints.maxHeight - insetBottom.roundToPx()
                 val window = measurable.measure(Constraints(maxWidth = width, maxHeight = (bottom - top).coerceAtLeast(0)))
                 layout(constraints.maxWidth, constraints.maxHeight) {
                     val t = progress.value
-                    val restX = (constraints.maxWidth - width) / 2f
+                    val restX = left + (room - width) / 2f
                     val restY = minOf(WindowTop.toPx(), bottom - full[0].height.toFloat()).coerceAtLeast(top.toFloat())
                     window.place(lerp(start.left - pad, restX, t).toInt(), lerp(start.top - pad, restY, t).toInt())
                 }

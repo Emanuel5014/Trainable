@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.redesign.windowSides
 import androidx.compose.runtime.SideEffect
 import com.emanuel5014.trainable.ui.redesign.veil
 import com.emanuel5014.trainable.ui.redesign.sheetBody
@@ -470,6 +471,7 @@ fun ExerciseOverview(state: WorkoutState, overview: ExerciseOverviewState, langu
     ) {
         Column(
             modifier = Modifier
+                .padding(windowSides())
                 .padding(horizontal = 24.dp)
                 .widthIn(max = 440.dp)
                 .fillMaxWidth()

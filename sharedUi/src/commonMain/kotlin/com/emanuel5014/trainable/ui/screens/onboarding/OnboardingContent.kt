@@ -1,11 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.onboarding
 
+import com.emanuel5014.trainable.ui.redesign.windowSides
 import com.emanuel5014.trainable.ui.components.floatingButtonBottom
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.WindowInsets
 import com.emanuel5014.trainable.ui.screens.settings.title
 import com.emanuel5014.trainable.ui.screens.settings.label
 import com.emanuel5014.trainable.ui.screens.settings.ritmoColorName
@@ -195,16 +191,16 @@ fun OnboardingContent(
             AnimatedVisibility(currentStep != OnboardingStep.Welcome, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
                 OnboardingTopRow(
                     progress = pagerState.currentPage / (steps.size - 1).coerceAtLeast(1).toFloat(), colors, onBack = back,
-                    modifier = Modifier.statusBarsPadding().widthIn(max = SetupWidth).padding(horizontal = Redesign.Margin)
+                    modifier = Modifier.statusBarsPadding().padding(windowSides()).widthIn(max = SetupWidth).padding(horizontal = Redesign.Margin)
                 )
             }
 
             // The keyboard covers the button anyway: the step has the whole screen while typing
             AnimatedVisibility(
-                !isKeyboardVisible && currentStep != OnboardingStep.Welcome, Modifier.align(Alignment.BottomCenter).widthIn(max = SetupWidth).fillMaxWidth(),
+                !isKeyboardVisible && currentStep != OnboardingStep.Welcome, Modifier.align(Alignment.BottomCenter).padding(windowSides()).widthIn(max = SetupWidth).fillMaxWidth(),
                 enter = fadeIn(), exit = fadeOut()
             ) {
-                Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).padding(horizontal = Redesign.Margin).padding(bottom = floatingButtonBottom()), contentAlignment = Alignment.CenterEnd) {
+                Box(Modifier.padding(horizontal = Redesign.Margin).padding(bottom = floatingButtonBottom()), contentAlignment = Alignment.CenterEnd) {
                     OnboardingNextButton(isLast = currentStep == OnboardingStep.Ready, enabled = !completing, colors, onClick = {
                         if (currentStep == OnboardingStep.Ready) askingGuide = true
                         else scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }

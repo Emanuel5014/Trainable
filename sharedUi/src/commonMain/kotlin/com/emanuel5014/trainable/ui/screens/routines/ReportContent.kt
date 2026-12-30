@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import com.emanuel5014.trainable.ui.redesign.windowSides
+import com.emanuel5014.trainable.ui.redesign.pageSides
 import com.emanuel5014.trainable.ui.components.scaffoldButtonBottom
 import com.emanuel5014.trainable.ui.redesign.redesignPress
 import androidx.compose.foundation.background
@@ -91,7 +93,7 @@ fun ReportContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues.bodyPadding())
+                .padding(top = paddingValues.calculateTopPadding(), bottom = paddingValues.bodyPadding().calculateBottomPadding())
         ) {
             // Only the header is recorded for the buttons' glass, never the preview: the glass draws its recording again
             // through a blur, and a WebView drawn into such an off-screen layer flickers and then crashes the app
@@ -102,7 +104,7 @@ fun ReportContent(
                     PageTopBar(title = "", titleAlpha = { 0f }, colors = colors, onBack = onNavigateBack)
                     PageHeader(
                         stringResource(Res.string.report_preview), stringResource(Res.string.report), colors, null,
-                        Modifier.padding(start = Redesign.Margin, end = Redesign.Margin, top = 4.dp, bottom = 12.dp)
+                        Modifier.padding(pageSides()).padding(start = Redesign.Margin, end = Redesign.Margin, top = 4.dp, bottom = 12.dp)
                     )
                 }
             }
@@ -129,7 +131,7 @@ fun ReportContent(
                 val dark = androidx.compose.material3.MaterialTheme.colorScheme.surface.luminance() < 0.5f
                 val html = uiState.html!!
                 val previewHtml = androidx.compose.runtime.remember(html, dark) { HtmlReportFormatter.withScheme(html, dark) }
-                preview(previewHtml, Modifier.fillMaxSize(), paddingValues.scrollEndInset())
+                preview(previewHtml, Modifier.fillMaxSize().padding(windowSides()), paddingValues.scrollEndInset())
             }
         }
     }

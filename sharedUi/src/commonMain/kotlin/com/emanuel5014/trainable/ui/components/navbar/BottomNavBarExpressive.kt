@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.ui.redesign.barSides
 import androidx.compose.ui.util.lerp
 import dev.chrisbanes.haze.HazeState
 import androidx.compose.runtime.setValue
@@ -190,6 +191,7 @@ fun BottomNavBarExpressive(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (isPreview) Modifier else Modifier.padding(barSides()))
             .wrapContentWidth()
             .widthIn(max = MaxWidth + Redesign.Margin * 2)
             // The edges of the bar are the edges of the cards over it

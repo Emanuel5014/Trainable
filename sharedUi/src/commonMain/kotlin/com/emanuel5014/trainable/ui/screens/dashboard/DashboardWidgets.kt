@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import com.emanuel5014.trainable.ui.redesign.CardGrid
+import com.emanuel5014.trainable.ui.redesign.CardGridMath
 import androidx.compose.material3.toPath
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
@@ -202,7 +204,7 @@ private fun rememberPlusOrigin(colors: RedesignColors): PlusOrigin {
     return plus
 }
 
-/** "Widgets", the + that manages them and the grid of the ones on the Dashboard, two to a row. */
+/** "Widgets", the + that manages them and the grid of the ones on the Dashboard, two to a row unless [large]. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun WidgetsSection(
@@ -216,7 +218,9 @@ internal fun WidgetsSection(
     /** The widgets in a new order, held and moved with the finger. */
     onMove: (List<HomeWidget>) -> Unit,
     modifier: Modifier = Modifier,
-    note: Color = colors.onVariant
+    note: Color = colors.onVariant,
+    /** In a column of their own: one to a row, and taller. */
+    large: Boolean = false
 ) {
     val plus = rememberPlusOrigin(colors)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -268,8 +272,11 @@ internal fun WidgetsSection(
                 )
             }
         } else {
-            WidgetGrid(widgets, onMove = onMove) { widget, place ->
-                WidgetCard(widget, stats[widget], weightUnit, colors, place.pivotItem().growsIn(colors.material))
+            CardGrid(
+                widgets, onMove = onMove,
+                columns = { CardGridMath.even(it, if (large) 1 else 2, 12.dp.roundToPx()) }
+            ) { widget, place ->
+                WidgetCard(widget, stats[widget], weightUnit, colors, place.pivotItem().growsIn(colors.material), large)
             }
         }
     }
@@ -286,8 +293,12 @@ internal fun WidgetCard(
     series: WidgetSeries?,
     weightUnit: String,
     colors: RedesignColors,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** With a row to itself: the same card with taller bars and a bigger figure. */
+    large: Boolean = false
 ) {
+    val figureSize = if (large) 34.sp else 28.sp
+    val figureLine = if (large) 40.sp else 32.sp
     val points = series?.points.orEmpty()
     var picked by remember(series) { mutableIntStateOf(-1) }
     val highlighted = if (picked in points.indices) picked else points.lastIndex
@@ -298,7 +309,7 @@ internal fun WidgetCard(
         body = colors.tile,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp),
         // Its three lines of text grow with the system's font size, and the card with them
-        modifier = modifier.height(156.dp + 64.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f))
+        modifier = modifier.height((if (large) 218.dp else 156.dp) + 64.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f))
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(widget.icon, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
@@ -317,13 +328,13 @@ internal fun WidgetCard(
         val value = series?.value
         Row(verticalAlignment = Alignment.Bottom) {
             if (value == null) {
-                Text("\u2014", fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight(650), color = quiet)
+                Text("\u2014", fontSize = figureSize, lineHeight = figureLine, fontWeight = FontWeight(650), color = quiet)
             } else {
                 val shown = figure(widget, value, weightUnit)
                 RollingText(
                     text = shown.value,
                     modifier = Modifier.alignByBaseline(),
-                    style = LocalTextStyle.current.copy(fontSize = 28.sp, lineHeight = 32.sp, letterSpacing = (-0.5).sp),
+                    style = LocalTextStyle.current.copy(fontSize = figureSize, lineHeight = figureLine, letterSpacing = (-0.5).sp),
                     color = ink,
                     fontWeight = FontWeight(650)
                 )
@@ -343,7 +354,7 @@ internal fun WidgetCard(
         val bars = if (colors.material) ink.copy(alpha = 0.35f) else ink.copy(alpha = 0.40f)
         val haptic = LocalHapticFeedback.current
         Row(
-            modifier = Modifier.fillMaxWidth().height(34.dp).then(
+            modifier = Modifier.fillMaxWidth().height(if (large) 88.dp else 34.dp).then(
                 if (points.isEmpty()) Modifier else Modifier
                     .pointerInput(points) {
                         val barAt = { x: Float -> (x / size.width * points.size).toInt().coerceIn(points.indices) }

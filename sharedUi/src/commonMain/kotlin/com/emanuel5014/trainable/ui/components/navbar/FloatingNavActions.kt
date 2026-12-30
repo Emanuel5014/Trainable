@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.components
 
+import com.emanuel5014.trainable.ui.redesign.barSides
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.combinedClickable
@@ -259,6 +260,7 @@ fun FloatingNavActions(pagerState: PagerState, hazeState: HazeState, modifier: M
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(barSides())
                 // In line with the bar where that floats, with the cards where it goes from side to side
                 .padding(horizontal = if (LocalNavBarStyle.current == NavBarStyle.Classic) Redesign.Margin else FloatingNavBar.Margin)
                 .padding(bottom = navBarTop() + FloatingNavBar.ActionGap),
@@ -334,6 +336,7 @@ fun LivePillOverBar(pagerState: PagerState, hazeState: HazeState, modifier: Modi
     LivePillPlace(
         livePillOn(page), rememberRedesignColors(), hazeState,
         modifier.fillMaxWidth()
+            .padding(barSides())
             .padding(horizontal = Redesign.Margin)
             .padding(bottom = ExpressiveNavBarHeight + floatingNavSystemInset() + LivePillLift)
     )

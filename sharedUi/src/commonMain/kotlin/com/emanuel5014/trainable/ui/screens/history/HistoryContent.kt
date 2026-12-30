@@ -1,5 +1,12 @@
 package com.emanuel5014.trainable.ui.screens.history
 
+import com.emanuel5014.trainable.ui.redesign.rememberPageColumns
+import com.emanuel5014.trainable.ui.redesign.InRightColumn
+import com.emanuel5014.trainable.ui.redesign.InLeftColumn
+import com.emanuel5014.trainable.ui.redesign.BesideTheList
+import com.emanuel5014.trainable.ui.components.besideBarBottom
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.emanuel5014.trainable.ui.redesign.pagePadding
 import com.emanuel5014.trainable.sharedui.resources.history_add_workout_detail
 import com.emanuel5014.trainable.sharedui.resources.quick_menu_cardio_detail
 import androidx.compose.animation.core.Animatable
@@ -8,7 +15,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -311,9 +317,24 @@ fun HistoryContent(
     // A workout that left the list while held leaves nothing to preview
     LaunchedEffect(previewedId, previewed != null) { if (previewed == null) previewedId = null }
 
+    // On a wide window the workout is beside the list: the one tapped, or the last one done
+    val columns = rememberPageColumns()
+    var chosenId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val besideId = if (columns == null) null else (uiState.filteredSessions.firstOrNull { it.session.id == chosenId } ?: uiState.filteredSessions.firstOrNull())?.session?.id
+    LaunchedEffect(besideId) { besideId?.let { state.loadSessionDetails(it) } }
+    // A sheet that was open when the window got wide goes on there
+    LaunchedEffect(columns != null, openSessionId) {
+        if (columns != null) openSessionId?.let {
+            chosenId = it
+            openSessionId = null
+        }
+    }
     val openSession: (Int) -> Unit = { id ->
-        openSessionId = id
-        state.loadSessionDetails(id)
+        if (columns != null) chosenId = id
+        else {
+            openSessionId = id
+            state.loadSessionDetails(id)
+        }
     }
     val shareSession: (SessionWithDetails, String) -> Unit = { details, planName ->
         scope.launch {
@@ -333,6 +354,60 @@ fun HistoryContent(
             exercises = uiState.exercises,
             showJournal = uiState.journalEnabled,
             onTagClick = if (tagsFilter) state::filterByTag else null
+        )
+    }
+
+    val openedWorkout: @Composable (SessionWithDetails, WorkoutPanel?) -> Unit = { openDetails, panel ->
+        val openPlanName = openDetails.title.displayText()
+        val openId = openDetails.session.id
+        // Read again on its own: the changes made to the program during the workout come with it
+        val details = uiState.selectedSession?.takeIf { it.session.id == openId } ?: openDetails
+        val previousWorkout = remember(openId, uiState.sessions) { WorkoutRecords.previousOfRoutine(uiState.sessions, openDetails) }
+        WorkoutDetailSheet(
+            sessionDetails = details,
+            planName = openPlanName,
+            languageCode = languageCode,
+            exercises = uiState.exercises,
+            weightUnit = uiState.weightUnit,
+            colors = look.solid,
+            records = uiState.records[openId].orEmpty(),
+            previous = previousWorkout,
+            showJournal = uiState.journalEnabled,
+            onShare = if (!share.available || details.sets.isEmpty()) null else {
+                { shareSession(details, openPlanName) }
+            },
+            onEdit = { onEditSession(openId) },
+            // Beside the last one of the same routine, this one first: the differences are read from the first.
+            // Without one, the other is picked from the list
+            onCompare = if (uiState.sessions.size < 2) null else {
+                {
+                    if (previousWorkout != null) onCompareSessions(openId, previousWorkout.session.id)
+                    else state.toggleSessionSelection(openId)
+                }
+            },
+            onRepeat = if (!openDetails.session.isFinished || (openDetails.sets.isEmpty() && openDetails.cardio.isEmpty())) null else {
+                { onOpenWorkout(repeatRoute(openDetails, uiState.sessions)) }
+            },
+            onEditJournal = { sessionToJournal = openDetails },
+            onTagClick = state::filterByTag,
+            onRestoreExercise = state::restoreExercise,
+            onDismiss = { openSessionId = null },
+            panel = panel,
+            // Only a finished workout: a running one is marked from its own screen
+            onSetDeload = if (openDetails.session.isFinished) { deload -> state.setDeload(openId, deload) } else null,
+            // A quick or custom workout can become a routine; one of a routine already is one
+            onSaveAsRoutine = if (!openDetails.plan.isSystemPlan || !openDetails.session.isFinished ||
+                (openDetails.sets.isEmpty() && openDetails.cardio.isEmpty())) null else {
+                { com.emanuel5014.trainable.ui.screens.routines.RoutineFromWorkoutRequests.save(openId) }
+            },
+            heartSection = {
+                HistoryHeartSection(
+                    state = state,
+                    session = details.session,
+                    enabled = uiState.heartRateEnabled,
+                    maxHeartRate = uiState.maxHeartRate
+                )
+            }
         )
     }
 
@@ -359,11 +434,12 @@ fun HistoryContent(
                 CompositionLocalProvider(
                     LocalCardGlass provides look.cardGlass,
                     LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)
-                ) {
+                ) { InLeftColumn(columns) {
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
+                        contentPadding = pagePadding(
+                            margin = 0.dp,
                             top = top + Redesign.TopBarHeight + 12.dp,
                             bottom = paddingValues.calculateBottomPadding() + bottomClearance
                         )
@@ -450,6 +526,7 @@ fun HistoryContent(
                                         },
                                         isSelectionMode = uiState.isSelectionMode,
                                         isSelected = session.id in uiState.selectedSessionIds,
+                                        isOpen = session.id == besideId && !uiState.isSelectionMode,
                                         onClick = {
                                             if (uiState.isSelectionMode) state.toggleSessionSelection(session.id) else openSession(session.id)
                                         },
@@ -478,35 +555,51 @@ fun HistoryContent(
                             }
                         }
                     }
-                }
+                } }
 
-                TopBarVeil(top = top, alpha = { bar.veil }, colors = colors)
-                RedesignText {
-                    if (uiState.isSelectionMode) {
-                        SelectionTopBar(
-                            count = uiState.selectedSessionIds.size,
-                            colors = colors,
-                            onClear = { state.clearSelection() },
-                            modifier = Modifier.padding(top = top)
-                        ) {
-                            if (uiState.selectedSessionIds.size == 2) {
-                                TopCircleButton(
-                                    Icons.Rounded.SyncAlt, stringResource(Res.string.physical_check_compare_cd), colors, tint = colors.accent
-                                ) { state.compareSelectedSessions() }
-                            }
-                            TopCircleButton(Icons.Rounded.DeleteSweep, stringResource(Res.string.delete), colors, tint = errorColor) { showBulkDeleteDialog = true }
-                        }
-                    } else {
-                        val activeFilters = uiState.filters.activeCount(uiState.journalEnabled)
-                        SectionTopBar(title = title, titleAlpha = { bar.smallTitle }, colors = colors, modifier = Modifier.padding(top = top)) {
-                            TopCircleButton(
-                                icon = Icons.Rounded.FilterList,
-                                description = stringResource(Res.string.filters),
+                InLeftColumn(columns) {
+                    TopBarVeil(top = top, alpha = { bar.veil }, colors = colors)
+                    RedesignText {
+                        if (uiState.isSelectionMode) {
+                            SelectionTopBar(
+                                count = uiState.selectedSessionIds.size,
                                 colors = colors,
-                                badge = activeFilters,
-                                section = true,
-                                modifier = Modifier.align(Alignment.CenterEnd),
-                                onClick = { showFilterSheet = true }
+                                onClear = { state.clearSelection() },
+                                modifier = Modifier.padding(top = top)
+                            ) {
+                                if (uiState.selectedSessionIds.size == 2) {
+                                    TopCircleButton(
+                                        Icons.Rounded.SyncAlt, stringResource(Res.string.physical_check_compare_cd), colors, tint = colors.accent
+                                    ) { state.compareSelectedSessions() }
+                                }
+                                TopCircleButton(Icons.Rounded.DeleteSweep, stringResource(Res.string.delete), colors, tint = errorColor) { showBulkDeleteDialog = true }
+                            }
+                        } else {
+                            val activeFilters = uiState.filters.activeCount(uiState.journalEnabled)
+                            SectionTopBar(title = title, titleAlpha = { bar.smallTitle }, colors = colors, modifier = Modifier.padding(top = top)) {
+                                TopCircleButton(
+                                    icon = Icons.Rounded.FilterList,
+                                    description = stringResource(Res.string.filters),
+                                    colors = colors,
+                                    badge = activeFilters,
+                                    section = true,
+                                    modifier = Modifier.align(Alignment.CenterEnd),
+                                    onClick = { showFilterSheet = true }
+                                )
+                            }
+                        }
+                    }
+                }
+                if (columns != null) CompositionLocalProvider(LocalCardGlass provides look.cardGlass) {
+                    BesideTheList(besideId) { id ->
+                        val beside = uiState.filteredSessions.firstOrNull { it.session.id == id } ?: return@BesideTheList
+                        // As tall as the page: from the buttons at the top to the end of the bar
+                        InRightColumn(columns, Modifier.fillMaxSize().pivotItem()) {
+                            openedWorkout(
+                                beside,
+                                WorkoutPanel(
+                                    Modifier.fillMaxSize().padding(horizontal = Redesign.Margin).padding(top = top, bottom = besideBarBottom()), colors.cardMid
+                                )
                             )
                         }
                     }
@@ -583,56 +676,7 @@ fun HistoryContent(
             if (uiState.isSelectionMode) openSessionId = null
         }
         if (openDetails != null) {
-            val openPlanName = openDetails.title.displayText()
-            val openId = openDetails.session.id
-            // Read again on its own: the changes made to the program during the workout come with it
-            val details = uiState.selectedSession?.takeIf { it.session.id == openId } ?: openDetails
-            val previousWorkout = remember(openId, uiState.sessions) { WorkoutRecords.previousOfRoutine(uiState.sessions, openDetails) }
-            WorkoutDetailSheet(
-                sessionDetails = details,
-                planName = openPlanName,
-                languageCode = languageCode,
-                exercises = uiState.exercises,
-                weightUnit = uiState.weightUnit,
-                colors = look.solid,
-                records = uiState.records[openId].orEmpty(),
-                previous = previousWorkout,
-                showJournal = uiState.journalEnabled,
-                onShare = if (!share.available || details.sets.isEmpty()) null else {
-                    { shareSession(details, openPlanName) }
-                },
-                onEdit = { onEditSession(openId) },
-                // Beside the last one of the same routine, this one first: the differences are read from the first.
-                // Without one, the other is picked from the list
-                onCompare = if (uiState.sessions.size < 2) null else {
-                    {
-                        if (previousWorkout != null) onCompareSessions(openId, previousWorkout.session.id)
-                        else state.toggleSessionSelection(openId)
-                    }
-                },
-                onRepeat = if (!openDetails.session.isFinished || (openDetails.sets.isEmpty() && openDetails.cardio.isEmpty())) null else {
-                    { onOpenWorkout(repeatRoute(openDetails, uiState.sessions)) }
-                },
-                onEditJournal = { sessionToJournal = openDetails },
-                onTagClick = state::filterByTag,
-                onRestoreExercise = state::restoreExercise,
-                onDismiss = { openSessionId = null },
-                // Only a finished workout: a running one is marked from its own screen
-                onSetDeload = if (openDetails.session.isFinished) { deload -> state.setDeload(openId, deload) } else null,
-                // A quick or custom workout can become a routine; one of a routine already is one
-                onSaveAsRoutine = if (!openDetails.plan.isSystemPlan || !openDetails.session.isFinished ||
-                    (openDetails.sets.isEmpty() && openDetails.cardio.isEmpty())) null else {
-                    { com.emanuel5014.trainable.ui.screens.routines.RoutineFromWorkoutRequests.save(openId) }
-                },
-                heartSection = {
-                    HistoryHeartSection(
-                        state = state,
-                        session = details.session,
-                        enabled = uiState.heartRateEnabled,
-                        maxHeartRate = uiState.maxHeartRate
-                    )
-                }
-            )
+            openedWorkout(openDetails, null)
         }
 
         if (showBulkDeleteDialog) {

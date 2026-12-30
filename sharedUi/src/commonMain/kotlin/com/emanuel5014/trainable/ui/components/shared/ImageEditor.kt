@@ -1,11 +1,8 @@
 package com.emanuel5014.trainable.ui.components.shared
 
+import com.emanuel5014.trainable.ui.redesign.OutOfColumn
+import com.emanuel5014.trainable.ui.redesign.windowSides
 import com.emanuel5014.trainable.ui.components.floatingButtonBottom
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.WindowInsets
 import com.emanuel5014.trainable.ui.redesign.frostPage
 import com.emanuel5014.trainable.ui.redesign.RedesignText
 import androidx.compose.foundation.background
@@ -129,7 +126,7 @@ fun ImageEditorDialog(
     Dialog(
         onDismissRequest = onDismiss,
         properties = imageEditorDialogProperties()
-    ) {
+    ) { OutOfColumn {
         Box(Modifier.fillMaxSize().frostPage().background(Color.Black)) {
             if (bitmap == null || isProcessing) {
                 Box(
@@ -170,7 +167,7 @@ fun ImageEditorDialog(
                     }
                 ) }
             }
-        }
+        } }
     }
 }
 
@@ -217,7 +214,7 @@ fun ImageEditorContent(
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(windowSides()).padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -290,7 +287,7 @@ fun ImageEditorContent(
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)).padding(horizontal = 24.dp).padding(top = 8.dp, bottom = floatingButtonBottom()),
+            modifier = Modifier.fillMaxWidth().padding(windowSides()).padding(horizontal = 24.dp).padding(top = 8.dp, bottom = floatingButtonBottom()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {

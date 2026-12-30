@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
@@ -41,6 +43,7 @@ import com.emanuel5014.trainable.sharedui.resources.timer_add_time
 import com.emanuel5014.trainable.sharedui.resources.timer_subtract_time
 import com.emanuel5014.trainable.ui.components.motion.RollingText
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.benchFold
 import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
 import com.emanuel5014.trainable.ui.redesign.TimerRing
 import com.emanuel5014.trainable.ui.redesign.openRing
@@ -68,12 +71,13 @@ fun RestTimerSection(
     /** How open the bottom hub is (1 open, 0 thin strip). */
     expansion: () -> Float = { 1f }
 ) {
+    if (inRoomyColumn || benchFold != null && LocalHubColumn.current) return RestColumn(remainingSeconds, totalRestSeconds, title, detail, colors, modifier)
     val e = expansion()
     // The words grow only as the button makes room for them: they would go on two lines for a moment
     val roomy = HubMotion.eased(e, 0.3f, 0.65f)
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(lerp(10.dp, 20.dp, e))) {
         RestRing(timeGone(remainingSeconds, totalRestSeconds), lerp(56.dp, RestRingSize, e), colors) {
-            if (colors.material) RingClock(remainingSeconds, totalRestSeconds, lerp(15f, 30f, e), colors, expansion)
+            if (colors.material) RingClock(remainingSeconds, totalRestSeconds, lerp(15f, 30f, e), colors, expansion = expansion)
             else RestClock(remainingSeconds, totalRestSeconds, colors, expansion)
         }
         Column(Modifier.weight(1f)) {
@@ -98,6 +102,35 @@ fun RestTimerSection(
     }
 }
 
+private val ColumnRing = 208.dp
+
+/** The ring as large as [size], with the time in it as large as it lets it be. */
+@Composable
+internal fun LargeRestRing(remainingSeconds: Int, totalRestSeconds: Int, size: Dp, colors: RedesignColors, modifier: Modifier = Modifier) {
+    val grow = size / ColumnRing * 1.6f
+    RestRing(timeGone(remainingSeconds, totalRestSeconds), size, colors, modifier) {
+        if (colors.material) RingClock(remainingSeconds, totalRestSeconds, 30f * grow, colors, grow = grow)
+        else RestClock(remainingSeconds, totalRestSeconds, colors, { 1f }, grow = grow)
+    }
+}
+
+/** The rest in a hub with a column of its own: the ring large in the middle, what comes next under it. */
+@Composable
+private fun RestColumn(remainingSeconds: Int, totalRestSeconds: Int, title: String?, detail: String?, colors: RedesignColors, modifier: Modifier) = Column(
+    modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)
+) {
+    // On a bench it is over the fold, where it is seen from afar
+    if (benchFold == null) LargeRestRing(remainingSeconds, totalRestSeconds, ColumnRing, colors, Modifier.padding(bottom = 10.dp))
+    if (title != null) Text(
+        title, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight(650), color = colors.on, textAlign = TextAlign.Center,
+        maxLines = 2, overflow = TextOverflow.Ellipsis
+    )
+    if (detail != null) Text(
+        detail, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant, textAlign = TextAlign.Center,
+        maxLines = 2, overflow = TextOverflow.Ellipsis
+    )
+}
+
 /** The button that skips the rest, between the two that move it. */
 @Composable
 internal fun restAction(steps: TimerSteps, colors: RedesignColors, onSkip: () -> Unit) = HubAction(
@@ -113,7 +146,7 @@ internal fun timeGone(remainingSeconds: Int, totalSeconds: Int): Float =
 
 /** The time left in the middle of its ring, over the whole time. */
 @Composable
-internal fun RingClock(seconds: Int, total: Int, size: Float, colors: RedesignColors, expansion: () -> Float = { 1f }) {
+internal fun RingClock(seconds: Int, total: Int, size: Float, colors: RedesignColors, grow: Float = 1f, expansion: () -> Float = { 1f }) {
     val time = workoutTime(seconds / 60, seconds % 60)
     val spoken = stringResource(Res.string.rest_timer_remaining, time)
     // Inside a ring the text cannot grow with the text size of the phone
@@ -127,9 +160,12 @@ internal fun RingClock(seconds: Int, total: Int, size: Float, colors: RedesignCo
             // A digit that went its whole height would cross the ring
             travel = 0.35f
         )
-        WholeTime(total, scale, colors, expansion)
+        WholeTime(total, scale / wholeGrow(grow), colors, expansion)
     }
 }
+
+/** The whole time is told in a small text: it needs less than the ring to be read. */
+private fun wholeGrow(grow: Float): Float = 1f + (grow - 1f) * 0.5f
 
 /** "of 2:00" under the time left. */
 @Composable
@@ -142,7 +178,7 @@ private fun WholeTime(total: Int, scale: Float, colors: RedesignColors, expansio
 
 /** The time left of a rest in Ritmo: what counts is big, the minutes first and the seconds in the last one; one small text on the strip. */
 @Composable
-private fun RestClock(seconds: Int, total: Int, colors: RedesignColors, expansion: () -> Float) {
+private fun RestClock(seconds: Int, total: Int, colors: RedesignColors, expansion: () -> Float, grow: Float = 1f) {
     val time = workoutTime(seconds / 60, seconds % 60)
     val spoken = stringResource(Res.string.rest_timer_remaining, time)
     val scale = LocalDensity.current.fontScale
@@ -158,15 +194,15 @@ private fun RestClock(seconds: Int, total: Int, colors: RedesignColors, expansio
             Row {
                 RollingText(
                     time.substringBeforeLast(':'), Modifier.alignByBaseline(), color = if (minutes) colors.on else colors.onVariant,
-                    style = style(if (minutes) 34f else 17f, 350), travel = 0.35f
+                    style = style((if (minutes) 34f else 17f) * grow, 350), travel = 0.35f
                 )
-                Text(":", Modifier.alignByBaseline(), color = colors.onVariant, style = style(17f, 350))
+                Text(":", Modifier.alignByBaseline(), color = colors.onVariant, style = style(17f * grow, 350))
                 RollingText(
                     time.substringAfterLast(':'), Modifier.alignByBaseline(), color = if (minutes) colors.onVariant else colors.on,
-                    style = style(if (minutes) 17f else 34f, 350), travel = 0.35f
+                    style = style((if (minutes) 17f else 34f) * grow, 350), travel = 0.35f
                 )
             }
-            WholeTime(total, scale, colors, expansion)
+            WholeTime(total, scale / wholeGrow(grow), colors, expansion)
         }
     }
 }

@@ -1,5 +1,8 @@
 package com.emanuel5014.trainable.ui.screens.history
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.ColumnScope
+import com.emanuel5014.trainable.ui.redesign.RedesignPanel
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -151,12 +154,14 @@ internal fun WorkoutDetailSheet(
     /** Saves the workout as a routine; null when it already belongs to one (only quick workouts offer it). */
     onSaveAsRoutine: (() -> Unit)? = null,
     /** Marks the workout as a deload or back; null hides the switch (a workout still running). */
-    onSetDeload: ((Boolean) -> Unit)? = null
+    onSetDeload: ((Boolean) -> Unit)? = null,
+    /** Beside the list, on a wide window, instead of in a sheet: where it goes and what it is made of over a drawing. */
+    panel: WorkoutPanel? = null
 ) {
     val session = sessionDetails.session
     val summary = remember(sessionDetails) { historyRowSummary(sessionDetails) }
     val workout = remember(sessionDetails) { historyWorkoutItems(sessionDetails) }
-    // What leaves the sheet happens once it has slid away
+    // What leaves the sheet happens once it has slid away; the panel stays, and it happens at once
     var afterClose by remember { mutableStateOf<(() -> Unit)?>(null) }
     val footer: (@Composable RowScope.(close: () -> Unit) -> Unit)? = if (onRepeat == null && onShare == null) null else { close ->
         if (onRepeat != null) {
@@ -170,16 +175,7 @@ internal fun WorkoutDetailSheet(
         }
     }
 
-    RedesignSheet(
-        colors = colors,
-        onDismiss = {
-            onDismiss()
-            afterClose?.invoke()
-        },
-        header = { WorkoutSheetHeader(sessionDetails, planName, languageCode, summary.isCardioOnly, colors) },
-        footer = footer,
-        spacing = 16.dp
-    ) { close ->
+    val content: @Composable ColumnScope.(close: () -> Unit) -> Unit = { close ->
         fun leave(then: () -> Unit) {
             afterClose = then
             close()
@@ -269,7 +265,37 @@ internal fun WorkoutDetailSheet(
         }
         if (onSetDeload != null) DeloadSwitchCard(checked = session.isDeload, colors = colors, onCheckedChange = onSetDeload)
     }
+    val header: @Composable RowScope.() -> Unit = { WorkoutSheetHeader(sessionDetails, planName, languageCode, summary.isCardioOnly, colors) }
+    if (panel != null) {
+        val now = {
+            val then = afterClose
+            afterClose = null
+            then?.invoke()
+            Unit
+        }
+        RedesignPanel(
+            colors = colors,
+            body = panel.body,
+            modifier = panel.modifier,
+            header = header,
+            footer = footer?.let { buttons -> { buttons(now) } },
+            spacing = 16.dp
+        ) { content(now) }
+    } else RedesignSheet(
+        colors = colors,
+        onDismiss = {
+            onDismiss()
+            afterClose?.invoke()
+        },
+        header = { header() },
+        footer = footer,
+        spacing = 16.dp,
+        content = content
+    )
 }
+
+/** Where the opened workout goes when it is beside the list, and the colour of its panel over a drawing. */
+internal class WorkoutPanel(val modifier: Modifier, val body: Color)
 
 private val RowShape = RoundedCornerShape(28.dp)
 

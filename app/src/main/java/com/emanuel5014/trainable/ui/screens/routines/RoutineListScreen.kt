@@ -13,6 +13,8 @@ import com.emanuel5014.trainable.util.ShareUtils
 fun RoutineListScreen(
     onNavigateToDetail: (Int) -> Unit,
     onStartWorkout: (planId: Int, sessionId: Int?) -> Unit,
+    /** The same from the routine beside the list, with the week of it to train (null = its current one). */
+    onStartWeek: (planId: Int, sessionId: Int?, week: Int?) -> Unit,
     onGenerateReport: (List<Int>) -> Unit = {},
     onOpenHistory: () -> Unit = {},
     isVisible: Boolean = true,
@@ -28,7 +30,8 @@ fun RoutineListScreen(
         onStartWorkout = onStartWorkout,
         onGenerateReport = onGenerateReport,
         onOpenHistory = onOpenHistory,
-        isVisible = isVisible
+        isVisible = isVisible,
+        detail = { planId, pane -> RoutineDetailPane(planId, pane, onStartWeek) }
     )
 }
 

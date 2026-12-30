@@ -1,5 +1,12 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.hazeSource
+import com.emanuel5014.trainable.ui.redesign.rememberPageColumns
+import com.emanuel5014.trainable.ui.redesign.InLeftColumn
+import com.emanuel5014.trainable.ui.redesign.BesideTheList
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.emanuel5014.trainable.ui.redesign.pagePadding
 import com.emanuel5014.trainable.ui.redesign.pivotItem
 import com.emanuel5014.trainable.ui.redesign.pivotBackground
 import androidx.compose.animation.AnimatedContent
@@ -190,8 +197,11 @@ fun RoutineListContent(
     /** The grey title beside "Routines": the next tab. */
     onOpenHistory: () -> Unit,
     onGenerateReport: (List<Int>) -> Unit = {},
-    isVisible: Boolean = true
+    isVisible: Boolean = true,
+    /** The page of a routine, for a window wide enough to have it beside the list: a tap then opens it there. */
+    detail: (@Composable (planId: Int, pane: RoutinePane) -> Unit)? = null
 ) {
+    val columns = rememberPageColumns().takeIf { detail != null }
     val uiState by state.uiState.collectAsState()
     val weekCollapsed by state.weekCollapsed.collectAsState()
     val exportPrompt by state.exportPrompt.collectAsState()
@@ -275,13 +285,22 @@ fun RoutineListContent(
     val today = uiState.weekDays.firstOrNull { it.isToday }?.date?.dayOfWeek?.ordinal
     val hasWeek = !shownArchived && hasAssignedDays(plans) && weekCollapsed != null && uiState.weekDays.isNotEmpty()
 
+    // The routine beside the list: the one tapped, or the one of today, or the first
+    var chosenId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val openId = if (columns == null) null else (
+        plans.firstOrNull { it.plan.id == chosenId }
+            ?: plans.firstOrNull { !shownArchived && today != null && today in scheduledDayIndexes(it.plan.giorniSettimana) }
+            ?: sections.firstOrNull()?.plans?.firstOrNull()
+        )?.plan?.id
+    val openRoutine: (Int) -> Unit = { id -> if (columns != null) chosenId = id else onNavigateToDetail(id) }
+
     val week: @Composable (Modifier) -> Unit = { modifier ->
         RoutineWeek(
             plans = plans,
             days = uiState.weekDays,
             collapsed = weekCollapsed == true,
             onToggle = { state.setWeekCollapsed(weekCollapsed != true) },
-            onOpenPlan = onNavigateToDetail,
+            onOpenPlan = openRoutine,
             colors = colors,
             modifier = modifier
         )
@@ -368,10 +387,11 @@ fun RoutineListContent(
                         if (selecting) state.togglePlanSelection(plan.id)
                         else {
                             // The routine opens out of its row and closes back into it (PageGrowth)
-                            PageGrowth.launch(routineRowKey(plan.id), RoutineRowRadius, colors.cardHigh, colors.page, colors.material, closesBack = true)
-                            onNavigateToDetail(plan.id)
+                            if (columns == null) PageGrowth.launch(routineRowKey(plan.id), RoutineRowRadius, colors.cardHigh, colors.page, colors.material, closesBack = true)
+                            openRoutine(plan.id)
                         }
                     },
+                    isOpen = plan.id == openId && !busy,
                     onLongClick = {
                         if (!selecting) {
                             if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -435,6 +455,8 @@ fun RoutineListContent(
         }
     }
 
+    // What is behind the buttons of the routine beside the list
+    val behind = rememberHazeState()
     Scaffold(containerColor = Color.Transparent) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
         val previewBlur = previewBlur()
@@ -452,17 +474,16 @@ fun RoutineListContent(
                 background = look.background,
                 colors = colors,
                 photo = look.photo,
-                modifier = Modifier.fillMaxSize().pivotBackground().let { base -> look.cardGlass?.record(base) ?: base }
+                modifier = Modifier.fillMaxSize().then(if (columns != null) Modifier.hazeSource(behind) else Modifier).pivotBackground().let { base -> look.cardGlass?.record(base) ?: base }
             )
             CompositionLocalProvider(
                 LocalCardGlass provides look.cardGlass,
                 LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)
-            ) {
+            ) { InLeftColumn(columns) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = Redesign.Margin, end = Redesign.Margin,
+                    contentPadding = pagePadding(
                         top = top + Redesign.TopBarHeight + 12.dp,
                         bottom = paddingValues.calculateBottomPadding() + bottomClearance
                     )
@@ -556,33 +577,39 @@ fun RoutineListContent(
                             }
                         }
                     }
-                }
+                } }
             }
 
-            TopBarVeil(top = top, alpha = { bar.veil }, colors = colors)
-            RedesignText {
-                if (selecting) PageTopBar(selectedTitle, { bar.smallTitle }, colors, Modifier.padding(top = top)) {
-                    val red = MaterialTheme.colorScheme.error
-                    TopActions(
-                        buildList {
-                            // With swipes off this is the only place to archive or delete
-                            if (!swipeActionsEnabled) {
-                                add(
-                                    TopAction(
-                                        if (shownArchived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
-                                        stringResource(if (shownArchived) Res.string.unarchive else Res.string.archive)
-                                    ) { confirmBulkArchive = true }
-                                )
-                                add(TopAction(Icons.Rounded.Delete, stringResource(Res.string.delete), tint = red) { confirmBulkDelete = true })
-                            }
-                            add(TopAction(Icons.Rounded.CreateNewFolder, stringResource(Res.string.routine_group_action)) { grouping = true })
-                            add(TopAction(Icons.Rounded.Assessment, stringResource(Res.string.report)) { onGenerateReport(uiState.selectedPlanIds.toList()) })
-                            add(TopAction(Icons.Rounded.Close, stringResource(Res.string.close)) { state.clearSelection() })
-                        },
-                        colors
-                    )
-                } else if (reordering) PageTopBar(reorderTitle, { bar.smallTitle }, colors, Modifier.padding(top = top))
-                else SectionTopBar(title = title, titleAlpha = { bar.smallTitle }, colors = colors, modifier = Modifier.padding(top = top)) {}
+            InLeftColumn(columns) {
+                TopBarVeil(top = top, alpha = { bar.veil }, colors = colors)
+                RedesignText {
+                    if (selecting) PageTopBar(selectedTitle, { bar.smallTitle }, colors, Modifier.padding(top = top)) {
+                        val red = MaterialTheme.colorScheme.error
+                        TopActions(
+                            buildList {
+                                // With swipes off this is the only place to archive or delete
+                                if (!swipeActionsEnabled) {
+                                    add(
+                                        TopAction(
+                                            if (shownArchived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
+                                            stringResource(if (shownArchived) Res.string.unarchive else Res.string.archive)
+                                        ) { confirmBulkArchive = true }
+                                    )
+                                    add(TopAction(Icons.Rounded.Delete, stringResource(Res.string.delete), tint = red) { confirmBulkDelete = true })
+                                }
+                                add(TopAction(Icons.Rounded.CreateNewFolder, stringResource(Res.string.routine_group_action)) { grouping = true })
+                                add(TopAction(Icons.Rounded.Assessment, stringResource(Res.string.report)) { onGenerateReport(uiState.selectedPlanIds.toList()) })
+                                add(TopAction(Icons.Rounded.Close, stringResource(Res.string.close)) { state.clearSelection() })
+                            },
+                            colors
+                        )
+                    } else if (reordering) PageTopBar(reorderTitle, { bar.smallTitle }, colors, Modifier.padding(top = top))
+                    else SectionTopBar(title = title, titleAlpha = { bar.smallTitle }, colors = colors, modifier = Modifier.padding(top = top)) {}
+                }
+            }
+            if (columns != null && detail != null) {
+                val pane = remember(columns, look.cardGlass, behind) { RoutinePane(columns, look.cardGlass, behind) }
+                BesideTheList(openId) { id -> detail(id, pane) }
             }
         }
 
@@ -603,7 +630,7 @@ fun RoutineListContent(
                                 val open = uiState.unfinishedSessions.firstOrNull { it.session.planId == plan.id }
                                 if (open != null) sessionToResume = open else onStartWorkout(plan.id, null)
                             },
-                            edit = { onNavigateToDetail(plan.id) },
+                            edit = { openRoutine(plan.id) },
                             select = { state.togglePlanSelection(plan.id) },
                             reorder = if (sections.any { it.plans.size > 1 }) ({ reordering = true }) else null,
                             archive = { planToArchive = plan },

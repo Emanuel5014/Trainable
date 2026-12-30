@@ -27,6 +27,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import com.emanuel5014.trainable.ui.redesign.offTheFold
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
@@ -302,9 +305,13 @@ fun AiScanPreviewSheet(
         dismiss()
     }
 
+    val apart = offTheFold()
     ModalBottomSheet(
         onDismissRequest = dismiss,
-        modifier = Modifier.padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp),
+        modifier = Modifier.absolutePadding(
+            left = apart?.calculateLeftPadding(LayoutDirection.Ltr) ?: 0.dp,
+            top = maxOf(WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), apart?.calculateTopPadding() ?: 0.dp) + 8.dp
+        ),
         sheetState = sheetState,
         shape = UnevenRoundedRectangle(topStart = 44.dp, topEnd = 44.dp),
         containerColor = colors.sheet,

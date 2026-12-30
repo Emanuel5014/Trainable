@@ -178,7 +178,7 @@ fun SectionTopBar(
     onLogoTripleClick: (() -> Unit)? = null,
     actions: @Composable BoxScope.() -> Unit
 ) {
-    Box(modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(horizontal = Redesign.Margin)) {
+    Box(modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(pageSides()).padding(horizontal = Redesign.Margin)) {
         GradientLogo(
             colors = colors, onTripleClick = onLogoTripleClick, modifier = Modifier.align(Alignment.CenterStart).pivotLogo().splashTarget().then(logoModifier)
         )
@@ -212,7 +212,7 @@ fun PageTopBar(
     actions: @Composable () -> Unit = {}
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(horizontal = Redesign.Margin),
+        modifier = modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(pageSides()).padding(horizontal = Redesign.Margin),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -238,7 +238,7 @@ fun SelectionTopBar(
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit
 ) {
-    Box(modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(horizontal = Redesign.Margin)) {
+    Box(modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(pageSides()).padding(horizontal = Redesign.Margin)) {
         Text(
             text = pluralStringResource(Res.plurals.workouts_selected, count, count),
             fontSize = 22.sp,
@@ -266,6 +266,7 @@ fun TopBarVeil(top: Dp, alpha: () -> Float, colors: RedesignColors, fade: Dp = 2
     val cover = remember { "topbar-" + Random.nextInt() }
     Box(
         modifier = Modifier
+            .fillsHalf()
             .fillMaxWidth()
             .height(veil)
             .pivotStill(PivotMath.LEAVE)

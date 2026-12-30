@@ -208,9 +208,10 @@ fun CardioExerciseContent(
                     }
                 }
             },
+            clock = { scale -> if (!exerciseState.isCardioCompleted) CardioTime(exerciseState, state, clockSize * scale, colors) },
             under = {
                 if (exerciseState.isCardioCompleted) CardioTotals(exerciseState, colors)
-                else CardioTime(exerciseState, state, clockSize, colors) { ui.showCardioDoneSheet = true }
+                else CardioEnd(state) { ui.showCardioDoneSheet = true }
             }
         )
     }
@@ -237,14 +238,9 @@ private const val ToggleShare = 0.5f
 /** The time of the set to do now: the timer's while it is on it. */
 private fun WorkoutExerciseState.cardioSeconds(state: WorkoutState): Int = if (state.cardioOnTimer) state.cardioTimerSeconds else cardioElapsedSeconds
 
-/**
- * Under the ring: the time, what the timer is doing, and the button that marks the set done without it or, paused, that
- * stops it and saves. The button keeps its room while the time runs, so nothing moves when it starts or pauses.
- */
+/** Under the ring: the time, and what the timer is doing. */
 @Composable
-private fun CardioTime(
-    exercise: WorkoutExerciseState, state: WorkoutState, clockSize: Float, colors: RedesignColors, onEnd: () -> Unit
-) =
+private fun CardioTime(exercise: WorkoutExerciseState, state: WorkoutState, clockSize: Float, colors: RedesignColors) =
     Column(Modifier.fillMaxWidth().padding(horizontal = Redesign.Margin), horizontalAlignment = Alignment.CenterHorizontally) {
         val seconds = exercise.cardioSeconds(state)
         val ink by animateColorAsState(if (state.cardioTimerPaused) colors.onVariant else colors.on, tween(RedesignMotion.OPEN), label = "cardioClock")
@@ -259,17 +255,26 @@ private fun CardioTime(
                 }
             ), quiet, colors
         )
-        Box(Modifier.padding(top = 14.dp, bottom = 4.dp).height(48.dp), contentAlignment = Alignment.Center) {
-            Ending(!state.cardioOnTimer) {
-                SheetButton(stringResource(Res.string.cardio_mark_completed), colors, Modifier.widthIn(min = 220.dp), Icons.Rounded.Check, height = 48.dp, onClick = onEnd)
-            }
-            Ending(state.cardioTimerPaused) {
-                SheetButton(
-                    stringResource(Res.string.cardio_stop_save), colors, Modifier.widthIn(min = 220.dp), Icons.Rounded.Stop, danger = true, height = 48.dp, onClick = onEnd
-                )
-            }
+    }
+
+/**
+ * Under the time: the button that marks the set done without the timer or, paused, that stops it and saves. It keeps its
+ * room while the time runs, so nothing moves when it starts or pauses.
+ */
+@Composable
+private fun CardioEnd(state: WorkoutState, onEnd: () -> Unit) {
+    val colors = rememberRedesignColors()
+    Box(Modifier.padding(horizontal = Redesign.Margin).padding(top = 14.dp, bottom = 4.dp).height(48.dp), contentAlignment = Alignment.Center) {
+        Ending(!state.cardioOnTimer) {
+            SheetButton(stringResource(Res.string.cardio_mark_completed), colors, Modifier.widthIn(min = 220.dp), Icons.Rounded.Check, height = 48.dp, onClick = onEnd)
+        }
+        Ending(state.cardioTimerPaused) {
+            SheetButton(
+                stringResource(Res.string.cardio_stop_save), colors, Modifier.widthIn(min = 220.dp), Icons.Rounded.Stop, danger = true, height = 48.dp, onClick = onEnd
+            )
         }
     }
+}
 
 @Composable
 private fun Ending(visible: Boolean, content: @Composable () -> Unit) = AnimatedVisibility(

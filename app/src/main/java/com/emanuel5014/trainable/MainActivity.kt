@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable
 
+import androidx.compose.foundation.layout.padding
+import com.emanuel5014.trainable.ui.redesign.barSides
 import com.emanuel5014.trainable.ui.theme.GlassCanBlur
 import com.emanuel5014.trainable.ui.redesign.LocalFrost
 import com.emanuel5014.trainable.data.model.ScreenBackground
@@ -253,7 +255,7 @@ class MainActivity : FragmentActivity() {
                 GuideController(userPreferencesRepository, workoutRepository.guideFacts, lifecycleScope)
             }
 
-            GymTrackingTheme(theme = themeSettings, darkTheme = isDark) {
+            GymTrackingTheme(theme = themeSettings, darkTheme = isDark) { com.emanuel5014.trainable.ui.redesign.WithFold {
               CompositionLocalProvider(
                   LocalGuide provides guide,
                   LocalScreenBackground provides screenBackground,
@@ -378,7 +380,9 @@ class MainActivity : FragmentActivity() {
                         }
                         AnimatedVisibility(
                             visible = showBottomBar,
-                            modifier = Modifier.align(Alignment.BottomCenter).guideCover("navbar"),
+                            // The others see to it themselves: the classic bar goes from side to side, the expressive one has a menu over the page
+                            modifier = Modifier.align(Alignment.BottomCenter).guideCover("navbar")
+                                .then(if (navBarStyle == NavBarStyle.Floating) Modifier.padding(barSides()) else Modifier),
                             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
                         ) {
@@ -485,7 +489,7 @@ class MainActivity : FragmentActivity() {
                     }
                 }
               }
-            }
+            } }
         }
     }
 

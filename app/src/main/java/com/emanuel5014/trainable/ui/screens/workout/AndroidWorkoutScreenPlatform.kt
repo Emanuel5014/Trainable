@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import com.emanuel5014.trainable.R
@@ -30,7 +31,7 @@ object AndroidWorkoutScreenPlatform : WorkoutScreenPlatform {
     @Composable
     override fun ClearBottomBar(dark: Boolean) {
         val window = (LocalContext.current as? Activity)?.window ?: return
-        DisposableEffect(window, dark) {
+        DisposableEffect(window, dark, LocalConfiguration.current) {
             val bars = WindowCompat.getInsetsController(window, window.decorView)
             val lightBefore = bars.isAppearanceLightNavigationBars
             bars.isAppearanceLightNavigationBars = !dark

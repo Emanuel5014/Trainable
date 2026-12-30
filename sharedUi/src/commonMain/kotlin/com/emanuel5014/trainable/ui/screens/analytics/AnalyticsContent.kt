@@ -1,10 +1,28 @@
 package com.emanuel5014.trainable.ui.screens.analytics
 
+import com.emanuel5014.trainable.ui.redesign.rememberPageColumns
+import com.emanuel5014.trainable.ui.redesign.InRightColumn
+import com.emanuel5014.trainable.ui.redesign.InLeftColumn
+import com.emanuel5014.trainable.ui.redesign.GridPage
+import com.emanuel5014.trainable.ui.redesign.GridColumn
+import com.emanuel5014.trainable.ui.redesign.CardGridState
+import com.emanuel5014.trainable.ui.redesign.CardGrid
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Column
+import com.emanuel5014.trainable.ui.redesign.pagePadding
 import androidx.compose.ui.graphics.Color
 import com.emanuel5014.trainable.ui.redesign.pivotItem
 import com.emanuel5014.trainable.ui.redesign.pivotBackground
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -106,6 +124,13 @@ fun AnalyticsContent(
         hapticEnabled = hapticEnabled,
         onCommit = { newOrder -> state.reorderWidgets(newOrder.filterIsInstance<String>()) }
     )
+    // On a wide window the charts are in two columns, in a page that is not a list: each as tall as it needs
+    val columns = rememberPageColumns()
+    val wide = columns != null
+    val scroll = rememberScrollState()
+    val grid = remember { CardGridState<String>() }
+    var headHeight by remember { mutableIntStateOf(0) }
+    val isDragging = reorder.isDragging || grid.isDragging
     val showOneRepMaxes = LocalAdvancedProgramming.current
     val isEmpty = uiState.widgets.isEmpty() && !uiState.showProgressCards
     val keys by rememberUpdatedState(analyticsListKeys(showOneRepMaxes, uiState.showProgressCards, uiState.widgets.map { it.id }))
@@ -113,13 +138,20 @@ fun AnalyticsContent(
     val look = rememberSectionLook(background)
     val colors = look.colors
     val density = LocalDensity.current
-    val bar = remember(density, listState) {
+    val bar = remember(density, listState, wide) {
         TopBarProgress {
-            if (listState.firstVisibleItemIndex > 0) 1000f else with(density) { listState.firstVisibleItemScrollOffset.toDp().value }
+            if (wide) with(density) { scroll.value.toDp().value }
+            else if (listState.firstVisibleItemIndex > 0) 1000f else with(density) { listState.firstVisibleItemScrollOffset.toDp().value }
         }
     }
     // A part scrolled to stops under the top bar rather than behind it: the list's own top padding sees to that
-    val scrollTo: suspend (String) -> Unit = { key -> keys.indexOf(key).takeIf { it >= 0 }?.let { listState.animateScrollToItem(it) } }
+    val scrollTo: suspend (String) -> Unit = { key ->
+        if (wide) {
+            // A chart just added has no place yet
+            repeat(2) { withFrameNanos { } }
+            scroll.animateScrollTo(grid.topOf(key)?.let { headHeight + it } ?: 0)
+        } else keys.indexOf(key).takeIf { it >= 0 }?.let { listState.animateScrollToItem(it) }
+    }
 
     // Widget count when an add was requested; the list scrolls to the newest widget only if it grew
     var sizeAtAdd by remember { mutableStateOf<Int?>(null) }
@@ -137,8 +169,8 @@ fun AnalyticsContent(
     }
 
     // Hide the navbar and lock the tab pager while a chart is being dragged
-    DisposableEffect(reorder.isDragging) {
-        if (reorder.isDragging) {
+    DisposableEffect(isDragging) {
+        if (isDragging) {
             BottomBarManager.isVisibleOverride = false
             BottomBarManager.swipeLocked = true
         }
@@ -151,6 +183,61 @@ fun AnalyticsContent(
 
     val title = stringResource(Res.string.tab_analytics)
     val side = Modifier.padding(horizontal = Redesign.Margin)
+
+    // The parts of the page, the same in one column and in two
+    val header: @Composable () -> Unit = {
+        SectionHeader(
+            eyebrow = stringResource(Res.string.analytics_subtitle),
+            title = title,
+            next = stringResource(Res.string.nav_settings),
+            onNext = onOpenSettings,
+            colors = colors,
+            bar = bar,
+            modifier = side.padding(bottom = 16.dp)
+        )
+    }
+    val empty: @Composable () -> Unit = {
+        // Nothing while the saved charts are still being read
+        if (!uiState.isLoading) RedesignCard(body = colors.cardMid, modifier = Modifier.pivotItem().then(side).fillMaxWidth()) {
+            CardNote(stringResource(Res.string.charts_empty), colors)
+            SheetButton(newChart, look.solid, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add) {
+                galleryFromBar = false
+                showGallery = true
+            }
+        }
+    }
+    val records: @Composable (place: Modifier, room: Modifier) -> Unit = { place, room ->
+        RecordsSection(
+            exercises = uiState.personalBests.filter { it.exerciseId in uiState.selectedExerciseIds },
+            weightUnit = weightUnit,
+            colors = colors,
+            onEdit = { pickRecords = true },
+            onRemove = state::toggleProgressCards,
+            modifier = place.pivotItem().then(room)
+        )
+    }
+    val chart: @Composable (AnalyticsWidget, Boolean) -> Unit = { widget, held ->
+        val remove = { state.removeWidget(widget.id) }
+        when (widget) {
+            is AnalyticsWidget.BodyWeight ->
+                BodyWeightCard(widget, weightUnit, colors, held, { logWeight = true }, remove, state::updateBodyWeightChart)
+            is AnalyticsWidget.Calendar -> CalendarCard(widget.workoutDates, weekStart, colors, held, remove)
+            is AnalyticsWidget.Exercise -> ExerciseChartCard(
+                widget = widget, weightUnit = weightUnit,
+                equipmentOptions = remember(equipment, widget.exerciseId) { equipment.filter { it.exerciseId == widget.exerciseId } },
+                colors = colors, held = held, onRemove = remove,
+                onPeriodChange = { state.updateExerciseChart(widget.id, it) },
+                onEquipmentChange = { state.updateExerciseChartEquipment(widget.id, it) }
+            )
+            is AnalyticsWidget.Volume -> VolumeChartCard(
+                widget, weightUnit, colors, held, onEdit = { editRoutineId = widget.id }, onRemove = remove,
+                onPeriodChange = { state.updateVolumeChart(widget.id, widget.planId, it) }
+            )
+            is AnalyticsWidget.CategoryVolume -> MusclesChartCard(widget, colors, held, remove, state::updateCategoryVolumeChart)
+            is AnalyticsWidget.TimePeriodComparison ->
+                ComparisonCard(widget, weightUnit, colors, held, remove, state::updateTimePeriodComparison)
+        }
+    }
 
     Scaffold(containerColor = Color.Transparent) { paddingValues ->
         val top = paddingValues.calculateTopPadding()
@@ -165,83 +252,80 @@ fun AnalyticsContent(
                 LocalCardGlass provides look.cardGlass,
                 LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)
             ) {
+                if (columns != null) {
+                    var area by remember { mutableStateOf<LayoutCoordinates?>(null) }
+                    val bottom = paddingValues.calculateBottomPadding() + bottomClearance
+                    Column(
+                        Modifier.fillMaxSize().onGloballyPositioned { area = it }.verticalScroll(scroll, enabled = !grid.isDragging)
+                            .padding(top = top + Redesign.TopBarHeight + 12.dp, bottom = bottom)
+                    ) {
+                        Box(Modifier.fillMaxWidth().onSizeChanged { headHeight = it.height }, contentAlignment = Alignment.BottomStart) {
+                            InLeftColumn(columns) { header() }
+                            if (showOneRepMaxes) InRightColumn(columns) { oneRepMaxesEntry(Modifier.pivotItem().then(side).padding(bottom = 16.dp)) }
+                        }
+                        if (isEmpty) InLeftColumn(columns) { empty() }
+                        else {
+                            val direction = LocalLayoutDirection.current
+                            val byId = uiState.widgets.associateBy { it.id }
+                            CardGrid(
+                                cards = uiState.widgets.map { it.id },
+                                onMove = state::reorderWidgets,
+                                state = grid,
+                                gap = Redesign.Gap,
+                                hapticEnabled = hapticEnabled,
+                                page = remember(scroll, top) { GridPage(scroll, top = top + Redesign.TopBarHeight + 72.dp, bottom = 72.dp) { area } },
+                                columns = { width ->
+                                    listOf(columns.left, columns.right).map { column ->
+                                        val left = (column.calculateLeftPadding(direction) + Redesign.Margin).roundToPx()
+                                        val right = (column.calculateRightPadding(direction) + Redesign.Margin).roundToPx()
+                                        GridColumn(left, (width - left - right).coerceAtLeast(0))
+                                    }
+                                },
+                                // Its row runs to the edges of the column, over the margins
+                                first = if (uiState.showProgressCards) ({ records(Modifier.overMargins(), Modifier) }) else null
+                            ) { id, place ->
+                                Box(place.pivotItem()) { byId[id]?.let { chart(it, grid.drag.held == id) } }
+                            }
+                        }
+                    }
+                }
                 // Items below are emitted in exactly analyticsListKeys(...) order (scroll-to relies on it)
-                LazyColumn(
+                else LazyColumn(
                     state = listState,
                     userScrollEnabled = !reorder.isDragging,
                     modifier = Modifier.fillMaxSize().reorderGestures(reorder),
-                    contentPadding = PaddingValues(
+                    contentPadding = pagePadding(
+                        margin = 0.dp,
                         top = top + Redesign.TopBarHeight + 12.dp,
                         bottom = paddingValues.calculateBottomPadding() + bottomClearance
                     )
                 ) {
                     item(key = KEY_HEADER) {
-                        SectionHeader(
-                            eyebrow = stringResource(Res.string.analytics_subtitle),
-                            title = title,
-                            next = stringResource(Res.string.nav_settings),
-                            onNext = onOpenSettings,
-                            colors = colors,
-                            bar = bar,
-                            modifier = side.padding(bottom = 16.dp)
-                        )
+                        header()
                     }
                     // The charts keep half of the gap above themselves
                     if (showOneRepMaxes) item(key = KEY_ONE_REP_MAXES) { oneRepMaxesEntry(Modifier.pivotItem().then(side).padding(bottom = if (isEmpty) 16.dp else 8.dp)) }
                     if (isEmpty) item(key = KEY_EMPTY) {
-                        // Nothing while the saved charts are still being read
-                        if (!uiState.isLoading) RedesignCard(body = colors.cardMid, modifier = Modifier.pivotItem().then(side).fillMaxWidth()) {
-                            CardNote(stringResource(Res.string.charts_empty), colors)
-                            SheetButton(newChart, look.solid, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add) {
-                                galleryFromBar = false
-                                showGallery = true
-                            }
-                        }
+                        empty()
                     }
                     if (uiState.showProgressCards) item(key = KEY_PROGRESS_CARDS) {
-                        RecordsSection(
-                            exercises = uiState.personalBests.filter { it.exerciseId in uiState.selectedExerciseIds },
-                            weightUnit = weightUnit,
-                            colors = colors,
-                            onEdit = { pickRecords = true },
-                            onRemove = state::toggleProgressCards,
-                            modifier = Modifier.pivotItem().padding(top = 4.dp, bottom = 8.dp)
-                        )
+                        records(Modifier, Modifier.padding(top = 4.dp, bottom = 8.dp))
                     }
                     items(reorder.ordered(uiState.widgets) { it.id }, key = { it.id }) { widget ->
                         val held = reorder.isDragged(widget.id) || reorder.isSettling(widget.id)
-                        val remove = { state.removeWidget(widget.id) }
                         Box(
                             Modifier.pivotItem().then(reorderableItem(
                                 state = reorder, key = widget.id, shape = RoundedCornerShape(Redesign.CardRadius),
                                 ghostInsetX = Redesign.Margin, ghostInsetY = 8.dp
                             ).then(side).padding(vertical = 8.dp))
                         ) {
-                            when (widget) {
-                                is AnalyticsWidget.BodyWeight ->
-                                    BodyWeightCard(widget, weightUnit, colors, held, { logWeight = true }, remove, state::updateBodyWeightChart)
-                                is AnalyticsWidget.Calendar -> CalendarCard(widget.workoutDates, weekStart, colors, held, remove)
-                                is AnalyticsWidget.Exercise -> ExerciseChartCard(
-                                    widget = widget, weightUnit = weightUnit,
-                                    equipmentOptions = remember(equipment, widget.exerciseId) { equipment.filter { it.exerciseId == widget.exerciseId } },
-                                    colors = colors, held = held, onRemove = remove,
-                                    onPeriodChange = { state.updateExerciseChart(widget.id, it) },
-                                    onEquipmentChange = { state.updateExerciseChartEquipment(widget.id, it) }
-                                )
-                                is AnalyticsWidget.Volume -> VolumeChartCard(
-                                    widget, weightUnit, colors, held, onEdit = { editRoutineId = widget.id }, onRemove = remove,
-                                    onPeriodChange = { state.updateVolumeChart(widget.id, widget.planId, it) }
-                                )
-                                is AnalyticsWidget.CategoryVolume -> MusclesChartCard(widget, colors, held, remove, state::updateCategoryVolumeChart)
-                                is AnalyticsWidget.TimePeriodComparison ->
-                                    ComparisonCard(widget, weightUnit, colors, held, remove, state::updateTimePeriodComparison)
-                            }
+                            chart(widget, held)
                         }
                     }
                 }
 
                 TopBarVeil(top, { bar.veil }, colors)
-                SectionTopBar(title, { bar.smallTitle }, colors, Modifier.padding(top = top)) {}
+                InLeftColumn(columns) { SectionTopBar(title, { bar.smallTitle }, colors, Modifier.padding(top = top)) {} }
             }
         }
     }
@@ -323,4 +407,11 @@ fun AnalyticsContent(
             onConfirm = { plan, range -> state.updateVolumeChart(widget.id, plan, range) }
         )
     }
+}
+
+/** As wide as the column with its margins, where the column keeps them for what is in it. */
+private fun Modifier.overMargins(): Modifier = layout { measurable, constraints ->
+    val margin = Redesign.Margin.roundToPx()
+    val wide = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * margin, maxWidth = constraints.maxWidth + 2 * margin))
+    layout(constraints.maxWidth, wide.height) { wide.place(-margin, 0) }
 }

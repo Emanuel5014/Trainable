@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.redesign.PageColumns
+import com.emanuel5014.trainable.ui.redesign.pageSides
 import com.emanuel5014.trainable.ui.redesign.TopActions
 import com.emanuel5014.trainable.ui.redesign.TopAction
 import androidx.compose.ui.semantics.contentDescription
@@ -102,13 +104,30 @@ fun WorkoutTopBar(
     onClose: () -> Unit,
     onNavigateToRoutine: (Int) -> Unit,
     onSetDeload: (Boolean) -> Unit = {},
-    onSelectExercise: (Int) -> Unit = {}
+    onSelectExercise: (Int) -> Unit = {},
+    /** In two columns the way out and the clock are over the sets, with what follows; the [tools] of the exercise and the actions over the hub. */
+    columns: PageColumns? = null,
+    tools: @Composable () -> Unit = {}
 ) {
     val colors = rememberRedesignColors()
     val fractions = remember(state.exercises) { ExerciseProgress.fractions(state.exercises) }
     RedesignText {
-        Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 7.dp)) {
-            BarRow(
+        val bar = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
+        if (columns != null) Row(
+            bar.padding(columns.right).padding(top = 7.dp).height(Redesign.TopBarHeight).padding(horizontal = Redesign.Margin),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+        ) {
+            tools()
+            WorkoutActions(state, ui, colors, Modifier)
+        }
+        Column(bar.padding(columns?.left ?: pageSides()).padding(top = 7.dp)) {
+            if (columns != null) Row(
+                Modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(horizontal = Redesign.Margin),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+            ) {
+                ThemedCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.close_workout), colors, onClick = onClose)
+                state.sessionStartTime?.let { WorkoutClock(it, state, colors) }
+            } else BarRow(
                 Modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(horizontal = Redesign.Margin),
                 start = { ThemedCircleButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.close_workout), colors, onClick = onClose) },
                 middle = { state.sessionStartTime?.let { WorkoutClock(it, state, colors) } },

@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.ui.redesign.pageSides
+import com.emanuel5014.trainable.ui.redesign.pagePadding
 import com.emanuel5014.trainable.ui.components.FloatingButtonRoom
 import com.emanuel5014.trainable.ui.components.floatingButtonBottom
 import androidx.compose.animation.AnimatedVisibility
@@ -14,7 +16,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -117,7 +118,7 @@ fun QuickWorkoutStart(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Redesign.Margin, end = Redesign.Margin, top = 4.dp, bottom = floatingButtonBottom() + FloatingButtonRoom)
+            contentPadding = pagePadding(top = 4.dp, bottom = floatingButtonBottom() + FloatingButtonRoom)
         ) {
             // Nothing until the past workouts are read, so the title does not change under the lifter
             if (workouts != null) item(key = "header") {
@@ -156,7 +157,7 @@ fun QuickWorkoutStart(
             containerColor = colors.action,
             contentColor = colors.onAction,
             shape = CircleShape,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = floatingButtonBottom())
+            modifier = Modifier.align(Alignment.BottomEnd).padding(pageSides()).padding(end = 20.dp, bottom = floatingButtonBottom())
         )
     }
 }

@@ -60,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -95,6 +96,7 @@ import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.ShrinkToFit
 import com.emanuel5014.trainable.ui.redesign.SmallBadge
+import com.emanuel5014.trainable.ui.redesign.benchFold
 import com.emanuel5014.trainable.ui.redesign.peek
 import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
@@ -131,10 +133,12 @@ fun ExerciseHeader(
     pickMedia: (Int) -> Unit,
     prescriptionLabels: PrescriptionLabels,
     onOpenDetail: (Int) -> Unit,
-    collapse: HeaderCollapseState
+    collapse: HeaderCollapseState,
+    /** Whether the tools of the exercise are here: in two columns they are over the other one. */
+    withTools: Boolean = true
 ) {
     // Both are composed only while they can be seen: the tools of the one that is gone cannot be tapped
-    val showExpanded by remember(collapse) { derivedStateOf { collapse.fraction < 0.99f } }
+    val showExpanded by remember(collapse) { derivedStateOf { collapse.fraction < 0.99f || !collapse.measured } }
     val showCompact by remember(collapse) { derivedStateOf { collapse.fraction > 0.01f } }
     // The machine setup of the exercise (issue #67): null when it has none or the setting hides it
     val setupNotes by viewModel.exerciseSetupNotes.collectAsState()
@@ -150,13 +154,13 @@ fun ExerciseHeader(
                 Box(Modifier.layoutId(EXPANDED_ID).graphicsLayer { alpha = HeaderCollapse.expandedAlpha(collapse.fraction) }) {
                     ExpandedHeader(
                         targetExState, targetIndex, state, ui, viewModel, languageCode, exerciseMedia,
-                        largeMediaVisible, pickMedia, prescriptionLabels, onOpenDetail, setupNote
+                        largeMediaVisible, pickMedia, prescriptionLabels, onOpenDetail, setupNote, withTools
                     )
                 }
             }
             if (showCompact) {
                 Box(Modifier.layoutId(COMPACT_ID).turning(0).graphicsLayer { alpha = HeaderCollapse.compactAlpha(collapse.fraction) }) {
-                    CompactHeader(targetExState, targetIndex, state, ui, viewModel, languageCode, onOpenDetail, setupNote)
+                    CompactHeader(targetExState, targetIndex, state, ui, viewModel, languageCode, onOpenDetail, setupNote, withTools)
                 }
             }
         }
@@ -233,7 +237,8 @@ private fun ExpandedHeader(
     pickMedia: (Int) -> Unit,
     prescriptionLabels: PrescriptionLabels,
     onOpenDetail: (Int) -> Unit,
-    setupNote: String?
+    setupNote: String?,
+    withTools: Boolean
 ) {
     val colors = rememberRedesignColors()
     val toolsOnOwnRow = HeaderLayout.toolsOnOwnRow(
@@ -261,7 +266,13 @@ private fun ExpandedHeader(
             ExerciseName(name, next, colors, Modifier.fillMaxWidth()) { viewModel.nextExercise() }
         }
         Column(Modifier.fillMaxWidth().turning(1).padding(end = Redesign.Margin), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (toolsOnOwnRow) {
+            // Without the tools beside it the plan has room for the badges
+            if (!withTools) FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically
+            ) {
+                Plan(targetExState, languageCode, colors, Modifier, kindWidth = 240.dp)
+                HeaderBadges(targetExState, targetIndex, state, ui, prescriptionLabels, colors)
+            } else if (toolsOnOwnRow) {
                 Plan(targetExState, languageCode, colors, Modifier.fillMaxWidth())
                 ExerciseTools(targetExState, targetIndex, state, ui, viewModel, onOpenDetail)
             } else Row(
@@ -272,7 +283,7 @@ private fun ExpandedHeader(
                 Plan(targetExState, languageCode, colors, Modifier.weight(1f))
                 ExerciseTools(targetExState, targetIndex, state, ui, viewModel, onOpenDetail)
             }
-            HeaderBadges(targetExState, targetIndex, state, ui, prescriptionLabels, colors)
+            if (withTools) HeaderBadges(targetExState, targetIndex, state, ui, prescriptionLabels, colors)
 
             // Which cable or machine (its weights are kept apart), then how it is set up (issue #67)
             val allEquipment by viewModel.equipment.collectAsState()
@@ -324,7 +335,8 @@ private fun CompactHeader(
     viewModel: WorkoutModel,
     languageCode: String,
     onOpenDetail: (Int) -> Unit,
-    setupNote: String?
+    setupNote: String?,
+    withTools: Boolean
 ) {
     val colors = rememberRedesignColors()
     val name = ExerciseTranslations.translate(targetExState.exercise.nome, languageCode)
@@ -338,8 +350,9 @@ private fun CompactHeader(
                 name, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.ExtraBold, color = colors.on, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
             )
-            if (targetExState.isAdvanced) state.programWeek?.let { SmallBadge(stringResource(Res.string.week_short, it), colors, strong = true) }
-            ExerciseTools(targetExState, targetIndex, state, ui, viewModel, onOpenDetail)
+            // Beside the rest of a phone on a bench the row is half as wide: the name comes first
+            if (targetExState.isAdvanced && (benchFold == null || state.remainingRestSeconds <= 0)) state.programWeek?.let { SmallBadge(stringResource(Res.string.week_short, it), colors, strong = true) }
+            if (withTools) ExerciseTools(targetExState, targetIndex, state, ui, viewModel, onOpenDetail)
         }
         // The setup stays readable once the header is collapsed, on one line
         if (setupNote != null) ExerciseSetupLine(
@@ -352,7 +365,7 @@ private fun CompactHeader(
 
 /** How much the exercise asks for, large, then its muscle and type of equipment. */
 @Composable
-private fun Plan(targetExState: WorkoutExerciseState, languageCode: String, colors: RedesignColors, modifier: Modifier) {
+private fun Plan(targetExState: WorkoutExerciseState, languageCode: String, colors: RedesignColors, modifier: Modifier, kindWidth: Dp = KindWidth) {
     // An advanced exercise reads what the current week prescribes: the plan's own sets and reps targets are only kept
     // in step with the first week
     val weekTargets = if (targetExState.isAdvanced) PrescriptionExpander.legacyTargets(targetExState.blocks) else null
@@ -374,14 +387,14 @@ private fun Plan(targetExState: WorkoutExerciseState, languageCode: String, colo
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
         // A long plan ("5 × 8-6-4-6-8") does not fit beside the muscle even at its smallest: it takes the whole width, over it
-        val beside = amount == null || remember(amount, kind, constraints.maxWidth, amountStyle, kindStyle, density) {
+        val beside = amount == null || remember(amount, kind, kindWidth, constraints.maxWidth, amountStyle, kindStyle, density) {
             fun width(text: String, style: TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
-            with(density) { width(amount, amountStyle.copy(fontSize = PlanSmallest)) + PlanGap.roundToPx() + minOf(width(kind, kindStyle), KindWidth.roundToPx()) <= constraints.maxWidth }
+            with(density) { width(amount, amountStyle.copy(fontSize = PlanSmallest)) + PlanGap.roundToPx() + minOf(width(kind, kindStyle), kindWidth.roundToPx()) <= constraints.maxWidth }
         }
         if (beside) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PlanGap)) {
             if (amount != null) PlanAmount(amount, amountStyle, Modifier.weight(1f, fill = false))
             // The muscle over the equipment when they do not fit side by side
-            Text(kind, Modifier.widthIn(max = KindWidth), style = kindStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(kind, Modifier.widthIn(max = kindWidth), style = kindStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
         } else Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             PlanAmount(amount.orEmpty(), amountStyle, Modifier)
             Text(kind, style = kindStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)

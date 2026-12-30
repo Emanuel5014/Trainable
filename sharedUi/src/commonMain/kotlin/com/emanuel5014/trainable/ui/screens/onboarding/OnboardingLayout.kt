@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.onboarding
 
+import com.emanuel5014.trainable.ui.redesign.windowSides
 import com.emanuel5014.trainable.ui.components.floatingButtonBottom
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +67,7 @@ internal fun OnboardingPage(
                 .imePadding()
                 .then(if (typing) Modifier else Modifier.fadesUnderButtons(bottom))
                 .verticalScroll(scroll)
+                .padding(windowSides())
                 .fillMaxWidth()
                 .wrapContentWidth()
                 .widthIn(max = SetupWidth)

@@ -1,5 +1,10 @@
 package com.emanuel5014.trainable.ui.screens.dashboard
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import com.emanuel5014.trainable.ui.redesign.InLeftColumn
+import com.emanuel5014.trainable.ui.redesign.InRightColumn
+import com.emanuel5014.trainable.ui.redesign.PageColumns
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -82,18 +87,11 @@ internal fun DashboardTopBar(
     expiryMillis: Long?,
     onLogoTripleClick: () -> Unit,
     onMembershipClick: () -> Unit,
+    /** The two columns of a wide window: the chip is then at the end of the right one. */
+    columns: PageColumns?,
     modifier: Modifier = Modifier
 ) {
-    SectionTopBar(
-        title = title,
-        titleAlpha = { titleAlpha },
-        colors = colors,
-        modifier = modifier,
-        onLogoTripleClick = onLogoTripleClick,
-        // The logo sits right above the first-steps card: its tip waits until that card is gone. It is part of the
-        // bar, which hides from the guide what scrolls under it
-        logoModifier = Modifier.guideAnchor(GuideTip.DashboardLogo, enabled = guideStepDone(FirstStep.Set) && !guideFirstStepsShown(), onCover = true)
-    ) {
+    val chip: @Composable (Modifier) -> Unit = { place ->
         MembershipChip(
             width = lerp(ChipWide, Redesign.TopControl, collapse),
             textAlpha = (1f - collapse * 2f).coerceIn(0f, 1f),
@@ -103,8 +101,21 @@ internal fun DashboardTopBar(
             avatarPhoto = avatarPhoto,
             expiryMillis = expiryMillis,
             onClick = onMembershipClick,
-            modifier = Modifier.align(Alignment.CenterEnd)
+            modifier = place
         )
+    }
+    InLeftColumn(columns) { SectionTopBar(
+        title = title,
+        titleAlpha = { titleAlpha },
+        colors = colors,
+        modifier = modifier,
+        onLogoTripleClick = onLogoTripleClick,
+        // The logo sits right above the first-steps card: its tip waits until that card is gone. It is part of the
+        // bar, which hides from the guide what scrolls under it
+        logoModifier = Modifier.guideAnchor(GuideTip.DashboardLogo, enabled = guideStepDone(FirstStep.Set) && !guideFirstStepsShown(), onCover = true)
+    ) { if (columns == null) chip(Modifier.align(Alignment.CenterEnd)) } }
+    if (columns != null) InRightColumn(columns) {
+        Box(modifier.fillMaxWidth().height(Redesign.TopBarHeight).padding(horizontal = Redesign.Margin)) { chip(Modifier.align(Alignment.CenterEnd)) }
     }
 }
 

@@ -86,6 +86,7 @@ import org.jetbrains.compose.resources.stringResource
 private val OpenTile = 72.dp
 private val StripTile = 56.dp
 private val WheelTile = 220.dp
+private val ColumnWheelTile = 264.dp
 /**
  * In the open tile the name is as far from the top as the number is from the bottom. The digits have no descenders: to
  * look centred they go a little lower than their line.
@@ -224,6 +225,7 @@ private fun RowScope.ValueTile(
     val grow = LocalDensity.current.fontScale.coerceIn(1f, 1.25f)
 
     val stage = LocalHubStage.current
+    val inColumn = inRoomyColumn
     val scope = rememberCoroutineScope()
     val chosen = values.indexOfFirst { same(it, value) }.coerceAtLeast(0)
     val wheel = remember { NumberWheel(scope, chosen) }
@@ -244,7 +246,7 @@ private fun RowScope.ValueTile(
     Box(
         Modifier
             .weight(1f)
-            .height(if (stage == null) WheelTile else lerp(StripTile, OpenTile * grow, e))
+            .height(if (stage == null) { if (inColumn) ColumnWheelTile else WheelTile } else lerp(StripTile, OpenTile * grow, e))
             .onGloballyPositioned {
                 wheel.tile = it.boundsInRoot()
                 if (stage != null) flight.placed(it)
@@ -272,6 +274,7 @@ private fun RowScope.ValueTile(
             val rows by animateFloatAsState(if (flight.away && !flight.landing) 0f else 1f, tween(RedesignMotion.CLOSE, easing = RedesignMotion.Fade), label = "wheelRows")
             WheelRows(wheel, colors, Modifier.fillMaxSize().graphicsLayer { alpha = rows })
             Box(Modifier.align(Alignment.Center).padding(horizontal = WheelBandInset).fillMaxWidth().height(WheelBand).onGloballyPositioned(flight::placed))
+            if (inColumn) TileName(label, colors, grow) { 1f }
         } else {
             if (named > 0f) TileName(label, colors, grow) { named }
             ValueWithUnit(

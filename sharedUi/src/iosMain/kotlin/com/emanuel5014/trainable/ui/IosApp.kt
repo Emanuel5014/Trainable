@@ -95,7 +95,10 @@ fun MainViewController(): UIViewController {
     // Skia keeps 2 MB of drawn glyphs by default, soon full with the app's sizes and weights: glyphs thrown away are
     // drawn again each time a text comes back
     org.jetbrains.skia.Graphics.fontCacheLimit = 16 * 1024 * 1024
-    return ComposeUIViewController { IosBackGesture { IosSplash { IosBackupStartup { IosLanguageRoot { IosOnboardingRoot { TrainableIosApp() } } } } } }
+    return ComposeUIViewController {
+        IosWindowSizeKeeper()
+        com.emanuel5014.trainable.ui.redesign.WithFold { IosBackGesture { IosSplash { IosBackupStartup { IosLanguageRoot { IosOnboardingRoot { TrainableIosApp() } } } } } }
+    }
 }
 
 /** One database and one settings file for the whole process, and the repositories over them. */

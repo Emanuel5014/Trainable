@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.history
 
+import com.emanuel5014.trainable.ui.screens.routines.OpenTint
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
 import com.emanuel5014.trainable.ui.redesign.redesignClick
 import com.emanuel5014.trainable.ui.redesign.card
@@ -85,18 +86,24 @@ internal fun HistoryCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** It is the one open beside the list. */
+    isOpen: Boolean = false,
     line: @Composable () -> Unit
 ) {
     val press = rememberRedesignPress()
     val shape = remember(press) { CardShape(Redesign.CardRadius, press) }
-    val body = if (isSelected) colors.action.copy(alpha = 0.16f).compositeOver(colors.cardMid) else colors.cardMid
+    val body = when {
+        isSelected -> colors.action.copy(alpha = 0.16f).compositeOver(colors.cardMid)
+        isOpen -> colors.accent.copy(alpha = OpenTint).compositeOver(colors.cardMid)
+        else -> colors.cardMid
+    }
     ShrinkSwipeBox(
         startToEnd = startToEnd,
         endToStart = endToStart,
         onSwiped = onSwiped,
         radius = Redesign.CardRadius,
         modifier = modifier.fillMaxWidth().pressShrink(press),
-        surface = { Box(Modifier.fillMaxSize().redesignSurface(shape, body) { press.card(Redesign.CardRadius) }) }
+        surface = { Box(Modifier.fillMaxSize().redesignSurface(shape, body) { press.card(Redesign.CardRadius) }.then(if (isOpen) Modifier.border(1.dp, colors.accent, shape) else Modifier)) }
     ) {
         Row(
             modifier = Modifier
@@ -108,7 +115,7 @@ internal fun HistoryCard(
                     onLongClick = onLongClick,
                     onClick = onClick
                 )
-                .then(if (isSelectionMode) Modifier.semantics { selected = isSelected } else Modifier)
+                .then(if (isSelectionMode || isOpen) Modifier.semantics { selected = isSelected || isOpen } else Modifier)
                 .padding(Redesign.CardPadding),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically

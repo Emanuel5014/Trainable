@@ -203,7 +203,7 @@ private fun MainButton(action: HubAction, colors: RedesignColors, expansion: () 
     Box(
         modifier
             .then(action.modifier)
-            .heightIn(min = lerp(strip, 48.dp, HubMotion.eased(e, 0f, 0.5f)))
+            .heightIn(min = lerp(strip, if (inRoomyColumn) 60.dp else 48.dp, HubMotion.eased(e, 0f, 0.5f)))
             .redesignButton(CircleShape, colors.action, onClick = action.onClick)
             .clipToBounds(),
         contentAlignment = Alignment.Center

@@ -1,5 +1,7 @@
 package com.emanuel5014.trainable.ui
 
+import androidx.compose.foundation.layout.padding
+import com.emanuel5014.trainable.ui.redesign.barSides
 import com.emanuel5014.trainable.data.ai.IosLocalAiDevice
 import com.emanuel5014.trainable.data.remote.ReleaseNoteItem
 import com.emanuel5014.trainable.ui.guide.guideCover
@@ -315,7 +317,9 @@ internal fun IosNavGraph(
         }
         AnimatedVisibility(
             visible = showBottomBar,
-            modifier = Modifier.align(Alignment.BottomCenter).guideCover("navbar"),
+            // The others see to it themselves: the classic bar goes from side to side, the expressive one has a menu over the page
+            modifier = Modifier.align(Alignment.BottomCenter).guideCover("navbar")
+                .then(if (navBarStyle == NavBarStyle.Floating) Modifier.padding(barSides()) else Modifier),
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
         ) {
@@ -443,7 +447,22 @@ private fun IosMainTabs(
                 onNavigateToDetail = { planId -> navController.navigate(RoutineDetail(planId)) },
                 onStartWorkout = { planId, sessionId -> navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId)) },
                 onGenerateReport = { planIds -> navController.navigate(Report(planIds.joinToString(","))) },
-                onOpenHistory = { routineScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.History) } }
+                onOpenHistory = { routineScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.History) } },
+                detail = { planId, pane ->
+                    val scope = rememberQuietScope()
+                    val detail = remember(planId) { IosAppGraph.routineDetail(planId, scope) }
+                    val language = com.emanuel5014.trainable.platform.IosAppLocale.language()
+                    RoutineDetailContent(
+                        state = detail,
+                        languageCode = language,
+                        scan = rememberIosRoutineScanUi(planId, detail, language),
+                        onNavigateBack = {},
+                        onStartWorkout = { id, sessionId, week ->
+                            navController.openWorkout(WorkoutExecution(planId = id, sessionId = sessionId, programWeek = week))
+                        },
+                        pane = pane
+                    )
+                }
             )
             2 -> HistoryContent(
                 state = history,

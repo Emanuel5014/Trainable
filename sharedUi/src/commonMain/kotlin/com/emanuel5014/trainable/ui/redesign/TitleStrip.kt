@@ -1,5 +1,15 @@
 package com.emanuel5014.trainable.ui.redesign
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.text.BasicText
@@ -112,7 +122,7 @@ internal fun SectionTitles(title: String, next: String, onNext: () -> Unit, colo
         }
     )
     Layout(
-        modifier = modifier.graphicsLayer { translationX = page?.titleShift() ?: 0f },
+        modifier = modifier.fadesBeforeSystem().graphicsLayer { translationX = page?.titleShift() ?: 0f },
         content = {
             Title(title, StripTitle.Own, Modifier.semantics { heading() })
             Title(
@@ -147,4 +157,51 @@ internal fun SectionTitles(title: String, next: String, onNext: () -> Unit, colo
             titles.getOrNull(3)?.place(head + gap, 0)
         }
     }
+}
+
+/**
+ * Where the system has a side of the screen (the strip of the iPhone Duo, with the clock), the titles that run off the
+ * page are gone before it, and so they are before what is in the other column of a wide window. Elsewhere it is the edge of
+ * the screen that cuts them, and nothing is added.
+ */
+@Composable
+private fun Modifier.fadesBeforeSystem(): Modifier {
+    val direction = LocalLayoutDirection.current
+    val column = LocalColumn.current
+    val taken = windowSides()
+    val page = pageSides()
+    // A page alone in a phone held as a book ends at the fold
+    val alone = column == null && bookFold != null && rememberPageColumns() != null
+    val left = taken.calculateLeftPadding(direction)
+    val right = if (alone) page.calculateRightPadding(direction) else taken.calculateRightPadding(direction)
+    val fadesLeft = left > 0.dp || column?.fadesStart == true
+    val fadesRight = right > 0.dp || column?.fadesEnd == true
+    if (!fadesLeft && !fadesRight) return this
+    // Towards the other column they end halfway, over a longer way: there is something right after
+    val innerLeft = left == 0.dp && column?.fadesStart == true
+    val innerRight = alone || right == 0.dp && column?.fadesEnd == true
+    // From one side of what is free to the other, the page's margins included
+    val before = page.calculateLeftPadding(direction) - left + if (innerLeft) ColumnsGap / 2 else Redesign.Margin
+    val after = page.calculateRightPadding(direction) - right + if (innerRight) ColumnsGap / 2 else Redesign.Margin
+    return layout { measurable, constraints ->
+        val start = before.roundToPx()
+        val end = after.roundToPx()
+        val strip = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth + start + end))
+        layout(constraints.maxWidth, strip.height) { strip.place(-start, 0) }
+    }
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val short = Redesign.Margin.toPx()
+            val toLeft = if (innerLeft) 2 * short else short
+            val toRight = if (innerRight) 2 * short else short
+            if (fadesLeft) drawRect(
+                Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = 0f, endX = toLeft), size = Size(toLeft, size.height), blendMode = BlendMode.DstIn
+            )
+            if (fadesRight) drawRect(
+                Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - toRight, endX = size.width),
+                topLeft = Offset(size.width - toRight, 0f), size = Size(toRight, size.height), blendMode = BlendMode.DstIn
+            )
+        }
+        .padding(start = before, end = after)
 }
