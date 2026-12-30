@@ -48,7 +48,7 @@
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array><string>com.emanuel5014.trainable.autobackup</string></array>
 	<key>UIBackgroundModes</key>
-	<array><string>processing</string><string>workout-processing</string></array>
+	<array><string>processing</string></array>
 	<!-- The same background as the first frame of the animated splash (IosSplash.kt) -->
 	<key>UILaunchScreen</key>
 	<dict>
