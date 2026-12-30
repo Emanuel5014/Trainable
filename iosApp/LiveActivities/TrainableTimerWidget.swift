@@ -62,15 +62,19 @@ struct TrainableTimerWidget: Widget {
                     .frame(width: 18, height: 18)
                     .padding(.leading, 2)
             } compactTrailing: {
-                Group {
-                    if done {
-                        // Rest is over: time to lift.
-                        Image(systemName: kind == emomKind ? "flag.checkered" : "figure.strengthtraining.traditional")
-                    } else {
-                        TimerCountdown(interval: clock).frame(width: 40, alignment: .trailing)
+                // Rest is over: time to lift.
+                let over = Image(systemName: kind == emomKind ? "flag.checkered" : "figure.strengthtraining.traditional")
+                ByIslandWidth {
+                    Group {
+                        if done { over } else { TimerCountdown(interval: clock).frame(width: 40, alignment: .trailing) }
                     }
+                    .font(.system(.footnote, design: .rounded, weight: .semibold))
+                } narrow: {
+                    Group {
+                        if done { over } else { TimerCountdown(interval: clock) }
+                    }
+                    .inNarrowIsland()
                 }
-                .font(.system(.footnote, design: .rounded, weight: .semibold))
                 .foregroundStyle(accent)
             } minimal: {
                 Group {
@@ -104,6 +108,7 @@ private enum CardMetrics {
     static let islandBarRow: CGFloat = 12
     static let islandHeader: CGFloat = 24
     static let islandInset: CGFloat = 10
+    static let islandNarrow: CGFloat = 28
 }
 
 /// "Rest · Exercise 2 of 6" on the left (the first word in the theme colour), something small on the right.
@@ -159,6 +164,38 @@ private struct IslandHeaderLeading: View {
         Text(label).font(.caption.weight(.semibold)).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.8)
             .frame(height: CardMetrics.islandHeader)
             .padding(.leading, CardMetrics.islandInset)
+    }
+}
+
+/// Turned on its side, and always on an iPhone Duo, where it stands upright, the Dynamic Island has no room to grow:
+/// each side of it is a circle of 28 pt, and what is wider is cut. There the [narrow] side is drawn.
+private struct ByIslandWidth<Wide: View, Narrow: View>: View {
+    @ViewBuilder var wide: () -> Wide
+    @ViewBuilder var narrow: () -> Narrow
+
+    var body: some View {
+        if #available(iOS 27.0, *) { Reader(wide: wide, narrow: narrow) } else { wide() }
+    }
+
+    @available(iOS 27.0, *)
+    private struct Reader: View {
+        let wide: () -> Wide
+        let narrow: () -> Narrow
+        @Environment(\.isDynamicIslandLimitedInWidth) private var isNarrow
+
+        var body: some View {
+            if isNarrow { narrow() } else { wide() }
+        }
+    }
+}
+
+private extension View {
+    /// Small text or a symbol that fits the circle of a narrow Dynamic Island: "1:56" whole, longer ones shrunk.
+    func inNarrowIsland() -> some View {
+        font(.system(size: 12, weight: .semibold, design: .rounded))
+            .multilineTextAlignment(.center)
+            .lineLimit(1).minimumScaleFactor(0.5)
+            .frame(width: CardMetrics.islandNarrow, height: CardMetrics.islandNarrow)
     }
 }
 
@@ -755,6 +792,34 @@ private struct LiveCompactClock: View {
     }
 }
 
+/// The same in a narrow Dynamic Island. The workout's time does not fit there: during a set it says which one it is,
+/// and with nothing to say it leaves the side empty, which the system then hides.
+private struct LiveNarrowClock: View {
+    let state: TrainableTimerAttributes.ContentState
+    let isStale: Bool
+
+    var body: some View {
+        if state.liveFinished(isStale: isStale) {
+            Group {
+                if state.liveMode == "clock" || state.liveGo.isEmpty { Image(systemName: "checkmark") }
+                else { Text(state.liveGo) }
+            }
+            .inNarrowIsland()
+        } else {
+            switch state.liveMode {
+            case "rest", "warmup", "clock":
+                TimerCountdown(interval: state.startedAt...state.endsAt).inNarrowIsland()
+            case "emom":
+                TimerCountdown(interval: state.clock(kind: emomKind, isStale: isStale)).inNarrowIsland()
+            case "done":
+                Image(systemName: "checkmark").inNarrowIsland()
+            default:
+                if !state.compactText.isEmpty { Text(state.compactText).inNarrowIsland() }
+            }
+        }
+    }
+}
+
 private func liveIsland(_ context: ActivityViewContext<TrainableTimerAttributes>) -> DynamicIsland {
     let state = context.state
     let accent = TimerPalette.accent(state.accentARGB)
@@ -780,17 +845,25 @@ private func liveIsland(_ context: ActivityViewContext<TrainableTimerAttributes>
             .padding(.horizontal, CardMetrics.islandInset)
         }
     } compactLeading: {
-        HStack(spacing: 4) {
-            AppMark().frame(width: 18, height: 18)
-            if !state.compactText.isEmpty {
-                Text(state.compactText).font(.system(.footnote, design: .rounded, weight: .semibold)).foregroundStyle(accent)
+        ByIslandWidth {
+            HStack(spacing: 4) {
+                AppMark().frame(width: 18, height: 18)
+                if !state.compactText.isEmpty {
+                    Text(state.compactText).font(.system(.footnote, design: .rounded, weight: .semibold)).foregroundStyle(accent)
+                }
             }
+            .padding(.leading, 2)
+        } narrow: {
+            AppMark().frame(width: 20, height: 20)
         }
-        .padding(.leading, 2)
     } compactTrailing: {
-        LiveCompactClock(state: state, isStale: context.isStale)
-            .font(.system(.footnote, design: .rounded, weight: .semibold))
-            .foregroundStyle(accent)
+        ByIslandWidth {
+            LiveCompactClock(state: state, isStale: context.isStale)
+                .font(.system(.footnote, design: .rounded, weight: .semibold))
+        } narrow: {
+            LiveNarrowClock(state: state, isStale: context.isStale)
+        }
+        .foregroundStyle(accent)
     } minimal: {
         Group {
             if counting { TimerRing(interval: state.startedAt...state.endsAt, accent: accent) }
