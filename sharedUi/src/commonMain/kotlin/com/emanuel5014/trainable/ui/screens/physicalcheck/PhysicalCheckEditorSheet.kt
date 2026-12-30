@@ -76,7 +76,7 @@ import com.emanuel5014.trainable.ui.redesign.RedesignField
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.SheetTitle
-import com.emanuel5014.trainable.ui.redesign.TypeValueDialog
+import com.emanuel5014.trainable.ui.redesign.StripTyping
 import com.emanuel5014.trainable.ui.redesign.ValueStrip
 import com.emanuel5014.trainable.ui.redesign.bleed
 import com.emanuel5014.trainable.ui.redesign.redesignButton
@@ -283,16 +283,20 @@ private fun BodyWeightDialog(
 ) {
     val pounds = weightUnit == "lb"
     var value by remember { mutableStateOf(WeightUnitConverter.convertDisplay(initialKg ?: DefaultWeightKg, weightUnit)) }
-    var typing by remember { mutableStateOf(false) }
     // Tenths, counted whole: adding 0.1 again and again drifts away from what is written
     val steps = remember { (if (pounds) 600..5000 else 250..2500).map { it / 10f } }
     val shown = steps.firstOrNull { abs(it - value) < 0.02f } ?: value
     val title = stringResource(Res.string.physical_check_weight)
+    fun read(text: String) = text.replace(',', '.').toFloatOrNull()?.takeIf { it > 0f && it < 1000f }
     RedesignDialog(
         title = title, colors = colors, onDismiss = onDismiss, text = stringResource(Res.string.physical_check_weight_hint),
         body = {
             ValueStrip(
-                valuesWith(steps, shown), shown, { value = it }, title, colors, wide = true, onType = { typing = true },
+                valuesWith(steps, shown), shown, { value = it }, title, colors, wide = true,
+                typing = StripTyping(
+                    "$title ($weightUnit)", formatLocalDecimals(shown.toDouble(), 1), weightUnit, decimal = true, accept = { read(it) != null },
+                    onConfirm = { text -> read(text)?.let { value = it } }
+                ),
                 format = { formatLocalDecimals(it.toDouble(), 1) }
             )
             Text(
@@ -306,15 +310,6 @@ private fun BodyWeightDialog(
         else DialogButtons(
             stringResource(Res.string.ok), colors, onDismiss = onRemove, onConfirm = confirm, dismissLabel = stringResource(Res.string.remove), dismissDanger = true
         )
-    }
-    if (typing) {
-        fun read(text: String) = text.replace(',', '.').toFloatOrNull()?.takeIf { it > 0f && it < 1000f }
-        TypeValueDialog(
-            "$title ($weightUnit)", formatLocalDecimals(shown.toDouble(), 1), colors, decimal = true, accept = { read(it) != null }, onDismiss = { typing = false }
-        ) { text ->
-            read(text)?.let { value = it }
-            typing = false
-        }
     }
 }
 

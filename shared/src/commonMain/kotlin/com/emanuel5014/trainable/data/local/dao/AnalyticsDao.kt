@@ -62,7 +62,8 @@ interface AnalyticsDao {
             e.nome AS exerciseName,
             e.categoria AS category,
             COALESCE(s.peso_sollevato, 0) AS maxWeight,
-            COALESCE(s.reps_effettive, 0) AS reps
+            COALESCE(s.reps_effettive, 0) AS reps,
+            e.media_path AS mediaPath
         FROM exercises e
         LEFT JOIN set_logs s ON s.id = (
             SELECT sl.id FROM set_logs sl
@@ -295,7 +296,8 @@ data class PersonalBestRow(
     val exerciseName: String,
     val category: String,
     val maxWeight: Float,
-    val reps: Int
+    val reps: Int,
+    val mediaPath: String? = null
 )
 
 data class ConsistencyRow(

@@ -139,9 +139,9 @@ fun frostBehind(veil: Boolean = false, open: Boolean = true): FrostLayer? {
     return rememberFrostLayer(veil) { there.value }
 }
 
-/** Blurs this, the content of [layer] or the app itself when null, as long as something is open over it. */
+/** Blurs this, the content of [layer] or the app itself when null, as long as something is open or a value is typed over it. */
 @Composable
-fun Modifier.frostedUnder(layer: FrostLayer?, also: () -> Dp = { 0.dp }): Modifier {
+fun Modifier.frostedUnder(layer: FrostLayer?): Modifier {
     val veil = rememberRedesignColors().veil
     val full = frostRadius()
     return drawWithContent {
@@ -149,7 +149,7 @@ fun Modifier.frostedUnder(layer: FrostLayer?, also: () -> Dp = { 0.dp }): Modifi
         val dark = FrostLayers.veilOver(layer)
         if (dark > 0f) drawRect(veil, alpha = dark)
     }.graphicsLayer {
-        val radius = maxOf(full.toPx() * FrostLayers.over(layer), also().toPx())
+        val radius = maxOf(full.toPx() * FrostLayers.over(layer), (PageBlurRadius * PageBlur.amount).toPx())
         renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
     }
 }
@@ -162,7 +162,7 @@ fun Modifier.frostPage(): Modifier = rememberFrostLayer { 0f }?.let { frostedUnd
 @Composable
 fun Modifier.pageBlur(): Modifier {
     LaunchedEffect(Unit) { FrostLayers.settle() }
-    return frostedUnder(null) { PageBlurRadius * PageBlur.amount }
+    return frostedUnder(null)
 }
 
 /** A window in the middle of the screen without the platform's own veil: what is under it draws it, as it blurs. */

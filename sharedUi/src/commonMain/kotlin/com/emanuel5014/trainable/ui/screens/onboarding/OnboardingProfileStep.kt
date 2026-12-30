@@ -2,6 +2,7 @@ package com.emanuel5014.trainable.ui.screens.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.domain.WeeklyGoal
@@ -43,7 +43,8 @@ import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignField
 import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
 import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
-import com.emanuel5014.trainable.ui.redesign.TypeValueDialog
+import com.emanuel5014.trainable.ui.redesign.TypedNumberField
+import com.emanuel5014.trainable.ui.redesign.wholeTyping
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.screens.settings.settingsColors
@@ -62,7 +63,6 @@ internal fun ProfileStep(choices: OnboardingChoices, hero: @Composable () -> Uni
     val unit by choices.weightUnit
     val expiry by choices.membershipExpiryDate
     var pickingDate by remember { mutableStateOf(false) }
-    var typingGoal by remember { mutableStateOf(false) }
     val colors = settingsColors()
     val expiryLabel = stringResource(Res.string.onboarding_membership_expiry)
 
@@ -79,15 +79,17 @@ internal fun ProfileStep(choices: OnboardingChoices, hero: @Composable () -> Uni
     // A count of workouts, not weekdays: it can go past 7
     val goalLabel = stringResource(Res.string.onboarding_goal_label)
     SetupField(goalLabel, wide = true) {
-        NumberStrip(WeeklyGoal.parse(goal), 1..WeeklyGoal.MAX, { goal = it.toString() }, goalLabel, colors, onType = { typingGoal = true })
+        NumberStrip(
+            WeeklyGoal.parse(goal), 1..WeeklyGoal.MAX, { goal = it.toString() }, goalLabel, colors,
+            typing = wholeTyping(goalLabel, WeeklyGoal.parse(goal), 1..WeeklyGoal.MAX) { goal = it.toString() }
+        )
     }
     val weightLabel = stringResource(Res.string.onboarding_setup_weight_label)
     SetupField(weightLabel) {
-        RedesignField(
-            weightInput, { weightInput = it }, weightLabel, colors, placeholder = "0",
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-            trailing = { Text(unit, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.onVariant) }
-        )
+        // It can be left empty
+        TypedNumberField(weightInput, { weightInput = it }, weightLabel, unit, colors, Modifier.fillMaxWidth()) { text ->
+            text.isEmpty() || text.replace(',', '.').toFloatOrNull() != null
+        }
     }
     SetupField(expiryLabel) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -111,13 +113,6 @@ internal fun ProfileStep(choices: OnboardingChoices, hero: @Composable () -> Uni
         }
     }
 
-    if (typingGoal) TypeValueDialog(
-        goalLabel, WeeklyGoal.parse(goal).toString(), rememberRedesignColors(),
-        accept = { text -> text.toIntOrNull()?.let { it in 1..WeeklyGoal.MAX } == true }, onDismiss = { typingGoal = false }
-    ) {
-        goal = it
-        typingGoal = false
-    }
     if (pickingDate) DateWheelDialog(
         expiryLabel, expiry ?: Clock.System.now().toEpochMilliseconds(), rememberRedesignColors(), onDismiss = { pickingDate = false }
     ) {

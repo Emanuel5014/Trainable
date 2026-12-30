@@ -647,7 +647,7 @@ class AnalyticsState(
                 category = ExerciseTranslations.translateCategory(row.category, languageCode),
                 maxWeightKg = row.maxWeight,
                 reps = row.reps,
-                categoryKey = row.category
+                mediaPath = row.mediaPath
             )
         }
 

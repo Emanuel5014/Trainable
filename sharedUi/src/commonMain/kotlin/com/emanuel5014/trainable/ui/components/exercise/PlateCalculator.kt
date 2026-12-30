@@ -78,7 +78,8 @@ import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.SheetLabel
 import com.emanuel5014.trainable.ui.redesign.SheetRows
 import com.emanuel5014.trainable.ui.redesign.SheetTitle
-import com.emanuel5014.trainable.ui.redesign.TypeValueDialog
+import com.emanuel5014.trainable.ui.redesign.StripTyping
+import com.emanuel5014.trainable.ui.redesign.TypedChip
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.theme.Error
@@ -208,7 +209,6 @@ fun PlateCalculatorSheet(
     var total by remember { mutableFloatStateOf(displayOf(weightKg, weightUnit)) }
     // null while the plates are the suggested ones, a list once a plate is added or removed by hand
     var manual by remember { mutableStateOf<List<Float>?>(null) }
-    var typingBar by remember { mutableStateOf(false) }
 
     val suggested = remember(total, bar, plates) { PlateCalculator.solve(total, bar, plates) }
     val shown = manual ?: suggested.platesPerSide
@@ -255,7 +255,13 @@ fun PlateCalculatorSheet(
                 RedesignChip("${format(preset)} $weightUnit", abs(preset - bar) < 0.001f, colors) { chooseBar(preset) }
             }
             RedesignChip(stringResource(Res.string.plate_bar_none), barless, colors) { chooseBar(0f) }
-            RedesignChip(if (custom) "${format(bar)} $weightUnit" else stringResource(Res.string.plate_bar_other), custom, colors) { typingBar = true }
+            TypedChip(
+                if (custom) "${format(bar)} $weightUnit" else stringResource(Res.string.plate_bar_other), custom, colors,
+                StripTyping(
+                    "${stringResource(Res.string.plate_bar_dialog_title)} ($weightUnit)", format(bar), weightUnit, decimal = true,
+                    accept = { PlateCalculator.parseBar(it) != null }, onConfirm = { PlateCalculator.parseBar(it)?.let(::chooseBar) }
+                )
+            )
         }
 
         PlateBarbell(plates = shown, weightUnit = weightUnit, colors = colors, onRemove = { index -> editByHand(shown.filterIndexed { i, _ -> i != index }) })
@@ -293,14 +299,6 @@ fun PlateCalculatorSheet(
             onDisable()
             close()
         }
-    }
-
-    if (typingBar) TypeValueDialog(
-        "${stringResource(Res.string.plate_bar_dialog_title)} ($weightUnit)", format(bar), colors, decimal = true,
-        accept = { PlateCalculator.parseBar(it) != null }, onDismiss = { typingBar = false }
-    ) { text ->
-        PlateCalculator.parseBar(text)?.let(::chooseBar)
-        typingBar = false
     }
 }
 

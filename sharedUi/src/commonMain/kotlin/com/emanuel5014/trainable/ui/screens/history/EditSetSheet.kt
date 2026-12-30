@@ -76,7 +76,7 @@ import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
 import com.emanuel5014.trainable.ui.redesign.SheetRows
 import com.emanuel5014.trainable.ui.redesign.SheetTitle
 import com.emanuel5014.trainable.ui.redesign.StripTitle
-import com.emanuel5014.trainable.ui.redesign.TypeValueDialog
+import com.emanuel5014.trainable.ui.redesign.wholeTyping
 import com.emanuel5014.trainable.ui.redesign.bleed
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.screens.workout.PerformedTechniqueDialog
@@ -256,18 +256,11 @@ private fun ExtrasFields(extras: SetExtras, set: SetLogEntity, colors: RedesignC
 /** The seconds of rest between two parts; a dash when they were not written down. */
 @Composable
 private fun PauseStrip(label: String, between: String, seconds: Int, colors: RedesignColors, onPick: (Int) -> Unit) = Column {
-    var typing by remember { mutableStateOf(false) }
     StripTitle(label, colors, trailing = between)
     NumberStrip(
-        seconds, 0..300, onPick, label, colors, Modifier.padding(bottom = 6.dp), step = 5, onType = { typing = true },
-        format = { if (it == 0) "–" else it.toString() }
+        seconds, 0..300, onPick, label, colors, Modifier.padding(bottom = 6.dp), step = 5,
+        typing = wholeTyping(label, seconds, 0..9999, "s", onPick), format = { if (it == 0) "–" else it.toString() }
     )
-    if (typing) TypeValueDialog(
-        label, if (seconds == 0) "–" else seconds.toString(), colors, accept = { (it.toIntOrNull() ?: -1) in 0..9999 }, onDismiss = { typing = false }
-    ) {
-        onPick(it.toInt())
-        typing = false
-    }
 }
 
 /** What follows something else and cannot be changed by itself: fainter, and deaf to the finger. */

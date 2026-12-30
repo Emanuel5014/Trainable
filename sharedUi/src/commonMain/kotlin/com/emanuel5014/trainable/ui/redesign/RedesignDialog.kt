@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.heading
@@ -75,12 +76,15 @@ fun RedesignDialog(
                     .padding(horizontal = if (narrow) 0.dp else 16.dp)
                     .widthIn(max = room)
                     .fillMaxWidth()
+                    // A value typed over it leaves the window: its edge cannot blur with the rest, the platform cuts it there
+                    .then(if (frost != null) Modifier.graphicsLayer { alpha = 1f - PageBlur.amount } else Modifier)
                     .clip(shape)
                     .background(colors.sheetBody)
                     .border(0.5.dp, colors.sheetRim, shape)
+                    // With the room around what it holds: a button on the edge of what blurs would run down from it
+                    .then(if (frost != null) Modifier.frostedUnder(frost) else Modifier)
                     .padding(horizontal = 16.dp)
-                    .padding(top = 24.dp, bottom = 16.dp)
-                    .then(if (frost != null) Modifier.frostedUnder(frost) else Modifier),
+                    .padding(top = 24.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 // Long texts and large fonts scroll: the buttons always stay on screen

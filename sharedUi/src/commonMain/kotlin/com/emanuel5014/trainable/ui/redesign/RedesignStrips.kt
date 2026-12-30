@@ -14,7 +14,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +33,13 @@ import com.emanuel5014.trainable.domain.prescription.PrescriptionFormatter
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.firstOrNull
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
 
 /** The name of a strip, its [unit] quieter after it, and at the right what the number comes to ("= 105 kg"). */
 @Composable
@@ -67,16 +73,11 @@ fun IntStrip(
     title: (@Composable () -> Unit)? = null,
     onPick: (Int) -> Unit
 ) = Column {
-    var typing by remember { mutableStateOf(false) }
     if (title != null) title() else StripTitle(label, colors, unit)
-    NumberStrip(value, range, onPick, label, colors, Modifier.padding(bottom = 6.dp), step = step, wide = wide, onType = { typing = true }, format = format)
-    if (typing) TypeValueDialog(
-        if (typedUnit != null) "$label ($typedUnit)" else label, value.toString(), colors,
-        accept = { text -> text.toIntOrNull()?.let { it in range.first..typeUpTo } == true }, onDismiss = { typing = false }
-    ) {
-        onPick(it.toInt())
-        typing = false
-    }
+    NumberStrip(
+        value, range, onPick, label, colors, Modifier.padding(bottom = 6.dp), step = step, wide = wide,
+        typing = wholeTyping(if (typedUnit != null) "$label ($typedUnit)" else label, value, range.first..typeUpTo, typedUnit, onPick), format = format
+    )
 }
 
 /** A number with decimals with its name, slid to in [step]s; a tap on it types it, up to [typeUpTo]. */
@@ -97,21 +98,18 @@ fun DecimalStrip(
     title: (@Composable () -> Unit)? = null,
     onPick: (Float) -> Unit
 ) = Column {
-    var typing by remember { mutableStateOf(false) }
     val steps = remember(range, step) { List(((range.endInclusive - range.start) / step).roundToInt() + 1) { range.start + it * step } }
     // A weight kept in kilograms and shown in pounds comes back a hair away from its step: it is that step
     val shown = steps.firstOrNull { abs(it - value) < near } ?: value
     if (title != null) title() else StripTitle(label, colors, unit, trailing)
-    ValueStrip(
-        valuesWith(steps, shown), shown, onPick, label, colors, Modifier.padding(bottom = 6.dp), wide = true, onType = { typing = true }, format = format
-    )
     fun read(text: String) = text.replace(',', '.').toFloatOrNull()?.takeIf { it in range.start..typeUpTo }
-    if (typing) TypeValueDialog(
-        if (unit != null) "$label ($unit)" else label, format(shown), colors, decimal = true, accept = { read(it) != null }, onDismiss = { typing = false }
-    ) {
-        read(it)?.let(onPick)
-        typing = false
-    }
+    ValueStrip(
+        valuesWith(steps, shown), shown, onPick, label, colors, Modifier.padding(bottom = 6.dp), wide = true,
+        typing = StripTyping(
+            if (unit != null) "$label ($unit)" else label, format(shown), unit, decimal = true, accept = { read(it) != null }, onConfirm = { read(it)?.let(onPick) }
+        ),
+        format = format
+    )
 }
 
 private const val ClockStep = 15
@@ -120,15 +118,42 @@ private const val ClockEnd = 5 * 3600
 /** A length of time with its name, slid to a quarter of a minute at a time; a tap on it types it like on a timer. */
 @Composable
 fun ClockStrip(label: String, seconds: Int, colors: RedesignColors, onPick: (Int) -> Unit) = Column {
-    var typing by remember { mutableStateOf(false) }
     StripTitle(label, colors)
     NumberStrip(
         seconds, 0..ClockEnd, onPick, label, colors, Modifier.padding(bottom = 6.dp), step = ClockStep, wide = true,
-        onType = { typing = true }, format = DurationDigits::format
+        typing = StripTyping(
+            label, DurationDigits.digitsOf(seconds), clock = true, accept = { it.isNotEmpty() }, onConfirm = { onPick(DurationDigits.seconds(it)) }
+        ),
+        format = DurationDigits::format
     )
-    if (typing) ClockDialog(label, seconds, colors, onDismiss = { typing = false }) {
-        onPick(it)
-        typing = false
+}
+
+/** The fill of a chip and the ink on it. */
+private fun chipColors(selected: Boolean, colors: RedesignColors, onPage: Boolean = false): Pair<Color, Color> = when {
+    !selected -> (if (onPage) colors.cardMid else if (colors.material) Color.Transparent else colors.track) to colors.on
+    colors.material -> colors.done to colors.onDone
+    else -> colors.action to colors.onAction
+}
+
+/** A chip whose value is typed: a tap sends it over the keyboard ([FlyingValue]), where it is a pill like the others. */
+@Composable
+fun TypedChip(label: String, selected: Boolean, colors: RedesignColors, typing: StripTyping) {
+    val flight = remember { ValueFlight() }
+    val (chip, ink) = chipColors(selected, colors)
+    // Up there the fill gives way to that of the other pills, on which the cursor and the selection are seen
+    val typed = flight.away && !flight.landing
+    val body by animateColorAsState(if (typed) colors.track else chip, tween(if (typed) RedesignMotion.OPEN else RedesignMotion.CLOSE), label = "chipBody")
+    val text by animateColorAsState(if (typed) colors.on else ink, tween(if (typed) RedesignMotion.OPEN else RedesignMotion.CLOSE), label = "chipInk")
+    RedesignChip(label, selected, colors, Modifier.onGloballyPositioned(flight::placed).graphicsLayer { alpha = if (flight.away) 0f else 1f }, onClick = flight::start)
+    FlyingValue(
+        flight, initial = typing.initial, resting = label, description = typing.title, colors = colors, radius = if (colors.material) 8.dp else 22.dp,
+        body = body, line = if (colors.material && !selected) colors.separator else Color.Transparent, decimal = typing.decimal, accept = typing.accept,
+        onConfirm = typing.onConfirm
+    ) { field, spread ->
+        Box(Modifier.align(Alignment.Center)) {
+            field(LocalTextStyle.current.merge(TextStyle(fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = text)))
+        }
+        if (typing.unit != null) FlownUnit(typing.unit, colors, Modifier.align(Alignment.CenterEnd), spread)
     }
 }
 
@@ -146,16 +171,8 @@ fun RedesignChip(
     onClick: () -> Unit
 ) {
     val shape = if (colors.material) RoundedCornerShape(8.dp) else CircleShape
-    val body = when {
-        !selected -> if (onPage) colors.cardMid else if (colors.material) Color.Transparent else colors.track
-        colors.material -> colors.done
-        else -> colors.action
-    }
-    val ink = when {
-        !selected -> colors.on
-        colors.material -> colors.onDone
-        else -> colors.onAction
-    }.let { if (enabled) it else it.copy(alpha = 0.4f) }
+    val (body, solid) = chipColors(selected, colors, onPage)
+    val ink = solid.let { if (enabled) it else it.copy(alpha = 0.4f) }
     Row(
         modifier = modifier
             .redesignButton(

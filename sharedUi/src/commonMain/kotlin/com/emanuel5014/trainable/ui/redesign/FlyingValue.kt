@@ -62,12 +62,16 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -78,6 +82,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.emanuel5014.trainable.domain.exercise.DurationDigits
 import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
 import kotlin.math.roundToInt
@@ -112,7 +117,7 @@ private const val KEYBOARD_GUESS = 0.4f
 /** How much of the screen the keyboard took the last time, in pixels: the pill goes straight to its place. */
 private var lastKeyboard = 0
 
-/** The blur of the app while a value is typed over it, from 0 to 1. The root of the app draws it ([pageBlur]). */
+/** The blur of the app while a value is typed over it, from 0 to 1. The root of the app and its windows draw it ([frostedUnder]). */
 object PageBlur {
     internal var amount by mutableFloatStateOf(0f)
 }
@@ -187,6 +192,10 @@ fun FlyingValue(
     body: Color,
     line: Color = Color.Transparent,
     decimal: Boolean = false,
+    /** A length of time: its digits come in from the right, grouped like on a timer. What is taken is only the digits. */
+    clock: Boolean = false,
+    /** What stands faint in the pill while nothing is written in it. */
+    hint: String? = null,
     accept: (String) -> Boolean,
     onConfirm: (String) -> Unit,
     content: @Composable BoxScope.(field: @Composable (TextStyle) -> Unit, spread: () -> Float) -> Unit
@@ -202,14 +211,14 @@ fun FlyingValue(
         BareWindow()
         LocalPlatformGlass.current.NoOverlayBlur()
         // The text style is the one around the place it leaves: the same letters, the same distances
-        Flight(flight, start, initial, resting, description, colors, radius, body, line, decimal, accept, onConfirm, { close[0] = it }, content)
+        Flight(flight, start, initial, resting, description, colors, radius, body, line, decimal, clock, hint, accept, onConfirm, { close[0] = it }, content)
     }
 }
 
 @Composable
 private fun Flight(
     flight: ValueFlight, from: Rect, initial: String, resting: String, description: String, colors: RedesignColors, radius: Dp, body: Color, line: Color,
-    decimal: Boolean, accept: (String) -> Boolean, onConfirm: (String) -> Unit, onClose: ((Boolean) -> Unit) -> Unit,
+    decimal: Boolean, clock: Boolean, hint: String?, accept: (String) -> Boolean, onConfirm: (String) -> Unit, onClose: ((Boolean) -> Unit) -> Unit,
     content: @Composable BoxScope.(field: @Composable (TextStyle) -> Unit, spread: () -> Float) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -313,7 +322,8 @@ private fun Flight(
         val scale = end.height / from.height
         val inside = end.width / scale
         fun pill(): Pair<Rect, Float> {
-            val at = home.translate(-(origin ?: Offset.Zero))
+            // On its way back it follows its place: a sheet comes down with the keyboard
+            val at = ((if (flight.landing) flight.bounds() else null) ?: home).translate(-(origin ?: Offset.Zero))
             return flyingShape(at, end.translate(0f, room - shownRoom.value), corner, minOf(end.height / 2, corner * scale), flown.value)
         }
 
@@ -357,6 +367,11 @@ private fun Flight(
         ) {
             content(
                 { style ->
+                    val shown = if (closing) resting else text.text
+                    if (shown.isEmpty() && hint != null) Text(
+                        hint, Modifier.fillMaxWidth(), style = style, color = colors.onVariant.copy(alpha = HINT_ALPHA), textAlign = TextAlign.Center,
+                        maxLines = 1, softWrap = false
+                    )
                     if (closing) Text(resting, Modifier.fillMaxWidth(), style = style, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
                     else CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(colors.action, colors.action.copy(alpha = 0.36f))) {
                         // A lower line, or the selection would reach the name over the number; the digits stay where they were
@@ -369,16 +384,23 @@ private fun Flight(
                         BasicTextField(
                             value = text,
                             onValueChange = { typed ->
-                                val kept = typed.text.filter { it.isDigit() || (decimal && it in ".,") }.take(MOST_DIGITS)
+                                val kept = if (clock) DurationDigits.clean(typed.text)
+                                else typed.text.filter { it.isDigit() || (decimal && it in ".,") }.take(MOST_DIGITS)
                                 if (kept != text.text) touched = true
-                                text = if (kept == typed.text) typed else typed.copy(text = kept, selection = TextRange(kept.length))
+                                text = when {
+                                    kept != typed.text -> typed.copy(text = kept, selection = TextRange(kept.length))
+                                    // The digits of a clock only come in from the right
+                                    clock && typed.selection.collapsed -> typed.copy(selection = TextRange(kept.length))
+                                    else -> typed
+                                }
                             },
                             modifier = Modifier.offset { IntOffset(0, drop) }.fillMaxWidth().focusRequester(focus).semantics { contentDescription = description },
                             singleLine = true,
                             textStyle = tight,
                             cursorBrush = SolidColor(colors.action),
                             keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number, imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions { close(true) }
+                            keyboardActions = KeyboardActions { close(true) },
+                            visualTransformation = if (clock) ClockTransformation else VisualTransformation.None
                         )
                     }
                 },
@@ -387,6 +409,20 @@ private fun Flight(
         }
     }
 }
+
+/** Shows the typed digits grouped like a clock ("3215" as 32:15); the cursor is before the first one or after the last. */
+private object ClockTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val shown = DurationDigits.grouped(text.text)
+        return TransformedText(AnnotatedString(shown), object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int = if (offset == 0) 0 else shown.length
+            override fun transformedToOriginal(offset: Int): Int = if (offset == 0) 0 else text.length
+        })
+    }
+}
+
+/** How faint what is not a value yet is. */
+internal const val HINT_ALPHA = 0.5f
 
 private const val MOST_DIGITS = 7
 private const val TIGHT_LINE = 1.08f

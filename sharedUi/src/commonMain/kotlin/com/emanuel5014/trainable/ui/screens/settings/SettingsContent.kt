@@ -30,8 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,8 +83,7 @@ import com.emanuel5014.trainable.ui.profile.rememberProfilePhoto
 import com.emanuel5014.trainable.ui.redesign.NumberStrip
 import com.emanuel5014.trainable.ui.redesign.RedesignCard
 import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
-import com.emanuel5014.trainable.ui.redesign.TypeValueDialog
-import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.redesign.wholeTyping
 import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
 import com.emanuel5014.trainable.ui.screens.settings.search.SettingsPlace
 import com.emanuel5014.trainable.ui.screens.settings.search.SettingsSearchResults
@@ -215,7 +212,6 @@ private fun PreferencesGroup(
     val weightUnit by state.weightUnit.collectAsState()
     val distanceUnit by state.distanceUnit.collectAsState()
     val swipeActionsEnabled by state.swipeActionsEnabled.collectAsState()
-    var typeGoal by remember { mutableStateOf(false) }
     val goalTitle = stringResource(Res.string.weekly_goal)
     SettingsGroup(stringResource(Res.string.preferences)) {
         SettingsCard {
@@ -238,7 +234,7 @@ private fun PreferencesGroup(
                 goalTitle, Modifier.settingsTarget(SettingKey.WeeklyGoal), icon = Icons.Rounded.Flag, description = stringResource(Res.string.target_workouts),
                 belowWide = true
             ) {
-                NumberStrip(weeklyGoal, 1..WeeklyGoal.MAX, state::setWeeklyGoal, goalTitle, colors, onType = { typeGoal = true })
+                NumberStrip(weeklyGoal, 1..WeeklyGoal.MAX, state::setWeeklyGoal, goalTitle, colors, typing = wholeTyping(goalTitle, weeklyGoal, 1..WeeklyGoal.MAX, onPick = state::setWeeklyGoal))
             }
             // Where the weekly goal count starts again: the language's day unless the user picks one
             SettingsRow(
@@ -286,12 +282,5 @@ private fun PreferencesGroup(
                 modifier = Modifier.settingsTarget(SettingKey.NotificationsPage)
             )
         }
-    }
-    if (typeGoal) TypeValueDialog(
-        goalTitle, weeklyGoal.toString(), rememberRedesignColors(),
-        accept = { text -> text.toIntOrNull()?.let { it in 1..WeeklyGoal.MAX } == true }, onDismiss = { typeGoal = false }
-    ) {
-        state.setWeeklyGoal(it.toInt())
-        typeGoal = false
     }
 }

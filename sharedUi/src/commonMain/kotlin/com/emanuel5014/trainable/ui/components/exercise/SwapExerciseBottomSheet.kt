@@ -345,6 +345,7 @@ fun SwapExerciseBottomSheet(
                                 onLongClick = if (quickAdd != null) ({ quickLongPress(exercise) }) else null
                             ) { if (quickAdd == null) pick(exercise) else quickTap(exercise) }
                         }
+                        val marked: (ExerciseEntity) -> Boolean = { row -> row.id == currentExerciseId || picked.any { it.id == row.id } }
                         fun label(key: String, text: @Composable () -> String) = item(key = key) { FieldLabel(text(), colors, Modifier.padding(bottom = 8.dp)) }
                         val showRecent = quickAdd != null && recentExercises.isNotEmpty() && !narrowed
                         // Swapping: the exercise being replaced on top, then the others of its muscle group
@@ -361,7 +362,7 @@ fun SwapExerciseBottomSheet(
                         }
                         if (showRecent) {
                             label("recent-header") { stringResource(Res.string.recent_exercises) }
-                            sheetGroup(recentExercises, "recent", { it.id }, colors) { PickRow(it) }
+                            sheetGroup(recentExercises, "recent", { it.id }, colors, picked = marked) { PickRow(it) }
                         }
                         if (current != null || showRecent) label("all-header") { stringResource(Res.string.all_exercises_header) }
                         if (filteredExercises.isEmpty()) {
@@ -378,7 +379,7 @@ fun SwapExerciseBottomSheet(
                         }
                         // The exercise being replaced is already on top
                         val all = if (current == null) filteredExercises else filteredExercises.filter { it.id != current.id }
-                        sheetGroup(all, "all", { it.id }, colors) { PickRow(it) }
+                        sheetGroup(all, "all", { it.id }, colors, picked = marked) { PickRow(it) }
                     }
                 },
                 footer = {}

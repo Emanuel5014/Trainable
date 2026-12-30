@@ -2,6 +2,7 @@ package com.emanuel5014.trainable.ui.components
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -58,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.data.local.entity.ExerciseEntity
+import com.emanuel5014.trainable.domain.exercise.Equipment
+import com.emanuel5014.trainable.domain.exercise.ExerciseTraits
 import com.emanuel5014.trainable.domain.exercise.TraitFilter
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.close
@@ -78,32 +82,44 @@ import com.emanuel5014.trainable.ui.util.uppercaseUi
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.isActive
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.material.icons.rounded.Check
 
 /** The disc of an exercise without a picture: the initial of its category. */
 @Composable
-fun ExerciseTile(exercise: ExerciseEntity, languageCode: String, colors: RedesignColors, size: Dp = 32.dp) {
+fun ExerciseTile(exercise: ExerciseEntity, languageCode: String, colors: RedesignColors, size: Dp = 32.dp) =
+    ExerciseTile(ExerciseTranslations.translateCategory(exercise.categoria, languageCode), colors, size)
+
+@Composable
+private fun ExerciseTile(category: String, colors: RedesignColors, size: Dp) {
     Box(Modifier.size(size).background(colors.tile, CircleShape), contentAlignment = Alignment.Center) {
         Text(
-            ExerciseTranslations.translateCategory(exercise.categoria, languageCode).trim().take(1).uppercaseUi(), fontSize = (size.value * 0.47f).sp,
+            category.trim().take(1).uppercaseUi(), fontSize = (size.value * 0.47f).sp,
             lineHeight = (size.value * 0.56f).sp, fontWeight = FontWeight.Bold, color = colors.onTile, maxLines = 1
         )
     }
 }
 
-/** [items] as one rounded body of a sheet's list, a line between two of them. [keyPrefix] tells apart the same item in two groups. */
+/**
+ * [items] as one rounded body of a sheet's list, a line between two of them. [keyPrefix] tells apart the same item in two
+ * groups. The rows that are [picked] have a body of their own: no line on its edges, where it would make a step.
+ */
 fun <T> LazyListScope.sheetGroup(
     items: List<T>,
     keyPrefix: String,
     key: (T) -> Any,
     colors: RedesignColors,
     separatorInset: Dp = 56.dp,
+    picked: (T) -> Boolean = { false },
     row: @Composable (T) -> Unit
 ) = itemsIndexed(items, key = { _, item -> "$keyPrefix-${key(item)}" }) { index, item ->
     val top = if (index == 0) GroupRadius else 0.dp
     val bottom = if (index == items.lastIndex) GroupRadius else 0.dp
     Column(Modifier.clip(RoundedCornerShape(top, top, bottom, bottom)).background(colors.rowBackground)) {
         row(item)
-        if (index != items.lastIndex) SheetRowSeparator(colors, inset = separatorInset)
+        if (index != items.lastIndex) {
+            val line by animateFloatAsState(if (picked(item) || picked(items[index + 1])) 0f else 1f, tween(RedesignMotion.OPEN), label = "line")
+            Box(Modifier.graphicsLayer { alpha = line }) { SheetRowSeparator(colors, inset = separatorInset) }
+        }
     }
 }
 
@@ -143,19 +159,9 @@ fun PickerExerciseRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val media = exercise.mediaPath
-        Crossfade(selectionNumber, animationSpec = tween(RedesignMotion.OPEN), label = "pick_number") { number ->
-            when {
-                number != null -> Box(Modifier.size(if (showThumbnail) PickerPicture else 32.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(if (showThumbnail) 40.dp else 32.dp).background(colors.pick, CircleShape), contentAlignment = Alignment.Center) {
-                        Text("$number", fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.onPick)
-                    }
-                }
-                showThumbnail && media != null -> LocalExercisePlatformUi.current.ListThumbnail(media, onThumbnailClick, PickerPicture)
-                // As wide as a picture, so the names line up
-                showThumbnail -> Box(Modifier.size(PickerPicture), contentAlignment = Alignment.Center) { ExerciseTile(exercise, languageCode, colors, 40.dp) }
-                else -> ExerciseTile(exercise, languageCode, colors)
-            }
+        val category = ExerciseTranslations.translateCategory(exercise.categoria, languageCode)
+        RowPicture(selectionNumber, category, exercise.mediaPath, colors, showThumbnail, onThumbnailClick) { number ->
+            Text("$number", fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.onPick)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -166,7 +172,6 @@ fun PickerExerciseRow(
                     Icons.Rounded.Star, contentDescription = stringResource(Res.string.exercise_favorite_marker), tint = colors.accent, modifier = Modifier.size(15.dp)
                 )
                 val equipment = exerciseRowEquipment(exercise)
-                val category = ExerciseTranslations.translateCategory(exercise.categoria, languageCode)
                 Text(
                     text = buildAnnotatedString {
                         append(category)
@@ -187,6 +192,51 @@ fun PickerExerciseRow(
         if (onInfoClick != null || onPastTimesClick != null) Row {
             if (onInfoClick != null) RowRoundButton(Icons.Outlined.Info, stringResource(Res.string.exercise_detail_open), colors, onInfoClick)
             if (onPastTimesClick != null) RowRoundButton(Icons.Rounded.Schedule, stringResource(Res.string.past_time_title), colors, onPastTimesClick)
+        }
+    }
+}
+
+/** At the start of a row: the picture of the exercise or its tile, or, once it is [picked], the disc with its [mark]. */
+@Composable
+private fun <T : Any> RowPicture(
+    picked: T?, category: String, media: String?, colors: RedesignColors, showThumbnail: Boolean, onThumbnailClick: (() -> Unit)?, mark: @Composable (T) -> Unit
+) = Crossfade(picked, animationSpec = tween(RedesignMotion.OPEN), label = "row_picture") { chosen ->
+    when {
+        chosen != null -> Box(Modifier.size(if (showThumbnail) PickerPicture else 32.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(if (showThumbnail) 40.dp else 32.dp).background(colors.pick, CircleShape), contentAlignment = Alignment.Center) { mark(chosen) }
+        }
+        showThumbnail && media != null -> LocalExercisePlatformUi.current.ListThumbnail(media, onThumbnailClick, PickerPicture)
+        // As wide as a picture, so the names line up
+        showThumbnail -> Box(Modifier.size(PickerPicture), contentAlignment = Alignment.Center) { ExerciseTile(category, colors, 40.dp) }
+        else -> ExerciseTile(category, colors, 32.dp)
+    }
+}
+
+/** An exercise with a record, to put in a chart or in the records: [PickerExerciseRow] with only its [name] and [category], and a tick when [picked]. */
+@Composable
+fun RecordedExerciseRow(
+    name: String, category: String, mediaPath: String?, colors: RedesignColors, showThumbnail: Boolean, picked: Boolean, onClick: () -> Unit
+) {
+    val body by animateColorAsState(if (picked) colors.track else Color.Transparent, tween(RedesignMotion.OPEN), label = "picked")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .drawBehind { drawRect(body) }
+            .redesignPress(role = Role.Button, onClick = onClick)
+            .semantics { selected = picked }
+            .heightIn(min = 60.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RowPicture(Unit.takeIf { picked }, category, mediaPath, colors, showThumbnail, onThumbnailClick = null) {
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = colors.onPick, modifier = Modifier.size(18.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(name, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on)
+            Text(
+                category, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -272,4 +322,13 @@ fun SheetSearchField(query: String, onQueryChange: (String) -> Unit, placeholder
             Modifier.size(Redesign.TopControl).clip(CircleShape).redesignPress(role = Role.Button) { onQueryChange("") }, contentAlignment = Alignment.Center
         ) { Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.close), tint = colors.onVariant, modifier = Modifier.size(20.dp)) }
     }
+}
+
+/**
+ * The type of equipment a list row names for [exercise], or null: none set, or "Other", which tells nothing apart.
+ */
+@Composable
+fun exerciseRowEquipment(exercise: ExerciseEntity): String? {
+    val equipment = remember(exercise.id, exercise.equipment) { ExerciseTraits.of(exercise).equipment }
+    return equipment?.takeIf { it != Equipment.OTHER }?.let { stringResource(it.labelText()) }
 }

@@ -22,15 +22,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -38,8 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -53,18 +48,11 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.emanuel5014.trainable.domain.exercise.DurationDigits
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.confirm
 import com.emanuel5014.trainable.sharedui.resources.date_wheel_day
@@ -96,6 +84,11 @@ import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.text.TextStyle
 
 private val StripItem = 60.dp
 private val StripItemWide = 100.dp
@@ -152,9 +145,28 @@ private fun Modifier.lens(list: LazyListState, index: Int, shrink: Float, fade: 
     alpha = (1f - fade * far).coerceIn(0f, 1f)
 }
 
+/** How the number of a strip is typed: over [initial], taken when [accept] says that the text can be. */
+class StripTyping(
+    val title: String,
+    val initial: String,
+    /** Shown beside the number while it is typed. */
+    val unit: String? = null,
+    val decimal: Boolean = false,
+    /** A length of time, typed like on a timer: the text is only its digits. */
+    val clock: Boolean = false,
+    val accept: (String) -> Boolean,
+    val onConfirm: (String) -> Unit
+)
+
+/** Types a whole number of [range]. */
+fun wholeTyping(title: String, value: Int, range: IntRange, unit: String? = null, onPick: (Int) -> Unit) = StripTyping(
+    title, value.toString(), unit, accept = { text -> text.toIntOrNull()?.let { it in range } == true }, onConfirm = { onPick(it.toInt()) }
+)
+
 /**
  * A number picked by sliding: the chosen one in the middle in its capsule, the others smaller and fainter the further
- * they are. A tap on one brings it to the middle, a tap on the chosen one calls [onType].
+ * they are. A tap on one brings it to the middle; with [typing] a tap on the chosen one types it, its capsule flying
+ * over the keyboard ([FlyingValue]).
  */
 @Composable
 fun NumberStrip(
@@ -166,11 +178,11 @@ fun NumberStrip(
     modifier: Modifier = Modifier,
     step: Int = 1,
     wide: Boolean = false,
-    onType: (() -> Unit)? = null,
+    typing: StripTyping? = null,
     format: (Int) -> String = { it.toString() }
 ) {
     val values = valuesWith(remember(range, step) { range.step(step).toList() }, value)
-    ValueStrip(values, value, onValueChange, description, colors, modifier, wide, onType, format)
+    ValueStrip(values, value, onValueChange, description, colors, modifier, wide, typing, format)
 }
 
 /**
@@ -194,7 +206,7 @@ fun <T> ValueStrip(
     colors: RedesignColors,
     modifier: Modifier = Modifier,
     wide: Boolean = false,
-    onType: (() -> Unit)? = null,
+    typing: StripTyping? = null,
     format: (T) -> String
 ) {
     val count = values.size
@@ -203,6 +215,9 @@ fun <T> ValueStrip(
     val list = rememberWheelState(selected, count, pick)
     val scope = rememberCoroutineScope()
     val item = if (wide) StripItemWide else StripItem
+    val flight = remember { ValueFlight() }
+    // Only the chosen one goes up to be typed: the others leave it alone meanwhile
+    val others by animateFloatAsState(if (flight.away && !flight.landing) 0f else 1f, tween(RedesignMotion.CLOSE, easing = RedesignMotion.Fade), label = "stripOthers")
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
@@ -215,11 +230,13 @@ fun <T> ValueStrip(
                     pick(to.roundToInt().coerceIn(0, count - 1))
                     true
                 }
-                if (onType != null) onClick { onType(); true }
+                if (typing != null) onClick { flight.start(); true }
             },
         contentAlignment = Alignment.Center
     ) {
-        Lens(colors, Modifier.size(width = item + 8.dp, height = 56.dp))
+        Lens(
+            colors, Modifier.size(width = item + 8.dp, height = LensHeight).onGloballyPositioned(flight::placed).graphicsLayer { alpha = if (flight.away) 0f else 1f }
+        )
         LazyRow(
             state = list,
             flingBehavior = rememberSnapFlingBehavior(list),
@@ -232,8 +249,9 @@ fun <T> ValueStrip(
                     modifier = Modifier
                         .size(width = item, height = StripItem)
                         .clickable(interactionSource = null, indication = null) {
-                            if (index == selected) onType?.invoke() else scope.launch { list.animateScrollToItem(index) }
+                            if (index == selected) { if (typing != null) flight.start() } else scope.launch { list.animateScrollToItem(index) }
                         }
+                        .graphicsLayer { alpha = if (index != selected) others else if (flight.away) 0f else 1f }
                         .lens(list, index, shrink = 0.24f, fade = if (wide) 0.45f else 0.36f),
                     contentAlignment = Alignment.Center
                 ) {
@@ -246,74 +264,80 @@ fun <T> ValueStrip(
             }
         }
     }
+    if (typing != null) FlyingValue(
+        flight, initial = typing.initial, resting = format(value), description = typing.title, colors = colors, radius = LensRadius, body = lensBody(colors),
+        line = colors.accent, decimal = typing.decimal, clock = typing.clock, hint = if (typing.initial.isEmpty()) format(value) else null,
+        accept = typing.accept, onConfirm = typing.onConfirm
+    ) { field, spread ->
+        Box(Modifier.align(Alignment.Center)) {
+            field(LocalTextStyle.current.merge(TextStyle(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, color = colors.on)))
+        }
+        if (typing.unit != null) FlownUnit(typing.unit, colors, Modifier.align(Alignment.CenterEnd), spread)
+    }
 }
 
-/** Types what a strip would take long to slide to, over the [initial] one; [accept] says whether the text can be taken. */
+private val LensHeight = 56.dp
+private val LensRadius = 28.dp
+private val UnitComesIn = 16.dp
+
+/** The unit of a number that has none in its place: it comes in as the pill widens, and follows its end. */
 @Composable
-fun TypeValueDialog(
-    title: String,
-    initial: String,
+internal fun FlownUnit(unit: String, colors: RedesignColors, modifier: Modifier, spread: () -> Float) = PillUnit(
+    unit, colors, modifier.graphicsLayer {
+        translationX = spread()
+        alpha = (1f + spread() / UnitComesIn.toPx()).coerceIn(0f, 1f)
+    }.padding(end = 16.dp)
+)
+
+@Composable
+private fun PillUnit(unit: String, colors: RedesignColors, modifier: Modifier) =
+    Text(unit, modifier, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = colors.onVariant, maxLines = 1, softWrap = false)
+
+/**
+ * A number that is only typed: a pill with it in the middle and its [unit] at the end, [hint] while there is none. A tap
+ * sends the pill over the keyboard ([FlyingValue]).
+ */
+@Composable
+fun TypedNumberField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    unit: String,
     colors: RedesignColors,
-    decimal: Boolean = false,
-    accept: (String) -> Boolean,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit
+    modifier: Modifier = Modifier,
+    hint: String = "0",
+    accept: (String) -> Boolean
 ) {
-    var text by remember { mutableStateOf("") }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    RedesignDialog(
-        title = title, colors = colors, onDismiss = onDismiss,
-        body = {
-            RedesignField(
-                text, { typed -> text = typed.filter { it.isDigit() || (decimal && it in ".,") }.take(7) }, title, colors,
-                Modifier.focusRequester(focus), placeholder = initial,
-                keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions { if (accept(text)) onConfirm(text) }
-            )
-        }
+    val flight = remember { ValueFlight() }
+    val shape = RoundedCornerShape(LensRadius)
+    val number = LocalTextStyle.current.merge(TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, color = colors.on))
+    Box(
+        modifier
+            .height(LensHeight)
+            .onGloballyPositioned(flight::placed)
+            .graphicsLayer { alpha = if (flight.away) 0f else 1f }
+            .redesignButton(shape, colors.track, onClick = flight::start)
+            .clearAndSetSemantics {
+                contentDescription = "$label, $unit"
+                stateDescription = value
+            }
     ) {
-        DialogButtons(
-            stringResource(Res.string.confirm), colors, onDismiss = onDismiss, onConfirm = { onConfirm(text) }, enabled = accept(text)
+        Text(
+            value.ifEmpty { hint }, Modifier.align(Alignment.Center).padding(horizontal = UnitRoom), style = number,
+            color = if (value.isEmpty()) colors.onVariant.copy(alpha = HINT_ALPHA) else colors.on, maxLines = 1, softWrap = false
         )
+        PillUnit(unit, colors, Modifier.align(Alignment.CenterEnd).padding(end = 18.dp))
+    }
+    FlyingValue(
+        flight, initial = value, resting = value, description = label, colors = colors, radius = LensRadius, body = colors.track, decimal = true, hint = hint,
+        accept = accept, onConfirm = onValueChange
+    ) { field, spread ->
+        Box(Modifier.align(Alignment.Center).padding(horizontal = UnitRoom)) { field(number) }
+        PillUnit(unit, colors, Modifier.align(Alignment.CenterEnd).graphicsLayer { translationX = spread() }.padding(end = 18.dp))
     }
 }
 
-/** Types a length of time, the digits coming in from the right like on a timer, over the [initial] one. */
-@Composable
-internal fun ClockDialog(title: String, initial: Int, colors: RedesignColors, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
-    var digits by remember { mutableStateOf("") }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    RedesignDialog(
-        title = title, colors = colors, onDismiss = onDismiss,
-        body = {
-            RedesignField(
-                digits, { typed -> typed.filter { it in '0'..'9' }.trimStart('0').let { if (it.length <= DurationDigits.MAX_DIGITS) digits = it } },
-                title, colors, Modifier.focusRequester(focus), placeholder = DurationDigits.format(initial),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions { if (digits.isNotEmpty()) onConfirm(DurationDigits.seconds(digits)) },
-                visualTransformation = ClockTransformation
-            )
-        }
-    ) {
-        DialogButtons(
-            stringResource(Res.string.confirm), colors, onDismiss = onDismiss, onConfirm = { onConfirm(DurationDigits.seconds(digits)) },
-            enabled = digits.isNotEmpty()
-        )
-    }
-}
-
-/** Shows the typed digits grouped like a clock ("3215" as 32:15); the cursor is always after the last one. */
-private object ClockTransformation : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        val shown = DurationDigits.grouped(text.text)
-        return TransformedText(AnnotatedString(shown), object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int = shown.length
-            override fun transformedToOriginal(offset: Int): Int = text.length
-        })
-    }
-}
+private val UnitRoom = 40.dp
 
 /** A time of day picked on two wheels, the hours and the minutes; [text] says of which day. */
 @Composable
@@ -347,9 +371,11 @@ private fun twoDigits(count: Int) = List(count) { it.toString().padStart(2, '0')
 
 @Composable
 internal fun Lens(colors: RedesignColors, modifier: Modifier) {
-    val shape = RoundedCornerShape(28.dp)
-    Box(modifier.background(colors.accent.copy(alpha = 0.16f), shape).border(1.dp, colors.accent, shape))
+    val shape = RoundedCornerShape(LensRadius)
+    Box(modifier.background(lensBody(colors), shape).border(1.dp, colors.accent, shape))
 }
+
+private fun lensBody(colors: RedesignColors) = colors.accent.copy(alpha = 0.16f)
 
 /** One column of a wheel: five rows, the chosen one in the middle. */
 @Composable

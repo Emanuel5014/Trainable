@@ -28,8 +28,6 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
 import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -114,9 +112,8 @@ import com.emanuel5014.trainable.ui.components.heart.rememberHealthAccess
 import com.emanuel5014.trainable.ui.redesign.NumberStrip
 import com.emanuel5014.trainable.ui.redesign.RedesignChip
 import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
-import com.emanuel5014.trainable.ui.redesign.TypeValueDialog
+import com.emanuel5014.trainable.ui.redesign.wholeTyping
 import com.emanuel5014.trainable.ui.redesign.ValueStrip
-import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
 import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import com.emanuel5014.trainable.util.PlateCalculator
@@ -452,7 +449,6 @@ private fun HeartRateSettings(state: SettingsState) {
     val enabled by state.heartRateEnabled.collectAsState()
     val maxHeartRate by state.maxHeartRate.collectAsState()
     val scope = rememberCoroutineScope()
-    var typing by remember { mutableStateOf(false) }
     val maxTitle = stringResource(Res.string.heart_max_setting)
     val range = UserPreferencesRepository.MIN_MAX_HEART_RATE..UserPreferencesRepository.MAX_MAX_HEART_RATE
     SettingsNest(enabled, parent = {
@@ -473,14 +469,10 @@ private fun HeartRateSettings(state: SettingsState) {
             "$maxTitle · bpm", Modifier.settingsTarget(SettingKey.MaxHeartRate), description = stringResource(Res.string.heart_max_setting_desc), nested = true,
             belowWide = true
         ) {
-            NumberStrip(maxHeartRate, range, state::setMaxHeartRate, maxTitle, settingsColors(), wide = true, onType = { typing = true })
+            NumberStrip(
+                maxHeartRate, range, state::setMaxHeartRate, maxTitle, settingsColors(), wide = true,
+                typing = wholeTyping(maxTitle, maxHeartRate, range, "bpm", state::setMaxHeartRate)
+            )
         }
-    }
-    if (typing) TypeValueDialog(
-        maxTitle, maxHeartRate.toString(), rememberRedesignColors(), accept = { text -> text.toIntOrNull()?.let { it in range } == true },
-        onDismiss = { typing = false }
-    ) {
-        state.setMaxHeartRate(it.toInt())
-        typing = false
     }
 }

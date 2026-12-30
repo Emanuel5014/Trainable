@@ -68,7 +68,7 @@ import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
 import com.emanuel5014.trainable.ui.redesign.SheetRows
 import com.emanuel5014.trainable.ui.redesign.SheetToggleRow
-import com.emanuel5014.trainable.ui.redesign.TypeValueDialog
+import com.emanuel5014.trainable.ui.redesign.wholeTyping
 import com.emanuel5014.trainable.ui.redesign.redesignButton
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import kotlinx.coroutines.flow.filter
@@ -99,18 +99,13 @@ fun MiniSetEntry(
 ) {
     val colors = rememberRedesignColors()
     var reps by remember(setNumber, soFar) { mutableIntStateOf(initialReps.coerceAtLeast(1)) }
-    var typing by remember { mutableStateOf(false) }
     val label = stringResource(Res.string.reps)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(stringResource(Res.string.mini_set_title, setNumber), fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight(650), color = colors.on)
         Text(stringResource(Res.string.mini_set_so_far, soFar), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant)
-        NumberStrip(reps, 1..99, { reps = it }, label, colors, Modifier.padding(vertical = 8.dp), onType = { typing = true })
+        NumberStrip(reps, 1..99, { reps = it }, label, colors, Modifier.padding(vertical = 8.dp), typing = wholeTyping(label, reps, 1..99) { reps = it })
         SheetButton(stringResource(Res.string.mini_set_log), colors, Modifier.fillMaxWidth(), icon = Icons.Rounded.Check, main = true, height = 48.dp) { onLog(reps) }
         QuietAction(stringResource(Res.string.mini_set_end), colors, Modifier.padding(top = 8.dp), onClick = onEnd)
-    }
-    if (typing) TypeValueDialog(label, "$reps", colors, accept = { text -> text.toIntOrNull()?.let { it in 1..99 } == true }, onDismiss = { typing = false }) {
-        reps = it.toInt()
-        typing = false
     }
 }
 

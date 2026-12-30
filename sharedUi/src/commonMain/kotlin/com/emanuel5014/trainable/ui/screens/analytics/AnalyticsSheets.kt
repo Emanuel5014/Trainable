@@ -18,14 +18,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
@@ -41,7 +37,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -54,15 +49,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -102,14 +94,12 @@ import com.emanuel5014.trainable.sharedui.resources.new_chart
 import com.emanuel5014.trainable.sharedui.resources.overview_show_all
 import com.emanuel5014.trainable.sharedui.resources.save
 import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDeleteDialog
-import com.emanuel5014.trainable.ui.components.CategoryAvatar
 import com.emanuel5014.trainable.ui.components.ExerciseEmptyState
-import com.emanuel5014.trainable.ui.components.ExerciseRow
 import com.emanuel5014.trainable.ui.components.ExerciseSearchField
-import com.emanuel5014.trainable.ui.components.PickerRowGap
-import com.emanuel5014.trainable.ui.components.SelectedCheckBadge
+import com.emanuel5014.trainable.ui.components.LocalExerciseMediaEnabled
+import com.emanuel5014.trainable.ui.components.RecordedExerciseRow
 import com.emanuel5014.trainable.ui.components.pickerBottomInset
-import com.emanuel5014.trainable.ui.components.pickerGroup
+import com.emanuel5014.trainable.ui.components.sheetGroup
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignSheet
@@ -117,6 +107,7 @@ import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.SheetLabel
 import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.TypedNumberField
 import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.theme.Error
 import com.emanuel5014.trainable.ui.util.DateFormatter
@@ -265,6 +256,8 @@ internal fun ChartExercisesSheet(
         if (query.isBlank()) exercises
         else exercises.filter { it.exerciseName.contains(query.trim(), ignoreCase = true) || it.category.contains(query.trim(), ignoreCase = true) }
     }
+    val media = LocalExerciseMediaEnabled.current
+    val showThumbnails = media && remember(exercises) { exercises.any { it.mediaPath != null } }
     RedesignSheet(
         colors = colors,
         onDismiss = onDismiss,
@@ -277,24 +270,14 @@ internal fun ChartExercisesSheet(
         ExerciseSearchField(query = query, onQueryChange = { query = it }, modifier = Modifier.padding(horizontal = 20.dp))
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 160.dp),
-            verticalArrangement = Arrangement.spacedBy(PickerRowGap),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 20.dp + pickerBottomInset())
         ) {
             if (shown.isEmpty()) item(key = "empty") { ExerciseEmptyState() }
-            pickerGroup(shown, "exercise", { it.exerciseId }) { exercise, shape ->
-                val isSelected = exercise.exerciseId in selectedIds
-                ExerciseRow(
-                    name = exercise.exerciseName,
-                    category = exercise.category,
-                    onClick = {
-                        onPick(exercise.exerciseId)
-                        if (onClear == null) close()
-                    },
-                    thumbnail = { if (isSelected) SelectedCheckBadge() else CategoryAvatar(exercise.categoryKey, exercise.category) },
-                    containerColor = if (isSelected) colors.accent.copy(alpha = 0.16f) else colors.rowBackground,
-                    shape = shape,
-                    modifier = Modifier.semantics { selected = isSelected }
-                )
+            sheetGroup(shown, "exercise", { it.exerciseId }, colors, picked = { it.exerciseId in selectedIds }) { exercise ->
+                RecordedExerciseRow(exercise.exerciseName, exercise.category, exercise.mediaPath, colors, showThumbnails, picked = exercise.exerciseId in selectedIds) {
+                    onPick(exercise.exerciseId)
+                    if (onClear == null) close()
+                }
             }
         }
     }
@@ -364,45 +347,24 @@ internal fun BodyWeightSheet(
         onDismiss = onDismiss,
         header = { SheetTitle(stringResource(Res.string.body_weight_log), colors) }
     ) { close ->
-        val save = { if (valid) { onSave(day ?: Clock.System.now().toEpochMilliseconds()); close() } }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
                 .background(colors.rowBackground)
-                .padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
+                .padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(Modifier.weight(1f)) {
-                val figure = LocalTextStyle.current.merge(fontSize = 44.sp, lineHeight = 52.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1.2).sp, color = colors.on)
-                BasicTextField(
-                    value = input,
-                    onValueChange = onInputChange,
-                    singleLine = true,
-                    textStyle = figure,
-                    cursorBrush = SolidColor(colors.accent),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { save() }),
-                    modifier = Modifier.weight(1f, fill = false).widthIn(min = 64.dp).alignByBaseline().semantics { contentDescription = "$label, $weightUnit" },
-                    decorationBox = { field ->
-                        Box {
-                            if (input.isEmpty()) Text(
-                                log.firstOrNull()?.let { WeightUnitConverter.format(it.value) } ?: "0", style = figure,
-                                color = colors.onVariant.copy(alpha = 0.5f), maxLines = 1
-                            )
-                            field()
-                        }
-                    }
-                )
-                Text(
-                    weightUnit, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant,
-                    modifier = Modifier.padding(start = 6.dp).alignByBaseline()
-                )
-            }
+            TypedNumberField(
+                input, onInputChange, label, weightUnit, colors, Modifier.weight(1f), hint = log.firstOrNull()?.let { WeightUnitConverter.format(it.value) } ?: "0"
+            ) { text -> text.isEmpty() || (text.replace(',', '.').toFloatOrNull() ?: 0f) > 0f }
             ChoiceChip(DateFormatter.formatShort(day ?: today), stringResource(Res.string.analytics_select_date), colors) { pickDay = true }
         }
-        SheetButton(stringResource(Res.string.save), colors, Modifier.fillMaxWidth(), main = true, enabled = valid) { save() }
+        SheetButton(stringResource(Res.string.save), colors, Modifier.fillMaxWidth(), main = true, enabled = valid) {
+            onSave(day ?: Clock.System.now().toEpochMilliseconds())
+            close()
+        }
 
         if (log.isNotEmpty()) {
             SheetLabel(stringResource(Res.string.analytics_body_weight_history), colors, Modifier.padding(top = 10.dp))

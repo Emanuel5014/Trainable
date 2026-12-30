@@ -28,8 +28,8 @@ data class PersonalBestUiModel(
     val category: String,
     val maxWeightKg: Float,
     val reps: Int,
-    /** The stored (untranslated) category, which picks the shape of the exercise in a picker. */
-    val categoryKey: String = ""
+    /** Its picture, for the lists where one is picked. */
+    val mediaPath: String? = null
 )
 
 data class ConsistencyUiModel(
