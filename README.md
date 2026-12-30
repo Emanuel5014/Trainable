@@ -222,6 +222,6 @@ If Trainable is useful to you, a star on GitHub helps other lifters find it. Dev
 
 ## License
 
-Released under the [GNU General Public License v3.0](LICENSE).
+Released under the [GNU General Public License v3.0](LICENSE), with an [additional permission for the Apple App Store](LICENSE-APP-STORE-PERMISSION.md).
 
 Logo by br1_production.

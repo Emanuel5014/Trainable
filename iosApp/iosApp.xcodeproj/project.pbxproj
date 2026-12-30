@@ -21,6 +21,7 @@
 		B10000000000000000000006 = {isa = PBXBuildFile; fileRef = B20000000000000000000005; };
 		B10000000000000000000007 = {isa = PBXBuildFile; fileRef = B20000000000000000000005; };
 		D10000000000000000000003 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000003 /* Assets.xcassets */; };
+		D10000000000000000000004 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000004 /* PrivacyInfo.xcprivacy */; };
 		D10000000000000000000001 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000001 /* AppIcon.icon */; };
 		D10000000000000000000002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000002 /* Assets.xcassets */; };
 		E10000000000000000000001 /* HomeWidgetPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001; };
@@ -43,6 +44,7 @@
 		B20000000000000000000004 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TrainableTimers.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B20000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerControlIntent.swift; sourceTree = "<group>"; };
 		D20000000000000000000003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		D20000000000000000000004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		D20000000000000000000001 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		D20000000000000000000002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E20000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetPublisher.swift; sourceTree = "<group>"; };
@@ -91,6 +93,7 @@
 				A20000000000000000000005 /* SpotifyRemoteService.swift */,
 				D20000000000000000000001 /* AppIcon.icon */,
 				D20000000000000000000003 /* Assets.xcassets */,
+				D20000000000000000000004 /* PrivacyInfo.xcprivacy */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -192,6 +195,7 @@
 			files = (
 				D10000000000000000000001 /* AppIcon.icon in Resources */,
 				D10000000000000000000003 /* Assets.xcassets in Resources */,
+				D10000000000000000000004 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
