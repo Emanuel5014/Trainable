@@ -27,7 +27,9 @@ data class WebSessionSummary(
     val cardioKm: Float = 0f,
     val durationMs: Long? = null,
     val rating: Int? = null,
-    val tags: List<WebTag> = emptyList()
+    val tags: List<WebTag> = emptyList(),
+    /** The muscle groups trained most, as the app's history row names them. */
+    val muscles: List<String> = emptyList()
 )
 
 @Serializable
@@ -311,7 +313,11 @@ data class WebWorkoutExercise(
     /** Hidden from the exercise list (deleted): still in the history. */
     val isHidden: Boolean = false,
     val edits: List<WebProgramEdit> = emptyList(),
-    val sets: List<WebLoggedSet>
+    val sets: List<WebLoggedSet>,
+    val category: String? = null,
+    val equipment: String? = null,
+    /** The exercise set a record in this workout; told once when it was done twice. */
+    val isRecord: Boolean = false
 )
 
 @Serializable

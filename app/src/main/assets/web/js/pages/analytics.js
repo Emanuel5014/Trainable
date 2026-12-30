@@ -7,7 +7,7 @@ import { t } from '../i18n.js';
 import { h, icon } from '../ui.js';
 import * as f from '../format.js';
 import { lineChart, barChart, sparkline } from '../charts.js';
-import { loading, errorState, groupColor, groupInk, positionCover, chip } from '../parts.js';
+import { pageHead, loading, errorState, groupColor, groupInk, positionCover, chip } from '../parts.js';
 
 const PERIODS = ['1m', '3m', '6m', '1y', 'all'];
 let period = '3m';
@@ -15,11 +15,8 @@ let period = '3m';
 export async function renderAnalytics(main) {
   const picker = h('div', { class: 'segmented period-picker', role: 'group', 'aria-label': t('analytics.period') },
     PERIODS.map((p) => h('button', { type: 'button', dataset: { key: p }, onclick: () => { period = p; load(); } }, t('analytics.p_' + p))));
-  const eyebrow = h('p', { class: 'eyebrow' }, t('eyebrow.analytics'));
-  const head = h('header', { class: 'page-head' },
-    h('div', {}, eyebrow, h('h1', { class: 'screen-title', tabindex: '-1' }, t('nav.analytics'))),
-    picker,
-  );
+  const head = pageHead({ eyebrow: t('eyebrow.analytics'), title: t('nav.analytics'), actions: picker });
+  const eyebrow = head.querySelector('.eyebrow');
   const body = h('div', { class: 'stack-xl' });
   main.replaceChildren(h('div', { class: 'page' }, head, body));
 

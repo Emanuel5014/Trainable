@@ -6,7 +6,7 @@ import { canEdit } from '../session.js';
 import { t } from '../i18n.js';
 import { h, icon, formField, pick, picked, ALL } from '../ui.js';
 import * as f from '../format.js';
-import { pageHead, loading, errorState, emptyState, titleText, chip, dateTile, tagChip, tagColor, starsText } from '../parts.js';
+import { pageHead, loading, errorState, emptyState, titleText, chip, sessionRow, stars, tagChip, tagColor, equipmentName, withUnit } from '../parts.js';
 
 const WIDE = window.matchMedia('(min-width: 1100px)');
 const RATINGS = ['HIGH', 'MID', 'LOW', 'UNRATED'];
@@ -108,7 +108,7 @@ export async function renderWorkouts(main, params = {}) {
   const listCol = h('section', { class: 'history-list', 'aria-label': t('workouts.list') });
   const detailCol = h('section', { class: 'history-detail', 'aria-live': 'polite' });
   const layout = h('div', { class: 'history-layout' + (id ? ' has-selection' : '') }, listCol, detailCol);
-  const filterBar = h('div', { class: 'head-actions history-filters' });
+  const filterBar = h('div', { class: 'history-filters' });
   const dialog = filterDialog(() => refresh());
   let selected = id;
 
@@ -161,41 +161,24 @@ export async function renderWorkouts(main, params = {}) {
       const meta = [t('overview.workoutsN', { n: m.workouts.length })];
       if (m.volumeKg > 0) meta.push(f.volume(m.volumeKg));
       return h('div', { class: 'stack' },
-        h('div', { class: 'month-head' }, h('h2', { class: 'card-eyebrow' }, name), h('span', { class: 'body-s' }, meta.join(' · '))),
-        h('ul', { class: 'card list-card plain-list' }, m.workouts.map((s) => h('li', {}, workoutRow(s)))),
+        h('div', { class: 'month-head' }, h('h2', {}, name), h('span', {}, meta.join(' · '))),
+        h('ul', { class: 'row-cards' }, m.workouts.map((s) => h('li', {}, workoutRow(s)))),
       );
     }));
     markSelected();
   }
 
   function workoutRow(s) {
-    const meta = [];
-    if (s.durationMs) meta.push(f.duration(s.durationMs));
-    if (s.sets) meta.push(t('common.sets', { n: s.sets }));
-    if (s.volumeKg > 0) meta.push(f.volume(s.volumeKg));
-    if (s.cardioKm > 0) meta.push(f.km(s.cardioKm));
-    const side = [];
-    if (s.isDeload) side.push(chip(t('common.deload'), 'chip-quiet'));
-    if (list.journalEnabled && list.ratingEnabled && s.rating) side.push(h('span', { class: 'stars', 'aria-label': t('common.rating', { n: s.rating }) }, '★'.repeat(s.rating)));
-    const a = h('a', {
-      class: 'list-row', href: `/workouts/${s.id}`, dataset: { id: String(s.id) },
-      'aria-label': `${f.longDay(s.timestamp)}, ${titleText(s.title)}`,
-      onclick: (e) => {
-        // Side by side: the workout opens next to the list, which keeps its scroll
-        if (!WIDE.matches || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-        e.preventDefault();
-        e.stopPropagation();
-        history.pushState(null, '', `/workouts/${s.id}`);
-        showDetail(s.id, true);
-      },
-    },
-      dateTile(s.timestamp),
-      h('span', { class: 'row-main' },
-        h('strong', {}, titleText(s.title)),
-        h('span', { class: 'row-meta' }, [s.routine && s.title.kind !== 'named' ? s.routine : null, s.week ? 'W' + s.week : null, ...meta].filter(Boolean).join(' · ')),
-      ),
-      side.length ? h('span', { class: 'row-tags' }, side) : null,
-    );
+    const a = sessionRow(s, { href: `/workouts/${s.id}`, rating: list.journalEnabled && list.ratingEnabled });
+    a.dataset.id = String(s.id);
+    a.addEventListener('click', (e) => {
+      // Side by side: the workout opens next to the list, which keeps its scroll
+      if (!WIDE.matches || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      history.pushState(null, '', `/workouts/${s.id}`);
+      showDetail(s.id, true);
+    });
     return a;
   }
 
@@ -229,10 +212,7 @@ export async function renderWorkouts(main, params = {}) {
   }
 
   page.replaceChildren(
-    h('header', { class: 'page-head' },
-      h('div', {}, h('p', { class: 'eyebrow' }, t('workouts.eyebrow', { n: list.total })), h('h1', { class: 'screen-title', tabindex: '-1' }, t('nav.workouts'))),
-      filterBar,
-    ),
+    pageHead({ eyebrow: t('workouts.eyebrow', { n: list.total }), title: t('nav.workouts'), actions: filterBar }),
     layout,
     dialog.el,
   );
@@ -363,7 +343,7 @@ function workoutDetail(d, { back }) {
   const s = d.summary;
   const sub = [s.routine && s.title.kind === 'named' && s.routine !== titleText(s.title) ? s.routine : null, s.week ? t('workouts.week', { n: s.week }) : null].filter(Boolean);
   const tiles = [];
-  const tile = (value, label) => h('div', { class: 'tile' }, h('strong', {}, value), h('span', { class: 'tile-label' }, label));
+  const tile = (value, label) => h('div', { class: 'stat' }, h('strong', {}, withUnit(value)), h('span', {}, label));
   if (s.durationMs) tiles.push(tile(f.duration(s.durationMs), t('workouts.duration')));
   if (s.volumeKg > 0) tiles.push(tile(f.volume(s.volumeKg), t('overview.volume')));
   if (s.sets) tiles.push(tile(String(s.sets), t('workouts.setsLabel')));
@@ -372,7 +352,7 @@ function workoutDetail(d, { back }) {
 
   const journal = [];
   if (d.journalEnabled) {
-    if (s.rating) journal.push(h('span', { class: 'stars big', 'aria-label': t('common.rating', { n: s.rating }) }, starsText(s.rating)));
+    if (s.rating) journal.push(stars(s.rating, { all: true, cls: 'big' }));
     s.tags.forEach((tag) => journal.push(tagChip(tag)));
   }
   const journalCard = journal.length || d.note ? h('div', { class: 'journal' },
@@ -389,11 +369,11 @@ function workoutDetail(d, { back }) {
         sub.length || s.isDeload ? h('p', { class: 'row-meta' }, sub.join(' · '), s.isDeload ? chip(t('common.deload'), 'chip-quiet') : null) : null,
       ),
       h('div', { class: 'head-actions' },
-        canEdit() ? h('m3e-button', { variant: 'filled', href: `/workouts/${s.id}/edit` }, icon('edit'), t('wedit.edit')) : null,
         d.routineId ? h('m3e-button', { variant: 'tonal', href: `/routines/${d.routineId}` }, icon('notes'), t('workouts.openRoutine')) : null,
+        canEdit() ? h('m3e-button', { variant: 'filled', href: `/workouts/${s.id}/edit` }, icon('edit'), t('wedit.edit')) : null,
       ),
     ),
-    tiles.length ? h('div', { class: 'tiles tiles-tight' }, tiles) : null,
+    tiles.length ? h('div', { class: 'stats' }, tiles) : null,
     journalCard,
     d.heart ? heartCard(d.heart) : null,
     d.items.length ? h('div', { class: 'workout-items' }, d.items.map(item)) : h('p', { class: 'empty-inline' }, t('workouts.noSets')),
@@ -438,8 +418,11 @@ function exercise(e) {
   const lastEdit = e.edits[e.edits.length - 1];
   return h('div', { class: 'w-ex' },
     h('div', { class: 'w-ex-head' },
-      h('a', { class: 'ex-name' + (e.isHidden ? ' hidden-ex' : ''), href: `/exercises/${e.exerciseId}` }, e.name),
-      e.isHidden ? chip(t('workouts.hiddenExercise'), 'chip-quiet') : null,
+      h('div', { class: 'stack-xs' },
+        h('a', { class: 'ex-name' + (e.isHidden ? ' hidden-ex' : ''), href: `/exercises/${e.exerciseId}` }, e.name),
+        h('span', { class: 'row-meta' }, [e.category, equipmentName(e.equipment)].filter(Boolean).join(' · '))),
+      e.isHidden ? chip(t('workouts.hiddenExercise')) : null,
+      e.isRecord ? h('span', { class: 'chip chip-strong' }, icon('emoji_events'), t('exercise.record')) : null,
     ),
     lastEdit ? h('details', { class: 'edits' },
       h('summary', {}, chip(t(lastEdit.scope === 'plan' ? 'workouts.editPlan' : 'workouts.editWorkout'), 'chip-good')),

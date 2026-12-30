@@ -56,13 +56,22 @@ fun interface WebAssets {
     fun read(path: String): ByteArray?
 }
 
-/** The app's colours for the page: every Material role, light and dark, as `#rrggbb`. */
+/**
+ * The app's colours for the page: every Material role, light and dark, as `#rrggbb`, and the colours of the app's own
+ * cards, tiles and buttons in the style in use (`#rrggbb`, or `#rrggbbaa` for the see-through ones).
+ */
 @Serializable
 data class WebTheme(
     /** "auto" (follow the device that opens the page), "light" or "dark": the app's own setting. */
     val mode: String,
     val light: Map<String, String>,
-    val dark: Map<String, String>
+    val dark: Map<String, String>,
+    /** "ritmo" or "material": the app's style. */
+    val style: String = "material",
+    /** The theme has one ink and no accent (Ritmo's Monochrome). */
+    val mono: Boolean = false,
+    val lightLook: Map<String, String> = emptyMap(),
+    val darkLook: Map<String, String> = emptyMap()
 )
 
 /** What the page needs to know about the app before it draws anything. */

@@ -114,8 +114,8 @@ fun rememberRedesignColors(): RedesignColors {
     }
 }
 
-/** The colours of [look] in its [scheme], also where there is no composition: the launch screen. */
-internal fun redesignColors(look: ThemeSettings, scheme: ColorScheme, dark: Boolean): RedesignColors =
+/** The colours of [look] in its [scheme], also where there is no composition: the launch screen, the web dashboard. */
+fun redesignColors(look: ThemeSettings, scheme: ColorScheme, dark: Boolean): RedesignColors =
     if (look.appStyle == AppStyle.Material) materialRedesignColors(scheme, dark) else ritmoRedesignColors(look.ritmoSource, dark)
 
 private fun materialRedesignColors(scheme: ColorScheme, dark: Boolean): RedesignColors {

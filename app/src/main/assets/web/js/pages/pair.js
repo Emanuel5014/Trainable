@@ -3,6 +3,7 @@
 import { api } from '../api.js';
 import { t } from '../i18n.js';
 import { h } from '../ui.js';
+import { logo } from '../shapes.js';
 
 export function renderPair(root, { onPaired }) {
   let code = '';
@@ -53,7 +54,7 @@ export function renderPair(root, { onPaired }) {
   root.replaceChildren(
     h('main', { id: 'main', class: 'pair-wrap' },
       h('section', { class: 'pair-card', 'aria-labelledby': 'pair-title' },
-        h('img', { class: 'logo', src: '/icon.svg', alt: '' }),
+        logo(56),
         h('div', { style: 'display:flex;flex-direction:column;gap:8px' },
           h('p', { class: 'eyebrow' }, t('pair.eyebrow')),
           h('h1', { id: 'pair-title' }, t('pair.title')),

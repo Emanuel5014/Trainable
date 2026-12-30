@@ -157,7 +157,7 @@ private fun Modifier.staysWhileFading(bar: TopBarProgress?): Modifier = if (bar 
 }
 
 /** The next section's title: there, but not yet. */
-internal val RedesignColors.peek: Color
+val RedesignColors.peek: Color
     get() = when {
         material -> lerp(page, onVariant, 0.4f)
         dark -> Color(0xFF3A3A3E)
