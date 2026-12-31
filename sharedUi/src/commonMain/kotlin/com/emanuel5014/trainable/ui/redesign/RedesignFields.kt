@@ -139,8 +139,10 @@ fun RedesignField(
     // The cursor starts after what is already written, ready to go on
     var typed by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     var last by remember(value) { mutableStateOf(value) }
+    // Where the text comes back rewritten (the colour code gets its #), a cursor at the end stays at the end
+    val atEnd = value != typed.text && typed.selection == TextRange(typed.text.length)
     BasicTextField(
-        value = typed.copy(text = value),
+        value = if (atEnd) TextFieldValue(value, TextRange(value.length)) else typed.copy(text = value),
         onValueChange = {
             typed = it
             val changed = it.text != last
