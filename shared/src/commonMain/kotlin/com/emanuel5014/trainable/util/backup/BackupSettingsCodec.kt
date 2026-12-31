@@ -51,6 +51,7 @@ object BackupSettingsCodec {
         json.put("app_style", prefs[UserPreferencesRepository.APP_STYLE] ?: AppStyle.Default.id)
         prefs[UserPreferencesRepository.RITMO_PALETTE]?.let { json.put("ritmo_palette", it) }
         prefs[UserPreferencesRepository.RITMO_CUSTOM]?.let { json.put("ritmo_custom", it) }
+        prefs[UserPreferencesRepository.RITMO_SAVED]?.let { json.put("ritmo_saved", it) }
         json.put("haptic_enabled", prefs[UserPreferencesRepository.HAPTIC_ENABLED] ?: true)
         json.put("weekly_goal", prefs[UserPreferencesRepository.WEEKLY_GOAL] ?: 3)
         json.put("floating_nav_bar", prefs[UserPreferencesRepository.FLOATING_NAV_BAR] ?: true)
@@ -172,6 +173,7 @@ object BackupSettingsCodec {
         else if (jsonObject.has("dynamic_color")) prefs[UserPreferencesRepository.APP_STYLE] = AppStyle.Material.id
         if (jsonObject.has("ritmo_palette")) prefs[UserPreferencesRepository.RITMO_PALETTE] = jsonObject.getInt("ritmo_palette")
         if (jsonObject.has("ritmo_custom")) prefs[UserPreferencesRepository.RITMO_CUSTOM] = jsonObject.getString("ritmo_custom")
+        if (jsonObject.has("ritmo_saved")) prefs[UserPreferencesRepository.RITMO_SAVED] = jsonObject.getString("ritmo_saved")
         if (jsonObject.has("haptic_enabled"))
             prefs[UserPreferencesRepository.HAPTIC_ENABLED] = jsonObject.getBoolean("haptic_enabled")
         if (jsonObject.has("weekly_goal"))

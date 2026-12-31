@@ -9,7 +9,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -25,9 +24,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
@@ -89,10 +87,6 @@ import com.emanuel5014.trainable.sharedui.resources.theme_accents_auto
 import com.emanuel5014.trainable.sharedui.resources.theme_accents_manual
 import com.emanuel5014.trainable.sharedui.resources.theme_advanced
 import com.emanuel5014.trainable.sharedui.resources.theme_advanced_desc
-import com.emanuel5014.trainable.sharedui.resources.theme_save
-import com.emanuel5014.trainable.sharedui.resources.theme_saved
-import com.emanuel5014.trainable.sharedui.resources.theme_saved_name
-import com.emanuel5014.trainable.sharedui.resources.theme_saved_remove
 import com.emanuel5014.trainable.sharedui.resources.theme_secondary
 import com.emanuel5014.trainable.sharedui.resources.theme_source_photo
 import com.emanuel5014.trainable.sharedui.resources.theme_style_fixed
@@ -108,10 +102,8 @@ import com.emanuel5014.trainable.ui.redesign.ColorSlider
 import com.emanuel5014.trainable.ui.redesign.RedesignChip
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
 import com.emanuel5014.trainable.ui.redesign.RedesignSwitch
-import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.pressShrink
 import com.emanuel5014.trainable.ui.redesign.redesignButton
-import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
 import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
 import com.emanuel5014.trainable.ui.screens.settings.search.SettingsTarget
@@ -337,33 +329,14 @@ private fun AdvancedColors(theme: ThemeSettings, onThemeChange: (ThemeSettings) 
 }
 
 @Composable
-private fun SavedThemes(theme: ThemeSettings, seed: Int, onThemeChange: (ThemeSettings) -> Unit) {
-    val colors = settingsColors()
-    val nextName = stringResource(Res.string.theme_saved_name, theme.saved.size + 1)
-    Column(Modifier.settingsTarget(SettingKey.SavedThemes, corner = 16.dp, inset = (-8).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PickerLabel(stringResource(Res.string.theme_saved))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            theme.saved.forEachIndexed { index, saved ->
-                val remove = stringResource(Res.string.theme_saved_remove, saved.name)
-                Row(
-                    Modifier.redesignButton(CircleShape, colors.track) { onThemeChange(theme.applying(saved)) }.padding(start = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(Modifier.size(24.dp).background(Color(saved.seed), CircleShape))
-                    Text(saved.name, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = colors.on, modifier = Modifier.padding(start = 8.dp))
-                    Box(
-                        Modifier.size(40.dp).redesignPress(role = Role.Button) { onThemeChange(theme.copy(saved = theme.saved.filterIndexed { i, _ -> i != index })) },
-                        contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Rounded.Close, contentDescription = remove, tint = colors.onVariant, modifier = Modifier.size(16.dp)) }
-                }
-            }
-            SheetButton(stringResource(Res.string.theme_save), colors, icon = Icons.Rounded.Add, height = 40.dp) {
-                val saved = SavedTheme(nextName, seed, theme.style, theme.secondaryHue, theme.tertiaryHue, theme.neutralTint)
-                onThemeChange(theme.copy(saved = theme.saved + saved))
-            }
-        }
+private fun SavedThemes(theme: ThemeSettings, seed: Int, onThemeChange: (ThemeSettings) -> Unit) = SavedColorsPicker(
+    saved = theme.saved.map { SavedColors(it.name, SolidColor(Color(it.seed))) },
+    onApply = { onThemeChange(theme.applying(theme.saved[it])) },
+    onRemove = { gone -> onThemeChange(theme.copy(saved = theme.saved.filterIndexed { i, _ -> i != gone })) },
+    onSave = { name ->
+        onThemeChange(theme.copy(saved = theme.saved + SavedTheme(name, seed, theme.style, theme.secondaryHue, theme.tertiaryHue, theme.neutralTint)))
     }
-}
+)
 
 /** The name of the scheme in use, or null on the fixed palettes, where it changes nothing. */
 @Composable

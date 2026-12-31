@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,8 +21,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -54,13 +57,21 @@ import com.emanuel5014.trainable.sharedui.resources.theme_hex
 import com.emanuel5014.trainable.sharedui.resources.theme_photo_colors
 import com.emanuel5014.trainable.sharedui.resources.theme_photo_desc
 import com.emanuel5014.trainable.sharedui.resources.theme_photo_pick
+import com.emanuel5014.trainable.sharedui.resources.theme_save
+import com.emanuel5014.trainable.sharedui.resources.theme_saved
+import com.emanuel5014.trainable.sharedui.resources.theme_saved_name
+import com.emanuel5014.trainable.sharedui.resources.theme_saved_remove
 import com.emanuel5014.trainable.ui.redesign.ColorSlider
 import com.emanuel5014.trainable.ui.redesign.FieldLabel
 import com.emanuel5014.trainable.ui.redesign.HueTrack
 import com.emanuel5014.trainable.ui.redesign.RedesignField
 import com.emanuel5014.trainable.ui.redesign.SheetButton
 import com.emanuel5014.trainable.ui.redesign.pressShrink
+import com.emanuel5014.trainable.ui.redesign.redesignButton
+import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
+import com.emanuel5014.trainable.ui.screens.settings.search.SettingKey
+import com.emanuel5014.trainable.ui.screens.settings.search.settingsTarget
 import com.emanuel5014.trainable.ui.theme.PhotoThemeColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filter
@@ -204,6 +215,42 @@ internal fun PickerHeader(title: String, value: String? = null) = Row(Modifier.f
 @Composable
 internal fun PickerHint(text: StringResource) =
     Text(stringResource(text), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = settingsColors().onVariant)
+
+/** Something saved in "Saved themes": its name, what it is drawn with, and whether it is what is in use. */
+internal class SavedColors(val name: String, val mark: Brush, val inUse: Boolean = false)
+
+/**
+ * The colours kept by name: a tap puts them back, the cross throws them away. [onSave] keeps the ones in use under the
+ * name it is given; null where there is nothing new to keep.
+ */
+@Composable
+internal fun SavedColorsPicker(saved: List<SavedColors>, onApply: (Int) -> Unit, onRemove: (Int) -> Unit, onSave: ((String) -> Unit)?) {
+    val colors = settingsColors()
+    // The first number that is free: one thrown away leaves its own to the next
+    val names = saved.map { it.name }
+    val nextName = (1..saved.size + 1).map { stringResource(Res.string.theme_saved_name, it) }.first { it !in names }
+    Column(Modifier.settingsTarget(SettingKey.SavedThemes, corner = 16.dp, inset = (-8).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PickerLabel(stringResource(Res.string.theme_saved))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            saved.forEachIndexed { index, item ->
+                val remove = stringResource(Res.string.theme_saved_remove, item.name)
+                Row(
+                    Modifier.redesignButton(CircleShape, colors.track) { onApply(index) }
+                        .border(1.5.dp, if (item.inUse) colors.accent else Color.Transparent, CircleShape)
+                        .semantics { selected = item.inUse }.padding(start = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(24.dp).background(item.mark, CircleShape))
+                    Text(item.name, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = colors.on, modifier = Modifier.padding(start = 8.dp))
+                    Box(Modifier.size(40.dp).redesignPress(role = Role.Button) { onRemove(index) }, contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Close, contentDescription = remove, tint = colors.onVariant, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+            if (onSave != null) SheetButton(stringResource(Res.string.theme_save), colors, icon = Icons.Rounded.Add, height = 40.dp) { onSave(nextName) }
+        }
+    }
+}
 
 /** A hex code to type; it applies as soon as it is a whole colour. */
 @Composable

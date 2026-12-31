@@ -72,7 +72,8 @@ data class ThemeSettings(
      */
     val appStyle: AppStyle = AppStyle.Material,
     val ritmoPalette: RitmoPalette = RitmoPalette.Default,
-    val ritmoCustom: RitmoCustom? = null
+    val ritmoCustom: RitmoCustom? = null,
+    val ritmoSaved: List<SavedRitmo> = emptyList()
 ) {
     /** Ritmo's own colours, whatever the style in use. */
     val ritmoSource: ColorSource.Ritmo get() = when (ritmoPalette) {
@@ -137,6 +138,9 @@ data class ThemeSettings(
         source = ThemeSource.Custom, customSeed = saved.seed, style = saved.style,
         secondaryHue = saved.secondaryHue, tertiaryHue = saved.tertiaryHue, neutralTint = saved.neutralTint
     )
+
+    /** Saved colours of Ritmo put back, as custom ones. */
+    fun applying(saved: SavedRitmo): ThemeSettings = copy(ritmoPalette = RitmoPalette.Custom, ritmoCustom = saved.colors)
 
     /** True unless the app is in its own fixed Monolithic look; the dashboard logo takes the theme colour then. */
     fun tintsLogo(systemAvailable: Boolean): Boolean =

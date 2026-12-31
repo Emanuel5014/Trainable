@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.data.model.AppStyle
+import com.emanuel5014.trainable.data.model.RitmoPalette
 import com.emanuel5014.trainable.data.model.ThemeSource
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.back
@@ -514,6 +515,8 @@ private fun metNeeds(state: SettingsState, platform: Set<SettingNeed>): Set<Sett
         SettingNeed.Material to (theme?.appStyle == AppStyle.Material),
         SettingNeed.Contrast to (theme?.takesContrast(systemColors) == true),
         SettingNeed.CustomColor to (theme?.source == ThemeSource.Custom),
+        SettingNeed.SavedThemes to (theme != null && if (theme.appStyle == AppStyle.Material) theme.source == ThemeSource.Custom
+            else theme.ritmoPalette == RitmoPalette.Custom || theme.ritmoSaved.isNotEmpty()),
         SettingNeed.WorkoutGlow to workoutGlow,
         SettingNeed.Glass to glass.enabled,
         // The frost already blurs what is behind the windows

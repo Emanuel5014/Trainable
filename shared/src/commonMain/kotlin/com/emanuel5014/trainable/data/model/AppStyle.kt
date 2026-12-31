@@ -45,3 +45,15 @@ data class RitmoCustom(val start: Int, val end: Int, val accent: Int) {
             ThemeSettings.decodeColors(text).takeIf { it.size == 3 }?.let { RitmoCustom(it[0], it[1], it[2]) }
     }
 }
+
+/** Colours of Ritmo kept by name, to go back to them after trying others. */
+data class SavedRitmo(val name: String, val colors: RitmoCustom) {
+    companion object {
+        /** One per line: the three colours, then the name, last so it may hold anything but a newline. */
+        fun encode(all: List<SavedRitmo>): String = all.joinToString("\n") { it.colors.encode() + "\t" + it.name.replace('\n', ' ') }
+        fun decode(text: String?): List<SavedRitmo> = text?.lineSequence()?.mapNotNull { line ->
+            val parts = line.split('\t', limit = 2)
+            if (parts.size < 2) null else RitmoCustom.decode(parts[0])?.let { SavedRitmo(parts[1], it) }
+        }?.toList() ?: emptyList()
+    }
+}

@@ -24,6 +24,7 @@ import com.emanuel5014.trainable.data.model.OriginalLook
 import com.emanuel5014.trainable.data.model.AppStyle
 import com.emanuel5014.trainable.data.model.RitmoCustom
 import com.emanuel5014.trainable.data.model.RitmoPalette
+import com.emanuel5014.trainable.data.model.SavedRitmo
 import com.emanuel5014.trainable.data.model.ThemeSettings
 import com.emanuel5014.trainable.data.model.ThemeSource
 import com.emanuel5014.trainable.domain.exercise.ExerciseTypeMemory
@@ -118,6 +119,7 @@ class UserPreferencesRepository(
         val APP_STYLE = intPreferencesKey("app_style")
         val RITMO_PALETTE = intPreferencesKey("ritmo_palette")
         val RITMO_CUSTOM = stringPreferencesKey("ritmo_custom")
+        val RITMO_SAVED = stringPreferencesKey("ritmo_saved")
 
         /** Every theme preference read at once; the splash screens read the raw preferences with it. */
         fun themeSettings(preferences: Preferences): ThemeSettings {
@@ -146,7 +148,8 @@ class UserPreferencesRepository(
             saved = ThemeSettings.decodeSaved(preferences[THEME_SAVED]),
             appStyle = AppStyle.fromId(preferences[APP_STYLE]),
             ritmoPalette = RitmoPalette.fromId(preferences[RITMO_PALETTE]),
-            ritmoCustom = RitmoCustom.decode(preferences[RITMO_CUSTOM])
+            ritmoCustom = RitmoCustom.decode(preferences[RITMO_CUSTOM]),
+            ritmoSaved = SavedRitmo.decode(preferences[RITMO_SAVED])
         )
         val TIMER_NOTIFICATIONS_ENABLED = booleanPreferencesKey("timer_notifications_enabled")
         val SWIPE_ACTIONS_ENABLED = booleanPreferencesKey("swipe_actions_enabled")
@@ -1429,6 +1432,7 @@ class UserPreferencesRepository(
         this[APP_STYLE] = theme.appStyle.id
         this[RITMO_PALETTE] = theme.ritmoPalette.id
         write(RITMO_CUSTOM, theme.ritmoCustom?.encode())
+        write(RITMO_SAVED, theme.ritmoSaved.takeIf { it.isNotEmpty() }?.let(SavedRitmo::encode))
     }
 
     /** Onboarding writes the old keys; this makes them the ones that count again. */

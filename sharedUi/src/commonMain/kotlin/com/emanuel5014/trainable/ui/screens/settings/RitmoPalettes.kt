@@ -37,6 +37,7 @@ import com.emanuel5014.trainable.data.model.AppStyle
 import com.emanuel5014.trainable.data.model.ColorSource
 import com.emanuel5014.trainable.data.model.RitmoCustom
 import com.emanuel5014.trainable.data.model.RitmoPalette
+import com.emanuel5014.trainable.data.model.SavedRitmo
 import com.emanuel5014.trainable.data.model.ThemeSettings
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.color_custom_ritmo_desc
@@ -93,10 +94,11 @@ internal fun ThemeSettings.ritmoColorName(): String =
 
 /**
  * The colour of Ritmo: its palettes, black and white, one of the user's own (a gradient and an accent) or one built
- * from a photo. The last one is a custom palette like any other, known by being what its photo gives.
+ * from a photo. The last one is a custom palette like any other, known by being what its photo gives. [advanced] adds the
+ * saved colours, there whatever is picked once something is saved (the setup leaves them out).
  */
 @Composable
-internal fun RitmoColorPanel(theme: ThemeSettings, onThemeChange: (ThemeSettings) -> Unit) {
+internal fun RitmoColorPanel(theme: ThemeSettings, onThemeChange: (ThemeSettings) -> Unit, advanced: Boolean = true) {
     val current by rememberUpdatedState(theme)
     fun fromPhoto(seed: Int, found: List<Int> = current.photoColors) =
         onThemeChange(current.copy(ritmoPalette = RitmoPalette.Custom, ritmoCustom = ritmoFrom(seed), photoSeed = seed, photoColors = found))
@@ -140,7 +142,23 @@ internal fun RitmoColorPanel(theme: ThemeSettings, onThemeChange: (ThemeSettings
             ofPhoto -> PhotoColors(theme.photoColors, pickPhoto) { ColorDot(Color(it), null, theme.photoSeed == it) { fromPhoto(it) } }
             custom -> RitmoCustomEditor(theme, onThemeChange)
         }
+        if (advanced && (custom || theme.ritmoSaved.isNotEmpty())) SavedRitmoColors(theme, custom, onThemeChange)
     }
+}
+
+/** The user's own colours of Ritmo kept by name; the ones in use can be added while they are [custom] and not there yet. */
+@Composable
+private fun SavedRitmoColors(theme: ThemeSettings, custom: Boolean, onThemeChange: (ThemeSettings) -> Unit) {
+    val own = theme.ritmoCustom ?: RitmoCustom.Default
+    val kept = theme.ritmoSaved.any { it.colors == own }
+    SavedColorsPicker(
+        saved = theme.ritmoSaved.map {
+            SavedColors(it.name, Brush.linearGradient(listOf(Color(it.colors.start), Color(it.colors.accent), Color(it.colors.end))), custom && it.colors == own)
+        },
+        onApply = { onThemeChange(theme.applying(theme.ritmoSaved[it])) },
+        onRemove = { gone -> onThemeChange(theme.copy(ritmoSaved = theme.ritmoSaved.filterIndexed { i, _ -> i != gone })) },
+        onSave = if (!custom || kept) null else { name -> onThemeChange(theme.copy(ritmoSaved = theme.ritmoSaved + SavedRitmo(name, own))) }
+    )
 }
 
 /** The first custom palette starts from the one in use, so nothing jumps. */

@@ -45,7 +45,7 @@ internal fun ColorsStep(model: OnboardingModel, systemAvailable: Boolean, wallpa
     OriginalLookCard(OriginalLook.isInUse(theme, themeMode, background, navBar, glass, glow), model::restoreOriginalLook, prominent = true)
     LivePreview(model, PreviewScene.Home, scroll)
     StylePanel(theme, model::setThemeSettings)
-    if (theme.appStyle == AppStyle.Ritmo) RitmoColorPanel(theme, model::setThemeSettings)
+    if (theme.appStyle == AppStyle.Ritmo) RitmoColorPanel(theme, model::setThemeSettings, advanced = false)
     else MaterialPanels(theme, systemAvailable, wallpaperColors, model::setThemeSettings, advanced = false)
     ModePanel(theme, themeMode, model::setThemeMode, model::setThemeSettings)
     if (theme.appStyle == AppStyle.Material) SettingsNote(stringResource(Res.string.onboarding_colors_more))

@@ -47,7 +47,7 @@ enum class SettingKey {
 enum class SettingNeed {
     // Known here, from what is switched on
     Music, Spotify, Plates, TimedStop, Advanced, Journal, HealthStore, HeartRate, ExerciseMedia, EditablePresets, AiScan,
-    Material, Contrast, CustomColor, WorkoutGlow, Glass, GlassOverlays, Timers, LiveCard, LiveCardAlert, Membership,
+    Material, Contrast, CustomColor, SavedThemes, WorkoutGlow, Glass, GlassOverlays, Timers, LiveCard, LiveCardAlert, Membership,
 
     // Said by the platform
     /** The model can run on this phone. */

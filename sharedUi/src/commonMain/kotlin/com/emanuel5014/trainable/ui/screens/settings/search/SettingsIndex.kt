@@ -291,7 +291,7 @@ private fun appearance(): List<SettingEntry> {
             SettingNeed.Material, SettingNeed.CustomColor, under = Res.string.theme_section_color
         ),
         row(
-            SettingKey.SavedThemes, Res.string.theme_saved, null, Icons.Rounded.Palette, style, SettingNeed.Material, SettingNeed.CustomColor,
+            SettingKey.SavedThemes, Res.string.theme_saved, null, Icons.Rounded.Palette, style, SettingNeed.SavedThemes,
             under = Res.string.theme_section_color
         ),
         row(SettingKey.Mode, Res.string.theme_section_mode, null, Icons.Rounded.DarkMode, style),
