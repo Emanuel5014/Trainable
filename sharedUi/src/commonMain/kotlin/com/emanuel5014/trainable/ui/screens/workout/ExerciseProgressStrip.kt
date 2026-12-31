@@ -18,6 +18,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -45,11 +47,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.workout_progress_description
 import com.emanuel5014.trainable.ui.redesign.Redesign
 import com.emanuel5014.trainable.ui.redesign.RedesignColors
 import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.rememberBreath
 import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import org.jetbrains.compose.resources.stringResource
 
@@ -164,7 +169,10 @@ internal fun PlainBar(fraction: Float, height: Dp, colors: RedesignColors) {
     )
 }
 
-/** The exercise on screen in Ritmo: a capsule with a cell for each set, the one to do half lit. */
+/**
+ * The exercise on screen in Ritmo: a capsule with a cell for each set. The cell of the set to do breathes, in a layer of its
+ * own so that breathing draws nothing again; the outline stands still.
+ */
 @Composable
 private fun CurrentCells(fraction: Float, sets: List<Boolean>, colors: RedesignColors) = Row(
     modifier = Modifier.fillMaxWidth().height(16.dp).border(1.dp, colors.accent.copy(alpha = 0.7f), CircleShape).padding(4.dp),
@@ -173,11 +181,16 @@ private fun CurrentCells(fraction: Float, sets: List<Boolean>, colors: RedesignC
     if (sets.isEmpty() || sets.size > MostCells) PlainBar(fraction, 8.dp, colors)
     else {
         val next = sets.indexOfFirst { !it }
+        val resumed by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+        val breath = rememberBreath(next >= 0 && resumed.isAtLeast(Lifecycle.State.STARTED))
         sets.forEachIndexed { index, done ->
-            val fill by animateColorAsState(
-                if (done) colors.accent else if (index == next) colors.accent.copy(alpha = 0.5f) else colors.track, tween(RedesignMotion.PAGE), label = "stripCell"
-            )
-            Box(Modifier.weight(1f).fillMaxHeight().background(fill, CircleShape))
+            val fill by animateColorAsState(if (done) colors.accent else colors.track, tween(RedesignMotion.PAGE), label = "stripCell")
+            Box(Modifier.weight(1f).fillMaxHeight().background(fill, CircleShape)) {
+                if (index == next) Box(
+                    Modifier.matchParentSize().graphicsLayer { alpha = breath?.let { 0.15f + 0.75f * it.value } ?: 0.5f }
+                        .background(colors.accent, CircleShape)
+                )
+            }
         }
     }
 }
