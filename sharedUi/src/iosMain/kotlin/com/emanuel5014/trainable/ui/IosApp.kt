@@ -12,8 +12,6 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.toArgb
 import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -236,6 +234,8 @@ private fun TrainableIosApp() {
     LaunchedEffect(Unit) {
         IosAppGraph.workouts.deletedSessions.collect { IosWorkoutSessionEnd.deleted(it) }
     }
+    // The Live Activity wears the colours of the theme, also when they change with its card already up
+    LaunchedEffect(Unit) { IosLiveActivityStyle.follow(preferences.themeSettings) }
     // The home-screen and Lock Screen widgets follow the workouts while the app runs
     LaunchedEffect(Unit) {
         com.emanuel5014.trainable.ui.widgets.IosHomeWidgets.run(IosAppGraph.workouts, preferences)
@@ -357,11 +357,6 @@ private fun TrainableIosApp() {
 private fun IosTheme(theme: ThemeSettings, darkTheme: Boolean, content: @Composable () -> Unit) {
     rememberResponsiveSize()
     val colorScheme = remember(theme, darkTheme) { AppColorSchemes.scheme(theme, darkTheme) }
-    // The Live Activity card is always dark, so it takes the dark scheme's primary whatever the app's mode.
-    val liveAccent = remember(theme) {
-        AppColorSchemes.scheme(theme, true).primary.toArgb().toLong() and 0xFFFFFFFFL
-    }
-    SideEffect { IosLiveActivityStyle.accentArgb = liveAccent }
     val ritmo = theme.appStyle == com.emanuel5014.trainable.data.model.AppStyle.Ritmo
     CompositionLocalProvider(com.emanuel5014.trainable.ui.theme.LocalAppLook provides theme) {
         MaterialTheme(colorScheme = colorScheme, typography = appTypography(system = ritmo), shapes = Shapes, content = content)

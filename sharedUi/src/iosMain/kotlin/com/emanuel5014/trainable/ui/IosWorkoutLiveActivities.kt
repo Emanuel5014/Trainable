@@ -1,5 +1,12 @@
 package com.emanuel5014.trainable.ui
 
+import androidx.compose.ui.graphics.toArgb
+import com.emanuel5014.trainable.data.model.ThemeSettings
+import com.emanuel5014.trainable.ui.theme.AppColorSchemes
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
 /** Swift implements ActivityKit; Kotlin continues to own the workout and its notification policy. */
 interface IosWorkoutLiveActivities {
     fun isAvailable(): Boolean
@@ -106,9 +113,22 @@ internal const val REST_NEXT_ACTION = "rest.next"
 internal fun IosLiveTimer.needingApp(): IosLiveTimer =
     copy(finishedActionKeys = emptyList(), finishedActionLabels = emptyList(), needsApp = true)
 
-/** Updated by the iOS theme, read whenever a countdown is published. */
+/** The theme's colour on the cards, read whenever one is published. */
 object IosLiveActivityStyle {
+    /** 0 until the theme is read from the settings: the card then keeps the colour it has. */
     var accentArgb: Long = 0
+
+    /** The card is always dark, so it takes the dark scheme's primary whatever the app's mode. */
+    internal fun accentOf(theme: ThemeSettings): Long =
+        AppColorSchemes.scheme(theme, true).primary.toArgb().toLong() and 0xFFFFFFFFL
+
+    /** Keeps the colour in step with the theme, and draws again the cards already up in the new one. */
+    internal suspend fun follow(themes: Flow<ThemeSettings>) {
+        themes.map(::accentOf).distinctUntilChanged().collect { accent ->
+            accentArgb = accent
+            (IosWorkoutLiveActivityBridge.service as? IosLiveCardComposer)?.recolor(accent)
+        }
+    }
 }
 
 /** Installed by Swift before the Compose root starts, following the existing CryptoKit bridge pattern. */
