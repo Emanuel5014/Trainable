@@ -32,12 +32,12 @@
         "pt": "O app inteiro foi redesenhado: Ritmo, preto ou branco com uma cor, ou Material 3 em Aparência"
       },
       "details": {
-        "en": "Dashboard, Routines, History, Stats, Settings, Exercises, Physical Checks and the workout all follow the new design. Ritmo comes with palettes or a colour of your own; Material 3 is the theme the app had. If you update from 3.2, the app keeps your current look and asks you once which style you want. Appearance has a live preview, a screen background (logo, your photo or none, blurred as much as you like) and resets to the original look.",
-        "it": "Dashboard, Schede, Storico, Analisi, Impostazioni, Esercizi, Check Fisici e l'allenamento seguono tutti il nuovo design. Ritmo ha delle palette o un colore tuo; Material 3 è il tema che l'app aveva. Se aggiorni dalla 3.2, l'app tiene il tuo aspetto attuale e ti chiede una volta quale stile vuoi. Aspetto ha un'anteprima dal vivo, uno sfondo (logo, una tua foto o niente, sfocato quanto vuoi) e torna all'aspetto originale.",
-        "de": "Dashboard, Routinen, Verlauf, Analyse, Einstellungen, Übungen, Checks und das Training folgen dem neuen Design. Ritmo bietet Paletten oder eine eigene Farbe; Material 3 ist das bisherige Design der App. Beim Update von 3.2 behält die App dein Aussehen und fragt dich einmal, welchen Stil du willst. Darstellung hat eine Live-Vorschau, einen Hintergrund (Logo, eigenes Foto oder keiner, beliebig unscharf) und lässt sich auf das Original zurücksetzen.",
-        "es": "Panel, Rutinas, Historial, Análisis, Ajustes, Ejercicios, Chequeos Físicos y el entrenamiento siguen el nuevo diseño. Ritmo trae paletas o un color propio; Material 3 es el tema que tenía la app. Si actualizas desde la 3.2, la app mantiene tu aspecto y te pregunta una vez qué estilo quieres. Apariencia tiene una vista previa en vivo, un fondo (logo, tu foto o ninguno, tan desenfocado como quieras) y vuelve al aspecto original.",
-        "fr": "Tableau de Bord, Routines, Historique, Analyses, Paramètres, Exercices, Check Physiques et la séance suivent le nouveau design. Ritmo propose des palettes ou votre propre couleur ; Material 3 est le thème qu'avait l'app. En passant de la 3.2, l'app garde votre apparence et vous demande une fois quel style vous voulez. Apparence a un aperçu en direct, un fond (logo, votre photo ou rien, flou à volonté) et revient à l'apparence d'origine.",
-        "pt": "Painel, Rotinas, Histórico, Análises, Configurações, Exercícios, Checagens Físicas e o treino seguem o novo design. Ritmo traz paletas ou uma cor sua; Material 3 é o tema que o app tinha. Se você atualizar da 3.2, o app mantém sua aparência e pergunta uma vez qual estilo você quer. Aparência tem uma prévia ao vivo, um fundo (logo, sua foto ou nenhum, desfocado como quiser) e volta à aparência original."
+        "en": "Dashboard, Routines, History, Stats, Settings, Exercises, Physical Checks and the workout all follow the new design. Ritmo comes with palettes or colours of your own, which you can save by name; Material 3 is the theme the app had. If you update from 3.2, the app keeps your current look and asks you once which style you want. Appearance has a live preview, a screen background (logo, your photo or none, blurred as much as you like) and resets to the original look.",
+        "it": "Dashboard, Schede, Storico, Analisi, Impostazioni, Esercizi, Check Fisici e l'allenamento seguono tutti il nuovo design. Ritmo ha delle palette o dei colori tuoi, che puoi salvare con un nome; Material 3 è il tema che l'app aveva. Se aggiorni dalla 3.2, l'app tiene il tuo aspetto attuale e ti chiede una volta quale stile vuoi. Aspetto ha un'anteprima dal vivo, uno sfondo (logo, una tua foto o niente, sfocato quanto vuoi) e torna all'aspetto originale.",
+        "de": "Dashboard, Routinen, Verlauf, Analyse, Einstellungen, Übungen, Checks und das Training folgen dem neuen Design. Ritmo bietet Paletten oder eigene Farben, die du mit Namen speichern kannst; Material 3 ist das bisherige Design der App. Beim Update von 3.2 behält die App dein Aussehen und fragt dich einmal, welchen Stil du willst. Darstellung hat eine Live-Vorschau, einen Hintergrund (Logo, eigenes Foto oder keiner, beliebig unscharf) und lässt sich auf das Original zurücksetzen.",
+        "es": "Panel, Rutinas, Historial, Análisis, Ajustes, Ejercicios, Chequeos Físicos y el entrenamiento siguen el nuevo diseño. Ritmo trae paletas o colores propios, que puedes guardar con un nombre; Material 3 es el tema que tenía la app. Si actualizas desde la 3.2, la app mantiene tu aspecto y te pregunta una vez qué estilo quieres. Apariencia tiene una vista previa en vivo, un fondo (logo, tu foto o ninguno, tan desenfocado como quieras) y vuelve al aspecto original.",
+        "fr": "Tableau de Bord, Routines, Historique, Analyses, Paramètres, Exercices, Check Physiques et la séance suivent le nouveau design. Ritmo propose des palettes ou vos propres couleurs, à enregistrer sous un nom ; Material 3 est le thème qu'avait l'app. En passant de la 3.2, l'app garde votre apparence et vous demande une fois quel style vous voulez. Apparence a un aperçu en direct, un fond (logo, votre photo ou rien, flou à volonté) et revient à l'apparence d'origine.",
+        "pt": "Painel, Rotinas, Histórico, Análises, Configurações, Exercícios, Checagens Físicas e o treino seguem o novo design. Ritmo traz paletas ou cores suas, que você pode salvar com um nome; Material 3 é o tema que o app tinha. Se você atualizar da 3.2, o app mantém sua aparência e pergunta uma vez qual estilo você quer. Aparência tem uma prévia ao vivo, um fundo (logo, sua foto ou nenhum, desfocado como quiser) e volta à aparência original."
       }
     },
     {
@@ -591,7 +591,7 @@
       "details": {
         "en": "The release build is now minified with R8, which drops unused code and resources. Thanks to @sosauce, who proposed it.",
         "it": "La build di rilascio ora è ridotta con R8, che toglie il codice e le risorse non usati. Grazie a @sosauce, che l'ha proposto.",
-        "de": "Die Release-Version wird jetzt mit R8 verkleinert, das ungenutzten Code und Ressourcen entfernt. Danke an @sosauce, der es vorgeschlagen hat.",
+        "de": "Die Release-Version wird jetzt mit R8 verkleinert, das ungenutzten Code und Ressourcen entfernt. Danke an @sosauce für den Vorschlag.",
         "es": "La versión de lanzamiento ahora se reduce con R8, que quita el código y los recursos sin usar. Gracias a @sosauce, que lo propuso.",
         "fr": "La version publiée est maintenant réduite avec R8, qui retire le code et les ressources inutilisés. Merci à @sosauce, qui l'a proposé.",
         "pt": "A versão de lançamento agora é reduzida com R8, que remove o código e os recursos não usados. Obrigado a @sosauce, que propôs isso."
@@ -667,6 +667,29 @@
         "fr": "Il garde sa durée totale quand vous quittez la séance et revenez, au lieu de rester vide",
         "pt": "Mantém o total quando você sai do treino e volta, em vez de ficar vazio"
       }
+    },
+    {
+      "type": "fixed",
+      "area": "timers",
+      "title": {
+        "en": "Live Activity colour",
+        "it": "Colore della Live Activity",
+        "de": "Farbe der Live-Aktivität",
+        "es": "Color de la Actividad en Vivo",
+        "fr": "Couleur de l'activité en direct",
+        "pt": "Cor da Atividade ao Vivo"
+      },
+      "summary": {
+        "en": "It keeps your theme's colour, also when iOS has closed the app during the workout",
+        "it": "Mantiene il colore del tuo tema, anche quando iOS ha chiuso l'app durante l'allenamento",
+        "de": "Sie behält die Farbe deines Themas, auch wenn iOS die App während des Trainings geschlossen hat",
+        "es": "Mantiene el color de tu tema, también cuando iOS ha cerrado la app durante el entrenamiento",
+        "fr": "Elle garde la couleur de votre thème, même quand iOS a fermé l'app pendant la séance",
+        "pt": "Mantém a cor do seu tema, mesmo quando o iOS fechou o app durante o treino"
+      },
+      "platforms": [
+        "ios"
+      ]
     },
     {
       "type": "fixed",
