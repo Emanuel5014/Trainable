@@ -143,6 +143,7 @@ class SectionPivot internal constructor(private val pager: PagerState, private v
     private var titlesStep = 0f
     private var neighbours = true
     private var heldInk = 1f
+    private var comingInk = 0f
     private var heldSight = 1f
     private var heldAfter = 0f
     private var onwards = false
@@ -210,12 +211,30 @@ class SectionPivot internal constructor(private val pager: PagerState, private v
         else -> titlesShift()
     }
 
+    /** How close the finger has brought the title before or after that of [shown]. */
+    private fun titlesNear(): Float {
+        val at = drag
+        if (at == 0f) return 0f
+        val way = if (at < 0f) 1 else -1
+        val own = pages[shown]
+        val coming = own.neighbour(way)
+        return TitleStripMath.near(at, TitleStripMath.step(
+            way, true, own.titleWidth, own.headWidth, coming.titleWidth, coming.headWidth, TitleStripMath.GAP * density.density, pageWidth
+        ))
+    }
+
     internal fun titleInk(page: Int, title: StripTitle): TitleInk = when (role(page)) {
-        PivotRole.Entering ->
-            if (title == StripTitle.Before || title == StripTitle.After) TitleStripMath.shown(title, drag / density.density)
-            else TitleStripMath.entering(title, way, neighbours, titlesTurn(), heldSight, heldInk, heldAfter)
+        PivotRole.Entering -> {
+            val held = TitleStripMath.shown(title, drag / density.density, titlesNear())
+            if (title == StripTitle.Before || title == StripTitle.After) held
+            else {
+                // Taken by the finger again while it was still coming in: both at once
+                val own = TitleStripMath.entering(title, way, neighbours, titlesTurn(), heldSight, heldInk, comingInk, heldAfter)
+                own.copy(ink = if (title == StripTitle.Own) own.ink * held.ink else max(own.ink, held.ink))
+            }
+        }
         PivotRole.Leaving -> TitleStripMath.leaving(title, way, neighbours, titlesTurn(), pages[shown].titlesInSight(), heldInk)
-        else -> TitleStripMath.shown(title, drag / density.density)
+        else -> TitleStripMath.shown(title, drag / density.density, titlesNear())
     }
 
     /** The strip goes on from where it is, also when it was still on its way to the section that now leaves. */
@@ -227,6 +246,7 @@ class SectionPivot internal constructor(private val pager: PagerState, private v
         heldSight = old.titlesInSight()
         heldAfter = TitleStripMath.uncovered(at / density.density)
         neighbours = target == PivotMath.next(shown, direction, pager.pageCount)
+        comingInk = if (neighbours) titleInk(shown, if (direction > 0) StripTitle.Next else StripTitle.Before).ink else 0f
         titlesStep = direction * TitleStripMath.step(
             direction, neighbours, old.titleWidth, old.headWidth, new.titleWidth, new.headWidth, TitleStripMath.GAP * density.density, pageWidth
         )
@@ -532,7 +552,9 @@ internal class PivotItemNode(var page: PivotPage?, var still: Boolean) : Modifie
     }
 
     private val layer: GraphicsLayerScope.() -> Unit = {
-        translationX = shiftNow()
+        // Whole pixels: between two of them the rounded corners inside (a cover in its row in its card) are measured a hair
+        // off, each in its own way, and the GPU wants a program for every mix: on iOS the page stops while one is compiled
+        translationX = shiftNow().roundToInt().toFloat()
         alpha = alphaNow()
         // The first page of all comes up as the launch screen's logo lands
         if (page?.role == PivotRole.Shown) {

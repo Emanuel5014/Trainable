@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
 
 /** The titles a section draws: its own, the grey one after it, and those that only a moving strip uncovers at its two ends. */
 enum class StripTitle { Before, Own, Next, After }
@@ -61,11 +62,20 @@ object TitleStripMath {
     }
 
     /**
-     * The section that comes in: [turn] goes from 0 to 1, [old] is how much of the old section's titles was in sight (they
-     * may have been scrolled away), [heldInk] the ink its title had, [after] how much of the title past the grey one the finger had uncovered.
+     * How close the finger has brought the title that comes, from 0 in its own place to 1 in that of the section on
+     * screen, [step] away.
      */
-    fun entering(title: StripTitle, way: Int, neighbours: Boolean, turn: Float, old: Float, heldInk: Float, after: Float): TitleInk = when (title) {
-        StripTitle.Own -> TitleInk(turn, if (neighbours && way > 0) mix(old, 1f, turn) else 1f)
+    fun near(drag: Float, step: Float): Float = if (step <= 0f) 0f else (abs(drag) / step).coerceIn(0f, 1f)
+
+    /**
+     * The section that comes in: [turn] goes from 0 to 1, [old] is how much of the old section's titles was in sight (they
+     * may have been scrolled away), [heldInk] the ink its title had, [comingInk] that of the title that comes, which the
+     * finger may have lit already, [after] how much of the title past the grey one the finger had uncovered.
+     */
+    fun entering(
+        title: StripTitle, way: Int, neighbours: Boolean, turn: Float, old: Float, heldInk: Float, comingInk: Float, after: Float
+    ): TitleInk = when (title) {
+        StripTitle.Own -> TitleInk(mix(comingInk, 1f, turn), if (neighbours && way > 0) mix(old, 1f, turn) else 1f)
         StripTitle.Next -> when {
             !neighbours -> TitleInk(0f, 1f)
             way > 0 -> TitleInk(0f, mix(after, 1f, turn))
@@ -85,11 +95,14 @@ object TitleStripMath {
         }
     }
 
-    /** The section on screen with the finger on it, [drag] dp away from its place. */
-    fun shown(title: StripTitle, drag: Float): TitleInk = when (title) {
-        StripTitle.Own -> TitleInk(1f, 1f)
-        StripTitle.Next -> TitleInk(0f, 1f)
-        StripTitle.Before -> TitleInk(0f, (drag / GAP).coerceIn(0f, 1f))
+    /**
+     * The section on screen with the finger on it, [drag] dp away from its place: its title gives its ink to the one
+     * that comes, the more the closer that is ([near]).
+     */
+    fun shown(title: StripTitle, drag: Float, near: Float = 0f): TitleInk = when (title) {
+        StripTitle.Own -> TitleInk(1f - near, 1f)
+        StripTitle.Next -> TitleInk(if (drag < 0f) near else 0f, 1f)
+        StripTitle.Before -> TitleInk(if (drag > 0f) near else 0f, (drag / GAP).coerceIn(0f, 1f))
         StripTitle.After -> TitleInk(0f, uncovered(drag))
     }
 
