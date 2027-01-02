@@ -20,7 +20,6 @@ import com.emanuel5014.trainable.sharedui.resources.close
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -247,6 +246,10 @@ fun FloatingNavActions(pagerState: PagerState, hazeState: HazeState, modifier: M
     val live = livePillOn(page)
     val face = action?.let { ButtonFace(it.icon, it.label, showLabel = live == null) }
     val buttonWidth = remember { floatArrayOf(0f) }
+    // Back from another page the button comes in again with the pill already beside it
+    val firstPage = remember { page }
+    val changed = remember { booleanArrayOf(false) }
+    if (page != firstPage) changed[0] = true
 
     Box(if (menuOpen) modifier.fillMaxSize() else modifier, contentAlignment = Alignment.BottomEnd) {
         if (menuOpen) {
@@ -267,13 +270,13 @@ fun FloatingNavActions(pagerState: PagerState, hazeState: HazeState, modifier: M
             verticalAlignment = Alignment.CenterVertically
         ) {
             LivePillPlace(live, colors, hazeState, Modifier.weight(1f))
-            // Alone, the pill sits at the margin: the gap goes with the button
-            val gap by animateDpAsState(if (action != null) PillGap else 0.dp, tween(RedesignMotion.OPEN, easing = RedesignMotion.Open), label = "pillGap")
-            Spacer(Modifier.width(gap))
             Box(contentAlignment = Alignment.BottomEnd) {
                 NavActionButton(
                     target = face,
                     colors = colors,
+                    // Alone, the pill sits at the margin: the gap goes with the button
+                    gap = PillGap,
+                    slides = changed[0],
                     modifier = Modifier
                         .graphicsLayer { alpha = if (buttonThere) 1f else 0f }
                         .then(action?.tip?.takeIf { !menuOpen }?.let { Modifier.guideAnchor(it, onCover = true) } ?: Modifier),

@@ -122,11 +122,15 @@ internal class ButtonMotion {
     private val time = Animatable(0f)
     private var startWidth = 0f
     private var lastWidth = 0f
+    private var startRoom = 0f
+    private var lastRoom = 0f
 
-    suspend fun go(to: ButtonFace?, reduceMotion: Boolean) {
+    /** [slides] false: what is beside the button is already in its place when the button comes in. */
+    suspend fun go(to: ButtonFace?, reduceMotion: Boolean, slides: Boolean) {
         val from = face
         if (to == from && move != Move.Leave) return
         startWidth = lastWidth
+        startRoom = if (from == null && !slides) 1f else lastRoom
         old = from
         if (to != null) face = to
         move = when {
@@ -140,7 +144,10 @@ internal class ButtonMotion {
         if (length > 0) time.animateTo(length.toFloat(), tween(length, easing = LinearEasing))
         old = null
         move = Move.None
-        if (to == null) face = null
+        if (to == null) {
+            face = null
+            lastRoom = 0f
+        }
     }
 
     private fun part(length: Float) = RedesignMotion.Enter.transform(PivotMath.part(time.value, 0f, length))
@@ -153,8 +160,27 @@ internal class ButtonMotion {
         Move.Enter -> lerp(height, full, ((part(520f) - 0.35f) / 0.65f).coerceAtLeast(0f))
     }.also { lastWidth = it }
 
+    /**
+     * How much of its place in the row the button takes. A round one has the workout's pill beside it, which goes into
+     * the place the button leaves, and out of it when the button comes back, along with it and not at the end.
+     */
+    val room: Float
+        get() = when {
+            face?.showLabel != false -> 1f
+            move == Move.Leave -> startRoom * (1f - RedesignMotion.Smooth.transform(PivotMath.part(time.value, 0f, 380f)))
+            move == Move.Enter -> lerp(startRoom, 1f, RedesignMotion.Smooth.transform(PivotMath.part(time.value, 0f, 420f)))
+            else -> 1f
+        }.also { lastRoom = it }
+
     /** 1 when it is all there, 0 when it is gone. */
     val presence: Float
+        get() = when {
+            // Gone before the pill is over it, and back only once the pill has left
+            face?.showLabel == false && (move == Move.Leave || startRoom < 1f && move == Move.Enter) -> ((room - 0.6f) / 0.3f).coerceIn(0f, 1f)
+            else -> presenceAlone
+        }
+
+    private val presenceAlone: Float
         get() = when (move) {
             Move.Leave -> 1f - ((part(380f) - 0.55f) / 0.45f).coerceAtLeast(0f)
             Move.Enter -> (part(520f) / 0.35f).coerceAtMost(1f)
@@ -220,19 +246,25 @@ private fun FaceContent(face: ButtonFace, full: Float, ink: Color, style: TextSt
 private fun buttonStyle(): TextStyle =
     MaterialTheme.typography.labelLarge.copy(fontSize = FloatingNavBar.ActionText, lineHeight = 22.sp, fontWeight = FontWeight(650), letterSpacing = 0.sp)
 
-/** 56 high, as wide as its words: full colour in Ritmo, the primary container in Material. [target] null sends it away. */
+/**
+ * 56 high, as wide as its words: full colour in Ritmo, the primary container in Material. [target] null sends it away.
+ * [gap] is what it keeps free before it, and goes with it.
+ */
 @Composable
 internal fun NavActionButton(
     target: ButtonFace?,
     colors: RedesignColors,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    gap: Dp = 0.dp,
+    /** Whether what is beside it moves over when it comes in: not when the whole row has just come. */
+    slides: Boolean = true,
     /** Its width, for the menu that opens out of it. */
     onWidth: (Float) -> Unit = {}
 ) {
     val motion = remember { ButtonMotion() }
     val still = rememberReduceMotion()
-    LaunchedEffect(target, still) { motion.go(target, still) }
+    LaunchedEffect(target, still) { motion.go(target, still, slides) }
     val face = motion.face ?: return
 
     val haptic = LocalHapticFeedback.current
@@ -272,6 +304,13 @@ internal fun NavActionButton(
     val glass = LocalPlatformGlass.current.rememberNavBarActionSource()
     DisposableEffect(Unit) { onDispose { NavBarActionManager.buttonCoordinates = null } }
     Box(
+        Modifier.layout { measurable, constraints ->
+            val button = measurable.measure(constraints.copy(minWidth = 0))
+            // It keeps to the right edge while its place closes
+            val room = ((button.width + gap.toPx()) * motion.room).roundToInt()
+            layout(room, button.height) { button.place(room - button.width, 0) }
+        }
+    ) { Box(
         modifier = modifier
             .onGloballyPositioned { NavBarActionManager.buttonCoordinates = it }
             .graphicsLayer {
@@ -299,7 +338,7 @@ internal fun NavActionButton(
     ) {
         if (old != null && old != face) key(old) { FaceContent(old, oldWide, ink, style) { motion.oldWords } }
         key(face) { FaceContent(face, wide, ink, style) { motion.words } }
-    }
+    } }
 }
 
 private val MenuWidth = 250.dp
