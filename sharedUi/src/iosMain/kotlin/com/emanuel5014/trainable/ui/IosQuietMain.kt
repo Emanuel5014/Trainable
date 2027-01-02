@@ -80,7 +80,10 @@ internal object QuietMain : CoroutineDispatcher() {
     }
 }
 
-/** As rememberCoroutineScope for a screen's own data, on [QuietMain]: leaving the screen no longer stops it in one go. */
+/**
+ * As rememberCoroutineScope for a screen's own data, on [QuietMain]: leaving the screen no longer stops it in one go. Not
+ * for animations (a scroll to a page, a sheet that closes): it has no clock of the frames, and they would end the app.
+ */
 @Composable
 internal fun rememberQuietScope(): CoroutineScope {
     val scope = remember { QuietMain.scope() }

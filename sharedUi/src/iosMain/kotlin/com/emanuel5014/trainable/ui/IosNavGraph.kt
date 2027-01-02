@@ -410,6 +410,9 @@ private fun IosMainTabs(
 ) {
     val hapticEnabled by IosAppGraph.preferences.hapticEnabled.collectAsState(initial = true)
     val routineScope = rememberQuietScope()
+    // What moves the pages needs the frames' clock, which only a composition's own scope has: from the other one an
+    // animation ends the app
+    val pagerScope = rememberCoroutineScope()
     val shareRoutines = rememberIosRoutineSharing()
     val routineFromWorkout = remember {
         com.emanuel5014.trainable.ui.screens.routines.RoutineFromWorkoutState(IosAppGraph.workouts, routineScope)
@@ -425,7 +428,7 @@ private fun IosMainTabs(
                 languageCode = com.emanuel5014.trainable.platform.IosAppLocale.language(),
                 // The Routines tab, always composed beside this one, asks about photos and maximums when there are any
                 onShareRoutine = { planId -> routines.sharePlans(listOf(planId), shareRoutines) },
-                onOpenRoutines = { routineScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.Routines) } },
+                onOpenRoutines = { pagerScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.Routines) } },
                 onNavigateToWorkout = { planId, sessionId ->
                     navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId))
                 },
@@ -447,7 +450,7 @@ private fun IosMainTabs(
                 onNavigateToDetail = { planId -> navController.navigate(RoutineDetail(planId)) },
                 onStartWorkout = { planId, sessionId -> navController.openWorkout(WorkoutExecution(planId = planId, sessionId = sessionId)) },
                 onGenerateReport = { planIds -> navController.navigate(Report(planIds.joinToString(","))) },
-                onOpenHistory = { routineScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.History) } },
+                onOpenHistory = { pagerScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.History) } },
                 detail = { planId, pane ->
                     val scope = rememberQuietScope()
                     val detail = remember(planId) { IosAppGraph.routineDetail(planId, scope) }
@@ -471,21 +474,21 @@ private fun IosMainTabs(
                 onEditSession = { sessionId -> navController.navigate(EditWorkoutSession(sessionId)) },
                 onCompareSessions = { first, second -> navController.navigate(CompareSessions(first, second)) },
                 onOpenWorkout = { route -> navController.openWorkout(route) },
-                onOpenAnalytics = { routineScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.Analytics) } },
+                onOpenAnalytics = { pagerScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.Analytics) } },
                 isVisible = pagerState.currentPage == 2,
                 csvExport = rememberIosHistoryCsvQuickExport()
             )
             3 -> AnalyticsContent(
                 state = analytics,
                 hapticEnabled = hapticEnabled,
-                onOpenSettings = { routineScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.Settings) } },
+                onOpenSettings = { pagerScope.launch { pagerState.animateScrollToPage(com.emanuel5014.trainable.ui.components.NavBarPage.Settings) } },
                 oneRepMaxesEntry = { modifier ->
                     IosOneRepMaxesEntry(modifier = modifier, onClick = { navController.navigate(OneRepMaxes) })
                 }
             )
             com.emanuel5014.trainable.ui.components.NavBarPage.Settings ->
                 if (com.emanuel5014.trainable.ui.components.rememberSettingsReady(pagerState)) IosSettingsTab(
-                    navController, onOpenDashboard = { routineScope.launch { pagerState.animateScrollToPage(0) } }
+                    navController, onOpenDashboard = { pagerScope.launch { pagerState.animateScrollToPage(0) } }
                 )
         }
     }
