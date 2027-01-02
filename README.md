@@ -26,29 +26,39 @@ Plan your routines, log every set and follow your progress. Your data stays on y
 <br>
 
 <p align="center">
-  <img src="SCREENS/dashboard.png" width="195" alt="Dashboard with a workout in progress">
+  <img src="SCREENS/dashboard.png" width="195" alt="Dashboard with the weekly goal and the widgets">
   <img src="SCREENS/routines.png" width="195" alt="Routines grouped by program">
   <img src="SCREENS/routine_detail.png" width="195" alt="Routine detail">
   <img src="SCREENS/workout.png" width="195" alt="Workout in progress">
 </p>
 <p align="center">
   <img src="SCREENS/history.png" width="195" alt="Workout history by month">
-  <img src="SCREENS/analytics.png" width="195" alt="Analytics">
+  <img src="SCREENS/analytics.png" width="195" alt="Stats">
   <img src="SCREENS/program.png" width="195" alt="Weekly %1RM program">
   <img src="SCREENS/exercise.png" width="195" alt="Exercise records">
 </p>
 <p align="center">
-  <sub>Android: the dashboard during a workout, routines grouped by program, a routine and a workout in progress. History by month, analytics, a weekly %1RM program and exercise records.</sub>
+  <sub>Android, in the Ritmo style: the dashboard, routines grouped by program, a routine and a workout in progress. History by month, stats, a weekly %1RM program and exercise records.</sub>
+</p>
+
+<p align="center">
+  <img src="SCREENS/m3_dashboard.png" width="195" alt="Dashboard in the Material 3 style">
+  <img src="SCREENS/m3_routines.png" width="195" alt="Routines in the Material 3 style">
+  <img src="SCREENS/m3_workout.png" width="195" alt="Workout in progress in the Material 3 style">
+  <img src="SCREENS/m3_analytics.png" width="195" alt="Stats in the Material 3 style">
+</p>
+<p align="center">
+  <sub>The same screens in Material 3, the other style you can pick.</sub>
 </p>
 
 <p align="center">
   <img src="SCREENS/ios_dashboard.png" width="195" alt="iPhone dashboard with Liquid Glass">
-  <img src="SCREENS/ios_workout.png" width="195" alt="iPhone workout in progress">
+  <img src="SCREENS/ios_workout.png" width="195" alt="iPhone workout during a rest">
   <img src="SCREENS/ios_live_activity.png" width="195" alt="Rest timer as a Live Activity">
   <img src="SCREENS/ios_widgets.png" width="195" alt="Home Screen widgets">
 </p>
 <p align="center">
-  <sub>iPhone, with the optional Liquid Glass theme: the dashboard, a workout, the rest timer as a Live Activity and the Home Screen widgets.</sub>
+  <sub>iPhone, with the optional Liquid Glass look: the dashboard, a rest between two sets, the workout as a Live Activity and the Home Screen widgets.</sub>
 </p>
 
 ## Overview
@@ -116,7 +126,7 @@ A hidden section for body progress, opened by tapping the logo on the dashboard 
 
 ### Personalization
 
-- **Themes.** Colours from your wallpaper (Android 12 and newer), from a photo, from a preset or from your own colour, with nine styles, three contrast levels, pure black and saved themes. Light, dark or system mode.
+- **Two styles.** Ritmo is black or white with one colour: pick one of its palettes or build your own. Material 3 takes its colours from your wallpaper (Android 12 and newer), a photo, a preset or your own colour, with nine variants, three contrast levels and pure black. Both save your themes by name, in light, dark or system mode.
 - **Liquid Glass.** An optional glass look for the navigation bar, buttons, sliders and the workout panel, each part with its own switch.
 - **Navigation bar.** Floating, expressive or classic.
 - Gym membership card with expiry alerts, haptic feedback and swipe or long-press interaction styles.
