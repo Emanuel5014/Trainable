@@ -1,33 +1,9 @@
 package com.emanuel5014.trainable.ui.screens.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,14 +11,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import org.jetbrains.compose.resources.getString
-import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.emanuel5014.trainable.data.ai.backend.ScanBackendException
+import com.emanuel5014.trainable.data.ai.remote.AiProfileList
+import com.emanuel5014.trainable.data.ai.remote.AiProtocol
+import com.emanuel5014.trainable.data.ai.remote.BaseUrlPolicy
+import com.emanuel5014.trainable.data.ai.remote.KeyState
+import com.emanuel5014.trainable.data.ai.remote.ProviderPreset
+import com.emanuel5014.trainable.data.ai.remote.ProviderPresets
+import com.emanuel5014.trainable.data.ai.remote.UrlCheck
+import com.emanuel5014.trainable.data.ai.remote.UrlRejection
+import com.emanuel5014.trainable.data.ai.remote.requiresKey
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.ai_provider_editor_add_title
 import com.emanuel5014.trainable.sharedui.resources.ai_provider_editor_edit_title
@@ -59,6 +39,7 @@ import com.emanuel5014.trainable.sharedui.resources.ai_provider_model_hint
 import com.emanuel5014.trainable.sharedui.resources.ai_provider_models_load
 import com.emanuel5014.trainable.sharedui.resources.ai_provider_models_none
 import com.emanuel5014.trainable.sharedui.resources.ai_provider_name
+import com.emanuel5014.trainable.sharedui.resources.ai_provider_protocol
 import com.emanuel5014.trainable.sharedui.resources.ai_provider_protocol_claude
 import com.emanuel5014.trainable.sharedui.resources.ai_provider_protocol_openai
 import com.emanuel5014.trainable.sharedui.resources.ai_provider_save
@@ -69,27 +50,18 @@ import com.emanuel5014.trainable.sharedui.resources.ai_provider_url_cleartext
 import com.emanuel5014.trainable.sharedui.resources.ai_provider_url_example
 import com.emanuel5014.trainable.sharedui.resources.ai_provider_url_invalid
 import com.emanuel5014.trainable.sharedui.resources.ai_provider_url_scheme
-import com.emanuel5014.trainable.data.ai.backend.ScanBackendException
-import com.emanuel5014.trainable.data.ai.remote.AiProfileList
-import com.emanuel5014.trainable.data.ai.remote.AiProtocol
-import com.emanuel5014.trainable.data.ai.remote.BaseUrlPolicy
-import com.emanuel5014.trainable.data.ai.remote.KeyState
-import com.emanuel5014.trainable.data.ai.remote.ProviderPreset
-import com.emanuel5014.trainable.data.ai.remote.ProviderPresets
-import com.emanuel5014.trainable.data.ai.remote.UrlCheck
-import com.emanuel5014.trainable.data.ai.remote.UrlRejection
-import com.emanuel5014.trainable.data.ai.remote.requiresKey
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.Surface
+import com.emanuel5014.trainable.sharedui.resources.ai_section_title
+import com.emanuel5014.trainable.ui.redesign.FieldLabel
+import com.emanuel5014.trainable.ui.redesign.RedesignChip
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import kotlinx.coroutines.launch
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 
 /** Adds a provider ([editing] null) or edits a saved one; the API key is never shown again once saved. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProviderEditorSheet(
     editing: ProviderRow?,
@@ -104,7 +76,6 @@ fun ProviderEditorSheet(
     var baseUrl by remember { mutableStateOf(profile?.baseUrl ?: "https://") }
     var model by remember { mutableStateOf(profile?.model.orEmpty()) }
     var key by remember { mutableStateOf("") }
-    var showKey by remember { mutableStateOf(false) }
     var clearKey by remember { mutableStateOf(false) }
     var urlHint by remember { mutableStateOf<String?>(null) }
     var models by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -150,225 +121,102 @@ fun ProviderEditorSheet(
         status = null
     }
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = Primary,
-        unfocusedBorderColor = OnSurfaceVariant
-    )
-    val chipColors = FilterChipDefaults.filterChipColors(
-        selectedContainerColor = Primary.copy(alpha = 0.15f),
-        selectedLabelColor = Primary
-    )
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Surface,
-        contentColor = OnSurface,
-        tonalElevation = 0.dp
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 48.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = stringResource(if (editing == null) Res.string.ai_provider_editor_add_title else Res.string.ai_provider_editor_edit_title),
-                style = MaterialTheme.typography.headlineSmall,
-                color = OnSurface,
-                fontWeight = FontWeight.Black
+    val colors = rememberRedesignColors()
+    RedesignSheet(
+        colors = colors, onDismiss = onDismiss,
+        header = {
+            SheetTitle(
+                stringResource(Res.string.ai_section_title),
+                stringResource(if (editing == null) Res.string.ai_provider_editor_add_title else Res.string.ai_provider_editor_edit_title), colors
             )
-
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ProviderPresets.all.forEach { preset ->
-                    FilterChip(
-                        selected = false,
-                        onClick = { applyPreset(preset) },
-                        label = { Text(preset.name, maxLines = 1) },
-                        colors = chipColors
-                    )
-                }
-            }
-
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(Res.string.ai_provider_name)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                colors = fieldColors
-            )
-
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = protocol == AiProtocol.OPENAI_COMPAT,
-                    onClick = { protocol = AiProtocol.OPENAI_COMPAT },
-                    label = { Text(stringResource(Res.string.ai_provider_protocol_openai), maxLines = 1) },
-                    colors = chipColors
-                )
-                FilterChip(
-                    selected = protocol == AiProtocol.ANTHROPIC,
-                    onClick = { protocol = AiProtocol.ANTHROPIC },
-                    label = { Text(stringResource(Res.string.ai_provider_protocol_claude), maxLines = 1) },
-                    colors = chipColors
-                )
-            }
-
-            val rejection = (urlCheck as? UrlCheck.Rejected)?.reason
-            OutlinedTextField(
-                value = baseUrl,
-                onValueChange = {
-                    baseUrl = it
-                    models = emptyList()
-                    status = null
-                },
-                label = { Text(stringResource(Res.string.ai_provider_url)) },
-                isError = rejection != null && urlTyped,
-                supportingText = if (rejection != null && urlTyped) {
-                    {
-                        Text(
-                            stringResource(
-                                when (rejection) {
-                                    UrlRejection.CLEARTEXT_TO_PUBLIC_HOST -> Res.string.ai_provider_url_cleartext
-                                    UrlRejection.UNSUPPORTED_SCHEME -> Res.string.ai_provider_url_scheme
-                                    UrlRejection.INVALID -> Res.string.ai_provider_url_invalid
-                                }
-                            )
-                        )
-                    }
-                } else if (urlHint != null) {
-                    { Text(stringResource(Res.string.ai_provider_url_example, urlHint.orEmpty())) }
-                } else null,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri),
-                modifier = Modifier.fillMaxWidth(),
-                colors = fieldColors
-            )
-
-            OutlinedTextField(
-                value = key,
-                onValueChange = { key = it },
-                label = { Text(stringResource(Res.string.ai_provider_key)) },
-                placeholder = { Text(if (savedKeyUsable) "••••••" else "") },
-                isError = keyInvalid,
-                supportingText = {
-                    Text(
-                        stringResource(
-                            when {
-                                keyInvalid -> Res.string.ai_provider_key_invalid
-                                clearKey -> Res.string.ai_provider_key_will_remove
-                                savedKeyExists && hostChanged -> Res.string.ai_provider_key_host_changed
-                                savedKeyUsable -> Res.string.ai_provider_key_keep
-                                keyRequired -> Res.string.ai_provider_key_required
-                                else -> Res.string.ai_provider_key_optional
-                            }
-                        )
-                    )
-                },
-                singleLine = true,
-                visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Password),
-                trailingIcon = {
-                    IconButton(onClick = { showKey = !showKey }) {
-                        Icon(
-                            if (showKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                            contentDescription = null,
-                            tint = OnSurfaceVariant
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                colors = fieldColors
-            )
-
-            if (savedKeyExists && !clearKey) {
-                TextButton(onClick = { clearKey = true }) {
-                    Text(stringResource(Res.string.ai_provider_key_remove).uppercaseUi(), color = Error, fontWeight = FontWeight.ExtraBold)
-                }
-            }
-
-            OutlinedTextField(
-                value = model,
-                onValueChange = { model = it },
-                label = { Text(stringResource(Res.string.ai_provider_model)) },
-                supportingText = { Text(stringResource(Res.string.ai_provider_model_hint)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri),
-                modifier = Modifier.fillMaxWidth(),
-                colors = fieldColors
-            )
-
-            TextButton(
-                onClick = {
-                    scope.launch {
-                        busy = true
-                        status = null
-                        viewModel.loadModels(draft()).fold(
-                            onSuccess = { list ->
-                                models = list
-                                if (list.isEmpty()) status = false to getString(Res.string.ai_provider_models_none)
-                            },
-                            onFailure = { status = false to describe(it) }
-                        )
-                        busy = false
-                    }
-                },
-                enabled = !busy && urlCheck is UrlCheck.Ok && !keyInvalid
+        },
+        footer = { close ->
+            SheetButton(
+                stringResource(Res.string.ai_provider_test), colors, Modifier.weight(1f), height = 48.dp, enabled = canSave && !busy
             ) {
-                Text(stringResource(Res.string.ai_provider_models_load).uppercaseUi(), color = Primary, fontWeight = FontWeight.ExtraBold)
-            }
-
-            if (models.isNotEmpty()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    models.take(MAX_MODEL_CHIPS).forEach { id ->
-                        FilterChip(
-                            selected = id == model,
-                            onClick = { model = id },
-                            label = { Text(id, maxLines = 1) },
-                            colors = chipColors
-                        )
-                    }
+                scope.launch {
+                    busy = true
+                    status = null
+                    viewModel.test(draft()).fold(
+                        onSuccess = { status = true to getString(Res.string.ai_provider_test_ok) }, onFailure = { status = false to describe(it) }
+                    )
+                    busy = false
                 }
             }
-
-            status?.let { (ok, text) ->
-                Text(text, style = MaterialTheme.typography.bodySmall, color = if (ok) Primary else Error)
+            SheetButton(
+                stringResource(Res.string.ai_provider_save), colors, Modifier.weight(1f), icon = Icons.Rounded.Check, main = true, enabled = canSave && !busy
+            ) { viewModel.save(draft(), onSaved = close) }
+        },
+        spacing = 8.dp
+    ) { _ ->
+        Chips { ProviderPresets.all.forEach { preset -> RedesignChip(preset.name, false, colors) { applyPreset(preset) } } }
+        SheetField(stringResource(Res.string.ai_provider_name), name, { name = it }, colors, placeholder = "")
+        FieldLabel(stringResource(Res.string.ai_provider_protocol), colors)
+        Chips {
+            listOf(AiProtocol.OPENAI_COMPAT to Res.string.ai_provider_protocol_openai, AiProtocol.ANTHROPIC to Res.string.ai_provider_protocol_claude)
+                .forEach { (value, label) ->
+                    val on = protocol == value
+                    RedesignChip(stringResource(label), on, colors, icon = if (on) Icons.Rounded.Check else null) { protocol = value }
+                }
+        }
+        val rejection = (urlCheck as? UrlCheck.Rejected)?.reason?.takeIf { urlTyped }
+        SheetField(
+            stringResource(Res.string.ai_provider_url), baseUrl,
+            {
+                baseUrl = it
+                models = emptyList()
+                status = null
+            },
+            colors, keyboard = KeyboardType.Uri, wrong = rejection != null,
+            hint = when (rejection) {
+                UrlRejection.CLEARTEXT_TO_PUBLIC_HOST -> stringResource(Res.string.ai_provider_url_cleartext)
+                UrlRejection.UNSUPPORTED_SCHEME -> stringResource(Res.string.ai_provider_url_scheme)
+                UrlRejection.INVALID -> stringResource(Res.string.ai_provider_url_invalid)
+                null -> urlHint?.let { stringResource(Res.string.ai_provider_url_example, it) }
             }
-
-            Row(modifier = Modifier.fillMaxWidth()) {
-                GymButton(
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            status = null
-                            viewModel.test(draft()).fold(
-                                onSuccess = { status = true to getString(Res.string.ai_provider_test_ok) },
-                                onFailure = { status = false to describe(it) }
-                            )
-                            busy = false
-                        }
+        )
+        SheetField(
+            stringResource(Res.string.ai_provider_key), key, { key = it }, colors, placeholder = if (savedKeyUsable) "••••••" else "", secret = true,
+            wrong = keyInvalid,
+            hint = stringResource(
+                when {
+                    keyInvalid -> Res.string.ai_provider_key_invalid
+                    clearKey -> Res.string.ai_provider_key_will_remove
+                    savedKeyExists && hostChanged -> Res.string.ai_provider_key_host_changed
+                    savedKeyUsable -> Res.string.ai_provider_key_keep
+                    keyRequired -> Res.string.ai_provider_key_required
+                    else -> Res.string.ai_provider_key_optional
+                }
+            )
+        )
+        if (savedKeyExists && !clearKey) SettingsTextAction(stringResource(Res.string.ai_provider_key_remove), danger = true) { clearKey = true }
+        SheetField(
+            stringResource(Res.string.ai_provider_model), model, { model = it }, colors, placeholder = "", keyboard = KeyboardType.Uri,
+            hint = stringResource(Res.string.ai_provider_model_hint)
+        )
+        SettingsTextAction(stringResource(Res.string.ai_provider_models_load), enabled = !busy && urlCheck is UrlCheck.Ok && !keyInvalid) {
+            scope.launch {
+                busy = true
+                status = null
+                viewModel.loadModels(draft()).fold(
+                    onSuccess = { list ->
+                        models = list
+                        if (list.isEmpty()) status = false to getString(Res.string.ai_provider_models_none)
                     },
-                    modifier = Modifier.weight(1f),
-                    containerColor = Primary.copy(alpha = 0.12f),
-                    contentColor = Primary,
-                    enabled = !busy && urlCheck is UrlCheck.Ok && model.isNotBlank() && !keyMissing && !keyInvalid
-                ) {
-                    Text(stringResource(Res.string.ai_provider_test).uppercaseUi(), fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                }
-                Spacer(Modifier.width(12.dp))
-                GymButton(
-                    onClick = { viewModel.save(draft(), onSaved = onDismiss) },
-                    modifier = Modifier.weight(1f),
-                    enabled = canSave && !busy
-                ) {
-                    Text(stringResource(Res.string.ai_provider_save).uppercaseUi(), fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                }
+                    onFailure = { status = false to describe(it) }
+                )
+                busy = false
             }
         }
+        if (models.isNotEmpty()) Chips {
+            models.take(MAX_MODEL_CHIPS).forEach { id -> RedesignChip(id, id == model, colors) { model = id } }
+        }
+        status?.let { (ok, text) -> SheetResult(text, ok, colors) }
     }
 }
+
+@Composable
+private fun Chips(content: @Composable () -> Unit) =
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 
 private const val MAX_MODEL_CHIPS = 40

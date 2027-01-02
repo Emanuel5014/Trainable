@@ -27,7 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -40,7 +40,9 @@ import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
@@ -50,7 +52,6 @@ import com.emanuel5014.trainable.ui.navigation.MainTabs
 import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
 import com.emanuel5014.trainable.ui.theme.OnSurface
 import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
@@ -64,11 +65,10 @@ import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
 
-// Same measures as BottomNavBarFlo, so the screens' floating buttons keep their distance from the bar
-private val GlassItemHeight = 64.dp
-private val GlassBarPadding = 6.dp
-private val GlassPillInset = 3.dp
-private val GlassBarHeight = GlassItemHeight + GlassBarPadding * 2
+// Same measures as BottomNavBarFlo
+private val GlassBarPadding = FloatingNavBar.PillInset
+private val GlassPillInset = FloatingNavBar.PillInset
+private val GlassBarHeight = FloatingNavBar.Height
 private val GlassPillHeight = GlassBarHeight - GlassPillInset * 2
 
 /** Below Android 12 there is no blur, so the glass needs a fuller body to keep the labels readable. */
@@ -95,7 +95,9 @@ fun BottomNavBarGlass(
     backdrop: Backdrop,
     isDark: Boolean,
     intensity: Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** What the system keeps for itself under the bar; none where the bar is only shown, as in the Appearance settings. */
+    systemInset: Dp = floatingNavSystemInset()
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -131,8 +133,8 @@ fun BottomNavBarGlass(
 
     BoxWithConstraints(
         modifier = modifier
-            .padding(horizontal = if (ResponsiveSize.isCompact) 12.dp else 24.dp)
-            .padding(bottom = (if (ResponsiveSize.isCompact) 12.dp else 20.dp) + floatingNavSystemInset())
+            .padding(horizontal = FloatingNavBar.Margin)
+            .padding(bottom = FloatingNavBar.Margin + systemInset)
             .fillMaxWidth()
             .pointerInput(pillState) {
                 val barPadding = GlassBarPadding.toPx()
@@ -176,6 +178,7 @@ fun BottomNavBarGlass(
         contentAlignment = Alignment.CenterStart
     ) {
         val cellWidth = (maxWidth - GlassBarPadding * 2) / items.size
+        val labels = rememberNavLabelStyle(items, cellWidth).copy(fontWeight = FontWeight(650))
 
         // The bar: the tabs in their neutral colour on a lens of glass
         Row(
@@ -205,6 +208,7 @@ fun BottomNavBarGlass(
                     item = item,
                     tint = OnSurface.copy(alpha = 0.85f),
                     scale = tabScale,
+                    style = labels,
                     modifier = Modifier.clickable(
                         interactionSource = interactionSources[index],
                         indication = null
@@ -243,7 +247,7 @@ fun BottomNavBarGlass(
                 .padding(horizontal = GlassBarPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            items.forEach { item -> GlassTab(item = item, tint = Primary, scale = tabScale) }
+            items.forEach { item -> GlassTab(item = item, tint = Primary, scale = tabScale, style = labels) }
         }
 
         // The capsule on the selected tab, as large as the floating bar's pill; it becomes a drop of glass while held
@@ -285,6 +289,7 @@ private fun RowScope.GlassTab(
     item: LocalizedNavItem,
     tint: Color,
     scale: () -> Float,
+    style: TextStyle,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -303,16 +308,12 @@ private fun RowScope.GlassTab(
             imageVector = item.icon,
             contentDescription = item.title,
             tint = tint,
-            modifier = Modifier.size(23.dp)
+            modifier = Modifier.size(FloatingNavBar.IconSize)
         )
-        Spacer(modifier = Modifier.height(3.dp))
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = item.title,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontSize = 11.sp,
-                fontWeight = FontWeight(650),
-                letterSpacing = 0.1.sp
-            ),
+            style = style,
             color = tint,
             maxLines = 1
         )

@@ -12,4 +12,13 @@ expect object MonthCalendar {
 
     /** "Jan", "Feb"... in the app's language. */
     fun shortMonthNames(): List<String>
+
+    /** "January", "February"... as in a date ("8 December"), in the app's language. */
+    fun monthNames(): List<String>
+
+    /** "Monday" ... "Sunday", Monday first (ISO order), in the app's language. */
+    fun weekdayNames(): List<String>
+
+    /** "M", "T", "W"... Monday first (ISO order), in the app's language. */
+    fun narrowWeekdayNames(): List<String>
 }

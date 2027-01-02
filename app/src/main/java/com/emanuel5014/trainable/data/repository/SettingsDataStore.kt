@@ -8,5 +8,5 @@ import androidx.datastore.preferences.preferencesDataStore
 // The settings file of the Android app (datastore/settings.preferences_pb), read by UserPreferencesRepository
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
-    produceMigrations = { listOf(RpePreferenceMigration()) }
+    produceMigrations = { listOf(RpePreferenceMigration(), LookMigration()) }
 )

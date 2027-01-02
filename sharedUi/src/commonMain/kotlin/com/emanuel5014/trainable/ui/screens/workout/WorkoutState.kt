@@ -1,10 +1,13 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
+import com.emanuel5014.trainable.data.model.WorkoutGlow
 import com.emanuel5014.trainable.domain.session.WorkoutTitle
 import com.emanuel5014.trainable.data.local.entity.straightReps
 import com.emanuel5014.trainable.data.local.entity.parts
 import com.emanuel5014.trainable.data.local.entity.pauses
 import com.emanuel5014.trainable.data.local.entity.performed
+import com.emanuel5014.trainable.domain.prescription.ComparedReps
+import com.emanuel5014.trainable.domain.prescription.LegacyReps
 import com.emanuel5014.trainable.domain.prescription.SetPerformance
 import com.emanuel5014.trainable.data.local.entity.SetLogKind
 import com.emanuel5014.trainable.data.local.entity.TIME_AND_REPS
@@ -37,7 +40,14 @@ import com.emanuel5014.trainable.util.TimerAdjustment
  */
 val WorkoutState.title: WorkoutTitle
     get() = if (!isQuickWorkout) WorkoutTitle.Named(ownName ?: planName)
-    else WorkoutTitle.of(ownName, planName, isSystemPlan = true, hasStrength = exercises.any { !it.isCardio }, hasCardio = exercises.any { it.isCardio })
+    else WorkoutTitle.of(
+        ownName, planName, isSystemPlan = true, hasStrength = exercises.any { !it.isCardio },
+        hasCardio = exercises.any { it.isCardio } || asksCardio
+    )
+
+/** The workout was started for a cardio and has nothing in it yet: the screen asks which one. */
+val WorkoutState.asksCardio: Boolean
+    get() = cardioStart && isQuickWorkout && exercises.isEmpty()
 
 /** What the rename field starts with: the workout's own name, its routine's name, empty for a quick workout. */
 val WorkoutState.editableName: String
@@ -50,6 +60,8 @@ data class WorkoutState(
     /** The workout's own name, the one the user gave it (null: none). */
     val ownName: String? = null,
     val sessionId: Int? = null,
+    /** Started with "Cardio" from the Dashboard. */
+    val cardioStart: Boolean = false,
     val exercises: List<WorkoutExerciseState> = emptyList(),
     val currentExerciseIndex: Int = 0,
     val remainingRestSeconds: Int = 0,
@@ -67,6 +79,8 @@ data class WorkoutState(
     val exerciseMediaEnabled: Boolean = false,
     val exerciseMediaLarge: Boolean = true,
     /** The machine setup (or a chip to add one) shows above the sets (issue #67). */
+    /** Holding the clock opens the music. */
+    val musicControls: Boolean = false,
     val exerciseSetupVisible: Boolean = true,
     /** The "Try 42.5 kg" card of double progression shows before an exercise starts (Workout settings). */
     val progressionSuggestionEnabled: Boolean = false,
@@ -107,8 +121,8 @@ data class WorkoutState(
     val nextExecutionOrder: Int = 0,
     val categories: List<String> = emptyList(),
     val workoutTimerEnabled: Boolean = false,
-    /** The clock of the whole workout (h:mm:ss) under its name in the top bar (Workout settings). */
-    val showWorkoutElapsed: Boolean = false,
+    /** How strong the theme's colours glow behind the page; 0 is a plain one. */
+    val pageGlow: Float = WorkoutGlow.DEFAULT_INTENSITY,
     /** A deload workout: left out of statistics and records, weights proposed at [deloadPercent] (see DeloadRules). */
     val isDeload: Boolean = false,
     val deloadPercent: Int = com.emanuel5014.trainable.domain.session.DeloadRules.DEFAULT_PERCENT,
@@ -143,6 +157,10 @@ data class WorkoutState(
     /** Whether the workout asks how hard each set felt, and on which scale. */
     val rpeEnabled: Boolean = false,
     val rpeScale: RpeScale = RpeScale.BASIC,
+    /** "Compare reps": the sets to do also write the reps they did not start from. */
+    val compareReps: Boolean = false,
+    /** "Starting reps: last workout" when this workout opened: its sets started from last time's reps. */
+    val repsFromLast: Boolean = true,
     /** Pending "new 1RM?" prompts shown before the session is closed. */
     val oneRepMaxSuggestions: List<OneRepMaxSuggestion> = emptyList(),
     /** The set just logged came out short of its reps: the rest card offers to finish it after a short pause. */
@@ -467,6 +485,23 @@ data class WorkoutSetState(
     }
 }
 
+/**
+ * "Compare reps": what [set] writes beside its reps while it is to do, the routine's reps or last time's (see
+ * [LegacyReps.comparedReps]). Nothing for a set that is done or a warm-up, for a rep range (its goal is already on the
+ * set) and for timed and cardio exercises, whose reps are not a number the routine gives.
+ */
+fun WorkoutExerciseState.comparedRepsOf(set: WorkoutSetState, startedFromLast: Boolean): ComparedReps? {
+    if (set.isCompleted || set.isWarmup || set.repsRange != null || isCardio || isTimed) return null
+    // Blocks always open at what they prescribe: last time's reps are the other number, also beside "MAX"
+    if (isAdvanced) return LegacyReps.comparedReps(null, set.previousReps, set.reps.takeIf { !set.isAmrap }, startedFromLast = false)
+    // A swapped-in exercise only keeps the plan exercise it replaced for the record: the routine says nothing of its reps
+    val routine = planDetails?.takeIf { swappedExerciseId == null }?.let { plan ->
+        val reps = LegacyReps.parse(plan.repsTarget, plan.serieTarget)
+        reps.getOrElse(set.setNumber - 1) { reps.lastOrNull() }
+    }
+    return LegacyReps.comparedReps(routine, set.previousReps, set.reps, startedFromLast)
+}
+
 data class OneRepMaxSuggestion(
     val exerciseId: Int,
     val exerciseName: String,
@@ -496,3 +531,6 @@ data class NextSetInfo(
  * starting weight the first time it is done on a new one.
  */
 data class EquipmentStart(val fromEquipmentId: Int?, val weightKg: Float, val reps: Int)
+
+/** The cardio timer is on a set, running or paused. */
+internal val WorkoutState.cardioOnTimer: Boolean get() = cardioTimerRunning || cardioTimerPaused

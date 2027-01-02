@@ -68,18 +68,21 @@ object HeaderLayout {
 /**
  * The collapse of the header of one exercise: [travelPx] is how much shorter the one-row header is than the expanded
  * one (measured by the header itself), [offsetPx] how far it has collapsed. The list of the sets reports its scroll
- * through [connection].
+ * through [connection]. One that [startsCollapsed] is one row from the first frame.
  */
 @Stable
-class HeaderCollapseState {
+class HeaderCollapseState(private val startsCollapsed: Boolean = false) {
     var travelPx by mutableFloatStateOf(0f)
     var offsetPx by mutableFloatStateOf(0f)
 
-    val fraction: Float get() = HeaderCollapse.fraction(offsetPx, travelPx)
+    /** Whether the expanded header was measured: until then nobody knows how far one that starts collapsed has to open. */
+    val measured: Boolean get() = travelPx > 0f
+
+    val fraction: Float get() = if (startsCollapsed && !measured) 1f else HeaderCollapse.fraction(offsetPx, travelPx)
 
     /** The header measured another height: it stays as collapsed as it was. */
     fun updateTravel(newTravelPx: Float) {
-        offsetPx = HeaderCollapse.rescaleOffset(offsetPx, travelPx, newTravelPx)
+        offsetPx = if (startsCollapsed && !measured) newTravelPx else HeaderCollapse.rescaleOffset(offsetPx, travelPx, newTravelPx)
         travelPx = newTravelPx
     }
 
@@ -119,6 +122,7 @@ class HeaderCollapseState {
     }
 }
 
-/** The collapse state of the exercise on screen: a fresh, expanded one for each exercise. */
+/** The collapse state of the exercise on screen: a fresh one for each exercise, expanded unless the window is [tight]. */
 @Composable
-fun rememberHeaderCollapseState(exerciseIndex: Int): HeaderCollapseState = remember(exerciseIndex) { HeaderCollapseState() }
+fun rememberHeaderCollapseState(exerciseIndex: Int, tight: Boolean = false): HeaderCollapseState =
+    remember(exerciseIndex, tight) { HeaderCollapseState(startsCollapsed = tight) }

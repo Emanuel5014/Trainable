@@ -1,25 +1,15 @@
 package com.emanuel5014.trainable.ui.components.journal
 
-import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.journal_not_rated
-import com.emanuel5014.trainable.sharedui.resources.journal_rating_1
-import com.emanuel5014.trainable.sharedui.resources.journal_rating_2
-import com.emanuel5014.trainable.sharedui.resources.journal_rating_3
-import com.emanuel5014.trainable.sharedui.resources.journal_rating_4
-import com.emanuel5014.trainable.sharedui.resources.journal_rating_5
-import com.emanuel5014.trainable.sharedui.resources.journal_rating_cd
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,39 +20,44 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.graphics.shapes.Morph
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.domain.journal.JournalRating
-import com.emanuel5014.trainable.ui.components.motion.rememberAnimatedShape
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.journal_not_rated
+import com.emanuel5014.trainable.sharedui.resources.journal_rating_1
+import com.emanuel5014.trainable.sharedui.resources.journal_rating_2
+import com.emanuel5014.trainable.sharedui.resources.journal_rating_3
+import com.emanuel5014.trainable.sharedui.resources.journal_rating_4
+import com.emanuel5014.trainable.sharedui.resources.journal_rating_5
+import com.emanuel5014.trainable.sharedui.resources.journal_rating_cd
+import com.emanuel5014.trainable.ui.redesign.SmallBadge
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 /** Gap between two stars lighting up one after the other. */
 private const val STAGGER_MS = 30L
@@ -82,29 +77,12 @@ fun ratingLabel(rating: Int): String = stringResource(
 @Composable
 fun RatingPill(rating: Int, modifier: Modifier = Modifier) {
     val description = stringResource(Res.string.journal_rating_cd, rating)
-    Row(
-        modifier = modifier
-            .clip(CircleShape)
-            .background(Primary.copy(alpha = 0.15f))
-            .padding(horizontal = 8.dp, vertical = 3.dp)
-            .semantics(mergeDescendants = true) { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Icon(Icons.Rounded.Star, contentDescription = null, tint = Primary, modifier = Modifier.size(14.dp))
-        Text(
-            text = rating.toString(),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.ExtraBold,
-            color = Primary
-        )
-    }
+    SmallBadge("$rating", rememberRedesignColors(), modifier.clearAndSetSemantics { contentDescription = description }, strong = true, icon = Icons.Rounded.Star)
 }
 
 /**
- * Five stars in a row. Tapping star n rates the workout n (stars 1..n light up in a quick cascade with a springy pop,
- * the chosen star sits in a container that morphs from a rounded square into a cookie shape) and tapping the chosen
- * star again clears the rating. With [readOnly] it is only a row of small stars: no tapping, no label.
+ * Five stars in a row. Tapping star n rates the workout n (stars 1..n light up in a quick cascade with a springy pop) and tapping the
+ * chosen star again clears the rating. With [readOnly] it is only a row of small stars with its name: no tapping.
  */
 @Composable
 fun RatingStars(
@@ -114,20 +92,25 @@ fun RatingStars(
     hapticEnabled: Boolean = true,
     readOnly: Boolean = false
 ) {
+    val colors = rememberRedesignColors()
     if (readOnly) {
         val description = rating?.let { stringResource(Res.string.journal_rating_cd, it) }
         Row(
             modifier = modifier.clearAndSetSemantics { description?.let { contentDescription = it } },
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             for (star in JournalRating.MIN..JournalRating.MAX) {
                 Icon(
-                    imageVector = Icons.Rounded.Star,
+                    imageVector = if (rating != null && star <= rating) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                     contentDescription = null,
-                    tint = if (rating != null && star <= rating) Primary else OnSurfaceVariant.copy(alpha = 0.3f),
-                    modifier = Modifier.size(20.dp)
+                    tint = if (rating != null && star <= rating) colors.accent else colors.onVariant,
+                    modifier = Modifier.size(22.dp)
                 )
             }
+            if (rating != null) Text(
+                ratingLabel(rating), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = colors.on, modifier = Modifier.padding(start = 10.dp)
+            )
         }
         return
     }
@@ -163,15 +146,12 @@ fun RatingStars(
         ) { shown ->
             Text(
                 text = if (shown != null) ratingLabel(shown) else stringResource(Res.string.journal_not_rated),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = if (shown != null) Primary else OnSurfaceVariant
+                fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = if (shown != null) colors.on else colors.onVariant
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StarButton(
     star: Int,
@@ -180,15 +160,9 @@ private fun StarButton(
     stagger: Long,
     onClick: () -> Unit
 ) {
-    val morph = remember { Morph(MaterialShapes.Square, MaterialShapes.Cookie9Sided) }
-    val morphProgress by animateFloatAsState(
-        targetValue = if (chosen) 1f else 0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "starShape"
-    )
-    val shape = rememberAnimatedShape(morph, morphProgress)
+    val colors = rememberRedesignColors()
     val tint by animateColorAsState(
-        targetValue = if (filled) Primary else OnSurfaceVariant.copy(alpha = 0.35f),
+        targetValue = if (filled) colors.accent else colors.onVariant,
         animationSpec = tween(durationMillis = 140, delayMillis = if (filled) stagger.toInt() else 0),
         label = "starTint"
     )
@@ -210,14 +184,12 @@ private fun StarButton(
     Box(
         modifier = Modifier
             .size(48.dp)
-            .clip(shape)
-            .background(if (chosen) Primary.copy(alpha = 0.14f) else Color.Transparent)
-            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = chosen, interactionSource = null, indication = null, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Rounded.Star,
+            imageVector = if (filled) Icons.Rounded.Star else Icons.Rounded.StarBorder,
             contentDescription = null,
             tint = tint,
             modifier = Modifier

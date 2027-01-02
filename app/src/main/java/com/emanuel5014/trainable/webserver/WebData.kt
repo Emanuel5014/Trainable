@@ -45,6 +45,7 @@ import com.emanuel5014.trainable.domain.exercise.RecordValue
 import com.emanuel5014.trainable.domain.compare.Trend
 import com.emanuel5014.trainable.domain.prescription.PrescriptionFormatter
 import com.emanuel5014.trainable.domain.prescription.ResolvedPrescription
+import com.emanuel5014.trainable.domain.session.WorkoutRecords
 import com.emanuel5014.trainable.domain.session.WorkoutTitle
 import com.emanuel5014.trainable.domain.weekStartMillis
 import com.emanuel5014.trainable.ui.components.prescriptionLabels
@@ -272,7 +273,7 @@ class AppWebData @Inject constructor(
 
     private fun SessionTagEntity.web() = WebTag(name, nameKey, colorIndex, customColor)
 
-    private fun summary(details: SessionWithDetails): WebSessionSummary {
+    private suspend fun summary(details: SessionWithDetails): WebSessionSummary {
         val row = historyRowSummary(details)
         return WebSessionSummary(
             id = details.session.id,
@@ -286,7 +287,8 @@ class AppWebData @Inject constructor(
             cardioKm = row.cardioKm,
             durationMs = row.durationMs,
             rating = details.session.rating,
-            tags = details.tags.map { it.web() }
+            tags = details.tags.map { it.web() },
+            muscles = lang().let { lang -> row.muscles.map { ExerciseTranslations.translateCategory(it, lang) } }
         )
     }
 
@@ -612,6 +614,8 @@ class AppWebData @Inject constructor(
         // As the app's workout sheet: sets → runs of an exercise (the same exercise done again later is a run of its
         // own) → superset blocks → sorted together with the cardio activities
         val sorted = details.sets.sortedWith(compareBy({ it.setLog.ordineEsercizio }, { it.setLog.numeroSerie }))
+        val records = WorkoutRecords.bySession(workoutRepository.getAllSessionsWithDetails().first())[id].orEmpty()
+        val marked = mutableSetOf<Int>()
         val runs: List<List<SetWithExercise>> = sorted.groupBy { it.exercise.id to it.setLog.ordineEsercizio }.values.toList()
         fun runExercise(run: List<SetWithExercise>): WebWorkoutExercise {
             val exercise = run.first().exercise
@@ -622,7 +626,10 @@ class AppWebData @Inject constructor(
                 name = ExerciseTranslations.translate(exercise.nome, lang),
                 isHidden = exercise.isDeleted,
                 edits = details.prescriptionEdits.forRun(exercise.id, order, runOrders).map(::edit),
-                sets = run.sortedBy { it.setLog.numeroSerie }.map { loggedSet(it.setLog) }
+                sets = run.sortedBy { it.setLog.numeroSerie }.map { loggedSet(it.setLog) },
+                category = ExerciseTranslations.translateCategory(exercise.categoria, lang),
+                equipment = ExerciseTraits.of(exercise).equipment?.key,
+                isRecord = exercise.id in records && marked.add(exercise.id)
             )
         }
         val items = mutableListOf<Pair<Int, WebWorkoutItem>>()

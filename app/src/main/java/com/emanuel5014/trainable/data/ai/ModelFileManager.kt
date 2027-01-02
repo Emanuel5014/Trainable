@@ -43,9 +43,23 @@ class ModelFileManager @Inject constructor(
     /** The room [hasRoomFor] asks for on top of [bytes]. */
     fun spaceNeededFor(bytes: Long): Long = bytes + MIN_FREE_SPACE
 
+    /**
+     * Whether the model is here and is the build the engine reads. A file of another size is a newer build that
+     * replaced the old one on Hugging Face before the download was pinned to a revision: the engine fails to open it,
+     * so it counts as missing and the next download or import replaces it (see [deleteIfStale]).
+     */
     fun isDownloaded(variant: AiModelVariant): Boolean {
         val file = getModelFile(variant)
-        return file.exists() && file.length() > 0
+        return file.exists() && ModelFileValidator.variantOfSize(file.length()) == variant
+    }
+
+    /** Deletes a model file that [isDownloaded] does not accept, so that its replacement has the room. */
+    fun deleteIfStale(variant: AiModelVariant) {
+        val file = getModelFile(variant)
+        if (file.exists() && !isDownloaded(variant)) {
+            file.delete()
+            notifyFilesChanged()
+        }
     }
 
     fun delete(variant: AiModelVariant): Boolean {
@@ -64,6 +78,7 @@ class ModelFileManager @Inject constructor(
                 emit(AiModelStatus.Ready)
                 return@flow
             }
+            deleteIfStale(variant)
 
             val request = Request.Builder()
                 .url(variant.downloadUrl)

@@ -103,6 +103,12 @@ internal class IosLiveCardComposer(
         target.cancelSession(sessionId)
     }
 
+    /** The theme changed, or was read only after a card was up: the same cards in its colour. */
+    fun recolor(accentArgb: Long) {
+        timers.keys.toList().forEach { kind -> timers[kind] = timers.getValue(kind).copy(accentArgb = accentArgb) }
+        if (base != null) publish() else timers.values.forEach { target.update(it) }
+    }
+
     /** What the open workout says of its sets now; the first one takes the place of the timer cards. */
     fun showBase(card: WorkoutLiveCard) {
         val first = base == null

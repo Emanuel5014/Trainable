@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_background">@android:color/system_neutral1_900</color>
-    <color name="splash_logo">@android:color/system_accent1_200</color>
+    <color name="splash_material_page">@color/splash_material_page_dark</color>
+    <color name="splash_material_start">@color/splash_material_start_dark</color>
+    <color name="splash_material_end">@color/splash_material_end_dark</color>
 </resources>

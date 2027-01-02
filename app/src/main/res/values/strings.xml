@@ -15,11 +15,8 @@
     <string name="confirm">Confirm</string>
     <string name="finish">Finish</string>
     <string name="continue_text">Continue</string>
-    <string name="reset">Reset</string>
     <string name="retry">Retry</string>
     <string name="dismiss">Dismiss</string>
-    <string name="yes">YES</string>
-    <string name="no">NO</string>
     <string name="selected">Selected</string>
     <string name="total">Total</string>
     <string name="share">Share</string>
@@ -82,8 +79,6 @@
     <string name="end_date">EXPIRATION DATE:</string>
     <string name="expires">Expires:</string>
     <string name="expiration_date">Expiration Date</string>
-    <string name="swipe_actions">Swipe Actions</string>
-    <string name="swipe_actions_desc">Enable swipe to edit/archive/delete items and navigate between exercises</string>
     <string name="edit_category">Edit Category</string>
 
     <!-- Exercises -->
@@ -120,13 +115,8 @@
     <string name="warmup_timer_finished">Warmup timer finished!</string>
     <string name="warmup_timer_description">Set a timer for warmup, stretching, or anything else</string>
     <string name="warmup_timer_notifications_desc">Show warmup timer in system notifications</string>
-    <string name="auto_stop_cardio_at_target">Auto-stop cardio at target</string>
-    <string name="auto_stop_cardio_at_target_desc">Pause the timer automatically when the time target is reached</string>
-    <string name="auto_stop_time_weight_at_target">Auto-stop timed sets at target</string>
-    <string name="auto_stop_time_weight_at_target_desc">Pause the timer automatically when the set time target is reached</string>
     <string name="exercise_media_too_large">That file is too large. Choose one under %1$d MB.</string>
     <string name="exercise_media_unsupported">Couldn\'t open that file. Choose an image or GIF.</string>
-    <string name="workout_settings">Workout</string>
     <string name="add_duration">Add duration</string>
 
     <!-- Workout Session -->
@@ -174,11 +164,7 @@
 
     <!-- Settings -->
     <string name="personalization">PERSONALIZATION</string>
-    <string name="data_backup">DATA &amp; BACKUP</string>
     <string name="account">Account</string>
-    <string name="weekly_goal">WEEKLY GOAL</string>
-    <string name="tactile_feedback">Tactile Feedback</string>
-    <string name="tactile_feedback_desc">Vibration on interactions</string>
     <string name="vibration_on_interactions">Vibration on interactions</string>
     <string name="dynamic_color">Dynamic Color</string>
     <string name="dynamic_color_desc">Use Material You colors from wallpaper</string>
@@ -186,21 +172,13 @@
     <string name="app_palette_desc">Choose a custom color scheme for the app</string>
     <string name="theme_mode">Theme</string>
     <string name="theme_mode_system">System default</string>
-    <string name="theme_mode_light">Light</string>
-    <string name="theme_mode_dark">Dark</string>
     <string name="theme_mode_light_short">A</string>
     <string name="theme_mode_dark_short">D</string>
 
     <!-- Personalization - Palettes & Styles -->
     <string name="notifications">NOTIFICATIONS</string>
-    <string name="timer_notifications">Timer Notifications</string>
     <string name="timer_notifications_desc">Show the rest timer and EMOM rounds in system notifications</string>
-    <string name="lockscreen_vibration">Lock Screen Vibration</string>
-    <string name="vibration_default">Default</string>
-    <string name="vibration_seconds">%d seconds</string>
     <string name="gym_membership_notifications">Membership Alerts</string>
-    <string name="gym_membership_notifications_desc">Notify before your membership expires</string>
-    <string name="notify_days_before">Lead Time</string>
     <string name="gym_membership_expiring">Membership Expiring</string>
     <string name="gym_membership_expiring_desc">Your gym membership will expire in %d days. Don\'t forget to renew!</string>
     <string name="web_server_notification_channel_name">Web Server</string>
@@ -215,9 +193,9 @@
     <string name="web_server_inactive">Server inactive</string>
     <string name="web_server_open_browser">Open in browser:</string>
     <string name="web_server_instructions">Connect your PC to the same Wi-Fi network and open the address above.</string>
-    <string name="web_pin_title">CODE FOR THE BROWSER</string>
+    <string name="web_pin_title">Code for the browser</string>
     <string name="web_pin_changes_in">Type it in the browser · changes in %1$s</string>
-    <string name="web_browsers_title">CONNECTED BROWSERS</string>
+    <string name="web_browsers_title">Connected browsers</string>
     <string name="web_browsers_empty">No browser yet. Open the address on your computer and type the code.</string>
     <string name="web_last_seen">Last used %1$s</string>
     <string name="web_last_seen_now">Used just now</string>
@@ -239,99 +217,31 @@
     <string name="web_restore_confirm">Restore</string>
     <string name="web_http_note">The connection is not encrypted: use the dashboard only on Wi-Fi networks you trust.</string>
     <string name="web_paired_toast">%1$s is now connected to the web dashboard</string>
-    <string name="language">Language</string>
-    <string name="language_system_default">System Default</string>
     <string name="current_language">Current: %s</string>
-    <string name="language_english">English</string>
-    <string name="language_italian">Italiano</string>
-    <string name="language_spanish">Español</string>
-    <string name="language_french">Français</string>
-    <string name="language_german">Deutsch</string>
-    <string name="language_portuguese">Português</string>
-    <string name="language_turkish">Türkçe</string>
 
     <!-- Backup & Data -->
-    <string name="auto_backup">Auto Backup</string>
-    <string name="auto_backup_setup">Auto Backup Setup</string>
-    <string name="backup_enabled">Every %d day(s)</string>
-    <string name="backup_disabled">Disabled</string>
     <string name="backup_settings">Backup Settings</string>
-    <string name="storage_location">Storage Location</string>
     <string name="custom_folder">Custom folder</string>
-    <string name="choose_folder">Choose folder</string>
     <string name="folder_selected">Folder selected</string>
-    <string name="folder_required_desc">Selecting a folder is required to enable automatic backups.</string>
-    <string name="configure_backup">Configure your automatic backup settings</string>
-    <string name="frequency">Frequency</string>
-    <string name="keep_last">Keep last</string>
-    <string name="backup_s">%d backup(s)</string>
-    <string name="day_s">%d day(s)</string>
-    <string name="export_database">EXPORT DATABASE</string>
-    <string name="export_csv">EXPORT CSV</string>
-    <string name="import_database">IMPORT DATABASE</string>
     <string name="export_failed">Export failed</string>
     <string name="import_successful">Import successful</string>
     <string name="import_failed">Import failed</string>
-    <string name="importing_database">Importing...</string>
     <string name="exporting_csv">Exporting CSV...</string>
     <string name="export_ready">Export ready</string>
     <string name="csv_exported_successfully">CSV exported successfully!</string>
     <string name="error_writing_file">Error writing file: %s</string>
     <string name="database_imported">Database imported. Restarting app...</string>
-    <string name="include_images">Include Images?</string>
-    <string name="include_images_description">Would you like to include routine photos and exercise images in your backup? This will increase the file size.</string>
     <string name="preparing_share">Preparing your workout card...</string>
-    <string name="edit_backup">EDIT</string>
 
     <!-- Nextcloud Backup -->
-    <string name="nextcloud_title">Nextcloud Cloud Backup</string>
-    <string name="nextcloud_backup_desc">Backup and restore your data to your private Nextcloud server.</string>
     <string name="nextcloud_configured_as">Connected as %1$s on %2$s</string>
-    <string name="nextcloud_not_configured">Not configured</string>
     <string name="nextcloud_configure">Configure Nextcloud</string>
-    <string name="nextcloud_setup_title">Nextcloud Setup</string>
-    <string name="nextcloud_server_url">Server URL</string>
-    <string name="nextcloud_server_url_hint">https://cloud.example.com</string>
-    <string name="nextcloud_username">Username</string>
-    <string name="nextcloud_password_token">App Password / Password</string>
-    <string name="nextcloud_password_hint">Enter App Password or Password</string>
-    <string name="nextcloud_remote_folder">Remote Folder</string>
-    <string name="nextcloud_remote_folder_hint">e.g. Trainable/Backups</string>
-    <string name="nextcloud_app_password_notice">Tip: For security, use an App Password generated in Nextcloud Settings &gt; Security &gt; Devices &amp; sessions.</string>
-    <string name="nextcloud_test_connection">Test Connection</string>
-    <string name="nextcloud_testing_connection">Testing connection...</string>
-    <string name="nextcloud_connection_successful">Connection successful!</string>
-    <string name="nextcloud_connection_failed">Connection failed: %s</string>
-    <string name="nextcloud_backup_now">Backup to Nextcloud</string>
-    <string name="nextcloud_restore">Restore from Nextcloud</string>
-    <string name="nextcloud_disconnect">Disconnect</string>
-    <string name="nextcloud_disconnect_confirm">Are you sure you want to disconnect Nextcloud? Backups on the server will not be deleted.</string>
-    <string name="nextcloud_auto_backup">Nextcloud Auto-Backup</string>
-    <string name="nextcloud_auto_backup_desc">Automatically upload scheduled backups to your Nextcloud</string>
-    <string name="nextcloud_auto_backup_setup">Nextcloud Auto-Backup Setup</string>
-    <string name="nextcloud_auto_backup_summary">Every %1$d day(s) • Last %2$d • %3$s</string>
-    <string name="restore_action">Restore</string>
-    <string name="backup_type_auto">Auto</string>
-    <string name="backup_type_manual">Manual</string>
-    <string name="with_images">With images</string>
-    <string name="without_images">Without images</string>
-    <string name="nextcloud_wifi_only">Wi-Fi Only</string>
-    <string name="nextcloud_wifi_only_desc">Upload backups to Nextcloud only when connected to Wi-Fi</string>
-    <string name="nextcloud_backups_list_title">Nextcloud Backups</string>
-    <string name="nextcloud_restore_picker_desc">Select a backup to restore on this device</string>
-    <string name="nextcloud_loading_backups">Loading backups from Nextcloud...</string>
-    <string name="nextcloud_no_backups_found">No backups found in remote folder</string>
-    <string name="nextcloud_restore_confirm_title">Restore Database?</string>
-    <string name="nextcloud_restore_confirm_desc">Restoring this backup will overwrite your current app data and restart Trainable. Continue?</string>
     <string name="nextcloud_restoring">Restoring from Nextcloud...</string>
     <string name="nextcloud_backup_success">Backup uploaded to Nextcloud successfully!</string>
     <string name="nextcloud_backup_failed">Nextcloud backup failed: %s</string>
     <string name="nextcloud_uploading">Uploading backup to Nextcloud...</string>
 
     <!-- Reset -->
-    <string name="reset_app_button">RESET APP</string>
-    <string name="reset_app_dialog">Reset App?</string>
-    <string name="reset_app_message">This will delete all your data including workouts, routines, and settings. This action cannot be undone.</string>
     <string name="restarting_app">Restarting app...</string>
     <string name="reset_complete">Reset complete. Restarting...</string>
     <string name="reset_failed">Reset failed: %s</string>
@@ -437,16 +347,7 @@
     <string name="update_open_release">Open on GitHub</string>
     <string name="update_error_other_source">This copy of Trainable is signed with a different key from the GitHub releases (for example it comes from another store or is a build of its own), so Android cannot update it from here. To switch to the GitHub version: back up your data, uninstall the app, install the APK from the release page and restore the backup.</string>
     <string name="update_error_wrong_app">The file in this release is not this app, so it was not installed. Please report it on GitHub.</string>
-    <string name="update_sheet_title">Trainable %s</string>
-    <string name="update_beta_chip">Beta</string>
-    <string name="update_section_new">New</string>
-    <string name="update_section_improved">Improved</string>
     <string name="update_download_size">Update · %s</string>
-    <string name="update_show_details">Show details</string>
-    <plurals name="update_fixes_count">
-        <item quantity="one">%d fix</item>
-        <item quantity="other">%d fixes</item>
-    </plurals>
 
     <!-- Camera & Photos -->
     <string name="camera">Camera</string>
@@ -526,23 +427,13 @@
 
     <!-- AI Scan -->
     <string name="ai_device_unsupported">This device does not meet the RAM requirements for on-device AI</string>
-    <string name="ai_model_variant">Model</string>
-    <string name="ai_model_requirements">%1$s download · requires %2$d GB of RAM</string>
-    <string name="ai_model_download">Download %1$s</string>
-    <string name="ai_model_download_retry">Retry download</string>
-    <string name="ai_model_downloading">Downloading model… %1$d%%</string>
-    <string name="ai_model_ready">Model ready</string>
     <string name="ai_model_import">Import a model you already have</string>
     <string name="ai_model_import_note">Pick a Gemma 4 E2B or E4B .litertlm file. It is copied into the app, so it takes up its size again until you delete the original.</string>
-    <string name="ai_model_importing">Importing model… %1$d%%</string>
     <string name="ai_import_error_format">This isn\'t a LiteRT-LM model file (.litertlm).</string>
     <string name="ai_import_error_unsupported">This file isn\'t Gemma 4 E2B or E4B, the models Trainable supports. Builds for GPU, web or a specific chip don\'t work.</string>
     <string name="ai_import_error_space">Not enough free space: about %1$s are needed.</string>
     <string name="ai_import_error_read">Couldn\'t read or copy the file. Try again.</string>
     <string name="ai_import_error_busy">This model is already being downloaded or imported.</string>
-    <string name="ai_model_delete">Delete</string>
-    <string name="ai_model_delete_confirm_title">Delete model?</string>
-    <string name="ai_model_delete_confirm_desc">The AI model will be deleted from your device. You can download it again later.</string>
     <string name="ai_scan_source_title">Scan training sheet</string>
     <string name="ai_scanning">Analyzing sheet…</string>
     <string name="ai_scan_no_exercises">No exercises detected in the photo</string>
@@ -573,7 +464,6 @@
     <string name="ai_analytics_backend">Backend</string>
     <string name="ai_analytics_cores">Cores</string>
     <string name="ai_analytics_cpu">CPU Usage</string>
-    <string name="ai_disclaimer_beta">AI features are in BETA and may make mistakes. Always verify extracted exercises and details.</string>
     <string name="ai_download_channel_name">AI Model Downloads</string>
     <string name="ai_download_channel_desc">Shows progress for AI model downloads in the background</string>
     <string name="ai_download_notification_title">Downloading AI Model</string>
@@ -698,8 +588,6 @@
     <string name="ai_program_import">Import</string>
     <string name="edit_prescription">Edit prescription</string>
     <string name="add_prescription">Add prescription</string>
-    <string name="advanced_programming">Advanced programming</string>
-    <string name="advanced_programming_desc" formatted="false">%1RM sets, techniques like pauses and chains, weekly programs, 1RM tracking and RPE targets</string>
     <string name="ai_program_review_summary">%1$d weeks · %2$d blocks</string>
     <string name="ai_program_found_max">1RM found on the page</string>
     <string name="ai_program_save_max_short">Save</string>
@@ -741,17 +629,12 @@
     <string name="program_edit_block_removed">− Block %1$d: %2$s</string>
 
     <!-- Import workout history from a CSV file -->
-    <string name="import_csv">IMPORT CSV</string>
     <string name="import_history_template_saved">Example file saved</string>
     <string name="import_history_template_error">Could not save the file: %1$s</string>
     <string name="import_history_template_note_warmup">warm-up</string>
     <string name="import_history_template_note_easy">easy pace</string>
 
     <!-- Workout journal -->
-    <plurals name="journal_tag_uses">
-        <item quantity="one">Used in %1$d workout</item>
-        <item quantity="other">Used in %1$d workouts</item>
-    </plurals>
 
     <!-- RPE: a switch, three scales and the five levels of the simplified one -->
     <string name="rpe_level_warmup">Warm-up</string>
@@ -831,7 +714,7 @@
     </plurals>
     <string name="workout_title_cardio">Cardio Workout</string>
     <!-- Developer tool: copy the stable app's data into the debug app (DebugTransfer); English fallback elsewhere -->
-    <string name="debug_transfer_button">COPY DATA FROM THE STABLE APP</string>
+    <string name="debug_transfer_button">Copy data from the stable app</string>
     <string name="debug_transfer_missing">The stable app is not installed or is too old to share its data</string>
     <string name="debug_transfer_title">Replace the debug app\'s data with this app\'s?</string>
     <string name="debug_transfer_include_images">Include images</string>

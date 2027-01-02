@@ -26,6 +26,13 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.emanuel5014.trainable.data.model.ScreenBackground
+import com.emanuel5014.trainable.domain.session.WorkoutRecords
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -73,7 +80,11 @@ data class HistoryUiState(
     /** For the heart-rate zones. */
     val maxHeartRate: Int = UserPreferencesRepository.DEFAULT_MAX_HEART_RATE,
     /** The share card shows the workout's heart rate (the switch in the share preview). */
-    val shareIncludeHeart: Boolean = true
+    val shareIncludeHeart: Boolean = true,
+    /** The exercises that set a record in each workout, by session id (see [WorkoutRecords]). */
+    val records: Map<Int, Set<Int>> = emptyMap(),
+    /** What is drawn behind the page. */
+    val background: ScreenBackground = ScreenBackground()
 )
 
 /** The history's state, the same on every platform; each one gives it its own lifetime ([scope]). */
@@ -131,6 +142,16 @@ class HistoryState(
         scope.launch {
             userPreferencesRepository.shareIncludeHeart.collect { include ->
                 _uiState.update { it.copy(shareIncludeHeart = include) }
+            }
+        }
+        scope.launch {
+            userPreferencesRepository.screenBackground.collect { background -> _uiState.update { it.copy(background = background) } }
+        }
+        scope.launch {
+            // The whole history is walked: off the main thread, and only when it changes
+            _uiState.map { it.sessions }.distinctUntilChanged { old, new -> old === new }.collectLatest { sessions ->
+                val records = withContext(Dispatchers.Default) { WorkoutRecords.bySession(sessions) }
+                _uiState.update { it.copy(records = records) }
             }
         }
         scope.launch {

@@ -5,8 +5,12 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.emanuel5014.trainable.BuildConfig
+import com.emanuel5014.trainable.data.model.AppStyle
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.peek
+import com.emanuel5014.trainable.ui.redesign.redesignColors
 import com.emanuel5014.trainable.ui.theme.getAppColorScheme
 import com.emanuel5014.trainable.util.AppLocaleManager
 import dagger.Module
@@ -85,11 +89,48 @@ object AndroidWebInfo {
             2 -> "dark"
             else -> "auto"
         }
+        val light = getAppColorScheme(context, settings, false)
+        val dark = getAppColorScheme(context, settings, true)
+        val ritmo = settings.appStyle == AppStyle.Ritmo
         return WebTheme(
             mode = mode,
-            light = roles(getAppColorScheme(context, settings, false)),
-            dark = roles(getAppColorScheme(context, settings, true))
+            light = roles(light),
+            dark = roles(dark),
+            style = if (ritmo) "ritmo" else "material",
+            mono = ritmo && settings.ritmoSource.accent == null,
+            lightLook = look(redesignColors(settings, light, dark = false)),
+            darkLook = look(redesignColors(settings, dark, dark = true))
         )
+    }
+
+    /** The colours of the app's redesign, named as the page's CSS variables. */
+    fun look(colors: RedesignColors): Map<String, String> = mapOf(
+        "page" to colors.page,
+        "on" to colors.on,
+        "on-variant" to colors.onVariant,
+        "accent" to colors.accent,
+        "gradient-start" to colors.gradientStart,
+        "gradient-end" to colors.gradientEnd,
+        "on-gradient" to colors.onGradientStart,
+        "action" to colors.action,
+        "on-action" to colors.onAction,
+        "tile" to colors.tile,
+        "on-tile" to colors.onTile,
+        "done" to colors.done,
+        "on-done" to colors.onDone,
+        "card" to colors.cardMid,
+        "veil" to colors.cardVeil,
+        "track" to colors.track,
+        "separator" to colors.separator,
+        "row" to colors.rowBackground,
+        "peek" to colors.peek
+    ).mapValues { it.value.cssHex() }
+
+    /** `#rrggbb`, with the alpha at the end as CSS wants it when the colour is see-through. */
+    private fun Color.cssHex(): String {
+        val argb = toArgb()
+        val alpha = argb ushr 24
+        return hex() + if (alpha == 0xFF) "" else "%02x".format(alpha)
     }
 
     suspend fun info(prefs: UserPreferencesRepository, locale: AppLocaleManager) = WebAppInfo(

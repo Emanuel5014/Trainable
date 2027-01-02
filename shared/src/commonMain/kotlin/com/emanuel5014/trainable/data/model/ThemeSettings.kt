@@ -39,6 +39,9 @@ sealed interface ColorSource {
     ) : ColorSource
     data object Monolithic : ColorSource
     data object Monochrome : ColorSource
+
+    /** The Ritmo style: [accent] null is Monochrome, whose ink depends on light or dark. */
+    data class Ritmo(val accent: Int?, val start: Int, val end: Int) : ColorSource
 }
 
 /**
@@ -62,12 +65,35 @@ data class ThemeSettings(
     /** 0 standard, 1 medium, 2 high. */
     val contrast: Int = 0,
     val pureBlack: Boolean = false,
-    val saved: List<SavedTheme> = emptyList()
+    val saved: List<SavedTheme> = emptyList(),
+    /**
+     * The style the rest of this paints. Everything above belongs to Material and is kept while Ritmo is on. Who
+     * never chose one reads as Ritmo (see UserPreferencesRepository.themeSettings).
+     */
+    val appStyle: AppStyle = AppStyle.Material,
+    val ritmoPalette: RitmoPalette = RitmoPalette.Default,
+    val ritmoCustom: RitmoCustom? = null,
+    val ritmoSaved: List<SavedRitmo> = emptyList()
 ) {
+    /** Ritmo's own colours, whatever the style in use. */
+    val ritmoSource: ColorSource.Ritmo get() = when (ritmoPalette) {
+        RitmoPalette.Monochrome -> ColorSource.Ritmo(null, ritmoPalette.start, ritmoPalette.end)
+        RitmoPalette.Custom -> (ritmoCustom ?: RitmoCustom.Default).let { ColorSource.Ritmo(it.accent, it.start, it.end) }
+        else -> ColorSource.Ritmo(ritmoPalette.accent, ritmoPalette.start, ritmoPalette.end)
+    }
+
+    /** Whether the contrast changes anything in Material: the fixed greys have theirs built in. */
+    fun takesContrast(systemAvailable: Boolean): Boolean =
+        materialSource(systemAvailable).let { it is ColorSource.Seed || it is ColorSource.SystemDynamic }
+
     val contrastLevel: Double get() = when (contrast) { 1 -> 0.5; 2 -> 1.0; else -> 0.0 }
 
     /** The colours to paint with. [systemAvailable] is false on iOS and on Android before 12. */
-    fun colorSource(systemAvailable: Boolean): ColorSource = when (source) {
+    fun colorSource(systemAvailable: Boolean): ColorSource =
+        if (appStyle == AppStyle.Ritmo) ritmoSource else materialSource(systemAvailable)
+
+    /** The colours the Material style paints with, also while Ritmo is in use. */
+    fun materialSource(systemAvailable: Boolean): ColorSource = when (source) {
         null -> when {
             dynamicColorSeed != null -> ColorSource.Seed(dynamicColorSeed, style)
             dynamicColor && systemAvailable -> ColorSource.SystemDynamic(style)
@@ -113,9 +139,13 @@ data class ThemeSettings(
         secondaryHue = saved.secondaryHue, tertiaryHue = saved.tertiaryHue, neutralTint = saved.neutralTint
     )
 
+    /** Saved colours of Ritmo put back, as custom ones. */
+    fun applying(saved: SavedRitmo): ThemeSettings = copy(ritmoPalette = RitmoPalette.Custom, ritmoCustom = saved.colors)
+
     /** True unless the app is in its own fixed Monolithic look; the dashboard logo takes the theme colour then. */
     fun tintsLogo(systemAvailable: Boolean): Boolean =
-        if (source == null) dynamicColor || palette != 0
+        if (appStyle == AppStyle.Ritmo) true
+        else if (source == null) dynamicColor || palette != 0
         else colorSource(systemAvailable) != ColorSource.Monolithic
 
     companion object {

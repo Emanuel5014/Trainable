@@ -3,13 +3,24 @@
     <style name="Theme.GymTracking" parent="android:Theme.Material.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:windowBackground">@color/splash_page</item>
     </style>
 
     <!-- Splash Screen theme. -->
     <style name="Theme.App.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="splashPage">@color/splash_page</item>
+        <item name="splashGhost">@color/splash_ghost</item>
+        <item name="splashStart">@color/splash_mono</item>
+        <item name="splashEnd">@color/splash_mono_end</item>
+        <item name="windowSplashScreenBackground">?attr/splashPage</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.GymTracking</item>
+    </style>
+
+    <!-- What the app starts with until it has told the system its own colours: it is dark also on a phone in the light -->
+    <style name="Theme.App.Starting.Dark">
+        <item name="splashPage">@color/splash_page_dark</item>
+        <item name="splashGhost">@color/splash_ghost_dark</item>
+        <item name="splashStart">@color/splash_mono_dark</item>
     </style>
 </resources>

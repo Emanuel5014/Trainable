@@ -83,8 +83,8 @@ fun formatMonthYear(millis: Long, monthNames: List<String>, zone: TimeZone = Tim
     formatMonthRange(millis, millis, monthNames, zone)
 
 /**
- * [ids] (the order of every routine) with [first] and [second] swapping places: how a routine moves up or down
- * next to its neighbour in a group without disturbing the other routines.
+ * [ids] (the order of every group) with [first] and [second] swapping places: how a group moves up or
+ * down next to its neighbour without disturbing the others.
  */
 fun <T> swapInOrder(ids: List<T>, first: T, second: T): List<T> {
     val a = ids.indexOf(first)
@@ -94,4 +94,16 @@ fun <T> swapInOrder(ids: List<T>, first: T, second: T): List<T> {
         this[a] = second
         this[b] = first
     }
+}
+
+/**
+ * [ids] (the order of every routine) with the ones in [block] put in that order, in the places those same routines
+ * hold now: how the routines of one group are reordered without disturbing the others.
+ */
+fun <T> reorderWithin(ids: List<T>, block: List<T>): List<T> {
+    val known = ids.toSet()
+    val next = block.distinct().filter { it in known }
+    val moving = next.toSet()
+    val places = next.iterator()
+    return ids.map { if (it in moving) places.next() else it }
 }

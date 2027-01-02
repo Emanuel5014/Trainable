@@ -1,236 +1,172 @@
 package com.emanuel5014.trainable.ui.screens.history
 
-import com.emanuel5014.trainable.domain.guide.FirstStep
-import com.emanuel5014.trainable.ui.guide.LocalGuide
-import com.emanuel5014.trainable.ui.guide.guideAnchor
-import com.emanuel5014.trainable.ui.guide.GuideTip
-import com.emanuel5014.trainable.domain.csvimport.HistoryCsvFileName
-import com.emanuel5014.trainable.ui.screens.history.export.HistoryCsvQuickExport
-import com.emanuel5014.trainable.sharedui.resources.remove_set_confirm
-import com.emanuel5014.trainable.sharedui.resources.cardio_remove_set
-import com.emanuel5014.trainable.ui.components.dialogs.ConfirmDeleteDialog
-import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_message
-import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_title
-import org.jetbrains.compose.resources.pluralStringResource
-import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
-import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.util.WeightUnitConverter
-import com.emanuel5014.trainable.sharedui.resources.add
-import com.emanuel5014.trainable.sharedui.resources.add_cardio
-import com.emanuel5014.trainable.sharedui.resources.add_workout
-import com.emanuel5014.trainable.sharedui.resources.apply_filters
-import com.emanuel5014.trainable.sharedui.resources.assisted_reps_label
-import com.emanuel5014.trainable.sharedui.resources.cancel
-import com.emanuel5014.trainable.sharedui.resources.clear_filters
-import com.emanuel5014.trainable.sharedui.resources.close
-import com.emanuel5014.trainable.sharedui.resources.delete
-import com.emanuel5014.trainable.sharedui.resources.delete_session
-import com.emanuel5014.trainable.sharedui.resources.delete_session_message
-import com.emanuel5014.trainable.sharedui.resources.edit
-import com.emanuel5014.trainable.sharedui.resources.edit_exercise_title
-import com.emanuel5014.trainable.sharedui.resources.edit_session
-import com.emanuel5014.trainable.sharedui.resources.edit_session_message
-import com.emanuel5014.trainable.sharedui.resources.history_title
-import com.emanuel5014.trainable.sharedui.resources.mini_set_parts_label
-import com.emanuel5014.trainable.sharedui.resources.no_history_description_screen
-import com.emanuel5014.trainable.sharedui.resources.no_history_yet
-import com.emanuel5014.trainable.sharedui.resources.no_results_filters
-import com.emanuel5014.trainable.sharedui.resources.no_routine
-import com.emanuel5014.trainable.sharedui.resources.partial_reps_label
-import com.emanuel5014.trainable.sharedui.resources.parts_error
-import com.emanuel5014.trainable.sharedui.resources.pause_field_hint
-import com.emanuel5014.trainable.sharedui.resources.pause_field_label
-import com.emanuel5014.trainable.sharedui.resources.performed_technique_badge
-import com.emanuel5014.trainable.sharedui.resources.performed_technique_none
-import com.emanuel5014.trainable.sharedui.resources.performed_technique_title
-import com.emanuel5014.trainable.sharedui.resources.reps
-import com.emanuel5014.trainable.sharedui.resources.routine_notes
-import com.emanuel5014.trainable.sharedui.resources.save
-import com.emanuel5014.trainable.sharedui.resources.select_date_range
-import com.emanuel5014.trainable.sharedui.resources.selected
-import com.emanuel5014.trainable.sharedui.resources.set_duration_label
-import com.emanuel5014.trainable.sharedui.resources.try_adjust_filters
-import com.emanuel5014.trainable.sharedui.resources.weight_label_unit
-import com.emanuel5014.trainable.sharedui.resources.workout_logs
-import com.emanuel5014.trainable.ui.components.LocalHapticsSetting
-import com.emanuel5014.trainable.ui.components.LocalPrescriptionText
-import com.emanuel5014.trainable.ui.components.QuickSwipeBox
-import com.emanuel5014.trainable.ui.components.quickSwipeDanger
-import com.emanuel5014.trainable.ui.components.quickSwipePrimary
-import com.emanuel5014.trainable.ui.glass.GlassSource
-import com.emanuel5014.trainable.ui.util.PlatformBackHandler
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.draw.rotate
-import androidx.compose.animation.core.animateFloatAsState
-import com.emanuel5014.trainable.ui.glass.actionGlass
-import com.emanuel5014.trainable.ui.glass.actionGlassContainer
-import com.emanuel5014.trainable.ui.glass.actionGlassSource
-import com.emanuel5014.trainable.ui.glass.rememberActionGlassSource
-import com.emanuel5014.trainable.data.local.entity.encodePerformed
-import com.emanuel5014.trainable.data.local.entity.parts
-import com.emanuel5014.trainable.data.local.entity.pauses
-import com.emanuel5014.trainable.data.local.entity.performed
-import com.emanuel5014.trainable.data.local.entity.isInParts
-import com.emanuel5014.trainable.domain.prescription.SetPerformance
-import com.emanuel5014.trainable.data.local.entity.SetLogKind
-import com.emanuel5014.trainable.data.local.entity.TIME_AND_REPS
-import com.emanuel5014.trainable.data.local.entity.TIME_AND_WEIGHT
-import com.emanuel5014.trainable.data.local.entity.asKind
-import com.emanuel5014.trainable.data.local.entity.kind
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
+import com.emanuel5014.trainable.ui.redesign.rememberPageColumns
+import com.emanuel5014.trainable.ui.redesign.InRightColumn
+import com.emanuel5014.trainable.ui.redesign.InLeftColumn
+import com.emanuel5014.trainable.ui.redesign.BesideTheList
+import com.emanuel5014.trainable.ui.components.besideBarBottom
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.emanuel5014.trainable.ui.redesign.pagePadding
+import com.emanuel5014.trainable.sharedui.resources.history_add_workout_detail
+import com.emanuel5014.trainable.sharedui.resources.quick_menu_cardio_detail
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Assignment
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
+import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AddBox
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.FilterListOff
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DateRangePicker
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SyncAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.FloatingActionButtonMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleFloatingActionButton
-import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberDateRangePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
+import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.emanuel5014.trainable.data.local.entity.CardioLogEntity
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
-import com.emanuel5014.trainable.data.local.entity.SetLogEntity
-import com.emanuel5014.trainable.data.local.relation.toJournal
-import com.emanuel5014.trainable.ui.components.journal.JournalSheet
-import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutSessionEntity
+import com.emanuel5014.trainable.data.local.entity.isArchived
 import com.emanuel5014.trainable.data.local.entity.isSystemPlan
-import com.emanuel5014.trainable.data.local.relation.PlanExerciseWithDetails
 import com.emanuel5014.trainable.data.local.relation.SessionWithDetails
+import com.emanuel5014.trainable.data.local.relation.toJournal
+import com.emanuel5014.trainable.domain.csvimport.HistoryCsvFileName
+import com.emanuel5014.trainable.domain.guide.FirstStep
+import com.emanuel5014.trainable.domain.session.WorkoutRecords
+import com.emanuel5014.trainable.domain.session.WorkoutTitle
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.add
+import com.emanuel5014.trainable.sharedui.resources.add_cardio
+import com.emanuel5014.trainable.sharedui.resources.add_workout
+import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_message
+import com.emanuel5014.trainable.sharedui.resources.bulk_delete_sessions_title
+import com.emanuel5014.trainable.sharedui.resources.clear_filters
+import com.emanuel5014.trainable.sharedui.resources.close
+import com.emanuel5014.trainable.sharedui.resources.dashboard_live_more_exercises
+import com.emanuel5014.trainable.sharedui.resources.delete
+import com.emanuel5014.trainable.sharedui.resources.delete_session
+import com.emanuel5014.trainable.sharedui.resources.delete_session_message
+import com.emanuel5014.trainable.sharedui.resources.edit
+import com.emanuel5014.trainable.sharedui.resources.edit_session
+import com.emanuel5014.trainable.sharedui.resources.edit_session_message
+import com.emanuel5014.trainable.sharedui.resources.filters
+import com.emanuel5014.trainable.sharedui.resources.history_log
+import com.emanuel5014.trainable.sharedui.resources.history_open_summary
+import com.emanuel5014.trainable.sharedui.resources.history_select
+import com.emanuel5014.trainable.sharedui.resources.nav_history
+import com.emanuel5014.trainable.sharedui.resources.no_history_description_screen
+import com.emanuel5014.trainable.sharedui.resources.no_history_yet
+import com.emanuel5014.trainable.sharedui.resources.no_results_filters
+import com.emanuel5014.trainable.sharedui.resources.no_routine
+import com.emanuel5014.trainable.sharedui.resources.physical_check_compare_cd
+import com.emanuel5014.trainable.sharedui.resources.select_plan_to_add
+import com.emanuel5014.trainable.sharedui.resources.share
+import com.emanuel5014.trainable.sharedui.resources.tab_analytics
+import com.emanuel5014.trainable.sharedui.resources.try_adjust_filters
 import com.emanuel5014.trainable.ui.components.CardioAddFlow
 import com.emanuel5014.trainable.ui.components.CardioEntryMode
-import com.emanuel5014.trainable.data.model.NavBarStyle
-import com.emanuel5014.trainable.ui.components.BottomBarManager
-import com.emanuel5014.trainable.ui.components.EmptyState
-import com.emanuel5014.trainable.ui.components.ExerciseTypeSelector
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.components.GymCard
-import com.emanuel5014.trainable.ui.components.GymIconButton
-import com.emanuel5014.trainable.ui.components.GymInputField
 import com.emanuel5014.trainable.ui.components.GymLoadingIndicator
-import com.emanuel5014.trainable.ui.components.LocalNavBarStyle
+import com.emanuel5014.trainable.ui.components.LocalHapticsSetting
 import com.emanuel5014.trainable.ui.components.NavBarAction
 import com.emanuel5014.trainable.ui.components.NavBarActionEffect
 import com.emanuel5014.trainable.ui.components.NavBarMenuItem
 import com.emanuel5014.trainable.ui.components.NavBarPage
+import com.emanuel5014.trainable.ui.components.journal.JournalSheet
 import com.emanuel5014.trainable.ui.components.navBarBottomClearance
-import com.emanuel5014.trainable.ui.components.floatingNavFabLift
-import com.emanuel5014.trainable.ui.components.ScreenHeader
-import com.emanuel5014.trainable.ui.navigation.EditWorkoutSession
-import com.emanuel5014.trainable.ui.navigation.CompareSessions
+import com.emanuel5014.trainable.ui.components.quickSwipeDanger
+import com.emanuel5014.trainable.ui.components.quickSwipePrimary
+import com.emanuel5014.trainable.ui.guide.GuideTip
+import com.emanuel5014.trainable.ui.guide.LocalGuide
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.navigation.WorkoutExecution
+import com.emanuel5014.trainable.ui.redesign.LocalCardGlass
+import com.emanuel5014.trainable.ui.redesign.PageEmpty
+import com.emanuel5014.trainable.ui.redesign.PreviewAction
+import com.emanuel5014.trainable.ui.redesign.previewBlur
+import com.emanuel5014.trainable.ui.redesign.PreviewExercise
+import com.emanuel5014.trainable.ui.redesign.PreviewExercises
+import com.emanuel5014.trainable.ui.redesign.PreviewFinger
+import com.emanuel5014.trainable.ui.redesign.PreviewSeparator
+import com.emanuel5014.trainable.ui.redesign.Redesign
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.RedesignText
+import com.emanuel5014.trainable.ui.redesign.RowPreview
+import com.emanuel5014.trainable.ui.redesign.ScreenBackgroundLayer
+import com.emanuel5014.trainable.ui.redesign.SectionHeader
+import com.emanuel5014.trainable.ui.redesign.SectionTopBar
+import com.emanuel5014.trainable.ui.redesign.SelectionTopBar
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.TopBarProgress
+import com.emanuel5014.trainable.ui.redesign.TopBarVeil
+import com.emanuel5014.trainable.ui.redesign.TopCircleButton
+import com.emanuel5014.trainable.ui.redesign.pivotBackground
+import com.emanuel5014.trainable.ui.redesign.pivotItem
+import com.emanuel5014.trainable.ui.redesign.previewFinger
+import com.emanuel5014.trainable.ui.redesign.rememberSectionLook
+import com.emanuel5014.trainable.ui.screens.history.export.HistoryCsvQuickExport
 import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Spacing
 import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import com.emanuel5014.trainable.ui.util.DateFormatter
+import kotlin.time.Clock
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
-import kotlin.time.Clock
-import com.emanuel5014.trainable.ui.screens.routines.routineRowCorners
-import com.emanuel5014.trainable.ui.screens.routines.toShape
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** The exercises a workout's preview lists before "+N". */
+private const val PREVIEW_EXERCISES = 3
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -240,6 +176,10 @@ fun HistoryContent(
     share: HistoryShareUi,
     onEditSession: (sessionId: Int) -> Unit,
     onCompareSessions: (sessionId1: Int, sessionId2: Int) -> Unit,
+    /** Starts a workout (repeating one of the history). */
+    onOpenWorkout: (WorkoutExecution) -> Unit,
+    /** The grey title beside "History": the next tab. */
+    onOpenAnalytics: () -> Unit,
     isVisible: Boolean = true,
     /** Saves the workouts the filters show as a CSV (the filter sheet's button); null leaves the button out. */
     csvExport: HistoryCsvQuickExport? = null
@@ -255,6 +195,8 @@ fun HistoryContent(
 
     // The workout sheet that is open, if any (its session id)
     var openSessionId by remember { mutableStateOf<Int?>(null) }
+    // The workout held down, with its window; where its card is comes from the card itself
+    var previewedId by remember { mutableStateOf<Int?>(null) }
     // La pagina resta composta quando si cambia tab (beyondViewportPageCount),
     // quindi la selezione sopravvivrebbe allo spostamento: la si resetta qui,
     // sia al cambio tab che all'uscita verso le schermate di dettaglio.
@@ -262,6 +204,7 @@ fun HistoryContent(
         if (!isVisible) {
             state.clearSelection()
             openSessionId = null
+            previewedId = null
         }
     }
     DisposableEffect(Unit) {
@@ -296,11 +239,7 @@ fun HistoryContent(
 
     // Resolve colors at the top of the Composable
     val surfaceColor = Surface
-    val onSurfaceColor = OnSurface
-    val onSurfaceVariantColor = OnSurfaceVariant
-    val primaryColor = Primary
     val errorColor = Error
-    val surfaceContainerHighColor = SurfaceContainerHigh
     val surfaceContainerHighestColor = SurfaceContainerHighest
 
     var sessionToEdit by remember { mutableStateOf<SessionWithDetails?>(null) }
@@ -311,15 +250,12 @@ fun HistoryContent(
 
     val swipeActionsEnabled by state.swipeActionsEnabled.collectAsState(initial = true)
 
-    var isNavigating by remember { mutableStateOf(false) }
     var showCardioDialog by remember { mutableStateOf(false) }
     var showAddWorkoutSheet by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
     val noRoutineFileLabel = stringResource(Res.string.no_routine)
     var sessionToJournal by remember { mutableStateOf<SessionWithDetails?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
-
-    val bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     LaunchedEffect(state.navigationEvent) {
         state.navigationEvent.collect { sessionId ->
@@ -333,36 +269,23 @@ fun HistoryContent(
         }
     }
 
-    var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) {
-        isNavigating = false
-    }
-
-    val fabVisible by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex == 0 || !listState.canScrollForward
-        }
-    }
-
-    PlatformBackHandler(fabMenuExpanded) { fabMenuExpanded = false }
-
-    // With the expressive navbar the add menu opens from the button next to it instead of floating here
-    val showOwnFab = LocalNavBarStyle.current != NavBarStyle.Expressive
     val bottomClearance = navBarBottomClearance()
     val addLabel = stringResource(Res.string.add)
     val addCardioLabel = stringResource(Res.string.add_cardio)
     val addWorkoutLabel = stringResource(Res.string.add_workout)
+    val addCardioDetail = stringResource(Res.string.quick_menu_cardio_detail)
+    val addWorkoutDetail = stringResource(Res.string.history_add_workout_detail)
     NavBarActionEffect(
         page = NavBarPage.History,
         action = if (uiState.isSelectionMode) null else NavBarAction.Menu(
             icon = Icons.Rounded.Add,
             label = addLabel,
             items = listOf(
-                NavBarMenuItem(Icons.AutoMirrored.Rounded.DirectionsRun, addCardioLabel) { showCardioDialog = true },
-                NavBarMenuItem(Icons.AutoMirrored.Rounded.Assignment, addWorkoutLabel) { showAddWorkoutSheet = true }
+                NavBarMenuItem(Icons.AutoMirrored.Rounded.DirectionsRun, addCardioLabel, addCardioDetail) { showCardioDialog = true },
+                NavBarMenuItem(Icons.AutoMirrored.Rounded.Assignment, addWorkoutLabel, addWorkoutDetail) { showAddWorkoutSheet = true }
             ),
             tip = GuideTip.HistoryAdd
         )
@@ -375,297 +298,363 @@ fun HistoryContent(
         if (isVisible && hasWorkouts) guide?.markStep(FirstStep.History)
     }
 
-    val actionGlass = rememberActionGlassSource()
+    val look = rememberSectionLook(uiState.background)
+    val colors = look.colors
+    val density = LocalDensity.current
+    val bar = remember(density, listState) {
+        TopBarProgress {
+            // Past the header the bar is always in its scrolled state
+            if (listState.firstVisibleItemIndex > 0) 1000f else with(density) { listState.firstVisibleItemScrollOffset.toDp().value }
+        }
+    }
+    val title = stringResource(Res.string.nav_history)
+    val noRoutineLabel = stringResource(Res.string.no_routine)
+    val previewProgress = remember { Animatable(0f) }
+    val previewFinger = remember { PreviewFinger() }
+    var pageArea by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val rows = remember { mutableMapOf<Int, LayoutCoordinates>() }
+    val previewed = previewedId?.let { id -> uiState.filteredSessions.firstOrNull { it.session.id == id } }
+    // A workout that left the list while held leaves nothing to preview
+    LaunchedEffect(previewedId, previewed != null) { if (previewed == null) previewedId = null }
+
+    // On a wide window the workout is beside the list: the one tapped, or the last one done
+    val columns = rememberPageColumns()
+    var chosenId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val besideId = if (columns == null) null else (uiState.filteredSessions.firstOrNull { it.session.id == chosenId } ?: uiState.filteredSessions.firstOrNull())?.session?.id
+    LaunchedEffect(besideId) { besideId?.let { state.loadSessionDetails(it) } }
+    // A sheet that was open when the window got wide goes on there
+    LaunchedEffect(columns != null, openSessionId) {
+        if (columns != null) openSessionId?.let {
+            chosenId = it
+            openSessionId = null
+        }
+    }
+    val openSession: (Int) -> Unit = { id ->
+        if (columns != null) chosenId = id
+        else {
+            openSessionId = id
+            state.loadSessionDetails(id)
+        }
+    }
+    val shareSession: (SessionWithDetails, String) -> Unit = { details, planName ->
+        scope.launch {
+            val planExercises = state.loadPlanExercises(details.session.planId)
+            share.share(details, planName, planExercises, state.shareHeart(details.session.id))
+        }
+    }
+    // Named after what it holds when it has no routine and no name of its own (#75)
+    val sessionLine: @Composable (SessionWithDetails, RedesignColors, Boolean) -> Unit = { details, lineColors, tagsFilter ->
+        HistoryRowLine(
+            sessionDetails = details,
+            planName = details.title.displayText(),
+            summary = remember(details) { historyRowSummary(details) },
+            colors = lineColors,
+            weightUnit = uiState.weightUnit,
+            languageCode = languageCode,
+            exercises = uiState.exercises,
+            showJournal = uiState.journalEnabled,
+            onTagClick = if (tagsFilter) state::filterByTag else null
+        )
+    }
+
+    val openedWorkout: @Composable (SessionWithDetails, WorkoutPanel?) -> Unit = { openDetails, panel ->
+        val openPlanName = openDetails.title.displayText()
+        val openId = openDetails.session.id
+        // Read again on its own: the changes made to the program during the workout come with it
+        val details = uiState.selectedSession?.takeIf { it.session.id == openId } ?: openDetails
+        val previousWorkout = remember(openId, uiState.sessions) { WorkoutRecords.previousOfRoutine(uiState.sessions, openDetails) }
+        WorkoutDetailSheet(
+            sessionDetails = details,
+            planName = openPlanName,
+            languageCode = languageCode,
+            exercises = uiState.exercises,
+            weightUnit = uiState.weightUnit,
+            colors = look.solid,
+            records = uiState.records[openId].orEmpty(),
+            previous = previousWorkout,
+            showJournal = uiState.journalEnabled,
+            onShare = if (!share.available || details.sets.isEmpty()) null else {
+                { shareSession(details, openPlanName) }
+            },
+            onEdit = { onEditSession(openId) },
+            // Beside the last one of the same routine, this one first: the differences are read from the first.
+            // Without one, the other is picked from the list
+            onCompare = if (uiState.sessions.size < 2) null else {
+                {
+                    if (previousWorkout != null) onCompareSessions(openId, previousWorkout.session.id)
+                    else state.toggleSessionSelection(openId)
+                }
+            },
+            onRepeat = if (!openDetails.session.isFinished || (openDetails.sets.isEmpty() && openDetails.cardio.isEmpty())) null else {
+                { onOpenWorkout(repeatRoute(openDetails, uiState.sessions)) }
+            },
+            onEditJournal = { sessionToJournal = openDetails },
+            onTagClick = state::filterByTag,
+            onRestoreExercise = state::restoreExercise,
+            onDismiss = { openSessionId = null },
+            panel = panel,
+            // Only a finished workout: a running one is marked from its own screen
+            onSetDeload = if (openDetails.session.isFinished) { deload -> state.setDeload(openId, deload) } else null,
+            // A quick or custom workout can become a routine; one of a routine already is one
+            onSaveAsRoutine = if (!openDetails.plan.isSystemPlan || !openDetails.session.isFinished ||
+                (openDetails.sets.isEmpty() && openDetails.cardio.isEmpty())) null else {
+                { com.emanuel5014.trainable.ui.screens.routines.RoutineFromWorkoutRequests.save(openId) }
+            },
+            heartSection = {
+                HistoryHeartSection(
+                    state = state,
+                    session = details.session,
+                    enabled = uiState.heartRateEnabled,
+                    maxHeartRate = uiState.maxHeartRate
+                )
+            }
+        )
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(
-            containerColor = surfaceColor,
-            floatingActionButton = {
-                if (showOwnFab && !uiState.isSelectionMode) {
-                    FloatingActionButtonMenu(
-                        modifier = Modifier.padding(bottom = 60.dp + floatingNavFabLift()).offset(x = 12.dp).zIndex(10f)
-                            .guideAnchor(GuideTip.HistoryAdd, enabled = !fabMenuExpanded),
-                        expanded = fabMenuExpanded,
-                        button = {
-                            TooltipBox(
-                                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                                    if (fabMenuExpanded) TooltipAnchorPosition.Start else TooltipAnchorPosition.Above
-                                ),
-                                tooltip = { PlainTooltip { LocalPlatformGlass.current.NotAnOverlay(); Text(stringResource(if (fabMenuExpanded) Res.string.close else Res.string.add)) } },
-                                state = rememberTooltipState()
-                            ) {
-                                val onToggle = {
-                                    if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    fabMenuExpanded = !fabMenuExpanded
-                                }
-                                if (actionGlass != null) {
-                                    // Material's toggle button casts a shadow of its morphing shape through a clear
-                                    // fill, so the glass gets a plain button of its own
-                                    GlassMenuToggle(
-                                        expanded = fabMenuExpanded,
-                                        onClick = onToggle,
-                                        glass = actionGlass
-                                    )
-                                } else {
-                                    ToggleFloatingActionButton(
-                                        checked = fabMenuExpanded,
-                                        onCheckedChange = { onToggle() }
-                                    ) {
-                                        val imageVector by remember {
-                                            derivedStateOf {
-                                                if (checkedProgress > 0.5f) Icons.Rounded.Close else Icons.Rounded.Add
-                                            }
-                                        }
-                                        Icon(
-                                            painter = rememberVectorPainter(imageVector),
-                                            contentDescription = null,
-                                            modifier = Modifier.animateIcon({ checkedProgress })
-                                        )
+        Scaffold(containerColor = Color.Transparent) { paddingValues ->
+            val top = paddingValues.calculateTopPadding()
+            val previewBlur = previewBlur()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .previewFinger(previewFinger)
+                    .onGloballyPositioned { pageArea = it }
+                    .graphicsLayer {
+                        val radius = if (previewedId == null) 0f else previewBlur.toPx() * previewProgress.value
+                        renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Clamp) else null
+                    }
+            ) {
+                ScreenBackgroundLayer(
+                    background = look.background,
+                    colors = colors,
+                    photo = look.photo,
+                    modifier = Modifier.fillMaxSize().pivotBackground().let { base -> look.cardGlass?.record(base) ?: base }
+                )
+                CompositionLocalProvider(
+                    LocalCardGlass provides look.cardGlass,
+                    LocalTextStyle provides LocalTextStyle.current.copy(letterSpacing = 0.sp)
+                ) { InLeftColumn(columns) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = pagePadding(
+                            margin = 0.dp,
+                            top = top + Redesign.TopBarHeight + 12.dp,
+                            bottom = paddingValues.calculateBottomPadding() + bottomClearance
+                        )
+                    ) {
+                        item(key = "header", contentType = "header") {
+                            Column(Modifier.padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                                SectionHeader(
+                                    eyebrow = stringResource(Res.string.history_log),
+                                    title = title,
+                                    next = stringResource(Res.string.tab_analytics),
+                                    onNext = onOpenAnalytics,
+                                    colors = colors,
+                                    bar = bar,
+                                    modifier = Modifier.padding(horizontal = Redesign.Margin)
+                                )
+                                ActiveFiltersBar(
+                                    filters = uiState.filters,
+                                    planName = uiState.filters.groupId?.let { id -> uiState.routineGroups.firstOrNull { it.id == id }?.name }
+                                        ?: uiState.filters.planId?.let { id ->
+                                            if (id == NO_ROUTINE_PLAN_ID) noRoutineLabel
+                                            else uiState.availablePlans.firstOrNull { it.id == id }?.nome ?: noRoutineLabel
+                                        },
+                                    tags = uiState.availableTags,
+                                    journalEnabled = uiState.journalEnabled,
+                                    onFiltersChange = state::setFilters,
+                                    colors = look.solid
+                                )
+                            }
+                        }
+
+                        when {
+                            uiState.isLoading && uiState.sessions.isEmpty() -> item(key = "loading") {
+                                Box(Modifier.fillMaxWidth().fillParentMaxHeight(0.5f), contentAlignment = Alignment.Center) { GymLoadingIndicator() }
+                            }
+                            uiState.sessions.isEmpty() -> item(key = "empty") {
+                                PageEmpty(
+                                    icon = Icons.Rounded.History,
+                                    title = stringResource(Res.string.no_history_yet),
+                                    text = stringResource(Res.string.no_history_description_screen),
+                                    colors = look.solid,
+                                    modifier = Modifier.pivotItem().fillParentMaxHeight(0.55f)
+                                )
+                            }
+                            uiState.filteredSessions.isEmpty() -> item(key = "no-results") {
+                                PageEmpty(
+                                    icon = Icons.Rounded.FilterListOff,
+                                    title = stringResource(Res.string.no_results_filters),
+                                    text = stringResource(Res.string.try_adjust_filters),
+                                    colors = look.solid,
+                                    modifier = Modifier.pivotItem().fillParentMaxHeight(0.55f)
+                                ) {
+                                    SheetButton(stringResource(Res.string.clear_filters), look.solid, main = true, height = 48.dp) {
+                                        state.setFilters(HistoryFilters())
                                     }
                                 }
                             }
-                        }
-                    ) {
-                        FloatingActionButtonMenuItem(
-                            onClick = { 
-                                if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                fabMenuExpanded = false
-                                showCardioDialog = true
-                            },
-                            modifier = Modifier.actionGlass(actionGlass, MaterialTheme.colorScheme.primaryContainer),
-                            containerColor = actionGlassContainer(actionGlass, MaterialTheme.colorScheme.primaryContainer),
-                            icon = { Icon(Icons.AutoMirrored.Rounded.DirectionsRun, contentDescription = null) },
-                            text = { Text(text = stringResource(Res.string.add_cardio)) }
-                        )
-                        FloatingActionButtonMenuItem(
-                            onClick = { 
-                                if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                fabMenuExpanded = false
-                                showAddWorkoutSheet = true
-                            },
-                            modifier = Modifier.actionGlass(actionGlass, MaterialTheme.colorScheme.primaryContainer),
-                            containerColor = actionGlassContainer(actionGlass, MaterialTheme.colorScheme.primaryContainer),
-                            icon = { Icon(Icons.AutoMirrored.Rounded.Assignment, contentDescription = null) },
-                            text = { Text(text = stringResource(Res.string.add_workout)) }
-                        )
-                    }
-                }
-            }
-        ) { paddingValues ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .actionGlassSource(actionGlass)
-                    .padding(paddingValues)
-            ) {
-                ScreenHeader(
-                    titleContent = {
-                        androidx.compose.animation.AnimatedContent(
-                            targetState = uiState.isSelectionMode,
-                            transitionSpec = {
-                                val direction = if (targetState) 1 else -1
-                                (androidx.compose.animation.slideInHorizontally { width -> direction * width / 2 } + androidx.compose.animation.fadeIn(animationSpec = androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.EaseOutExpo)))
-                                    .togetherWith(androidx.compose.animation.slideOutHorizontally { width -> -direction * width / 2 } + androidx.compose.animation.fadeOut(animationSpec = androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.EaseOutExpo)))
-                                    .using(androidx.compose.animation.SizeTransform(clip = true))
-                            },
-                            label = "title_anim"
-                        ) { isSelection ->
-                            val historyStyle = if (isSelection) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.displaySmall
-                            val responsiveFs = ResponsiveSize.responsiveFontSize(historyStyle.fontSize)
-                            Text(
-                                text = if (isSelection) {
-                                    "${uiState.selectedSessionIds.size} ${stringResource(Res.string.selected)}"
-                                } else {
-                                    stringResource(Res.string.history_title)
-                                },
-                                style = historyStyle.copy(fontSize = responsiveFs),
-                                color = onSurfaceColor,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = if (isSelection) 0.sp else (-1).sp,
-                                lineHeight = if (isSelection) responsiveFs * 1.2f else responsiveFs * 1.1f,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                softWrap = false
-                            )
-                        }
-                    },
-                    subtitle = if (uiState.isSelectionMode) null else stringResource(Res.string.workout_logs),
-                    icon = if (uiState.isSelectionMode) null else Icons.Rounded.History,
-                    actions = if (uiState.isSelectionMode) {
-                        {
-                            if (uiState.selectedSessionIds.size == 2) {
-                                GymIconButton(
-                                    icon = Icons.AutoMirrored.Rounded.CompareArrows,
-                                    onClick = { state.compareSelectedSessions() },
-                                    containerColor = Primary.copy(alpha = 0.1f),
-                                    contentColor = Primary
-                                )
-                            }
-                            if (!swipeActionsEnabled) {
-                                if (uiState.selectedSessionIds.size == 1) {
-                                    GymIconButton(
-                                        icon = Icons.Rounded.Edit,
-                                        onClick = { 
-                                            val sessionId = uiState.selectedSessionIds.first()
-                                            sessionToEdit = uiState.sessions.find { it.session.id == sessionId }
-                                        },
-                                        containerColor = surfaceContainerHighColor,
-                                        contentColor = primaryColor
+                            else -> months.forEachIndexed { monthIndex, month ->
+                                item(key = "m-${month.year}-${month.month}", contentType = "month") {
+                                    HistoryMonthHeader(
+                                        month = month, weightUnit = uiState.weightUnit, currentYear = currentYear, languageCode = languageCode,
+                                        colors = colors,
+                                        note = look.note,
+                                        modifier = Modifier
+                                            .pivotItem()
+                                            .padding(horizontal = Redesign.Margin)
+                                            .padding(top = if (monthIndex > 0) 18.dp else 0.dp, bottom = 12.dp)
                                     )
                                 }
-                                GymIconButton(
-                                    icon = Icons.Rounded.DeleteSweep,
-                                    onClick = { showBulkDeleteDialog = true },
-                                    containerColor = surfaceContainerHighColor,
-                                    contentColor = errorColor
-                                )
-                            }
-                            GymIconButton(
-                                icon = Icons.Rounded.Close,
-                                onClick = { state.clearSelection() },
-                                containerColor = surfaceContainerHighColor
-                            )
-                        }
-                    } else {
-                        {
-                            val hasActiveFilters = uiState.filters.isActive(uiState.journalEnabled)
-                            GymIconButton(
-                                icon = if (hasActiveFilters) Icons.Rounded.FilterListOff else Icons.Rounded.FilterList,
-                                onClick = { showFilterSheet = true },
-                                containerColor = if (hasActiveFilters) primaryColor.copy(alpha = 0.1f) else surfaceContainerHighColor,
-                                contentColor = if (hasActiveFilters) primaryColor else onSurfaceColor
-                            )
-                        }
-                    },
-                    titleInRow = uiState.isSelectionMode
-                )
-
-                val noRoutineLabel = stringResource(Res.string.no_routine)
-                ActiveFiltersBar(
-                    filters = uiState.filters,
-                    planName = uiState.filters.groupId?.let { id -> uiState.routineGroups.firstOrNull { it.id == id }?.name }
-                        ?: uiState.filters.planId?.let { id ->
-                            if (id == NO_ROUTINE_PLAN_ID) noRoutineLabel
-                            else uiState.availablePlans.firstOrNull { it.id == id }?.nome ?: noRoutineLabel
-                        },
-                    tags = uiState.availableTags,
-                    journalEnabled = uiState.journalEnabled,
-                    onFiltersChange = state::setFilters
-                )
-
-                Box(modifier = Modifier.fillMaxSize()) {
-                    if (uiState.isLoading && uiState.sessions.isEmpty()) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            GymLoadingIndicator()
-                        }
-                    } else if (uiState.sessions.isEmpty()) {
-                        EmptyState(
-                            icon = Icons.Rounded.History,
-                            title = stringResource(Res.string.no_history_yet),
-                            description = stringResource(Res.string.no_history_description_screen)
-                        )
-                    } else if (uiState.filteredSessions.isEmpty()) {
-                        EmptyState(
-                            icon = Icons.Rounded.FilterListOff,
-                            title = stringResource(Res.string.no_results_filters),
-                            description = stringResource(Res.string.try_adjust_filters),
-                            action = {
-                                GymButton(onClick = { state.setFilters(HistoryFilters()) }) {
-                                    Text(stringResource(Res.string.clear_filters).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                                }
-                            }
-                        )
-                    } else {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = ResponsiveSize.horizontalPadding, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-
-                        months.forEachIndexed { monthIndex, month ->
-                            item(key = "m-${month.year}-${month.month}", contentType = "month") {
-                                Column {
-                                    if (monthIndex > 0) Spacer(modifier = Modifier.height(10.dp))
-                                    HistoryMonthHeader(month = month, weightUnit = uiState.weightUnit, currentYear = currentYear, languageCode = languageCode)
-                                }
-                            }
-
-                            itemsIndexed(month.sessions, key = { _, s -> s.session.id }, contentType = { _, _ -> "row" }) { index, sessionDetails ->
-                                val session = sessionDetails.session
-                                // Named after what it holds when it has no routine and no name of its own (#75)
-                                val planName = sessionDetails.title.displayText()
-                                val rowShape = routineRowCorners(index, month.sessions.size).toShape()
-                                val summary = remember(sessionDetails) { historyRowSummary(sessionDetails) }
-
-                                // A fast flick changes tab; the actions need a real drag and fire when the finger is lifted
-                                val swipeOn = swipeActionsEnabled && !uiState.isSelectionMode
-                                QuickSwipeBox(
-                                    startToEnd = if (swipeOn) quickSwipePrimary(Icons.Rounded.Edit, stringResource(Res.string.edit)) else null,
-                                    endToStart = if (swipeOn) quickSwipeDanger(Icons.Rounded.DeleteSweep, stringResource(Res.string.delete)) else null,
-                                    onSwiped = { direction ->
-                                        if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        when (direction) {
-                                            SwipeToDismissBoxValue.EndToStart -> sessionToDelete = session
-                                            SwipeToDismissBoxValue.StartToEnd -> sessionToEdit = sessionDetails
-                                            SwipeToDismissBoxValue.Settled -> {}
-                                        }
-                                    },
-                                    shape = rowShape,
-                                    // The newest workout stands for all of them in the guide
-                                    modifier = if (monthIndex == 0 && index == 0) {
-                                        Modifier
-                                            .guideAnchor(GuideTip.HistoryRowSwipe, enabled = swipeOn)
-                                            .guideAnchor(GuideTip.HistoryCompare, enabled = !uiState.isSelectionMode && uiState.sessions.size > 1)
-                                    } else Modifier
-                                ) {
-                                    HistoryRow(
-                                        sessionDetails = sessionDetails,
-                                        planName = planName,
-                                        summary = summary,
-                                        shape = rowShape,
-                                        weightUnit = uiState.weightUnit,
-                                        languageCode = languageCode,
-                                        exercises = uiState.exercises,
-                                        showJournal = uiState.journalEnabled,
-                                        isSelectionMode = uiState.isSelectionMode,
-                                        isSelected = uiState.selectedSessionIds.contains(session.id),
-                                        onClick = {
-                                            if (uiState.isSelectionMode) {
-                                                state.toggleSessionSelection(session.id)
-                                            } else {
-                                                openSessionId = session.id
-                                                state.loadSessionDetails(session.id)
+                                itemsIndexed(month.sessions, key = { _, s -> s.session.id }, contentType = { _, _ -> "row" }) { index, sessionDetails ->
+                                    val session = sessionDetails.session
+                                    // A fast flick changes tab; the actions need a real drag and fire when the finger is lifted
+                                    val swipeOn = swipeActionsEnabled && !uiState.isSelectionMode
+                                    HistoryCard(
+                                        colors = colors,
+                                        startToEnd = if (swipeOn) quickSwipePrimary(Icons.Rounded.Edit, stringResource(Res.string.edit)) else null,
+                                        endToStart = if (swipeOn) quickSwipeDanger(Icons.Rounded.Delete, stringResource(Res.string.delete)) else null,
+                                        onSwiped = { direction ->
+                                            if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            when (direction) {
+                                                SwipeToDismissBoxValue.EndToStart -> sessionToDelete = session
+                                                SwipeToDismissBoxValue.StartToEnd -> sessionToEdit = sessionDetails
+                                                SwipeToDismissBoxValue.Settled -> {}
                                             }
+                                        },
+                                        isSelectionMode = uiState.isSelectionMode,
+                                        isSelected = session.id in uiState.selectedSessionIds,
+                                        isOpen = session.id == besideId && !uiState.isSelectionMode,
+                                        onClick = {
+                                            if (uiState.isSelectionMode) state.toggleSessionSelection(session.id) else openSession(session.id)
                                         },
                                         onLongClick = {
                                             if (!uiState.isSelectionMode) {
                                                 if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                openSessionId = null
-                                                state.toggleSessionSelection(session.id)
+                                                previewedId = session.id
                                             }
                                         },
-                                        onTagClick = state::filterByTag
-                                    )
+                                        modifier = Modifier
+                                            .pivotItem()
+                                            .padding(horizontal = Redesign.Margin)
+                                            .padding(bottom = 10.dp)
+                                            .onGloballyPositioned { rows[session.id] = it }
+                                            // Its place is taken by the window while that is open
+                                            .graphicsLayer { alpha = if (previewedId == session.id) 0f else 1f }
+                                            .then(
+                                                // The newest workout stands for all of them in the guide
+                                                if (monthIndex == 0 && index == 0) Modifier
+                                                    .guideAnchor(GuideTip.HistoryRowSwipe, enabled = swipeOn)
+                                                    .guideAnchor(GuideTip.HistoryCompare, enabled = !uiState.isSelectionMode && uiState.sessions.size > 1)
+                                                else Modifier
+                                            )
+                                    ) { sessionLine(sessionDetails, colors, true) }
                                 }
                             }
                         }
-                        
-                        item { Spacer(modifier = Modifier.height(bottomClearance)) }
+                    }
+                } }
+
+                InLeftColumn(columns) {
+                    TopBarVeil(top = top, alpha = { bar.veil }, colors = colors)
+                    RedesignText {
+                        if (uiState.isSelectionMode) {
+                            SelectionTopBar(
+                                count = uiState.selectedSessionIds.size,
+                                colors = colors,
+                                onClear = { state.clearSelection() },
+                                modifier = Modifier.padding(top = top)
+                            ) {
+                                if (uiState.selectedSessionIds.size == 2) {
+                                    TopCircleButton(
+                                        Icons.Rounded.SyncAlt, stringResource(Res.string.physical_check_compare_cd), colors, tint = colors.accent
+                                    ) { state.compareSelectedSessions() }
+                                }
+                                TopCircleButton(Icons.Rounded.DeleteSweep, stringResource(Res.string.delete), colors, tint = errorColor) { showBulkDeleteDialog = true }
+                            }
+                        } else {
+                            val activeFilters = uiState.filters.activeCount(uiState.journalEnabled)
+                            SectionTopBar(title = title, titleAlpha = { bar.smallTitle }, colors = colors, modifier = Modifier.padding(top = top)) {
+                                TopCircleButton(
+                                    icon = Icons.Rounded.FilterList,
+                                    description = stringResource(Res.string.filters),
+                                    colors = colors,
+                                    badge = activeFilters,
+                                    section = true,
+                                    modifier = Modifier.align(Alignment.CenterEnd),
+                                    onClick = { showFilterSheet = true }
+                                )
+                            }
+                        }
                     }
                 }
-                
-                // Top gradient fade to smoothly hide items when scrolling up
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(16.dp)
-                        .background(
-                            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                                colors = listOf(surfaceColor, Color.Transparent)
+                if (columns != null) CompositionLocalProvider(LocalCardGlass provides look.cardGlass) {
+                    BesideTheList(besideId) { id ->
+                        val beside = uiState.filteredSessions.firstOrNull { it.session.id == id } ?: return@BesideTheList
+                        // As tall as the page: from the buttons at the top to the end of the bar
+                        InRightColumn(columns, Modifier.fillMaxSize().pivotItem()) {
+                            openedWorkout(
+                                beside,
+                                WorkoutPanel(
+                                    Modifier.fillMaxSize().padding(horizontal = Redesign.Margin).padding(top = top, bottom = besideBarBottom()), colors.cardMid
+                                )
                             )
-                        )
-                )
+                        }
+                    }
+                }
             }
+
+            previewed?.let { details ->
+                Box(Modifier.fillMaxSize()) {
+                    RedesignText {
+                        val planName = details.title.displayText()
+                        val workout = remember(details) { historyWorkoutItems(details) }
+                        val lines = workoutExerciseLines(workout, uiState.exercises, languageCode, uiState.weightUnit)
+                        val canShare = share.available && details.sets.isNotEmpty()
+                        RowPreview(
+                            progress = previewProgress,
+                            from = {
+                                val area = pageArea?.takeIf { it.isAttached }
+                                val row = rows[details.session.id]?.takeIf { it.isAttached }
+                                if (area != null && row != null) area.localBoundingBoxOf(row, clipBounds = false) else null
+                            },
+                            colors = look.solid,
+                            line = { sessionLine(details, look.solid, false) },
+                            onClosed = { previewedId = null },
+                            reach = 0.dp,
+                            linePadding = Redesign.CardPadding,
+                            finger = previewFinger
+                        ) { close ->
+                            PreviewExercises(lines.size.coerceAtMost(PREVIEW_EXERCISES)) { index ->
+                                PreviewExercise(number = index + 1, name = lines[index].name, meta = lines[index].meta, colors = look.solid)
+                            }
+                            val more = lines.size - PREVIEW_EXERCISES
+                            if (more > 0) {
+                                Text(
+                                    text = pluralStringResource(Res.plurals.dashboard_live_more_exercises, more, more),
+                                    fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = look.solid.onVariant,
+                                    modifier = Modifier.padding(start = 24.dp, bottom = 12.dp)
+                                )
+                            }
+                            PreviewSeparator(look.solid)
+                            PreviewAction(Icons.AutoMirrored.Rounded.ListAlt, stringResource(Res.string.history_open_summary), look.solid, strong = true) {
+                                close { openSession(details.session.id) }
+                            }
+                            PreviewAction(Icons.Rounded.Edit, stringResource(Res.string.edit), look.solid) { close { onEditSession(details.session.id) } }
+                            PreviewAction(Icons.Rounded.CheckCircle, stringResource(Res.string.history_select), look.solid) {
+                                close { state.toggleSessionSelection(details.session.id) }
+                            }
+                            if (canShare) {
+                                PreviewAction(Icons.Rounded.Share, stringResource(Res.string.share), look.solid) { close { shareSession(details, planName) } }
+                            }
+                            PreviewAction(Icons.Rounded.Delete, stringResource(Res.string.delete), look.solid, tint = errorColor) {
+                                close { sessionToDelete = details.session }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -687,164 +676,39 @@ fun HistoryContent(
             if (uiState.isSelectionMode) openSessionId = null
         }
         if (openDetails != null) {
-            val openPlanName = openDetails.title.displayText()
-            val details = uiState.selectedSession?.takeIf { it.session.id == openSessionId }
-            WorkoutDetailSheet(
-                sessionDetails = openDetails,
-                details = details,
-                planName = openPlanName,
-                languageCode = languageCode,
-                exercises = uiState.exercises,
-                weightUnit = uiState.weightUnit,
-                showJournal = uiState.journalEnabled,
-                showEdit = !swipeActionsEnabled,
-                onShare = if (!share.available || details == null || details.sets.isEmpty()) null else {
-                    {
-                        // Closed first, so the share preview is not hidden behind the sheet
-                        openSessionId = null
-                        scope.launch {
-                            val planExercises = state.loadPlanExercises(details.session.planId)
-                            share.share(details, openPlanName, planExercises, state.shareHeart(details.session.id))
-                        }
-                    }
-                },
-                onEdit = { sessionToEdit = openDetails },
-                onEditJournal = { sessionToJournal = openDetails },
-                onTagClick = { tagId ->
-                    // Closed first: the workout carries the tag, so it stays in the filtered list and the sheet would cover it
-                    openSessionId = null
-                    state.filterByTag(tagId)
-                },
-                onRestoreExercise = state::restoreExercise,
-                onDismiss = { openSessionId = null },
-                // Only a finished workout: a running one is marked from its own screen
-                onSetDeload = if (openDetails.session.isFinished) { deload -> state.setDeload(openDetails.session.id, deload) } else null,
-                // A quick or custom workout can become a routine; one of a routine already is one
-                onSaveAsRoutine = if (!openDetails.plan.isSystemPlan || !openDetails.session.isFinished ||
-                    (openDetails.sets.isEmpty() && openDetails.cardio.isEmpty())) null else {
-                    {
-                        // Closed first: the routine sheet opens over the tabs
-                        val sessionId = openDetails.session.id
-                        openSessionId = null
-                        com.emanuel5014.trainable.ui.screens.routines.RoutineFromWorkoutRequests.save(sessionId)
-                    }
-                },
-                heartSection = {
-                    HistoryHeartSection(
-                        state = state,
-                        session = (details ?: openDetails).session,
-                        enabled = uiState.heartRateEnabled,
-                        maxHeartRate = uiState.maxHeartRate,
-                        modifier = Modifier.padding(bottom = 13.dp)
-                    )
-                }
-            )
+            openedWorkout(openDetails, null)
         }
 
         if (showBulkDeleteDialog) {
-            AlertDialog(
-                onDismissRequest = { showBulkDeleteDialog = false },
-                title = { val n = uiState.selectedSessionIds.size; Text(pluralStringResource(Res.plurals.bulk_delete_sessions_title, n, n)) },
-                text = { val n = uiState.selectedSessionIds.size; Text(pluralStringResource(Res.plurals.bulk_delete_sessions_message, n, n)) },
-                confirmButton = {
-                    GymButton(
-                        onClick = {
-                            state.deleteSelectedSessions()
-                            showBulkDeleteDialog = false
-                        },
-                        containerColor = errorColor.copy(alpha = 0.1f),
-                        contentColor = errorColor
-                    ) {
-                        Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                    }
-                },
-                dismissButton = {
-                    GymButton(
-                        onClick = { showBulkDeleteDialog = false },
-                        containerColor = Color.Transparent,
-                        contentColor = onSurfaceVariantColor
-                    ) {
-                        Text(stringResource(Res.string.cancel).uppercaseUi())
-                    }
-                },
-                containerColor = surfaceContainerHighColor,
-                titleContentColor = onSurfaceColor,
-                textContentColor = onSurfaceVariantColor
-            )
+            val n = uiState.selectedSessionIds.size
+            RedesignConfirm(
+                pluralStringResource(Res.plurals.bulk_delete_sessions_title, n, n), pluralStringResource(Res.plurals.bulk_delete_sessions_message, n, n),
+                stringResource(Res.string.delete), look.solid, onDismiss = { showBulkDeleteDialog = false }, danger = true
+            ) {
+                state.deleteSelectedSessions()
+                showBulkDeleteDialog = false
+            }
         }
 
-        if (sessionToDelete != null) {
-            AlertDialog(
-                onDismissRequest = { sessionToDelete = null },
-                title = { Text(stringResource(Res.string.delete_session)) },
-                text = { Text(stringResource(Res.string.delete_session_message)) },
-                confirmButton = {
-                    GymButton(
-                        onClick = {
-                            sessionToDelete?.let { state.deleteSession(it.id) }
-                            sessionToDelete = null
-                        },
-                        containerColor = errorColor.copy(alpha = 0.1f),
-                        contentColor = errorColor
-                    ) {
-                        Text(stringResource(Res.string.delete).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                    }
-                },
-                dismissButton = {
-                    GymButton(
-                        onClick = { sessionToDelete = null },
-                        containerColor = Color.Transparent,
-                        contentColor = onSurfaceVariantColor
-                    ) {
-                        Text(stringResource(Res.string.cancel).uppercaseUi())
-                    }
-                },
-                containerColor = surfaceContainerHighColor,
-                titleContentColor = onSurfaceColor,
-                textContentColor = onSurfaceVariantColor
-            )
+        sessionToDelete?.let { session ->
+            RedesignConfirm(
+                stringResource(Res.string.delete_session), stringResource(Res.string.delete_session_message), stringResource(Res.string.delete), look.solid,
+                onDismiss = { sessionToDelete = null }, danger = true
+            ) {
+                state.deleteSession(session.id)
+                sessionToDelete = null
+            }
         }
 
-        if (sessionToEdit != null) {
-            AlertDialog(
-                onDismissRequest = { 
-                    sessionToEdit = null
-                },
-                title = { Text(stringResource(Res.string.edit_session)) },
-                text = { Text(stringResource(Res.string.edit_session_message)) },
-                confirmButton = {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                        modifier = Modifier.padding(bottom = Spacing.small)
-                    ) {
-                        GymButton(
-                            onClick = { sessionToEdit = null },
-                            containerColor = surfaceContainerHighColor,
-                            contentColor = onSurfaceVariantColor
-                        ) {
-                            Text(stringResource(Res.string.cancel).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                        }
-                        GymButton(
-                            onClick = {
-                                sessionToEdit?.let { details ->
-                                    isNavigating = true
-                                    openSessionId = null
-                                    onEditSession(details.session.id)
-                                }
-                                sessionToEdit = null
-                            },
-                            containerColor = primaryColor.copy(alpha = 0.15f),
-                            contentColor = primaryColor
-                        ) {
-                            Text(stringResource(Res.string.edit).uppercaseUi(), fontWeight = FontWeight.ExtraBold)
-                        }
-                    }
-                },
-                dismissButton = {},
-                containerColor = surfaceContainerHighColor,
-                titleContentColor = onSurfaceColor,
-                textContentColor = onSurfaceVariantColor
-            )
+        sessionToEdit?.let { details ->
+            RedesignConfirm(
+                stringResource(Res.string.edit_session), stringResource(Res.string.edit_session_message), stringResource(Res.string.edit), look.solid,
+                onDismiss = { sessionToEdit = null }
+            ) {
+                openSessionId = null
+                onEditSession(details.session.id)
+                sessionToEdit = null
+            }
         }
 
         sessionToJournal?.let { target ->
@@ -899,19 +763,16 @@ fun HistoryContent(
         }
 
     if (showAddWorkoutSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showAddWorkoutSheet = false },
-            sheetState = bottomSheetState,
-            containerColor = surfaceColor,
-            dragHandle = {
-                Box(
-                    modifier = Modifier
-                        .padding(vertical = 12.dp)
-                        .size(width = 32.dp, height = 4.dp)
-                        .clip(CircleShape)
-                        .background(OnSurfaceVariant.copy(alpha = 0.4f))
-                )
-            }
+        RedesignSheet(
+            colors = look.solid,
+            onDismiss = { showAddWorkoutSheet = false },
+            header = {
+                Column {
+                    SheetTitle(stringResource(Res.string.add_workout), look.solid)
+                    Text(stringResource(Res.string.select_plan_to_add), fontSize = 13.sp, lineHeight = 17.sp, color = look.solid.onVariant)
+                }
+            },
+            scrolls = false
         ) {
             AddWorkoutSheetContent(
                 plans = uiState.availablePlans,
@@ -955,333 +816,15 @@ fun HistoryContent(
 }
 }
 
-
-@Composable
-fun EditSetDialog(
-    set: SetLogEntity,
-    weightUnit: String = "kg",
-    isNewSet: Boolean = false,
-    setPerformanceEnabled: Boolean = false,
-    onDismiss: () -> Unit,
-    onConfirm: (SetLogEntity) -> Unit,
-    onDelete: (SetLogEntity) -> Unit
-) {
-    // Deleting a set asks first, as it does in the open workout
-    var confirmDelete by remember { mutableStateOf(false) }
-    if (confirmDelete) {
-        ConfirmDeleteDialog(
-            title = stringResource(Res.string.cardio_remove_set),
-            message = stringResource(Res.string.remove_set_confirm),
-            onConfirm = {
-                confirmDelete = false
-                onDelete(set)
-            },
-            onDismiss = { confirmDelete = false }
-        )
-    }
-    var weight by remember {
-        mutableStateOf(
-            if (isNewSet) ""
-            else WeightUnitConverter.convertDisplay(set.pesoSollevato, weightUnit).toString()
-        )
-    }
-    var reps by remember { mutableStateOf(set.repsEffettive.toString()) }
-    var seconds by remember { mutableStateOf(set.durataSecondi?.toString() ?: "45") }
-    var note by remember { mutableStateOf(set.note ?: "") }
-    var kind by remember { mutableStateOf(set.kind) }
-    var rpe by remember { mutableStateOf(set.rpe) }
-    // How the set really went
-    var partsText by remember { mutableStateOf(set.parts.joinToString("+")) }
-    // The pause (seconds) after each part but the last, kept as typed so a half-typed parts field loses nothing
-    var pauseTexts by remember { mutableStateOf(set.pauses.map { it.toString() }) }
-    var assisted by remember { mutableStateOf(set.assistedReps.takeIf { it > 0 }?.toString().orEmpty()) }
-    var partial by remember { mutableStateOf(set.partialReps.takeIf { it > 0 }?.toString().orEmpty()) }
-    var performed by remember { mutableStateOf(set.performed) }
-    var showTechniqueDialog by remember { mutableStateOf(false) }
-    val plannedTechniques = remember(set) { com.emanuel5014.trainable.domain.prescription.TechniqueCodec.decode(set.techniques) }
-    val parsedParts = partsText.takeIf { it.isNotBlank() }?.let { SetPerformance.parseParts(it) }
-    val partsInvalid = partsText.isNotBlank() && parsedParts == null
-    // With the setting off a set carries only its note, but one saved with these details can still fix them
-    val showExtras = remember(set) {
-        setPerformanceEnabled || set.isInParts || set.assistedReps > 0 || set.partialReps > 0 || set.performedTechniques != null
-    }
-    if (showTechniqueDialog) {
-        com.emanuel5014.trainable.ui.screens.workout.PerformedTechniqueDialog(
-            planned = plannedTechniques,
-            performed = performed,
-            onDismiss = { showTechniqueDialog = false },
-            onSave = { techniques, _ ->
-                performed = techniques
-                showTechniqueDialog = false
-            },
-            showApplyToFollowing = false
-        )
+/**
+ * How a workout is done again: one of a routine still in use opens that routine (or its workout left half done); any
+ * other starts a quick workout with the same exercises, sets and weights, under the same name.
+ */
+internal fun repeatRoute(details: SessionWithDetails, sessions: List<SessionWithDetails>): WorkoutExecution =
+    if (!details.plan.isSystemPlan && !details.plan.isArchived) {
+        val running = sessions.filter { it.session.planId == details.plan.id && !it.session.isFinished }.maxByOrNull { it.session.timestamp }
+        WorkoutExecution(planId = details.plan.id, sessionId = running?.session?.id)
+    } else {
+        WorkoutExecution(quickStart = true, workoutName = (details.title as? WorkoutTitle.Named)?.name, repeatSessionId = details.session.id)
     }
 
-    // A Time & Reps set has no weight to fill in
-    val isValid = !partsInvalid && (kind == SetLogKind.TIME_AND_REPS || weight.isNotBlank()) && when (kind) {
-        SetLogKind.STRENGTH -> reps.isNotBlank()
-        SetLogKind.TIME_AND_WEIGHT -> seconds.isNotBlank()
-        SetLogKind.TIME_AND_REPS -> seconds.isNotBlank() && reps.isNotBlank()
-    }
-
-    AlertDialog(
-        modifier = Modifier.imePadding(),
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.edit_exercise_title)) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                ExerciseTypeSelector(
-                    selectedType = when (kind) {
-                        SetLogKind.STRENGTH -> "strength"
-                        SetLogKind.TIME_AND_WEIGHT -> TIME_AND_WEIGHT
-                        SetLogKind.TIME_AND_REPS -> TIME_AND_REPS
-                    },
-                    onTypeSelected = { type ->
-                        kind = SetLogKind.ofExerciseType(type)
-                        if (kind.isTimed && seconds.isBlank()) seconds = "45"
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (kind != SetLogKind.TIME_AND_REPS) GymInputField(
-                    value = weight,
-                    onValueChange = { newValue ->
-                        weight = newValue.replace(",", ".")
-                    },
-                    label = stringResource(Res.string.weight_label_unit, weightUnit),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    trailingIcon = if (!isNewSet && weight.isNotEmpty()) {
-                        {
-                            IconButton(onClick = { weight = "" }) {
-                                Icon(
-                                    Icons.Rounded.Delete,
-                                    contentDescription = "Clear",
-                                    tint = OnSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    } else null
-                )
-                if (kind.isTimed) {
-                    GymInputField(
-                        value = seconds,
-                        onValueChange = { seconds = it.filter { char -> char.isDigit() } },
-                        label = stringResource(Res.string.set_duration_label),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                    )
-                }
-                if (kind == SetLogKind.TIME_AND_REPS) {
-                    GymInputField(
-                        value = reps,
-                        onValueChange = { reps = it.filter { char -> char.isDigit() } },
-                        label = stringResource(Res.string.reps),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                    )
-                } else if (!kind.isTimed) {
-                    GymInputField(
-                        value = reps,
-                        onValueChange = { reps = it },
-                        label = stringResource(Res.string.reps),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        // A set in parts has their sum as its reps
-                        enabled = (parsedParts?.size ?: 0) < 2
-                    )
-                    if (showExtras) {
-                        GymInputField(
-                            value = partsText,
-                            onValueChange = { text ->
-                                partsText = text.filter { it.isDigit() || it == '+' || it == ' ' }
-                                SetPerformance.parseParts(partsText)?.takeIf { it.size > 1 }?.let { reps = it.sum().toString() }
-                            },
-                            label = stringResource(Res.string.mini_set_parts_label),
-                            supportingText = if (partsInvalid) stringResource(Res.string.parts_error) else null,
-                            isError = partsInvalid
-                        )
-                        if (parsedParts != null && parsedParts.size > 1) {
-                            PartPausesFields(
-                                parts = parsedParts,
-                                texts = pauseTexts,
-                                onTextChange = { index, value ->
-                                    val gaps = parsedParts.size - 1
-                                    pauseTexts = List(gaps) { i -> if (i == index) value else pauseTexts.getOrElse(i) { "" } }
-                                }
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                            GymInputField(
-                                value = assisted,
-                                onValueChange = { assisted = it.filter { c -> c.isDigit() }.take(2) },
-                                label = stringResource(Res.string.assisted_reps_label),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f)
-                            )
-                            GymInputField(
-                                value = partial,
-                                onValueChange = { partial = it.filter { c -> c.isDigit() }.take(2) },
-                                label = stringResource(Res.string.partial_reps_label),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        if (plannedTechniques.isNotEmpty()) {
-                            val techniqueText = LocalPrescriptionText.current
-                            androidx.compose.material3.TextButton(onClick = { showTechniqueDialog = true }) {
-                                Text(
-                                    text = performed?.let { list ->
-                                        if (list.isEmpty()) stringResource(Res.string.performed_technique_none)
-                                        else stringResource(
-                                            Res.string.performed_technique_badge,
-                                            list.joinToString(" · ") { techniqueText.technique(it) }
-                                        )
-                                    } ?: stringResource(Res.string.performed_technique_title),
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
-                    }
-                }
-                com.emanuel5014.trainable.ui.components.editableRpeScale(hasValue = set.rpe != null)?.let { scale ->
-                    com.emanuel5014.trainable.ui.components.RpeSelector(value = rpe, onValueChange = { rpe = it }, scale = scale)
-                }
-                GymInputField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = stringResource(Res.string.routine_notes),
-                    singleLine = false
-                )
-            }
-        },
-        confirmButton = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.small)
-            ) {
-                if (!isNewSet) {
-                    GymButton(
-                        onClick = { confirmDelete = true },
-                        containerColor = Error.copy(alpha = 0.15f),
-                        contentColor = Error,
-                        height = 48,
-                        contentPadding = PaddingValues(horizontal = 12.dp)
-                    ) {
-                        Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(20.dp))
-                    }
-                }
-                GymButton(
-                    onClick = onDismiss,
-                    containerColor = SurfaceContainerHigh,
-                    contentColor = OnSurfaceVariant,
-                    height = 48,
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        stringResource(Res.string.cancel).uppercaseUi(),
-                        fontWeight = FontWeight.ExtraBold,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                GymButton(
-                    onClick = {
-                        if (!isValid) return@GymButton
-                        val displayWeight = weight.toFloatOrNull() ?: 0f
-                        val storageWeight = WeightUnitConverter.convertStorage(displayWeight, weightUnit)
-                        val updatedSet = set.copy(
-                            pesoSollevato = storageWeight,
-                            repsEffettive = if (kind == SetLogKind.TIME_AND_WEIGHT) 0 else (reps.toIntOrNull() ?: 0),
-                            durataSecondi = if (kind.isTimed) (seconds.toIntOrNull() ?: 45) else null,
-                            note = note.ifBlank { null },
-                            rpe = rpe
-                        ).asKind(kind).let { edited ->
-                            if (kind.isTimed) edited.copy(repParts = null, intraRests = null, assistedReps = 0, partialReps = 0)
-                            else {
-                                val parts = parsedParts?.takeIf { it.size > 1 }
-                                edited.copy(
-                                    repParts = parts?.let { SetPerformance.encodeParts(it) },
-                                    repsEffettive = parts?.sum() ?: edited.repsEffettive,
-                                    intraRests = parts?.let { SetPerformance.encodePauses(SetPerformance.pausesFromInput(pauseTexts, it.size - 1)) },
-                                    assistedReps = assisted.toIntOrNull() ?: 0,
-                                    partialReps = partial.toIntOrNull() ?: 0,
-                                    performedTechniques = encodePerformed(performed)
-                                )
-                            }
-                        }
-                        onConfirm(updatedSet)
-                    },
-                    enabled = isValid,
-                    height = 48,
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        stringResource(Res.string.save).uppercaseUi(),
-                        fontWeight = FontWeight.Black,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        },
-        dismissButton = {},
-        containerColor = SurfaceContainerHigh,
-        titleContentColor = OnSurface,
-        textContentColor = OnSurfaceVariant
-    )
-}
-
-/** One field per pause between the parts of a set done in mini-sets, in seconds (empty = not recorded). */
-@Composable
-private fun PartPausesFields(parts: List<Int>, texts: List<String>, onTextChange: (Int, String) -> Unit) {
-    // One or two pauses get the width of the dialog; more of them go three to a row
-    val gaps = parts.size - 1
-    val columns = if (gaps <= 2) gaps else 3
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        (0 until gaps).chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                row.forEach { index ->
-                    GymInputField(
-                        value = texts.getOrElse(index) { "" },
-                        onValueChange = { onTextChange(index, it.filter { c -> c.isDigit() }.take(4)) },
-                        label = stringResource(Res.string.pause_field_label, index + 1),
-                        supportingText = stringResource(Res.string.pause_field_hint, parts[index], parts[index + 1]),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                // A short last row keeps the fields as wide as the full ones
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-/** The add button of the history menu in Liquid Glass: tinted glass that turns its plus into a cross when open. */
-@Composable
-private fun GlassMenuToggle(expanded: Boolean, onClick: () -> Unit, glass: GlassSource) {
-    val tint = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer
-    val content = if (expanded) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
-    val rotation by animateFloatAsState(if (expanded) 45f else 0f, label = "menuToggleRotation")
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .actionGlass(glass, tint, cornerRadius = 16.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Add,
-            contentDescription = stringResource(if (expanded) Res.string.close else Res.string.add),
-            tint = content,
-            modifier = Modifier.rotate(rotation)
-        )
-    }
-}

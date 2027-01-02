@@ -17,6 +17,9 @@ import { renderBody } from './pages/body.js';
 import { renderData } from './pages/data.js';
 import { setUnit } from './format.js';
 import { setSession } from './session.js';
+import { setPeek } from './parts.js';
+import { confirmDialog } from './dialog.js';
+import { logo } from './shapes.js';
 import { renderRoutineEditor } from './pages/editor.js';
 import { renderWorkoutEditor } from './pages/workout-editor.js';
 import { renderLive, stopLive } from './pages/live.js';
@@ -56,7 +59,7 @@ function showOffline() {
   app.replaceChildren(
     h('main', { id: 'main', class: 'pair-wrap' },
       h('section', { class: 'pair-card' },
-        h('img', { class: 'logo', src: '/icon.svg', alt: '' }),
+        logo(56),
         h('h1', {}, t('error.title')),
         h('p', { class: 'body-s', style: 'font-size:16px;line-height:24px' }, t('error.offline')),
         h('m3e-button', { variant: 'filled', size: 'medium', class: 'wide', onclick: () => location.reload() }, icon('refresh'), t('error.retry')),
@@ -84,9 +87,9 @@ window.addEventListener('trainable:unpaired', () => {
 
 function showShell() {
   const main = h('main', { id: 'main', class: 'main' });
-  const navItem = (s) => h('m3e-nav-item', { href: s.path, dataset: { path: s.path } }, slotIcon(s.icon), t('nav.' + s.key));
-  const railItems = SECTIONS.map(navItem);
-  // A bottom bar holds five destinations at most: on phones Body and Data move to the menu at the top
+  const navItem = (s) => h('a', { class: 'nav-item', href: s.path, dataset: { path: s.path }, title: t('nav.' + s.key) }, icon(s.icon), h('span', {}, t('nav.' + s.key)));
+  const sideItems = SECTIONS.map(navItem);
+  // The bar at the bottom holds five sections: on phones Body and Data move to the menu at the top
   const barItems = SECTIONS.slice(0, 5).map(navItem);
 
   const themeIcon = () => ({ auto: 'brightness_auto', light: 'light_mode', dark: 'dark_mode' }[choice()]);
@@ -104,44 +107,34 @@ function showShell() {
   onThemeChange(drawTheme);
 
   const b = session.browser;
-  const rail = h('m3e-nav-rail', { class: 'rail', 'aria-label': t('nav.sections') },
-    h('m3e-fab', { class: 'rail-live', variant: 'primary', size: 'small', href: '/live', 'aria-label': t('nav.live') },
-      icon('tv'), h('span', { slot: 'label' }, t('nav.live'))),
-    railItems,
-  );
   const side = h('aside', { class: 'side' },
-    h('a', { class: 'brand', href: '/', 'aria-label': 'Trainable' },
-      h('img', { src: '/icon.svg', alt: '' }),
-      h('span', { class: 'brand-text' },
-        h('span', { class: 'brand-name' }, 'Trainable'),
-        h('span', { class: 'brand-sub' }, h('span', { class: 'dot', 'aria-hidden': 'true' }), t('nav.connected')),
+    h('div', { class: 'side-card' },
+      h('a', { class: 'brand', href: '/', 'aria-label': 'Trainable' },
+        logo(38),
+        h('span', { class: 'brand-text' },
+          h('span', { class: 'brand-name' }, 'Trainable'),
+          h('span', { class: 'brand-sub' }, t('nav.connected')),
+        ),
       ),
-    ),
-    rail,
-    h('div', { class: 'rail-foot' },
-      h('div', { class: 'device-card' },
-        h('m3e-shape', { class: 'device-shape', name: '7-sided-cookie', 'aria-hidden': 'true' }, icon(b.canEdit ? 'edit' : 'visibility')),
+      h('a', { class: 'live-link', href: '/live', title: t('nav.live') }, icon('tv'), h('span', {}, t('nav.live')), h('i', { class: 'dot', 'aria-hidden': 'true' })),
+      h('nav', { class: 'side-nav', 'aria-label': t('nav.sections') }, sideItems),
+      h('div', { class: 'side-foot' },
         h('span', { class: 'who' }, h('strong', {}, b.name), h('span', {}, t(b.canEdit ? 'device.edit' : 'device.read'))),
         h('span', { class: 'device-actions' },
           themeBtn, themeTip,
           h('m3e-icon-button', { id: 'logout-btn', 'aria-label': t('device.logout'), onclick: logout }, icon('logout')),
           h('m3e-tooltip', { for: 'logout-btn' }, t('device.logout')),
         ),
+        h('p', { class: 'body-s version' }, 'Trainable ' + session.app.appVersion),
       ),
-      h('p', { class: 'body-s version' }, 'Trainable ' + session.app.appVersion),
     ),
   );
-  // Labels beside the icons on wide windows, under them on medium ones
-  const wide = window.matchMedia('(min-width: 1200px)');
-  const setMode = () => rail.setAttribute('mode', wide.matches ? 'expanded' : 'compact');
-  setMode();
-  wide.addEventListener('change', setMode);
 
   // On phones: a bar at the bottom, and at the top the logo, the live screen and a menu with the rest
-  const bar = h('m3e-nav-bar', { class: 'bottom-bar', mode: 'compact', 'aria-label': t('nav.sections') }, barItems);
+  const bar = h('nav', { class: 'bottom-bar', 'aria-label': t('nav.sections') }, barItems);
   const moreItems = SECTIONS.slice(5).map((s) => h('m3e-menu-item', { href: s.path }, slotIcon(s.icon), t('nav.' + s.key)));
   const topbar = h('header', { class: 'topbar' },
-    h('a', { class: 'brand', href: '/', 'aria-label': 'Trainable' }, h('img', { src: '/icon.svg', alt: '' })),
+    h('a', { class: 'brand', href: '/', 'aria-label': 'Trainable' }, logo(36)),
     h('span', { class: 'topbar-actions' },
       h('m3e-icon-button', { variant: 'tonal', href: '/live', 'aria-label': t('nav.live') }, icon('tv')),
       h('m3e-icon-button', { 'aria-label': t('nav.more') }, icon('more_vert'), h('m3e-menu-trigger', { for: 'more-menu' })),
@@ -154,7 +147,7 @@ function showShell() {
     ),
   );
   app.replaceChildren(h('div', { class: 'shell' }, side, h('div', { class: 'content' }, topbar, main), bar));
-  const links = [...railItems, ...barItems];
+  const links = [...sideItems, ...barItems];
 
   const PAGES = {
     overview: renderOverview,
@@ -183,7 +176,9 @@ function showShell() {
     if (!route.live) stopLive();
     document.body.classList.toggle('live-mode', !!route.live);
     forceScheme(route.live ? 'dark' : null);
-    links.forEach((a) => { a.selected = a.dataset.path === s.path; });
+    links.forEach((a) => { if (a.dataset.path === s.path) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    const next = route.detail || route.live ? null : SECTIONS[SECTIONS.indexOf(s) + 1];
+    setPeek(next ? t('nav.' + next.key) : null);
     document.title = t('nav.' + s.key) + ' · Trainable';
     // A fresh container per visit: a slow answer for the page left behind lands in a detached node.
     const view = h('div', { class: 'view' });
@@ -199,7 +194,7 @@ function showShell() {
 }
 
 async function logout() {
-  if (!window.confirm(t('device.logoutConfirm'))) return;
+  if (!(await confirmDialog({ title: t('device.logout'), text: t('device.logoutConfirm') }))) return;
   try { await api('/logout', { method: 'POST' }); } catch { /* already gone */ }
   session.browser = null;
   showPair();

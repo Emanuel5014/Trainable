@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.emanuel5014.trainable.ui.navigation.CompareSessions
+import com.emanuel5014.trainable.ui.navigation.openWorkout
 import com.emanuel5014.trainable.ui.navigation.EditWorkoutSession
 import com.emanuel5014.trainable.ui.screens.history.export.rememberAndroidCsvFileSaver
 import com.emanuel5014.trainable.ui.screens.history.export.rememberHistoryCsvQuickExport
@@ -15,6 +16,7 @@ import com.emanuel5014.trainable.ui.screens.history.export.rememberHistoryCsvQui
 fun HistoryScreen(
     navController: NavController? = null,
     isVisible: Boolean = true,
+    onOpenAnalytics: () -> Unit = {},
     viewModel: HistoryViewModel = hiltViewModel()
 ) {
     val languageCode by viewModel.languageCode.collectAsState()
@@ -26,6 +28,8 @@ fun HistoryScreen(
         share = rememberAndroidHistoryShareUi(),
         onEditSession = { sessionId -> navController?.navigate(EditWorkoutSession(sessionId)) },
         onCompareSessions = { first, second -> navController?.navigate(CompareSessions(first, second)) },
+        onOpenWorkout = { route -> navController?.openWorkout(route) },
+        onOpenAnalytics = onOpenAnalytics,
         isVisible = isVisible,
         csvExport = csvExport
     )

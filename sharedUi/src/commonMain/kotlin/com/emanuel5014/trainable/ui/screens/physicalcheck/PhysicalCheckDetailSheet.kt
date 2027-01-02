@@ -1,50 +1,50 @@
 package com.emanuel5014.trainable.ui.screens.physicalcheck
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.pager.PageSize
+import com.emanuel5014.trainable.ui.redesign.bleed
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.SyncAlt
 import androidx.compose.material.icons.rounded.AddAPhoto
-import androidx.compose.material.icons.rounded.Compare
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.local.entity.PhysicalCheckEntity
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.delete
@@ -54,45 +54,31 @@ import com.emanuel5014.trainable.sharedui.resources.physical_check_compare_with
 import com.emanuel5014.trainable.sharedui.resources.physical_check_photos
 import com.emanuel5014.trainable.sharedui.resources.physical_check_since_last
 import com.emanuel5014.trainable.sharedui.resources.physical_check_weight
-import com.emanuel5014.trainable.ui.components.GymButton
-import com.emanuel5014.trainable.ui.components.GymButtonText
-import com.emanuel5014.trainable.ui.components.GymIconButton
-import com.emanuel5014.trainable.ui.theme.Error
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.OutlineVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.theme.Surface
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerLow
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetRoundButton
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.redesignButton
+import com.emanuel5014.trainable.ui.redesign.redesignPress
 import com.emanuel5014.trainable.ui.util.fullDate
 import org.jetbrains.compose.resources.stringResource
 
-/** The grab handle of the physical-check sheets, the same as the history sheet. */
-@Composable
-internal fun PhysicalCheckSheetHandle() {
-    Box(
-        modifier = Modifier
-            .padding(vertical = 12.dp)
-            .size(width = 32.dp, height = 4.dp)
-            .clip(CircleShape)
-            .background(OnSurfaceVariant.copy(alpha = 0.4f))
-    )
-}
+/** The photos of the sheet: portrait, with the next one peeking in. */
+private val PageShape = RoundedCornerShape(28.dp)
+private val PageWidth = 270.dp
 
 /**
- * One check opened from the list: the full date with edit and delete (only when swipe actions are off, as in the
- * history), the photos in a pager that peeks at the next one and ends with an "add photos" tile, the numbers, the
- * note and the way into comparing it with another check.
+ * One check opened from the list: the photos in a row that ends with the tile that adds more, the numbers, the note
+ * and the way into comparing it with another check. Edit and delete are here only when swipe actions are off.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PhysicalCheckDetailSheet(
     check: PhysicalCheckEntity,
     weightChangeKg: Float?,
     weightUnit: String,
     model: PhysicalCheckModel,
+    colors: RedesignColors,
     showEditDelete: Boolean,
     canCompare: Boolean,
     onEdit: () -> Unit,
@@ -102,199 +88,91 @@ internal fun PhysicalCheckDetailSheet(
     onOpenPhoto: (filenames: List<String>, index: Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val photos = remember(check.fotoFilenames) { check.photoFilenames() }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Surface,
-        dragHandle = { PhysicalCheckSheetHandle() }
+    RedesignSheet(
+        colors = colors,
+        onDismiss = onDismiss,
+        header = { SheetTitle(fullDate(check.timestamp).replaceFirstChar { it.uppercase() }, colors) },
+        footer = if (!showEditDelete) null else ({
+            SheetRoundButton(Icons.Rounded.Delete, stringResource(Res.string.delete), colors, danger = true, onClick = onDelete)
+            SheetButton(stringResource(Res.string.edit), colors, Modifier.weight(1f), icon = Icons.Rounded.Edit, main = true, onClick = onEdit)
+        })
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = ResponsiveSize.horizontalPadding)
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(13.dp)
-        ) {
-            // Header: the date and, without swipe actions, edit and delete
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // The photo count is in its own tile below
-                Text(
-                    text = fullDate(check.timestamp),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = OnSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                if (showEditDelete) {
-                    GymIconButton(
-                        icon = Icons.Rounded.Edit,
-                        onClick = onEdit,
-                        description = stringResource(Res.string.edit),
-                        containerColor = SurfaceContainerHigh,
-                        contentColor = Primary
-                    )
-                    GymIconButton(
-                        icon = Icons.Rounded.Delete,
-                        onClick = onDelete,
-                        description = stringResource(Res.string.delete),
-                        containerColor = Error.copy(alpha = 0.12f),
-                        contentColor = Error
-                    )
-                }
-            }
+        PhotoPager(photos, model, colors, onOpenPhoto, onAddPhotos)
 
-            PhotoPager(photos = photos, model = model, onOpenPhoto = onOpenPhoto, onAddPhotos = onAddPhotos)
-
-            // The numbers: weight and change only when the check has a weight
-            val peso = check.peso
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (peso != null) {
-                    StatTile(formatBodyWeight(peso, weightUnit), stringResource(Res.string.physical_check_weight), Modifier.weight(1f))
-                    if (weightChangeKg != null) {
-                        StatTile(
-                            value = formatWeightChange(weightChangeKg, weightUnit),
-                            label = stringResource(Res.string.physical_check_since_last),
-                            valueColor = weightChangeColor(weightChangeKg),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-                StatTile(photos.size.toString(), stringResource(Res.string.physical_check_photos), Modifier.weight(1f))
-            }
-
-            check.note?.takeIf { it.isNotBlank() }?.let { note ->
-                Text(
-                    text = note,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = OnSurface,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(SurfaceContainerLow)
-                        .padding(16.dp)
+        // Weight and change only when the check has a weight
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            check.peso?.let { peso ->
+                CheckFigure(stringResource(Res.string.physical_check_weight), formatBodyWeight(peso, weightUnit), colors)
+                if (weightChangeKg != null) CheckFigure(
+                    stringResource(Res.string.physical_check_since_last), formatWeightChange(weightChangeKg, weightUnit), colors, colors.weightChange(weightChangeKg)
                 )
             }
-
-            if (canCompare) {
-                GymButton(
-                    onClick = onCompare,
-                    modifier = Modifier.fillMaxWidth(),
-                    containerColor = Primary.copy(alpha = 0.12f),
-                    contentColor = Primary
-                ) {
-                    Icon(Icons.Rounded.Compare, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    GymButtonText(stringResource(Res.string.physical_check_compare_with), fontWeight = FontWeight.ExtraBold)
-                }
-            }
+            CheckFigure(stringResource(Res.string.physical_check_photos), photos.size.toString(), colors)
         }
+
+        check.note?.takeIf { it.isNotBlank() }?.let { note ->
+            Text(
+                note, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.on,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(colors.rowBackground).padding(horizontal = 16.dp, vertical = 14.dp)
+            )
+        }
+
+        if (canCompare) SheetButton(
+            stringResource(Res.string.physical_check_compare_with), colors, Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
+            icon = Icons.Rounded.SyncAlt, onClick = onCompare
+        )
     }
 }
 
-/** The photos in portrait pages, the next one peeking in; the last page adds photos. */
 @Composable
-private fun PhotoPager(
-    photos: List<String>,
-    model: PhysicalCheckModel,
-    onOpenPhoto: (List<String>, Int) -> Unit,
-    onAddPhotos: () -> Unit
-) {
+private fun PhotoPager(photos: List<String>, model: PhysicalCheckModel, colors: RedesignColors, onOpenPhoto: (List<String>, Int) -> Unit, onAddPhotos: () -> Unit) {
     if (photos.isEmpty()) {
-        AddPhotoTile(onClick = onAddPhotos, modifier = Modifier.fillMaxWidth().height(160.dp))
+        AddPhotoTile(colors, Modifier.fillMaxWidth().height(160.dp), PageShape, onAddPhotos)
         return
     }
-    val pagerState = rememberPagerState { photos.size + 1 }
     HorizontalPager(
-        state = pagerState,
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(end = 56.dp),
+        state = rememberPagerState { photos.size + 1 },
+        modifier = Modifier.fillMaxWidth().bleed(20.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        pageSize = PageSize.Fixed(PageWidth),
         pageSpacing = 8.dp,
         beyondViewportPageCount = 1,
         // No stretch at the first and last photo: with few pages every drag hit an edge and sprang back
         overscrollEffect = null
     ) { page ->
         val tile = Modifier.fillMaxWidth().aspectRatio(0.75f)
-        if (page < photos.size) {
-            Box(
-                modifier = tile
-                    .clip(RoundedCornerShape(28.dp))
-                    .clickable(role = Role.Image) { onOpenPhoto(photos, page) }
-            ) {
-                DecryptedImage(filename = photos[page], viewModel = model, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            }
-        } else {
-            AddPhotoTile(onClick = onAddPhotos, modifier = tile, shape = RoundedCornerShape(28.dp))
-        }
+        if (page < photos.size) Box(tile.clip(PageShape).redesignPress(role = Role.Image) { onOpenPhoto(photos, page) }) {
+            DecryptedImage(photos[page], model, Modifier.fillMaxSize())
+        } else AddPhotoTile(colors, tile, PageShape, onAddPhotos)
     }
 }
 
-/** A dashed tile that adds photos. */
+/** The place of a photo that is not there yet. */
 @Composable
-internal fun AddPhotoTile(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(28.dp),
-    showLabel: Boolean = true
+private fun AddPhotoTile(colors: RedesignColors, modifier: Modifier, shape: Shape, onClick: () -> Unit) = Column(
+    modifier.redesignButton(shape, colors.track, onClick = onClick).padding(8.dp),
+    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
 ) {
-    val label = stringResource(Res.string.physical_check_add_photos)
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .border(BorderStroke(1.5.dp, OutlineVariant), shape)
-            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier.size(48.dp).clip(CircleShape).background(Primary.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Rounded.AddAPhoto, contentDescription = if (showLabel) null else label, tint = Primary, modifier = Modifier.size(24.dp))
-        }
-        if (showLabel) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = OnSurfaceVariant,
-                maxLines = 1
-            )
-        }
-    }
+    Icon(Icons.Rounded.AddAPhoto, contentDescription = null, tint = colors.on, modifier = Modifier.size(26.dp))
+    Text(stringResource(Res.string.physical_check_add_photos), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = colors.on)
 }
 
+/** A number of the check with its name over it. */
 @Composable
-private fun StatTile(value: String, label: String, modifier: Modifier = Modifier, valueColor: Color = OnSurface) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(SurfaceContainerHigh)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-    ) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = valueColor,
-            maxLines = 1
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = OnSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
+private fun RowScope.CheckFigure(label: String, value: String, colors: RedesignColors, ink: Color = colors.on) = Column(
+    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(22.dp)).background(colors.rowBackground).padding(horizontal = 14.dp, vertical = 12.dp)
+        .semantics(mergeDescendants = true) {}
+) {
+    Text(label, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.onVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // "78,4 kg": the number large, its unit after it
+    val number = value.substringBefore(' ')
+    val unit = value.substringAfter(' ', "")
+    Text(
+        buildAnnotatedString {
+            append(number)
+            if (unit.isNotEmpty()) withStyle(SpanStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.onVariant)) { append("\u2009$unit") }
+        },
+        fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold, color = ink, maxLines = 1, softWrap = false
+    )
 }

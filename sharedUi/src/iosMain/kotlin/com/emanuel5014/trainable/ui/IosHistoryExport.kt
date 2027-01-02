@@ -2,36 +2,23 @@
 
 package com.emanuel5014.trainable.ui
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.TableChart
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.interop.LocalUIViewController
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.emanuel5014.trainable.platform.IosAppLocale
 import com.emanuel5014.trainable.data.repository.IosWorkoutPlatform
 import com.emanuel5014.trainable.data.repository.WorkoutPlatform
 import com.emanuel5014.trainable.data.repository.WorkoutRepository
 import com.emanuel5014.trainable.domain.prescription.Technique
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.export_csv
 import com.emanuel5014.trainable.sharedui.resources.export_failed
 import com.emanuel5014.trainable.sharedui.resources.export_ready
 import com.emanuel5014.trainable.sharedui.resources.performed_technique_none
-import com.emanuel5014.trainable.ui.components.GymButton
 import com.emanuel5014.trainable.ui.components.LocalShowMessage
 import com.emanuel5014.trainable.ui.components.LocalPrescriptionText
 import com.emanuel5014.trainable.ui.screens.history.export.CsvFileSaver
@@ -39,9 +26,6 @@ import com.emanuel5014.trainable.ui.screens.history.export.HistoryCsvExportDeps
 import com.emanuel5014.trainable.ui.screens.history.export.HistoryCsvExportHost
 import com.emanuel5014.trainable.ui.screens.history.export.HistoryCsvQuickExport
 import com.emanuel5014.trainable.ui.screens.history.export.rememberHistoryCsvQuickExport
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CancellationException
@@ -171,21 +155,4 @@ internal fun rememberIosHistoryCsvQuickExport(): HistoryCsvQuickExport {
     val saver = rememberIosCsvFileSaver()
     val deps = remember(repository) { HistoryCsvExportDeps(repository, IosAppGraph.preferences) }
     return rememberHistoryCsvQuickExport(deps, IosAppLocale.language(), saver)
-}
-
-/** Settings' "Export CSV": opens the export sheet on the whole history. */
-@Composable
-internal fun IosHistoryExportButton() {
-    var open by remember { mutableStateOf(false) }
-    GymButton(
-        onClick = { open = true },
-        modifier = Modifier.fillMaxWidth(),
-        containerColor = SurfaceContainerHigh,
-        contentColor = OnSurface
-    ) {
-        Icon(Icons.Rounded.TableChart, contentDescription = null, tint = Primary)
-        Spacer(Modifier.width(12.dp))
-        Text(stringResource(Res.string.export_csv), fontWeight = FontWeight.ExtraBold)
-    }
-    if (open) IosHistoryCsvExport(onDismiss = { open = false })
 }

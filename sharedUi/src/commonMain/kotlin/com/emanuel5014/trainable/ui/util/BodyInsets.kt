@@ -20,8 +20,11 @@ internal expect val bodyRunsToBottomEdge: Boolean
  * home indicator.
  */
 @Composable
-fun PaddingValues.bodyPadding(): PaddingValues {
-    if (!bodyRunsToBottomEdge) return this
+fun PaddingValues.bodyPadding(): PaddingValues = if (bodyRunsToBottomEdge) withoutBottom() else this
+
+/** For a body that runs to the bottom edge on every platform, and keeps clear of the system's bottom area by itself. */
+@Composable
+fun PaddingValues.withoutBottom(): PaddingValues {
     val direction = LocalLayoutDirection.current
     return PaddingValues(
         start = calculateStartPadding(direction),

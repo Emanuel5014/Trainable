@@ -62,7 +62,8 @@ interface AnalyticsDao {
             e.nome AS exerciseName,
             e.categoria AS category,
             COALESCE(s.peso_sollevato, 0) AS maxWeight,
-            COALESCE(s.reps_effettive, 0) AS reps
+            COALESCE(s.reps_effettive, 0) AS reps,
+            e.media_path AS mediaPath
         FROM exercises e
         LEFT JOIN set_logs s ON s.id = (
             SELECT sl.id FROM set_logs sl
@@ -76,6 +77,42 @@ interface AnalyticsDao {
         """
     )
     fun getAllPersonalBests(): Flow<List<PersonalBestRow>>
+
+    /**
+     * The exercise lifted with a weight in the most workouts since [startDate] (the latest on a tie): the one the
+     * Record widget follows. Null without any weighted working set.
+     */
+    @Query(
+        """
+        SELECT s.exercise_id AS exerciseId, e.nome AS exerciseName
+        FROM set_logs s
+        INNER JOIN workout_sessions w ON s.session_id = w.id
+        INNER JOIN exercises e ON e.id = s.exercise_id
+        WHERE w.timestamp >= :startDate AND w.is_finished = 1 AND w.is_deload = 0
+            AND s.is_warmup = 0 AND s.peso_sollevato > 0
+        GROUP BY s.exercise_id
+        ORDER BY COUNT(DISTINCT w.id) DESC, MAX(w.timestamp) DESC
+        LIMIT 1
+        """
+    )
+    fun getMostTrainedWeightedExercise(startDate: Long): Flow<TrainedExerciseRow?>
+
+    /** The heaviest working set of [exerciseId] in each of its last [limit] finished workouts, oldest first. */
+    @Query(
+        """
+        SELECT weight, timestamp FROM (
+            SELECT MAX(s.peso_sollevato) AS weight, w.timestamp AS timestamp
+            FROM set_logs s
+            INNER JOIN workout_sessions w ON s.session_id = w.id
+            WHERE s.exercise_id = :exerciseId AND w.is_finished = 1 AND w.is_deload = 0
+                AND s.is_warmup = 0 AND s.peso_sollevato > 0
+            GROUP BY w.id
+            ORDER BY w.timestamp DESC
+            LIMIT :limit
+        ) ORDER BY timestamp ASC
+        """
+    )
+    fun getRecentBestWeights(exerciseId: Int, limit: Int): Flow<List<SessionBestWeight>>
 
     @Query(
         """
@@ -244,12 +281,23 @@ data class DailyVolume(
     val timestamp: Long
 )
 
+data class TrainedExerciseRow(
+    val exerciseId: Int,
+    val exerciseName: String
+)
+
+data class SessionBestWeight(
+    val weight: Float,
+    val timestamp: Long
+)
+
 data class PersonalBestRow(
     val exerciseId: Int,
     val exerciseName: String,
     val category: String,
     val maxWeight: Float,
-    val reps: Int
+    val reps: Int,
+    val mediaPath: String? = null
 )
 
 data class ConsistencyRow(

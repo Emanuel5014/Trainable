@@ -1,43 +1,31 @@
 package com.emanuel5014.trainable.ui.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.data.local.entity.CardioLogEntity
 import com.emanuel5014.trainable.data.local.entity.SetLogEntity
 import com.emanuel5014.trainable.domain.exercise.CardioHistory
@@ -50,17 +38,22 @@ import com.emanuel5014.trainable.sharedui.resources.past_time_last
 import com.emanuel5014.trainable.sharedui.resources.past_time_new_sets
 import com.emanuel5014.trainable.sharedui.resources.past_time_title
 import com.emanuel5014.trainable.ui.components.deload.DeloadBadge
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
+import com.emanuel5014.trainable.ui.redesign.SheetRows
+import com.emanuel5014.trainable.ui.redesign.SheetTitle
+import com.emanuel5014.trainable.ui.redesign.SmallBadge
+import com.emanuel5014.trainable.ui.redesign.redesignPress
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.screens.history.displayText
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurface
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
 import com.emanuel5014.trainable.ui.util.DateFormatter
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.merge
 import org.jetbrains.compose.resources.stringResource
-import com.emanuel5014.trainable.ui.theme.Surface as SurfaceColor
 
 /**
  * A past time an exercise was done, one the quick workout picker can add it from: the sets of one run of it in a finished
@@ -121,7 +114,6 @@ sealed interface PastTime {
  * tap adds the exercise like that time; [onNewSets] asks sets and reps as a tap on the row of the picker does, and
  * [onDetails] opens the exercise's page. [times] is null while it is read.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PastTimeSheet(
     exerciseName: String,
@@ -132,99 +124,28 @@ fun PastTimeSheet(
     onDetails: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = SurfaceColor,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
+    val colors = rememberRedesignColors()
+    RedesignSheet(
+        colors = colors,
+        onDismiss = onDismiss,
+        header = { SheetTitle(exerciseName, stringResource(Res.string.past_time_title), colors) },
+        footer = {
+            SheetButton(stringResource(Res.string.past_time_details), colors, Modifier.weight(1f), icon = Icons.Outlined.Info, height = 56.dp, onClick = onDetails)
+            SheetButton(stringResource(Res.string.past_time_new_sets), colors, Modifier.weight(1f), icon = Icons.Rounded.Add, height = 56.dp, onClick = onNewSets)
+        }
     ) {
-        // The list scrolls; the two buttons stay in sight under it
-        Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = exerciseName.uppercaseUi(),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Black,
-                        color = Primary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = stringResource(Res.string.past_time_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = OnSurface
-                    )
-                }
-                if (times == null) {
-                    Box(modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Primary)
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(PickerRowGap)) {
-                        times.forEachIndexed { index, time ->
-                            PastTimeRow(
-                                time = time,
-                                isLast = index == 0,
-                                weightUnit = weightUnit,
-                                shape = pickerRowShape(index, times.size),
-                                onClick = { onAdd(time) }
-                            )
-                        }
-                    }
-                }
-            }
-            Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GymButton(
-                    onClick = onNewSets,
-                    modifier = Modifier.weight(1f),
-                    containerColor = SurfaceContainerHigh,
-                    contentColor = OnSurface,
-                    height = 48
-                ) {
-                    Text(
-                        stringResource(Res.string.past_time_new_sets).uppercaseUi(),
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                GymButton(
-                    onClick = onDetails,
-                    modifier = Modifier.weight(1f),
-                    containerColor = SurfaceContainerHigh,
-                    contentColor = Primary,
-                    height = 48
-                ) {
-                    Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Box(modifier = Modifier.width(6.dp))
-                    Text(
-                        stringResource(Res.string.past_time_details).uppercaseUi(),
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+        if (times == null) Box(Modifier.fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) { GymLoadingIndicator() }
+        else SheetRows(colors) {
+            times.forEachIndexed { index, time ->
+                if (index > 0) SheetRowSeparator(colors, inset = 16.dp)
+                PastTimeRow(time, isLast = index == 0, weightUnit, colors) { onAdd(time) }
             }
         }
     }
 }
 
 @Composable
-private fun PastTimeRow(
-    time: PastTime,
-    isLast: Boolean,
-    weightUnit: String,
-    shape: androidx.compose.ui.graphics.Shape,
-    onClick: () -> Unit
-) {
+private fun PastTimeRow(time: PastTime, isLast: Boolean, weightUnit: String, colors: RedesignColors, onClick: () -> Unit) {
     val rpeScale = LocalRpeSettings.current.scale
     val rpeText = LocalPrescriptionText.current
     val (setsLine, rpes, note) = when (time) {
@@ -240,74 +161,40 @@ private fun PastTimeRow(
         )
     }
     val rpeLine = rpes.map { rpeText.rpeBadge(it, rpeScale) }.distinct().joinToString(" · ").takeIf { it.isNotEmpty() }
+    val quiet = LocalTextStyle.current.merge(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = colors.onVariant)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(if (isLast) SurfaceContainerHighest else SurfaceContainerHigh)
-            .then(if (isLast) Modifier.border(BorderStroke(2.dp, Primary.copy(alpha = 0.45f)), shape) else Modifier)
-            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.past_time_add), onClick = onClick)
-            .padding(14.dp),
+            .background(if (isLast) colors.track else Color.Transparent)
+            .redesignPress(role = Role.Button, onClickLabel = stringResource(Res.string.past_time_add), onClick = onClick)
+            .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = DateFormatter.format(time.timestamp),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = OnSurface,
+                    DateFormatter.format(time.timestamp), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = colors.onVariant,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                if (isLast) {
-                    PrescriptionPill(
-                        text = stringResource(Res.string.past_time_last).uppercaseUi(),
-                        containerColor = Primary,
-                        contentColor = OnPrimary,
-                        emphasized = true
-                    )
-                }
+                if (isLast) SmallBadge(stringResource(Res.string.past_time_last), colors, strong = true)
                 if (time.isDeload) DeloadBadge()
             }
             Text(
-                text = time.title.displayText(),
-                style = MaterialTheme.typography.labelSmall,
-                color = Primary,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
+                time.title.displayText(), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = colors.on, maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(text = setsLine, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = OnSurface)
-            rpeLine?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant) }
+            Text(setsLine, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.on)
+            rpeLine?.let { Text(it, style = quiet) }
             note?.let {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Notes,
-                        contentDescription = null,
-                        tint = OnSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = OnSurfaceVariant,
-                        fontStyle = FontStyle.Italic,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 4.dp)
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.AutoMirrored.Rounded.Notes, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(15.dp))
+                    Text(it, style = quiet, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(if (isLast) Primary else SurfaceColor),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Rounded.Add, contentDescription = null, tint = if (isLast) OnPrimary else Primary)
+        Box(Modifier.size(40.dp).background(if (isLast) colors.action else colors.track, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Add, contentDescription = null, tint = if (isLast) colors.onAction else colors.on, modifier = Modifier.size(22.dp))
         }
     }
 }

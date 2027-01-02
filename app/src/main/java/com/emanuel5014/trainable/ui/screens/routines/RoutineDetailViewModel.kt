@@ -46,7 +46,8 @@ class RoutineDetailViewModel @Inject constructor(
         planId, workoutRepository, exerciseRepository, userPreferencesRepository, oneRepMaxRepository, viewModelScope
     )
 
-    private val _languageCode = MutableStateFlow("en")
+    // The app's language from the first frame: the saved one arrives a moment later, and the names would change under the eyes
+    private val _languageCode = MutableStateFlow(localeManager.resolveLanguageForCompose(null))
     val languageCode = _languageCode.asStateFlow()
 
     val aiResourceAnalyticsEnabled = combine(

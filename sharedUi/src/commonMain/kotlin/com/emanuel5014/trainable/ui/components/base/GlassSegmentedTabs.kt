@@ -95,7 +95,8 @@ fun GlassSegmentedTabs(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "tabsPress"
     )
-    val track = MaterialTheme.colorScheme.surfaceContainerHigh
+    // Read as state, so the glass draws itself again when the theme changes
+    val track by rememberUpdatedState(MaterialTheme.colorScheme.surfaceContainerHigh)
     val trackBackdrop = rememberCanvasBackdrop { drawRect(track) }
     val accentLabels = rememberLayerBackdrop()
     val pillBackdrop = rememberCombinedBackdrop(trackBackdrop, accentLabels)

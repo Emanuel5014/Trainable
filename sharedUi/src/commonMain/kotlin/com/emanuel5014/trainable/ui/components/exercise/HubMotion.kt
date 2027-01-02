@@ -1,6 +1,7 @@
 package com.emanuel5014.trainable.ui.components
 
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * The numbers behind the bottom hub of the workout screen, which the lifter can drag between two steps.
@@ -26,6 +27,19 @@ object HubMotion {
         if (to <= from) return if (expansion >= to) 1f else 0f
         return ((expansion - from) / (to - from)).coerceIn(0f, 1f)
     }
+
+    /** The same as [window], leaving and arriving softly: the hub moves at an even pace and its parts ease on their own. */
+    fun eased(expansion: Float, from: Float, to: Float): Float = window(expansion, from, to).let { it * it * (3f - 2f * it) }
+
+    /** How long the hub takes from [from] to [to], in ms: a flick ([velocity], in travels per second) gets there sooner. */
+    fun settleMillis(from: Float, to: Float, velocity: Float = 0f): Int {
+        val calm = SETTLE_MILLIS * abs(to - from)
+        val flicked = if (velocity * (to - from) > 0f) abs((to - from) / velocity) * 1000f else calm
+        return minOf(calm, flicked).roundToInt().coerceAtLeast(SHORTEST_SETTLE_MILLIS)
+    }
+
+    private const val SETTLE_MILLIS = 560f
+    private const val SHORTEST_SETTLE_MILLIS = 220
 
     /** The expansion after the finger moved by [dragDeltaPx] (positive is down, which shrinks the hub). */
     fun dragExpansion(current: Float, dragDeltaPx: Float, travelPx: Float, locked: Boolean): Float {

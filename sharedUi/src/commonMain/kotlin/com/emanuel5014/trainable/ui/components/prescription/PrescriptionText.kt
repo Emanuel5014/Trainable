@@ -17,9 +17,9 @@ import com.emanuel5014.trainable.domain.prescription.Technique
 import com.emanuel5014.trainable.domain.rpe.RpeScale
 import com.emanuel5014.trainable.sharedui.resources.Res
 import com.emanuel5014.trainable.sharedui.resources.week_short
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
+import com.emanuel5014.trainable.ui.redesign.SmallBadge
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
 import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
 import com.emanuel5014.trainable.ui.theme.Tertiary
 import com.emanuel5014.trainable.util.WeightUnitConverter
 import org.jetbrains.compose.resources.stringResource
@@ -104,26 +104,15 @@ fun SetLogBadges(set: SetLogEntity, modifier: Modifier = Modifier) {
     val rpeScale = LocalRpeSettings.current.scale
     val rpeText = set.rpe?.let { text.rpeBadge(it, rpeScale) }
     if (badges.isEmpty() && range == null && performance.isEmpty() && rpeText == null) return
+    val colors = rememberRedesignColors()
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        range?.let {
-            PrescriptionPill(text = it, containerColor = SurfaceContainerHigh, contentColor = OnSurfaceVariant)
-        }
-        badges.forEachIndexed { i, badge ->
-            val highlight = i == 0 && set.targetPercent != null
-            PrescriptionPill(
-                text = badge,
-                containerColor = if (highlight) Primary.copy(alpha = 0.12f) else SurfaceContainerHigh,
-                contentColor = if (highlight) Primary else OnSurfaceVariant,
-                emphasized = highlight
-            )
-        }
-        rpeText?.let { PrescriptionPill(text = it, containerColor = SurfaceContainerHigh, contentColor = OnSurfaceVariant) }
-        performance.forEach { badge ->
-            PrescriptionPill(text = badge, containerColor = Tertiary.copy(alpha = 0.15f), contentColor = Tertiary)
-        }
+        range?.let { SmallBadge(it, colors, quiet = true) }
+        badges.forEachIndexed { i, badge -> SmallBadge(badge, colors, strong = i == 0 && set.targetPercent != null, quiet = true) }
+        rpeText?.let { SmallBadge(it, colors, quiet = true) }
+        performance.forEach { SmallBadge(it, colors) }
     }
 }

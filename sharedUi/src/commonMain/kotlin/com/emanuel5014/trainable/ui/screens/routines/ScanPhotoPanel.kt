@@ -4,13 +4,13 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,18 +30,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.Surface
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.sheet
+import com.emanuel5014.trainable.ui.redesign.sheetRim
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /** Where the exercise panel of the scan review stops, as the distance of its top edge from the top of the sheet. */
 object ScanPanelMath {
@@ -144,7 +154,7 @@ fun rememberScanPanelState(): ScanPanelState {
 /**
  * The scan review on a phone: the photo of the sheet fills the space above the exercise panel, which is dragged by
  * its handle and [header] (only those) between Alto, Metà and Basso. [list] scrolls inside it on its own, so a
- * scroll or a slider never moves the panel; [footer] stays at its bottom.
+ * scroll or a slider never moves the panel; [footer] floats over its bottom, where the list fades out.
  */
 @Composable
 fun ScanPhotoPanel(
@@ -152,8 +162,10 @@ fun ScanPhotoPanel(
     /** The photo, given its area and how many of its bottom pixels the panel covers right now. */
     photo: @Composable (Modifier, coveredPx: () -> Float) -> Unit,
     header: @Composable () -> Unit,
-    list: @Composable ColumnScope.() -> Unit,
+    /** Given how much of its bottom the [footer] floats over. */
+    list: @Composable (covered: Dp) -> Unit,
     footer: @Composable () -> Unit,
+    colors: RedesignColors,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -192,7 +204,8 @@ fun ScanPhotoPanel(
                     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, top) }
                 }
                 .clip(RoundedCornerShape(topStart = PANEL_CORNER, topEnd = PANEL_CORNER))
-                .background(Surface)
+                .background(colors.sheet)
+                .border(0.5.dp, colors.sheetRim, RoundedCornerShape(topStart = PANEL_CORNER, topEnd = PANEL_CORNER))
         ) {
             Column(
                 modifier = Modifier
@@ -207,19 +220,31 @@ fun ScanPhotoPanel(
                 Box(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                     Box(
                         modifier = Modifier
-                            .size(width = 32.dp, height = 4.dp)
-                            .clip(CircleShape)
-                            .background(OnSurfaceVariant.copy(alpha = 0.4f))
+                            .size(width = 36.dp, height = 5.dp)
+                            .background(colors.on.copy(alpha = 0.22f), CircleShape)
                     )
                 }
                 header()
             }
-            Column(modifier = Modifier.weight(1f).fillMaxWidth(), content = list)
-            Box(modifier = Modifier.fillMaxWidth().onSizeChanged { footerPx = it.height }) { footer() }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                Box(Modifier.fadeUnder { footerPx.toFloat() }) { list(with(density) { footerPx.toDp() }) }
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { footerPx = it.height }) { footer() }
+            }
         }
     }
 }
 
 /** Photo always left visible above the panel at Alto. */
 private val PHOTO_STRIP = 120.dp
-private val PANEL_CORNER = 28.dp
+private val PANEL_CORNER = 36.dp
+
+/** The end of a list goes out behind the buttons that float over its last [height] pixels. */
+internal fun Modifier.fadeUnder(height: () -> Float): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+    drawContent()
+    val gone = size.height - height() * 0.45f
+    val from = (gone - 54.dp.toPx()).coerceAtLeast(0f)
+    drawRect(
+        Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = from, endY = gone.coerceAtLeast(from + 1f)),
+        topLeft = Offset(0f, from), size = Size(size.width, size.height - from), blendMode = BlendMode.DstIn
+    )
+}

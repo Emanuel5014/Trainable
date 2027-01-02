@@ -50,7 +50,7 @@ export function date(t, opts = { day: 'numeric', month: 'short', year: 'numeric'
 }
 export const dayNum = (t) => date(t, { day: 'numeric' });
 export const monthShort = (t) => date(t, { month: 'short' }).replace('.', '').toUpperCase();
-export const weekdayShort = (t) => date(t, { weekday: 'short' }).replace('.', '').toUpperCase();
+export const weekdayShort = (t) => date(t, { weekday: 'short' }).replace('.', '');
 export const weekdayNarrow = (t) => date(t, { weekday: 'narrow' });
 export const monthYear = (t) => date(t, { month: 'long', year: 'numeric' });
 export const longDay = (t) => date(t, { weekday: 'long', day: 'numeric', month: 'long' });

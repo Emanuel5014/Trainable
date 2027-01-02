@@ -7,6 +7,7 @@ import com.emanuel5014.trainable.data.repository.PlanRepository
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +17,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.emanuel5014.trainable.data.model.ScreenBackground
+import com.emanuel5014.trainable.domain.dashboard.WeekDay
+import com.emanuel5014.trainable.domain.dashboard.WeekStrip
+import com.emanuel5014.trainable.ui.screens.dashboard.firstDayOfWeek
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
 /**
@@ -80,6 +87,32 @@ class RoutinesState(
         }
     }
 
+    /** The day the week is drawn for; the state outlives midnight, so the screen refreshes it when it comes back. */
+    private val today = MutableStateFlow(Clock.System.todayIn(TimeZone.currentSystemDefault()))
+
+    fun refreshToday() {
+        today.value = Clock.System.todayIn(TimeZone.currentSystemDefault())
+    }
+
+    init {
+        scope.launch {
+            userPrefsRepository.screenBackground.collect { background -> _uiState.update { it.copy(background = background) } }
+        }
+        scope.launch {
+            userPrefsRepository.weightUnit.collect { unit -> _uiState.update { it.copy(weightUnit = unit) } }
+        }
+        scope.launch {
+            planRepository.getUnfinishedSessions().collect { open -> _uiState.update { it.copy(unfinishedSessions = open) } }
+        }
+        scope.launch {
+            combine(
+                planRepository.getFinishedSessions(), today, userPrefsRepository.weekStartDay, userPrefsRepository.deloadCountsForGoal
+            ) { sessions, day, weekStart, deloadCounts ->
+                WeekStrip.days(day, firstDayOfWeek(weekStart), sessions, TimeZone.currentSystemDefault(), deloadCounts)
+            }.collect { days -> _uiState.update { it.copy(weekDays = days) } }
+        }
+    }
+
     fun deletePlan(plan: WorkoutPlanEntity) {
         scope.launch {
             planRepository.deletePlan(plan)
@@ -111,21 +144,23 @@ class RoutinesState(
     }
 
     /** What the share dialog should offer for the current selection; null while nothing is being asked. */
-    data class ExportPrompt(val hasImages: Boolean, val hasMaximums: Boolean)
+    data class ExportPrompt(val hasImages: Boolean, val hasMaximums: Boolean, val planIds: List<Int>)
 
     private val _exportPrompt = MutableStateFlow<ExportPrompt?>(null)
     val exportPrompt: StateFlow<ExportPrompt?> = _exportPrompt.asStateFlow()
 
     /** Shares the selection right away, or first asks about photos / maximums when it has any to include. */
-    fun shareSelectedPlans(share: SharePlans) {
+    fun shareSelectedPlans(share: SharePlans) = sharePlans(_uiState.value.selectedPlanIds.toList(), share)
+
+    /** The same for [ids] without selecting them: the Dashboard shares the routine it suggests. */
+    fun sharePlans(ids: List<Int>, share: SharePlans) {
         scope.launch {
-            val ids = _uiState.value.selectedPlanIds.toList()
             if (ids.isEmpty()) return@launch
             val options = planRepository.exportOptionsFor(ids)
             if (options.hasImages || options.hasMaximums) {
-                _exportPrompt.value = ExportPrompt(hasImages = options.hasImages, hasMaximums = options.hasMaximums)
+                _exportPrompt.value = ExportPrompt(hasImages = options.hasImages, hasMaximums = options.hasMaximums, planIds = ids)
             } else {
-                exportSelectedPlans(share, includeImages = false, includeMaximums = false)
+                exportPlans(ids, share, includeImages = false, includeMaximums = false)
             }
         }
     }
@@ -134,17 +169,18 @@ class RoutinesState(
         _exportPrompt.value = null
     }
 
-    fun exportSelectedPlans(share: SharePlans, includeImages: Boolean = true, includeMaximums: Boolean = false) {
+    /** The answer to [exportPrompt]. */
+    fun exportPromptedPlans(share: SharePlans, includeImages: Boolean = true, includeMaximums: Boolean = false) {
+        val ids = _exportPrompt.value?.planIds ?: return
         _exportPrompt.value = null
-        scope.launch {
-            val ids = _uiState.value.selectedPlanIds.toList()
-            if (ids.isNotEmpty()) {
-                val allPlans = _uiState.value.plans + _uiState.value.archivedPlans
-                val selected = allPlans.filter { it.plan.id in ids }
-                share(ids, includeImages, includeMaximums, buildExportFileName(selected.map { it.plan.nome }))
-                clearSelection()
-            }
-        }
+        scope.launch { exportPlans(ids, share, includeImages, includeMaximums) }
+    }
+
+    private suspend fun exportPlans(ids: List<Int>, share: SharePlans, includeImages: Boolean, includeMaximums: Boolean) {
+        val allPlans = _uiState.value.plans + _uiState.value.archivedPlans
+        val selected = allPlans.filter { it.plan.id in ids }
+        share(ids, includeImages, includeMaximums, buildExportFileName(selected.map { it.plan.nome }))
+        clearSelection()
     }
 
     private fun buildExportFileName(planNames: List<String>): String {
@@ -264,14 +300,15 @@ class RoutinesState(
         scope.launch { planRepository.dissolveRoutineGroup(group.id) }
     }
 
-    /** Swaps two routines in the order (a routine moving up or down next to its neighbour in a group). */
-    fun swapPlans(planId: Int, otherPlanId: Int) {
+    /** Puts the routines of one block of the list in the order [planIds]; the ones outside it stay where they are. */
+    fun reorderPlans(planIds: List<Int>) {
         scope.launch {
             val ordered = orderedRoutines()
-            val swapped = swapInOrder(ordered.map { it.id }, planId, otherPlanId)
-            if (swapped == ordered.map { it.id }) return@launch
+            val ids = ordered.map { it.id }
+            val moved = reorderWithin(ids, planIds)
+            if (moved == ids) return@launch
             val byId = ordered.associateBy { it.id }
-            planRepository.savePlans(swapped.mapIndexed { index, id -> byId.getValue(id).copy(ordine = index) })
+            planRepository.savePlans(moved.mapIndexed { index, id -> byId.getValue(id).copy(ordine = index) })
         }
     }
 
@@ -335,6 +372,13 @@ data class RoutinesUiState(
     val selectedPlanIds: Set<Int> = emptySet(),
     val isSelectionMode: Boolean = false,
     val floatingNavBar: Boolean = false,
+    /** What is drawn behind the list. */
+    val background: ScreenBackground = ScreenBackground(),
+    /** The seven days of this week, from the week-start setting, marked trained or not. */
+    val weekDays: List<WeekDay> = emptyList(),
+    /** The workouts still open: starting a routine that has one asks to resume it. */
+    val unfinishedSessions: List<SessionWithPlanName> = emptyList(),
+    val weightUnit: String = "kg",
     val error: String? = null
 )
 

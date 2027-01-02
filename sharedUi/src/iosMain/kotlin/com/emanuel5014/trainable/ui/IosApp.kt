@@ -1,6 +1,7 @@
 package com.emanuel5014.trainable.ui
 
 import com.emanuel5014.trainable.data.model.ThemeSettings
+import com.emanuel5014.trainable.ui.navigation.PageGrowth
 import com.emanuel5014.trainable.ui.theme.AppColorSchemes
 
 import androidx.compose.foundation.background
@@ -12,11 +13,11 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.runtime.collectAsState
+import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -30,6 +31,7 @@ import com.emanuel5014.trainable.data.local.entity.WorkoutSessionEntity
 import com.emanuel5014.trainable.data.local.relation.SessionWithPlanName
 import com.emanuel5014.trainable.data.repository.UserDefaultsStore
 import com.emanuel5014.trainable.data.repository.ExerciseMergeRepository
+import com.emanuel5014.trainable.ui.redesign.pageBlur
 import com.emanuel5014.trainable.ui.screens.analytics.AnalyticsState
 import kotlinx.coroutines.flow.flowOf
 import androidx.compose.ui.text.intl.Locale
@@ -73,11 +75,31 @@ import com.emanuel5014.trainable.ui.screens.routines.RoutinesState
 import com.emanuel5014.trainable.ui.theme.Shapes
 import com.emanuel5014.trainable.ui.theme.rememberResponsiveSize
 import kotlinx.coroutines.flow.Flow
-import org.jetbrains.compose.resources.Font
+import androidx.compose.ui.text.platform.Font as PlatformFont
+import com.emanuel5014.trainable.ui.redesign.SectionWarmUp
+import com.emanuel5014.trainable.ui.splash.SplashLanding
+import androidx.compose.runtime.derivedStateOf
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getFontResourceBytes
+import org.jetbrains.compose.resources.rememberResourceEnvironment
 import platform.UIKit.UIViewController
 
 /** The iOS app's root, shown by the Xcode project: the app's navigation on the device's own data. */
-fun MainViewController(): UIViewController = ComposeUIViewController { IosBackGesture { IosSplash { IosBackupStartup { IosLanguageRoot { IosOnboardingRoot { TrainableIosApp() } } } } } }
+fun MainViewController(): UIViewController {
+    IosFrameProbe.startIfAsked()
+    IosFrameProbe.throwBenchIfAsked()
+    IosGpuPrimer.noteStore()
+    IosGpuPrograms.start()
+    PageGrowth.rehearsal = IosGpuPrimer.rehearsal
+    SectionWarmUp.leavesHiddenOut = !IosFrameProbe.legacyDrawing
+    // Skia keeps 2 MB of drawn glyphs by default, soon full with the app's sizes and weights: glyphs thrown away are
+    // drawn again each time a text comes back
+    org.jetbrains.skia.Graphics.fontCacheLimit = 16 * 1024 * 1024
+    return ComposeUIViewController {
+        IosWindowSizeKeeper()
+        com.emanuel5014.trainable.ui.redesign.WithFold { IosBackGesture { IosSplash { IosBackupStartup { IosLanguageRoot { IosOnboardingRoot { TrainableIosApp() } } } } } }
+    }
+}
 
 /** One database and one settings file for the whole process, and the repositories over them. */
 internal object IosAppGraph {
@@ -89,6 +111,11 @@ internal object IosAppGraph {
         com.emanuel5014.trainable.ui.guide.GuideController(preferences, workouts.guideFacts, kotlinx.coroutines.MainScope())
     }
     val users by lazy { UserRepository(database.userDao(), database.weightLogDao()) }
+    /** One for every settings screen, for as long as the app: see [SettingsState] for why it is never stopped. */
+    val settings by lazy {
+        com.emanuel5014.trainable.ui.screens.settings.SettingsState(users, preferences, kotlinx.coroutines.MainScope(),
+            kotlinx.coroutines.flow.SharingStarted.Lazily)
+    }
     val oneRepMaxes by lazy { OneRepMaxRepository(database.oneRepMaxDao()) }
     val workouts by lazy {
         WorkoutRepository(
@@ -142,15 +169,20 @@ private fun IosOnboardingRoot(content: @Composable () -> Unit) {
         content()
         return
     }
-    val theme by preferences.themeSettings.collectAsState(initial = ThemeSettings())
+    val theme by preferences.themeSettings.collectAsState(initial = ThemeSettings(appStyle = com.emanuel5014.trainable.data.model.AppStyle.Default))
     val mode by preferences.themeMode.collectAsState(initial = null)
     val dark = when (mode) { 1 -> false; 2 -> true; 0 -> isSystemInDarkTheme(); else -> true }
+    val glassSettings by preferences.glassSettings.collectAsState(initial = com.emanuel5014.trainable.data.model.GlassSettings())
     IosTheme(theme, dark) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            if (completed == false && mode != null) {
-                CompositionLocalProvider(
-                    com.emanuel5014.trainable.ui.components.LocalShowMessage provides rememberIosShowMessage()
-                ) {
+        // The look is chosen here too: the setup follows it as the app will
+        CompositionLocalProvider(
+            com.emanuel5014.trainable.ui.components.LocalShowMessage provides rememberIosShowMessage(),
+            com.emanuel5014.trainable.ui.theme.LocalGlassSettings provides glassSettings,
+            com.emanuel5014.trainable.ui.redesign.LocalFrost provides (glassSettings.frost && com.emanuel5014.trainable.ui.theme.GlassCanBlur),
+            com.emanuel5014.trainable.ui.glass.LocalPlatformGlass provides IosPlatformGlass
+        ) {
+            Box(Modifier.fillMaxSize().iosOverlayGlassBlur().pageBlur().background(MaterialTheme.colorScheme.background)) {
+                if (completed == false && mode != null) {
                     IosOnboarding()
                     IosBackupDialogs()
                 }
@@ -204,6 +236,8 @@ private fun TrainableIosApp() {
     LaunchedEffect(Unit) {
         IosAppGraph.workouts.deletedSessions.collect { IosWorkoutSessionEnd.deleted(it) }
     }
+    // The Live Activity wears the colours of the theme, also when they change with its card already up
+    LaunchedEffect(Unit) { IosLiveActivityStyle.follow(preferences.themeSettings) }
     // The home-screen and Lock Screen widgets follow the workouts while the app runs
     LaunchedEffect(Unit) {
         com.emanuel5014.trainable.ui.widgets.IosHomeWidgets.run(IosAppGraph.workouts, preferences)
@@ -219,6 +253,7 @@ private fun TrainableIosApp() {
                     db.workoutDao().getUnfinishedSessionsWithPlanName()
                 override fun cardioSessionCountSince(sinceTimestamp: Long): Flow<Int> =
                     db.workoutDao().getCardioSessionCountSince(sinceTimestamp)
+                override fun routine(planId: Int) = db.workoutDao().getPlanWithDetails(planId)
                 override suspend fun deleteSession(sessionId: Int) = IosAppGraph.workouts.deleteSession(sessionId)
                 // Through the Live Activity's own path when its card is up (notice and card move with it), else on the row
                 override suspend fun adjustRest(sessionId: Int, button: RestButton) {
@@ -232,7 +267,8 @@ private fun TrainableIosApp() {
             analyticsRepository = AnalyticsRepository(db.analyticsDao(), db.weightLogDao()),
             userRepository = UserRepository(db.userDao(), db.weightLogDao()),
             userPrefsRepository = preferences,
-            scope = scope
+            scope = scope,
+            languageCodes = kotlinx.coroutines.flow.flowOf(com.emanuel5014.trainable.platform.IosAppLocale.language())
         )
     }
     val routines = remember {
@@ -249,7 +285,7 @@ private fun TrainableIosApp() {
             IosAppGraph.analyticsPreferences, analyticsText, flowOf(language), scope)
     }
     val uiState by state.uiState.collectAsState()
-    val themeSettings by preferences.themeSettings.collectAsState(initial = ThemeSettings())
+    val themeSettings by preferences.themeSettings.collectAsState(initial = ThemeSettings(appStyle = com.emanuel5014.trainable.data.model.AppStyle.Default))
     val themeMode by preferences.themeMode.collectAsState(initial = null)
     val exerciseMediaEnabled by preferences.exerciseMediaEnabled.collectAsState(initial = false)
     val distanceUnit by preferences.distanceUnit.collectAsState(initial = "km")
@@ -267,6 +303,9 @@ private fun TrainableIosApp() {
         else -> isSystemInDarkTheme()
     }
 
+    val screenBackground by preferences.screenBackground.collectAsState(
+        initial = com.emanuel5014.trainable.data.model.ScreenBackground(com.emanuel5014.trainable.data.model.ScreenBackgroundStyle.None)
+    )
     IosTheme(themeSettings, darkTheme = isDark) {
         // As on Android, nothing until the navbar style is read, so the bar never swaps once drawn
         val style = navBarStyle
@@ -281,6 +320,8 @@ private fun TrainableIosApp() {
             com.emanuel5014.trainable.ui.components.LocalDistanceUnit provides distanceUnit,
             com.emanuel5014.trainable.ui.components.LocalShowMessage provides rememberIosShowMessage(),
             LocalHapticsSetting provides preferences.hapticEnabled,
+            com.emanuel5014.trainable.ui.music.LocalMusicControls provides IosMusicControls,
+            com.emanuel5014.trainable.ui.screens.settings.LocalScreenBackground provides screenBackground,
             com.emanuel5014.trainable.ui.guide.LocalGuide provides IosAppGraph.guide,
             LocalAdvancedProgramming provides advancedProgramming,
             LocalNavBarStyle provides style,
@@ -288,16 +329,25 @@ private fun TrainableIosApp() {
             LocalPrescriptionText provides rememberIosPrescriptionText(),
             LocalPrescriptionEnvironment provides IosPrescriptionEnvironment,
             com.emanuel5014.trainable.ui.theme.LocalGlassSettings provides glassSettings,
+            com.emanuel5014.trainable.ui.redesign.LocalFrost provides (glassSettings.frost && com.emanuel5014.trainable.ui.theme.GlassCanBlur),
             com.emanuel5014.trainable.ui.glass.LocalPlatformGlass provides IosPlatformGlass,
             com.emanuel5014.trainable.ui.components.LocalPlanImage provides IosPlanImage,
             com.emanuel5014.trainable.ui.components.LocalRoutineImagePicker provides IosRoutineImagePicker
         ) {
             // Blurred behind sheets and dialogs when the overlays glass part is on (IosOverlayGlass.kt)
-            Box(modifier = Modifier.fillMaxSize().iosOverlayGlassBlur()) {
-                IosNavGraph(dashboard = state, dashboardUi = uiState, routines = routines, history = history, analytics = analytics, navBarStyle = style, isDark = isDark)
+            Box(modifier = Modifier.fillMaxSize().iosOverlayGlassBlur().pageBlur()) {
+                val navController = androidx.navigation.compose.rememberNavController()
+                IosNavGraph(dashboard = state, dashboardUi = uiState, routines = routines, history = history, analytics = analytics, navBarStyle = style, isDark = isDark, navController = navController)
                 IosBackupDialogs()
                 IosRoutineImportDialogs()
-                IosWhatsNewAfterUpdate()
+                // One after the other: what is new in this version, then the new style
+                var newsRead by remember { mutableStateOf(!IosWhatsNew.isUnseen()) }
+                val launching by remember { derivedStateOf { SplashLanding.busy } }
+                if (launching) Unit
+                else if (newsRead) com.emanuel5014.trainable.ui.screens.settings.NewLookNotice(preferences) {
+                    navController.navigate(com.emanuel5014.trainable.ui.navigation.PersonalizationSettings)
+                }
+                else IosWhatsNewAfterUpdate(onDone = { newsRead = true })
             }
         }
     }
@@ -309,17 +359,20 @@ private fun TrainableIosApp() {
 private fun IosTheme(theme: ThemeSettings, darkTheme: Boolean, content: @Composable () -> Unit) {
     rememberResponsiveSize()
     val colorScheme = remember(theme, darkTheme) { AppColorSchemes.scheme(theme, darkTheme) }
-    // The Live Activity card is always dark, so it takes the dark scheme's primary whatever the app's mode.
-    val liveAccent = remember(theme) {
-        AppColorSchemes.scheme(theme, true).primary.toArgb().toLong() and 0xFFFFFFFFL
+    val ritmo = theme.appStyle == com.emanuel5014.trainable.data.model.AppStyle.Ritmo
+    CompositionLocalProvider(com.emanuel5014.trainable.ui.theme.LocalAppLook provides theme) {
+        MaterialTheme(colorScheme = colorScheme, typography = appTypography(system = ritmo), shapes = Shapes, content = content)
     }
-    SideEffect { IosLiveActivityStyle.accentArgb = liveAccent }
-    MaterialTheme(colorScheme = colorScheme, typography = appTypography(), shapes = Shapes, content = content)
 }
 
-/** Google Sans Flex at the weights and grade of the Android app's typography (Type.kt). */
+private var flexFamily: FontFamily? = null
+
+/**
+ * Google Sans Flex at the weights and grade of the Android app's typography (Type.kt); the [system] font (San
+ * Francisco) at the same weights for the Ritmo style.
+ */
 @Composable
-private fun appTypography(): Typography {
+private fun appTypography(system: Boolean = false): Typography {
     fun FontWeight.settings() = FontVariation.Settings(
         FontVariation.Setting("wght", weight.toFloat()),
         FontVariation.Setting("GRAD", 80f)
@@ -328,7 +381,16 @@ private fun appTypography(): Typography {
         FontWeight.Thin, FontWeight.ExtraLight, FontWeight.Light, FontWeight.Normal, FontWeight.Medium,
         FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold, FontWeight.Black
     )
-    val family = FontFamily(weights.map { Font(Res.font.google_sans_flex, it, FontStyle.Normal, it.settings()) })
+    // Only where it is used, and one copy of the file for all its weights: each weight asked from the resources reads
+    // the whole file (4 MB) again and keeps its own copy
+    val family = if (system) FontFamily.Default else {
+        val environment = rememberResourceEnvironment()
+        remember {
+            flexFamily ?: runBlocking { getFontResourceBytes(environment, Res.font.google_sans_flex) }.let { bytes ->
+                FontFamily(weights.map { PlatformFont("google_sans_flex:${it.weight}", { bytes }, it, FontStyle.Normal, it.settings()) })
+            }.also { flexFamily = it }
+        }
+    }
     return remember(family) {
         Typography().run {
             copy(

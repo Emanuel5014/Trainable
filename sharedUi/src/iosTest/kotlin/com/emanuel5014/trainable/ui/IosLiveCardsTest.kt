@@ -1,7 +1,13 @@
 package com.emanuel5014.trainable.ui
 
+import com.emanuel5014.trainable.data.model.AppStyle
+import com.emanuel5014.trainable.data.model.RitmoCustom
+import com.emanuel5014.trainable.data.model.RitmoPalette
+import com.emanuel5014.trainable.data.model.ThemeSettings
 import com.emanuel5014.trainable.util.notification.LiveSegment
 import com.emanuel5014.trainable.util.notification.WorkoutLiveCard
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import kotlin.test.*
 
 private class RecordingLiveActivities : IosWorkoutLiveActivities {
@@ -33,6 +39,33 @@ class IosLiveCardsTest {
         assertEquals(setOf(REST_NOTICE), target.cards.keys)
         c.cancel(REST_NOTICE)
         assertTrue(target.cards.isEmpty())
+    }
+
+    @Test fun aThemeReadOrChangedLaterPaintsTheCardsAlreadyUp() {
+        val target = RecordingLiveActivities(); val c = composer(target)
+        val before = IosWorkoutLiveActivityBridge.service
+        IosWorkoutLiveActivityBridge.service = c
+        try {
+            val custom = ThemeSettings(appStyle = AppStyle.Ritmo, ritmoPalette = RitmoPalette.Custom,
+                ritmoCustom = RitmoCustom(0xFF112233.toInt(), 0xFF445566.toInt(), 0xFFFF2020.toInt()))
+            c.showBase(card)
+            assertEquals(0L, target.cards.getValue(LIVE_NOTICE).accentArgb)
+            runBlocking { IosLiveActivityStyle.follow(flowOf(custom)) }
+            assertEquals(0xFFFF2020L, target.cards.getValue(LIVE_NOTICE).accentArgb)
+            // A rest takes its colour from the timer: that one changes too
+            c.update(rest())
+            runBlocking { IosLiveActivityStyle.follow(flowOf(custom.copy(ritmoPalette = RitmoPalette.Lime))) }
+            assertEquals(LiveModes.REST, target.cards.getValue(LIVE_NOTICE).liveMode)
+            assertEquals(0xFF11AC4DL, target.cards.getValue(LIVE_NOTICE).accentArgb)
+            // Without the live card the timer's own is painted, and no other comes up
+            c.endBase(7)
+            runBlocking { IosLiveActivityStyle.follow(flowOf(custom)) }
+            assertEquals(setOf(REST_NOTICE), target.cards.keys)
+            assertEquals(0xFFFF2020L, target.cards.getValue(REST_NOTICE).accentArgb)
+        } finally {
+            IosLiveActivityStyle.accentArgb = 0
+            IosWorkoutLiveActivityBridge.service = before
+        }
     }
 
     @Test fun inASetTheCardShowsTheValueAndSetDone() {

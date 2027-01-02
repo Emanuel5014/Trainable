@@ -11,8 +11,10 @@ import androidx.compose.material3.SliderColors
 import com.emanuel5014.trainable.ui.components.LiquidGlassSlider
 import com.emanuel5014.trainable.ui.components.GlassSegmentedTabs
 import com.emanuel5014.trainable.data.model.GlassPart
+import com.emanuel5014.trainable.ui.glass.CardGlassSource
 import com.emanuel5014.trainable.ui.glass.GlassSource
 import com.emanuel5014.trainable.ui.glass.PlatformGlass
+import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.LayerBackdrop
 
 /** The Liquid Glass of LiquidGlass.kt (Kyant Backdrop) for the shared screens, provided at the root of each app. */
@@ -30,6 +32,12 @@ open class KyantPlatformGlass : PlatformGlass {
     override fun rememberNavBarActionSource(): GlassSource? {
         val backdrop = if (LocalGlassSettings.current.isOn(GlassPart.ActionButtons)) LocalAppGlassBackdrop.current else null
         return remember(backdrop) { backdrop?.let { BackdropGlassSource(it) } }
+    }
+
+    @Composable
+    override fun rememberCardSource(): CardGlassSource? {
+        val backdrop = rememberCardGlassBackdrop() ?: return null
+        return remember(backdrop) { BackdropCardSource(backdrop) }
     }
 
     override val hasSegmentedTabs: Boolean get() = true
@@ -80,4 +88,20 @@ private class BackdropGlassSource(private val backdrop: LayerBackdrop) : GlassSo
     @Composable
     override fun bend(modifier: Modifier, tint: Color, cornerRadius: Dp?): Modifier =
         modifier.actionGlass(backdrop, tint, cornerRadius)
+}
+
+private class BackdropCardSource(private val backdrop: LayerBackdrop) : CardGlassSource {
+    override fun record(modifier: Modifier): Modifier = modifier.actionGlassSource(backdrop)
+
+    @Composable
+    override fun frost(modifier: Modifier, shape: () -> androidx.compose.ui.graphics.Shape, body: Color): Modifier =
+        modifier.cardGlass(backdrop, shape, body)
+}
+
+internal class BackdropFrostSource(private val backdrop: Backdrop, private val toEdges: Boolean = false) : CardGlassSource {
+    override fun record(modifier: Modifier): Modifier = modifier.actionGlassSource(backdrop as? LayerBackdrop)
+
+    @Composable
+    override fun frost(modifier: Modifier, shape: () -> androidx.compose.ui.graphics.Shape, body: Color): Modifier =
+        modifier.plainFrost(backdrop, shape, body, toEdges)
 }

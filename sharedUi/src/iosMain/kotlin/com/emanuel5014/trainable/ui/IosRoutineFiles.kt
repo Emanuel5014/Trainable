@@ -11,7 +11,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -180,13 +180,13 @@ internal fun IosRoutineImportDialogs() {
         )
         IosRoutineImportState.Importing -> AlertDialog(
             onDismissRequest = {},
-            title = { Text(stringResource(Res.string.import_plans_title), color = OnSurface) },
+            title = { com.emanuel5014.trainable.ui.redesign.frostBehind(); Text(stringResource(Res.string.import_plans_title), color = OnSurface) },
             text = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Primary) } },
             confirmButton = {}, containerColor = SurfaceContainerHigh
         )
         is IosRoutineImportState.Finished -> AlertDialog(
             onDismissRequest = { IosRoutineFiles.model.dismiss(request.id) },
-            title = { Text(stringResource(if (state.success) Res.string.import_successful else Res.string.import_failed), color = OnSurface) },
+            title = { com.emanuel5014.trainable.ui.redesign.frostBehind(); Text(stringResource(if (state.success) Res.string.import_successful else Res.string.import_failed), color = OnSurface) },
             confirmButton = { TextButton(onClick = { IosRoutineFiles.model.dismiss(request.id) }) {
                 Text(stringResource(Res.string.ok), color = Primary)
             } }, containerColor = SurfaceContainerHigh

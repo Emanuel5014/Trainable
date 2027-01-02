@@ -6,8 +6,6 @@ import com.emanuel5014.trainable.domain.exercise.ExerciseChartWidgetId
 import com.emanuel5014.trainable.data.ExerciseTranslations
 import com.emanuel5014.trainable.data.local.dao.CategoryVolumeRow
 import com.emanuel5014.trainable.data.local.dao.ConsistencyRow
-import com.emanuel5014.trainable.data.local.dao.PeriodExerciseRow
-import com.emanuel5014.trainable.data.local.dao.PeriodMetrics
 import com.emanuel5014.trainable.data.local.dao.PersonalBestRow
 import com.emanuel5014.trainable.data.local.entity.ExerciseMergeEntity
 import com.emanuel5014.trainable.data.local.entity.WorkoutPlanEntity
@@ -19,6 +17,10 @@ import com.emanuel5014.trainable.platform.formatLocalDecimals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Clock
+import com.emanuel5014.trainable.data.model.ScreenBackground
+import com.emanuel5014.trainable.ui.screens.dashboard.firstDayOfWeek
+import kotlinx.datetime.DayOfWeek
+import kotlinx.coroutines.flow.first
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import com.emanuel5014.trainable.data.repository.WorkoutRepository
 import com.emanuel5014.trainable.domain.exercise.ExerciseMerges
@@ -377,6 +379,24 @@ class AnalyticsState(
         initialValue = AnalyticsUiState()
     )
 
+    /** Every body weight logged, the latest first: the list of the sheet that logs one, whatever the card's period. */
+    val weightLog: StateFlow<List<AnalyticsChartPoint>> = combine(
+        analyticsRepository.getWeightHistory(0L),
+        userPreferencesRepository.weightUnit
+    ) { logs, unit ->
+        logs.map { AnalyticsChartPoint(it.timestamp, WeightUnitConverter.convertDisplay(it.pesoCorporeo, unit), it.id) }
+            .sortedByDescending { it.timestamp }
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** What is drawn behind the page, as on the other sections. */
+    val background: StateFlow<ScreenBackground> = userPreferencesRepository.screenBackground
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), ScreenBackground())
+
+    /** The day a week starts on, for the calendar. */
+    val weekStart: StateFlow<DayOfWeek> = userPreferencesRepository.weekStartDay
+        .map { firstDayOfWeek(it) }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), firstDayOfWeek(0))
+
     fun selectTimeRange(timeRange: AnalyticsTimeRange) {
         selectedTimeRange.value = timeRange
     }
@@ -506,14 +526,6 @@ class AnalyticsState(
         }
     }
 
-    fun removeAllExerciseCharts() {
-        widgetOrder.update { current ->
-            val newList = current.filter { !it.startsWith("exercise_") }
-            saveWidgetOrder(newList)
-            newList
-        }
-    }
-
     fun removeWidget(id: String) {
         widgetOrder.update { current ->
             val newList = current.filter { it != id }
@@ -635,7 +647,7 @@ class AnalyticsState(
                 category = ExerciseTranslations.translateCategory(row.category, languageCode),
                 maxWeightKg = row.maxWeight,
                 reps = row.reps,
-                categoryKey = row.category
+                mediaPath = row.mediaPath
             )
         }
 

@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Only Apple's own encryption is used (HTTPS, CryptoKit, CommonCrypto, Keychain): nothing to document at each upload -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
@@ -45,14 +48,17 @@
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array><string>com.emanuel5014.trainable.autobackup</string></array>
 	<key>UIBackgroundModes</key>
-	<array><string>processing</string><string>workout-processing</string></array>
+	<array><string>processing</string></array>
 	<!-- The same background as the first frame of the animated splash (IosSplash.kt) -->
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
-	<!-- trainable:// links from the home-screen widgets (IosWidgetLinks.kt) -->
+	<!-- Whether the Spotify app is on the phone, before it is opened to link it (SpotifyRemoteService) -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array><string>spotify</string></array>
+	<!-- trainable:// links from the home-screen widgets (IosWidgetLinks.kt), and Spotify coming back (IosSpotify.kt) -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -71,6 +77,8 @@
 	<string>Save the workout images you choose to export to Photos.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos for your routines, sheet scans, and physical checks.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Show and control what the Music app is playing during your workout.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock your physical checks with Face ID.</string>
 	<!-- A HealthKit workout session keeps the app running during the workout (WorkoutKeepAwakeService) -->

@@ -7,6 +7,7 @@ import { t } from '../i18n.js';
 import { h, icon, fill } from '../ui.js';
 import * as f from '../format.js';
 import { titleText } from '../parts.js';
+import { arc, cookie, isRitmo, svg, wavyArc } from '../shapes.js';
 
 let live = null;
 
@@ -24,23 +25,34 @@ export function renderLive(main) {
   live.start();
 }
 
-// The rest / timer ring: a wavy line (as M3 Expressive's wavy progress) over a thin flat track, drawn every frame so
-// the wave keeps travelling and the arc shrinks smoothly instead of a step a second.
-const R = 120, AMP = 3.2, WAVES = 24, STEPS = 360;
+// The rest / timer ring, with the measures of the app's own (RestRing.kt, on a side of 240): in Ritmo the trail of a
+// comet, thin where it starts and thick at its head, with a soft glow that breathes and a thin circle inside that lights
+// up with it; in Material 3 the travelling wave. Drawn every frame, so it creeps instead of jumping once a second.
+const C = 120, R = 100, TOP = -Math.PI / 2, TURN = Math.PI * 2;
+const HEAD = 11, TAIL = 2.5, BREATH = 2, DISC = (84 / 124) * 240 / 2, BREATH_MS = 2800;
+/** Google's wavy ring as the app draws it: 13 crests of [amp] around [mid], over a flat track along their tops. */
+const WAVE = { stroke: 12, track: 102, mid: 97, amp: 5, crests: 13 };
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-function wavyCircle(phase, amp) {
-  let d = '';
-  for (let i = 0; i <= STEPS; i++) {
-    const a = (i / STEPS) * Math.PI * 2 - Math.PI / 2;
-    const r = R + amp * Math.sin(a * WAVES + phase);
-    d += `${i ? 'L' : 'M'}${(140 + r * Math.cos(a)).toFixed(2)} ${(140 + r * Math.sin(a)).toFixed(2)}`;
+/** The arc clockwise from the top, [shown] of the whole circle, as an outline that thins the further it is from its head, down to its least [span] of the circle behind. */
+function cometPath(shown, more = 0, span = 1) {
+  const half = (behind) => (HEAD - (HEAD - TAIL) * (behind / span) + more) / 2;
+  const point = (part, r) => { const a = TOP + part * TURN; return `${(C + r * Math.cos(a)).toFixed(2)} ${(C + r * Math.sin(a)).toFixed(2)}`; };
+  const steps = Math.floor(shown * 120) + 1, outer = [], inner = [];
+  for (let i = 0; i <= steps; i++) {
+    const part = (shown * i) / steps, w = half(shown - part);
+    outer.push(point(part, R + w));
+    inner.unshift(point(part, R - w));
   }
-  return d;
+  const cap = (w, to) => `A${w.toFixed(2)} ${w.toFixed(2)} 0 0 1 ${to}`;
+  return `M${outer.join('L')}${cap(half(0), inner[0])}L${inner.join('L')}${cap(half(shown), outer[0])}Z`;
 }
 
-/** Shapes the background and the "your turn" card morph through, one after the other. */
-const MORPH = ['sunny', '4-leaf-clover', 'soft-burst', '9-sided-cookie', 'flower', 'pentagon', 'very-sunny', 'puffy-diamond'];
+/** 0 to 1 and back every [BREATH_MS], as the app's breath. */
+function breathAt(ts) {
+  const x = Math.abs(((ts / (BREATH_MS / 2)) % 2) - 1);
+  return x * x * (3 - 2 * x);
+}
 
 /** "52,5 kg" in the user's unit, or "" for no weight. */
 const load = (kg) => (kg > 0 ? f.weight(kg) : '');
@@ -95,13 +107,6 @@ class LiveScreen {
       if (this.source && this.source.readyState === EventSource.CLOSED) api('/live').catch(() => {});
     };
     this.tick = setInterval(() => this.update(), 250);
-    // The background shapes and the "your turn" shape change form every few seconds (M3E shapes morph by themselves)
-    this.morphStep = 0;
-    this.morphTimer = setInterval(() => {
-      if (reduceMotion.matches) return;
-      this.morphStep++;
-      this.main.querySelectorAll('m3e-shape[data-morph]').forEach((el, i) => el.setAttribute('name', MORPH[(this.morphStep + i * 3) % MORPH.length]));
-    }, 4000);
     this.onVisible = () => { if (document.visibilityState === 'visible') this.keepAwake(); };
     document.addEventListener('visibilitychange', this.onVisible);
     this.keepAwake();
@@ -111,7 +116,6 @@ class LiveScreen {
     if (this.source) this.source.close();
     this.source = null;
     clearInterval(this.tick);
-    clearInterval(this.morphTimer);
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     document.removeEventListener('visibilitychange', this.onVisible);
@@ -175,7 +179,7 @@ class LiveScreen {
         this.background(),
         this.header(null),
         h('section', { class: 'live-idle' },
-          h('m3e-shape', { class: 'live-idle-icon', name: 'sunny', dataset: { morph: '' }, 'aria-hidden': 'true' }, icon('tv')),
+          h('span', { class: 'live-idle-icon', 'aria-hidden': 'true' }, icon('tv')),
           h('h1', { class: 'live-idle-title', tabindex: '-1' }, t('live.idleTitle')),
           h('p', {}, t('live.idleText')),
         ),
@@ -189,7 +193,7 @@ class LiveScreen {
         this.background(),
         this.header(s),
         h('section', { class: 'live-idle' },
-          h('m3e-shape', { class: 'live-idle-icon', name: '4-leaf-clover', dataset: { morph: '' }, 'aria-hidden': 'true' }, icon('fitness_center')),
+          h('span', { class: 'live-idle-icon', 'aria-hidden': 'true' }, icon('fitness_center')),
           h('h1', { class: 'live-idle-title', tabindex: '-1' }, titleText(s.title)),
           h('p', {}, t('live.waitingText')),
         ),
@@ -226,10 +230,9 @@ class LiveScreen {
     this.update();
   }
 
-  /** Big soft shapes drifting behind the cards, in the theme's colours: the screen looks alive from across the gym. */
+  /** Three soft lights in the theme's colours behind everything: lower while resting, up again when it is time to lift. */
   background() {
-    return h('div', { class: 'live-bg', 'aria-hidden': 'true' },
-      ['sunny', '4-leaf-clover', 'soft-burst'].map((name, i) => h('m3e-shape', { class: 'live-blob b' + i, name, dataset: { morph: '' } })));
+    return h('div', { class: 'live-bg', 'aria-hidden': 'true' }, [0, 1, 2].map((i) => h('i', { class: 'live-light b' + i })));
   }
 
   header(s) {
@@ -291,16 +294,15 @@ class LiveScreen {
     const head = n ? t('live.position', { i: n.exerciseIndex + 1, n: s.exercises.length, s: n.setNumber, m: n.setsInExercise })
       : ex ? t('live.exerciseOf', { i: index + 1, n: s.exercises.length }) : '';
     let big;
-    if (!n) big = h('span', { class: 'live-load' }, t('live.allDone'));
-    else if (n.kind === 'EMOM') big = h('span', { class: 'live-load' }, n.text || setText({ weightKg: n.weightKg, reps: n.reps, repsRange: n.repsLabel }, false));
-    else if (n.text) big = h('span', { class: 'live-load' }, n.text);
+    if (!n) big = h('span', { class: 'live-load long' }, t('live.allDone'));
+    else if (n.kind === 'EMOM') big = h('span', { class: 'live-load long' }, n.text || setText({ weightKg: n.weightKg, reps: n.reps, repsRange: n.repsLabel }, false));
+    else if (n.text) big = h('span', { class: 'live-load' + (n.text.length > 8 ? ' long' : '') }, n.text);
     else if (n.weightKg > 0) big = h('span', { class: 'live-load' }, f.weightValue(n.weightKg), h('span', { class: 'live-unit' }, ' ' + f.weightUnit()), ` × ${n.repsLabel || n.reps}`);
     else big = h('span', { class: 'live-load' }, String(n.repsLabel || n.reps), h('span', { class: 'live-unit' }, ' ' + t('live.reps')));
     const last = lastTimeText(s.lastTime, cardio);
     let working = 0;
     const currentSet = n && ex && n.exerciseIndex === index ? n.setNumber - 1 : -1;
-    return h('section', { class: 'live-card live-exercise ' + this.entering, 'aria-labelledby': 'live-ex-name' },
-      h('m3e-shape', { class: 'live-ex-shape', name: cardio ? 'puffy' : 'very-sunny', 'aria-hidden': 'true' }),
+    return h('section', { class: 'live-exercise ' + this.entering, 'aria-labelledby': 'live-ex-name' },
       h('span', { class: 'live-eyebrow' }, head),
       h('h1', { id: 'live-ex-name', class: 'live-name', tabindex: '-1' }, n ? n.exerciseName : ex ? ex.name : titleText(s.title)),
       big,
@@ -310,16 +312,18 @@ class LiveScreen {
         const badge = set.warmup ? t('exercise.warmupShort') : String(++working);
         const now = k === currentSet && !set.done;
         return h('li', { class: 'live-set' + (set.done ? ' done' : now ? ' now' : '') + (set.warmup ? ' warmup' : '') + (this.popped.has(k) ? ' pop' : ''), style: `--k:${k}` },
-          h('m3e-shape', { class: 'live-badge', name: set.done ? (set.warmup ? '4-sided-cookie' : 'sunny') : now ? 'circle' : 'square', 'aria-hidden': 'true' }, h('span', {}, badge)),
+          h('span', { class: 'live-badge', 'aria-hidden': 'true' }, badge),
           h('span', { class: 'num' }, setText(set, cardio)),
-          h('span', { class: 'live-set-extra' }, now ? t('live.now') : set.done && set.rpe != null ? 'RPE ' + f.num(set.rpe, 1) : ''),
+          set.done && set.rpe != null ? h('span', { class: 'live-set-extra' }, 'RPE ' + f.num(set.rpe, 1)) : null,
+          now ? h('span', { class: 'visually-hidden' }, t('live.now')) : null,
+          h('span', { class: 'live-tick', 'aria-hidden': 'true' }, set.done ? icon('check') : null),
         );
       })) : null,
     );
   }
 
   thenCard(s) {
-    return h('section', { class: 'live-card live-then', 'aria-labelledby': 'live-then' },
+    return h('section', { class: 'live-then', 'aria-labelledby': 'live-then' },
       h('span', { id: 'live-then', class: 'live-eyebrow muted' }, s.thenSuperset ? t('live.thenSuperset') : t('live.then')),
       s.then.length ? h('div', { class: 'live-then-list' + (s.thenSuperset ? ' ss' : '') }, s.then.map((name, i) => h('strong', { style: `--i:${i}` }, name)))
         : h('strong', {}, t('live.lastExercise')),
@@ -334,6 +338,8 @@ class LiveScreen {
     if (this.clockEl) this.clockEl.textContent = f.clock(Math.max(0, (now - s.startedAt) / 1000));
     if (!this.phaseEl) return;
     const phase = this.phase();
+    // The lights are up only when it is the lifter's turn
+    this.main.querySelector('.live-screen').classList.toggle('calm', !['LIFTING', 'EMOM', 'SET_TIMER', 'CARDIO'].includes(phase));
     let key, content, cls = '';
     if (phase === 'REST' || phase === 'WARMUP') {
       const end = phase === 'REST' ? s.restEndsAt : s.warmupEndsAt;
@@ -342,19 +348,20 @@ class LiveScreen {
       const total = Math.max(left, (phase === 'REST' ? s.restTotalSeconds : s.warmupTotalSeconds) || left);
       // The rest fills up as it runs (full = time to lift), as the app's card does
       this.ringFrac = total ? () => Math.min(1, Math.max(0, 1 - (end - this.now()) / (total * 1000))) : () => 1;
-      this.ringTexts(phase, t(phase === 'REST' ? 'live.rest' : 'live.warmup'), f.clock(left), t('live.of', { total: f.clock(total) }), 'amber', left <= 5 && left > 0);
+      this.ringTexts(phase, t(phase === 'REST' ? 'live.rest' : 'live.warmup'), f.clock(left), t('live.of', { total: f.clock(total) }));
       return;
     }
     if (phase === 'SET_TIMER' || phase === 'CARDIO') {
       const run = s.timerSeconds + (s.timerStartedAt ? Math.max(0, Math.floor((now - s.timerStartedAt) / 1000)) : 0);
       const target = s.timerTarget;
       this.ringFrac = () => {
-        if (!target) return 1;
         const ms = s.timerSeconds * 1000 + (s.timerStartedAt ? Math.max(0, this.now() - s.timerStartedAt) : 0);
+        // Without a time to reach the ring goes round once a minute
+        if (!target) return (ms % 60000) / 60000;
         return Math.min(1, ms / (target * 1000));
       };
       this.ringTexts(phase, t(phase === 'CARDIO' ? 'live.cardio' : 'live.setTimer'), f.clock(run),
-        s.timerStartedAt ? (target ? t('live.of', { total: f.clock(target) }) : '') : t('live.paused'), 'primary', false, !s.timerStartedAt);
+        s.timerStartedAt ? (target ? t('live.of', { total: f.clock(target) }) : '') : t('live.paused'), !s.timerStartedAt);
       return;
     }
     this.ringEl = null;
@@ -362,28 +369,30 @@ class LiveScreen {
       key = phase;
       cls = ' done';
       content = [
-        h('div', { class: 'live-burst', 'aria-hidden': 'true' }, ['sunny', 'soft-burst', '4-leaf-clover', 'flower', '9-sided-cookie', 'very-sunny'].map((name, i) => h('m3e-shape', { name, style: `--a:${i * 60}deg` }))),
-        h('m3e-shape', { class: 'live-done-shape', name: 'soft-burst', dataset: { morph: '' }, 'aria-hidden': 'true' }, icon('check')),
+        h('span', { class: 'live-done-shape', 'aria-hidden': 'true' }, icon('check')),
         h('span', { class: 'live-eyebrow' }, t('live.allDone')),
         h('span', { class: 'live-phase-big' }, t('live.allDoneText')),
       ];
     } else {
-      // Lifting: amber, with how long ago the rest ran out
+      // Lifting: the ring full of the theme's colour, with how long ago the rest ran out
       const since = s.restEndsAt && s.restEndsAt <= now && now - s.restEndsAt < 30 * 60000 ? Math.floor((now - s.restEndsAt) / 1000) : null;
       key = phase + (since ?? '') + (s.next ? s.next.setNumber : '');
       cls = ' go';
       const setKey = phase + (s.next ? s.next.setNumber : '');
       const keepShape = this.goShape && this.goKey === setKey;
       if (!keepShape) {
-        this.goShape = h('m3e-shape', { class: 'live-go-shape', name: 'very-sunny', dataset: { morph: '' }, 'aria-hidden': 'true' });
+        this.goShape = h('span', { class: 'live-go-shape', 'aria-hidden': 'true' }, isRitmo() ? null : cookie(200));
         this.goKey = setKey;
       }
-      content = [
+      // Built only when it is drawn: the shape stays the same element, so it keeps turning
+      content = () => h('div', { class: 'live-go' },
         this.goShape,
-        h('span', { class: 'live-eyebrow' }, phase === 'EMOM' ? 'EMOM' : t('live.yourTurn')),
-        h('span', { class: 'live-phase-big' + (keepShape ? '' : ' enter') }, s.next ? t('exercise.setN', { n: s.next.setNumber }) : '—'),
-        since != null ? h('span', { class: 'live-phase-sub' }, t('live.restOverFor', { time: f.clock(since) })) : null,
-      ];
+        h('div', { class: 'live-go-text' },
+          h('span', { class: 'live-eyebrow' }, phase === 'EMOM' ? 'EMOM' : t('live.yourTurn')),
+          h('span', { class: 'live-phase-big' }, s.next ? t('exercise.setN', { n: s.next.setNumber }) : '—'),
+          since != null ? h('span', { class: 'live-phase-sub' }, t('live.restOverFor', { time: f.clock(since) })) : null,
+        ),
+      );
     }
     if (key === this.lastPhase) return;
     // The ring's numbers change every second: only its parts are replaced, so a screen reader is not flooded
@@ -392,71 +401,124 @@ class LiveScreen {
     this.lastPhaseName = phase;
     this.phaseEl.className = 'live-phase' + cls;
     this.phaseEl.setAttribute('aria-live', announce ? 'polite' : 'off');
-    fill(this.phaseEl, content);
+    fill(this.phaseEl, typeof content === 'function' ? content() : content);
   }
 
   /**
    * The ring for a rest, a warm-up or a timer: built once per phase, then only its texts change (a screen reader
-   * hears the phase once, not every second) while the wave is drawn frame by frame.
+   * hears the phase once, not every second) while the ring is drawn frame by frame.
    */
-  ringTexts(phase, label, value, sub, color, ending = false, paused = false) {
+  ringTexts(phase, label, value, sub, paused = false) {
     if (!this.ringEl || this.ringEl.phase !== phase) {
-      const NS = 'http://www.w3.org/2000/svg';
-      const svg = document.createElementNS(NS, 'svg');
-      svg.setAttribute('viewBox', '0 0 280 280');
-      svg.setAttribute('class', 'live-ring-svg');
-      svg.setAttribute('aria-hidden', 'true');
-      const track = document.createElementNS(NS, 'circle');
-      Object.entries({ cx: 140, cy: 140, r: R, fill: 'none', class: 'live-ring-track', 'stroke-width': 6 }).forEach(([k, v]) => track.setAttribute(k, v));
-      const wave = document.createElementNS(NS, 'path');
-      Object.entries({ fill: 'none', class: 'live-ring-fill ' + color, 'stroke-width': 11, 'stroke-linecap': 'round', pathLength: 1 }).forEach(([k, v]) => wave.setAttribute(k, v));
-      svg.append(track, wave);
-      const labelEl = h('span', { class: 'live-eyebrow muted' });
+      // In Ritmo a rest and the cardio have the comet, a warm-up and a timed set a plain line
+      const kind = !isRitmo() ? 'wave' : phase === 'REST' || phase === 'CARDIO' ? 'comet' : 'line';
+      const line = (w, cls, attrs = {}) => svg('path', { fill: 'none', class: cls, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...attrs });
+      const circle = (radius, attrs) => svg('circle', { cx: C, cy: C, r: radius, ...attrs });
+      const parts = {};
+      let ring;
+      if (kind === 'comet') {
+        // The thin circle is brightest by the head: a conic gradient (which SVG lacks) cut to a ring, turned with the arc
+        parts.inner = h('i', { class: 'live-ring-inner', 'aria-hidden': 'true' });
+        parts.glow = line(9, 'live-ring-glow', { filter: 'url(#live-glow)' });
+        parts.lap = svg('path', { class: 'live-ring-lap' });
+        parts.shape = svg('path', { class: 'live-ring-comet' });
+        ring = [
+          svg('defs', {}, svg('filter', { id: 'live-glow', filterUnits: 'userSpaceOnUse', x: -20, y: -20, width: 280, height: 280 }, svg('feGaussianBlur', { stdDeviation: 5 }))),
+          circle(R, { fill: 'none', class: 'live-ring-track', 'stroke-width': 3 }), circle(DISC, { class: 'live-ring-core' }), parts.glow, parts.shape, parts.lap,
+        ];
+      } else if (kind === 'line') {
+        const w = (8 / 132) * 240;
+        parts.radius = C - w / 2;
+        parts.shape = line(w, 'live-ring-fill');
+        ring = [circle(parts.radius, { fill: 'none', class: 'live-ring-flat', 'stroke-width': w }), parts.shape];
+      } else {
+        parts.track = line(WAVE.stroke, 'live-ring-flat');
+        parts.shape = line(WAVE.stroke, 'live-ring-fill');
+        ring = [parts.track, parts.shape];
+      }
+      ring = svg('svg', { viewBox: '0 0 240 240', class: 'live-ring-svg', 'aria-hidden': 'true' }, ...ring);
+      const labelEl = h('span', { class: 'live-eyebrow' });
       const valueEl = h('span', { class: 'live-ring-value num' });
-      const subEl = h('span', { class: 'live-phase-sub muted' });
-      const box = h('div', { class: 'live-ring' }, svg, h('div', { class: 'live-ring-text' }, labelEl, valueEl, subEl));
-      this.ringEl = { phase, wave, labelEl, valueEl, subEl, box, shown: null };
+      const subEl = h('span', { class: 'live-ring-total' });
+      const box = h('div', { class: 'live-ring ' + kind }, ring, parts.inner, h('div', { class: 'live-ring-text' }, valueEl, subEl));
+      this.ringEl = { ...parts, phase, kind, labelEl, valueEl, subEl, box, text: null, paused, lapFrom: null };
       this.lastPhase = null;
       this.lastPhaseName = phase;
       this.phaseEl.className = 'live-phase ring';
       this.phaseEl.setAttribute('aria-live', 'polite');
-      fill(this.phaseEl, box);
+      fill(this.phaseEl, [labelEl, box]);
       this.loop();
     } else {
       this.phaseEl.setAttribute('aria-live', 'off');
     }
     const r = this.ringEl;
     r.labelEl.textContent = label;
-    if (r.valueEl.textContent !== value) {
-      r.valueEl.textContent = value;
-      // In the last seconds of a rest every second lands with a beat
-      if (ending) { r.valueEl.classList.remove('beat'); void r.valueEl.offsetWidth; r.valueEl.classList.add('beat'); }
+    if (r.text !== value) {
+      // What counts is big: in the comet the minutes, and the seconds in the last one. The digits that change roll in
+      const minutes = value.lastIndexOf(':') > 0 && !/^0?0:/.test(value);
+      const split = r.kind === 'comet' ? value.lastIndexOf(':') : -1;
+      const old = (r.text || '').padStart(value.length);
+      fill(r.valueEl, [...value].map((c, i) => h('span', {
+        class: (split < 0 || (minutes ? i < split : i > split) ? '' : 'small ') + (r.text != null && c !== ':' && old[i] !== c ? 'roll' : ''),
+      }, c)));
+      r.valueEl.classList.toggle('long', value.length > 5);
+      r.text = value;
     }
     r.subEl.textContent = sub;
-    r.box.classList.toggle('ending', ending);
     r.box.classList.toggle('paused', paused);
+    // A timer that starts sends its light twice round the ring, one that stops once
+    if (r.paused !== paused) r.lapFrom = reduceMotion.matches ? null : performance.now();
+    r.paused = paused;
   }
 
-  /** Draws the wavy ring every frame while one is on screen: the wave travels, the arc follows the clock. */
+  /** Draws the ring every frame while one is on screen: it follows the clock, and Material's wave travels along it. */
   loop() {
     if (this.frame) return;
-    let shown = null;
+    let shown = null, alive = null, before = null;
     const step = (ts) => {
       this.frame = 0;
       const r = this.ringEl;
-      if (!r || !r.wave.isConnected) return;
-      const target = this.ringFrac ? this.ringFrac() : 0;
-      shown = shown == null ? target : shown + (target - shown) * 0.25;
-      const still = reduceMotion.matches || r.box.classList.contains('paused');
-      const phase = still ? 0 : (ts / 1000) * 2.2;
-      // The wave calms down as the arc runs out, as the M3 wavy indicator does near its ends
-      const amp = still ? AMP * 0.6 : AMP * Math.min(1, shown * 6 + 0.2);
-      r.wave.setAttribute('d', wavyCircle(phase, amp));
-      r.wave.setAttribute('stroke-dasharray', `${Math.max(0, shown).toFixed(4)} 1`);
-      r.wave.style.opacity = shown <= 0.001 ? '0' : '1';
+      if (!r || !r.shape.isConnected) return;
+      const still = reduceMotion.matches;
+      const target = Math.max(0, Math.min(1, this.ringFrac ? this.ringFrac() : 0));
+      const k = before == null ? 1 : 1 - Math.exp(-(ts - before) / 70);
+      before = ts;
+      shown = shown == null ? target : shown + (target - shown) * k;
+      alive = alive == null || still ? (r.paused ? 0 : 1) : alive + ((r.paused ? 0 : 1) - alive) * k * 0.3;
+      const visible = shown > 0.002, sweep = TURN * shown;
+      if (r.kind === 'comet') {
+        const breath = still ? 0 : breathAt(ts) * alive;
+        r.shape.setAttribute('d', visible ? cometPath(Math.min(shown, 0.9995), BREATH * breath) : '');
+        r.glow.setAttribute('d', visible ? arc(R, TOP, sweep, C) : '');
+        r.glow.style.opacity = ((still ? 0.35 : 0.18 + 0.57 * breath) * (0.5 + 0.5 * alive)).toFixed(3);
+        r.inner.style.setProperty('--head', `${(shown * 360).toFixed(2)}deg`);
+        r.inner.style.setProperty('--back', `${((1 - Math.min(0.98, Math.max(0.02, shown))) * 360).toFixed(2)}deg`);
+        r.inner.style.opacity = visible ? breath.toFixed(3) : '0';
+        this.drawLap(r, shown);
+      } else if (r.kind === 'line') {
+        r.shape.setAttribute('d', visible ? arc(r.radius, TOP, sweep, C) : '');
+      } else {
+        // Flat when it is about to start or to end, as Google's
+        const amp = WAVE.amp * Math.min(1, Math.max(0, Math.min(shown, 1 - shown) - 0.01) / 0.03);
+        const radius = WAVE.track + (WAVE.mid - WAVE.track) * (amp / WAVE.amp), gap = visible ? (1.7 * WAVE.stroke) / WAVE.track : 0;
+        this.waveAt = (this.waveAt || 0) + (still || r.paused || !this.waveTs ? 0 : ((ts - this.waveTs) / 1000) * Math.PI);
+        this.waveTs = ts;
+        r.shape.setAttribute('d', visible ? wavyArc(radius, TOP, sweep, C, amp, WAVE.crests, -this.waveAt, false) : '');
+        r.track.setAttribute('d', arc(WAVE.track, TOP + sweep + gap, TURN - sweep - 2 * gap, C));
+      }
       this.frame = requestAnimationFrame(step);
     };
     this.frame = requestAnimationFrame(step);
+  }
+
+  /** The light of a timer that starts or stops: slower and slower round the ring, until it is the head of the arc. */
+  drawLap(r, shown) {
+    const time = r.lapFrom == null ? 1 : (performance.now() - r.lapFrom) / (r.paused ? 900 : 1500);
+    if (time >= 1) { r.lap.setAttribute('d', ''); r.lapFrom = null; return; }
+    const round = 1 - (1 - time) ** 3, tail = 0.42 + (0.06 - 0.42) * round;
+    r.lap.setAttribute('d', cometPath(tail, 0, tail));
+    r.lap.setAttribute('transform', `rotate(${(360 * (shown - tail - (1 - round) * (r.paused ? 1 : 2))).toFixed(2)} ${C} ${C})`);
+    r.lap.style.opacity = Math.min(1, time / 0.08, (1 - time) / 0.3).toFixed(3);
   }
 
   // endregion

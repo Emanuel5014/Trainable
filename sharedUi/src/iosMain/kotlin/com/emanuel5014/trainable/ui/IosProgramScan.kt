@@ -1,15 +1,13 @@
 package com.emanuel5014.trainable.ui
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
+import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.window.DialogProperties
 import com.emanuel5014.trainable.data.ai.ProgramScanPrompt
 import com.emanuel5014.trainable.data.ai.RoutineScanResults
@@ -59,7 +57,6 @@ internal fun IosProgramScanButton(
             currentOneRepMaxKg = currentOneRepMaxKg,
             weightUnit = weightUnit,
             roundingIncrement = roundingIncrement,
-            isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f,
             takePhoto = capture.takePhoto,
             pickPhoto = capture.pickPhotos,
             showError = { failed -> show(failed.failure?.userMessage() ?: failureText) },

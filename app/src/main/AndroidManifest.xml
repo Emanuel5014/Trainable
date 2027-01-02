@@ -56,7 +56,7 @@
             android:label="${appName}"
             android:resizeableActivity="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|density|orientation|fontScale"
-            android:theme="@style/Theme.App.Starting">
+            android:theme="@style/Theme.App.Starting.Dark">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -98,6 +98,23 @@
             android:name=".util.UpdateDownloadService"
             android:foregroundServiceType="dataSync"
             android:exported="false" />
+
+        <!-- What is playing, for the music controls of the workout: Android tells it only to a notification listener. No
+             notification is asked for: every kind of them is filtered out -->
+        <service
+            android:name=".music.MusicListenerService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.notification.default_filter_types"
+                android:value="" />
+            <meta-data
+                android:name="android.service.notification.disabled_filter_types"
+                android:value="conversations|alerting|silent|ongoing" />
+        </service>
 
         <receiver
             android:name=".util.UpdateInstallReceiver"

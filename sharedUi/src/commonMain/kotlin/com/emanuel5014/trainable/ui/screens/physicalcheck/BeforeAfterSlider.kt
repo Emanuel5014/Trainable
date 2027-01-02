@@ -3,8 +3,19 @@ package com.emanuel5014.trainable.ui.screens.physicalcheck
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -21,6 +32,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -87,7 +99,7 @@ fun BeforeAfterSlider(
                     shape = leftClipShape
                 }
         ) {
-            Box(Modifier.align(Alignment.TopStart).padding(top = 16.dp, start = 8.dp)) {
+            Box(Modifier.align(Alignment.TopStart).padding(10.dp)) {
                 beforeLabel()
             }
         }
@@ -100,7 +112,7 @@ fun BeforeAfterSlider(
                     shape = rightClipShape
                 }
         ) {
-            Box(Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = 8.dp)) {
+            Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) {
                 afterLabel()
             }
         }
@@ -125,29 +137,21 @@ fun BeforeAfterSlider(
                     IntOffset(x, y)
                 }
         ) {
-            val cx = size.width / 2
-            val cy = size.height / 2
-            val arrowW = size.width * 0.18f
-            val gap = arrowW * 0.4f
-
             drawCircle(Color.White)
-            drawCircle(Color.Black.copy(alpha = 0.15f), radius = size.width / 2f - 1.dp.toPx())
-
-            val leftArrow = Path().apply {
-                moveTo(cx - gap, cy)
-                lineTo(cx - gap - arrowW, cy - arrowW * 0.5f)
-                lineTo(cx - gap - arrowW, cy + arrowW * 0.5f)
-                close()
-            }
-            drawPath(leftArrow, Color.DarkGray)
-
-            val rightArrow = Path().apply {
-                moveTo(cx + gap, cy)
-                lineTo(cx + gap + arrowW, cy - arrowW * 0.5f)
-                lineTo(cx + gap + arrowW, cy + arrowW * 0.5f)
-                close()
-            }
-            drawPath(rightArrow, Color.DarkGray)
+            drawCircle(Color.Black.copy(alpha = 0.15f), radius = size.width / 2f - 5.dp.toPx())
+            // Two points that look away from the line
+            val wide = 7.dp.toPx()
+            val tall = 5.dp.toPx()
+            val gap = 2.5.dp.toPx()
+            for (side in listOf(-1f, 1f)) drawPath(
+                Path().apply {
+                    moveTo(center.x + side * (gap + wide), center.y)
+                    lineTo(center.x + side * gap, center.y - tall)
+                    lineTo(center.x + side * gap, center.y + tall)
+                    close()
+                },
+                Color.DarkGray
+            )
         }
 
         Box(

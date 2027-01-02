@@ -1,21 +1,19 @@
 package com.emanuel5014.trainable
 
+import androidx.compose.foundation.layout.padding
+import com.emanuel5014.trainable.ui.redesign.barSides
+import com.emanuel5014.trainable.ui.theme.GlassCanBlur
+import com.emanuel5014.trainable.ui.redesign.LocalFrost
+import com.emanuel5014.trainable.data.model.ScreenBackground
+import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
+import com.emanuel5014.trainable.ui.screens.settings.LocalScreenBackground
+import com.emanuel5014.trainable.ui.screens.settings.NewLookNotice
 import com.emanuel5014.trainable.ui.guide.guideCover
 import com.emanuel5014.trainable.ui.guide.LocalGuide
 import com.emanuel5014.trainable.ui.guide.GuideLayer
 import com.emanuel5014.trainable.ui.guide.GuideController
-import android.animation.ArgbEvaluator
-import android.animation.ValueAnimator
-import android.content.res.ColorStateList
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
-import android.os.SystemClock
-import android.view.animation.AccelerateInterpolator
-import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.Toast
-import androidx.core.animation.doOnEnd
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.activity.compose.setContent
@@ -41,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -51,6 +48,7 @@ import com.emanuel5014.trainable.data.model.GlassSettings
 import com.emanuel5014.trainable.data.model.NavBarStyle
 import com.emanuel5014.trainable.ui.theme.LocalAppGlassBackdrop
 import com.emanuel5014.trainable.ui.theme.LocalGlassSettings
+import com.emanuel5014.trainable.ui.redesign.pageBlur
 import com.emanuel5014.trainable.ui.theme.overlayGlassBlur
 import com.emanuel5014.trainable.data.remote.dto.TrainablePlanParser
 import com.emanuel5014.trainable.data.remote.dto.WorkoutPlanExportDto
@@ -74,8 +72,12 @@ import com.emanuel5014.trainable.ui.navigation.WorkoutExecution
 import com.emanuel5014.trainable.ui.navigation.openWorkout
 import com.emanuel5014.trainable.ui.screens.onboarding.OnboardingScreen
 import com.emanuel5014.trainable.ui.theme.GymTrackingTheme
-import com.emanuel5014.trainable.ui.theme.SplashColors
-import com.emanuel5014.trainable.ui.theme.loadSplashColors
+import androidx.compose.runtime.derivedStateOf
+import com.emanuel5014.trainable.ui.splash.SplashExit
+import com.emanuel5014.trainable.ui.splash.SplashLanding
+import com.emanuel5014.trainable.ui.splash.SplashStart
+import com.emanuel5014.trainable.ui.splash.keepSplashTheme
+import com.emanuel5014.trainable.ui.splash.loadSplashStart
 import com.emanuel5014.trainable.util.AppLocaleManager
 import com.emanuel5014.trainable.util.UpdateManager
 import com.emanuel5014.trainable.util.UpdateNotifications
@@ -108,6 +110,8 @@ import com.emanuel5014.trainable.ui.components.LocalShowMessage
 import com.emanuel5014.trainable.ui.components.AndroidRoutineImagePicker
 import com.emanuel5014.trainable.ui.glass.LocalPlatformGlass
 import com.emanuel5014.trainable.ui.theme.AndroidPlatformGlass
+import com.emanuel5014.trainable.music.AndroidMusicControls
+import com.emanuel5014.trainable.ui.music.LocalMusicControls
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
@@ -133,75 +137,14 @@ class MainActivity : FragmentActivity() {
     lateinit var webRestoreCoordinator: com.emanuel5014.trainable.webserver.WebRestoreCoordinator
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The system splash screen is drawn before any of the app runs, so it can only use the system's own
-        // colours. The colours of the app theme are resolved off the main thread meanwhile and the splash screen
-        // takes them on its way out.
+        // The system draws the launch screen before any of the app runs. The colours of the app are read off the main
+        // thread meanwhile: the logo takes them as it flies to its place, and the system from the next launch on
         lifecycleScope.launch(Dispatchers.Default) {
-            splashColors = runCatching { loadSplashColors(applicationContext) }.getOrNull()
+            splashStart = runCatching { loadSplashStart(applicationContext) }.getOrNull()
         }
-        installSplashScreen().setOnExitAnimationListener { splash ->
-            // Let the logo finish its animation (Android 12+), then fade the splash out over the app
-            val iconAnimationLeft = (splash.iconAnimationDurationMillis -
-                (SystemClock.uptimeMillis() - splash.iconAnimationStartMillis)).coerceIn(0L, 700L)
-
-            fun fadeOut() {
-                splash.view.animate()
-                    .alpha(0f)
-                    .scaleX(1.08f)
-                    .scaleY(1.08f)
-                    .setDuration(280L)
-                    .setInterpolator(AccelerateInterpolator())
-                    .withEndAction { splash.remove() }
-                    .start()
-            }
-
-            val colors = splashColors
-            if (colors == null) {
-                splash.view.postDelayed(::fadeOut, iconAnimationLeft)
-            } else {
-                val argb = ArgbEvaluator()
-                val view = splash.view as ViewGroup
-                val icon = splash.iconView
-                val fromBackground = (view.background as? ColorDrawable)?.color ?: getColor(R.color.splash_background)
-
-                // Android 12+ draws the icon on a surface of its own that can't be recoloured, so the logo in the
-                // colour of the theme is laid over it and cross-faded in. The system draws the 288dp icon behind a
-                // 192dp mask, hence the 1.5 around the centre of the icon view. Before Android 12 the icon is an
-                // ImageView and is simply tinted.
-                val themedLogo = if (icon is ImageView) null else ImageView(this).apply {
-                    setImageResource(R.drawable.ic_splash_logo)
-                    imageTintList = ColorStateList.valueOf(colors.logo.toArgb())
-                    scaleType = ImageView.ScaleType.FIT_XY
-                    alpha = 0f
-                    val iconLocation = IntArray(2).also(icon::getLocationInWindow)
-                    val viewLocation = IntArray(2).also(view::getLocationInWindow)
-                    val width = (icon.width * 1.5f).toInt()
-                    val height = (icon.height * 1.5f).toInt()
-                    layoutParams = FrameLayout.LayoutParams(width, height)
-                    translationX = (iconLocation[0] - viewLocation[0]) - (width - icon.width) / 2f
-                    translationY = (iconLocation[1] - viewLocation[1]) - (height - icon.height) / 2f
-                }
-                themedLogo?.let(view::addView)
-
-                ValueAnimator.ofFloat(0f, 1f).apply {
-                    startDelay = iconAnimationLeft
-                    duration = 250L
-                    addUpdateListener {
-                        val fraction = it.animatedFraction
-                        view.setBackgroundColor(argb.evaluate(fraction, fromBackground, colors.background.toArgb()) as Int)
-                        if (themedLogo != null) {
-                            themedLogo.alpha = fraction
-                            icon.alpha = 1f - fraction
-                        } else if (icon is ImageView) {
-                            icon.imageTintList = ColorStateList.valueOf(
-                                argb.evaluate(fraction, getColor(R.color.splash_logo), colors.logo.toArgb()) as Int
-                            )
-                        }
-                    }
-                    doOnEnd { fadeOut() }
-                    start()
-                }
-            }
+        installSplashScreen().setOnExitAnimationListener(SplashExit(this) { splashStart })
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            lifecycleScope.launch { keepSplashTheme(this@MainActivity) }
         }
         super.onCreate(savedInstanceState)
         // A restore asked from the web dashboard just ran: the browser hears how it went
@@ -219,7 +162,7 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         setContent {
             val userLanguage by userPreferencesRepository.userLanguage.collectAsState(initial = "system")
-            val themeSettings by userPreferencesRepository.themeSettings.collectAsState(initial = ThemeSettings())
+            val themeSettings by userPreferencesRepository.themeSettings.collectAsState(initial = ThemeSettings(appStyle = com.emanuel5014.trainable.data.model.AppStyle.Default))
             val themeMode by userPreferencesRepository.themeMode.collectAsState(initial = null)
             val advancedProgramming by userPreferencesRepository.advancedProgrammingEnabled.collectAsState(initial = false)
             val exerciseMediaEnabled by userPreferencesRepository.exerciseMediaEnabled.collectAsState(initial = false)
@@ -297,13 +240,14 @@ class MainActivity : FragmentActivity() {
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
 
+            val screenBackground by userPreferencesRepository.screenBackground.collectAsState(initial = ScreenBackground(ScreenBackgroundStyle.None))
             // Null until read, so the first frame never shows the wrong navbar
             val navBarStyle by userPreferencesRepository.navBarStyle.collectAsState(initial = null)
             val glassSettings by userPreferencesRepository.glassSettings.collectAsState(initial = GlassSettings())
             // The floating bar turns to glass when the user wants glass on the navigation
             val glassNavBar = navBarStyle == NavBarStyle.Floating && glassSettings.isOn(GlassPart.NavBar)
-            // The expressive navbar's action button bends the same copy of the screens
-            val glassNavAction = navBarStyle == NavBarStyle.Expressive && glassSettings.isOn(GlassPart.ActionButtons)
+            // The action button over or beside the navbar bends the same copy of the screens
+            val glassNavAction = glassSettings.isOn(GlassPart.ActionButtons)
             val recordScreens = glassNavBar || glassNavAction
 
             // The newcomer's guide: one for the whole app, alive as long as the activity
@@ -311,17 +255,20 @@ class MainActivity : FragmentActivity() {
                 GuideController(userPreferencesRepository, workoutRepository.guideFacts, lifecycleScope)
             }
 
-            GymTrackingTheme(theme = themeSettings, darkTheme = isDark) {
+            GymTrackingTheme(theme = themeSettings, darkTheme = isDark) { com.emanuel5014.trainable.ui.redesign.WithFold {
               CompositionLocalProvider(
                   LocalGuide provides guide,
+                  LocalScreenBackground provides screenBackground,
                   LocalAdvancedProgramming provides advancedProgramming,
                   LocalRpeSettings provides rpeSettings,
                   LocalExerciseMediaEnabled provides exerciseMediaEnabled,
                   com.emanuel5014.trainable.ui.components.LocalDistanceUnit provides distanceUnit,
                   LocalNavBarStyle provides (navBarStyle ?: NavBarStyle.Floating),
                   LocalGlassSettings provides glassSettings,
+                  LocalFrost provides (glassSettings.frost && GlassCanBlur),
                   LocalPlatformGlass provides AndroidPlatformGlass,
                   LocalHapticsSetting provides userPreferencesRepository.hapticEnabled,
+                  LocalMusicControls provides LocalContext.current.let { context -> remember(context) { AndroidMusicControls(context) } },
                   LocalPlanImage provides AndroidPlanImage,
                   LocalPrescriptionText provides LocalContext.current.let { remember(it) { AndroidPrescriptionText(it) } },
                   LocalExercisePlatformUi provides AndroidExercisePlatformUi,
@@ -382,7 +329,7 @@ class MainActivity : FragmentActivity() {
                     return@CompositionLocalProvider
                 }
 
-                val pagerState = rememberPagerState(pageCount = { 4 })
+                val pagerState = rememberPagerState(pageCount = { com.emanuel5014.trainable.ui.components.NavBarPage.Count })
 
                 val hazeState = rememberHazeState()
                 // What the Liquid Glass bar bends: the screens over the window background
@@ -392,10 +339,13 @@ class MainActivity : FragmentActivity() {
                     drawContent()
                 }
 
+                // What opens by itself at the start waits for the launch screen's logo to be in its place
+                val launching by remember { derivedStateOf { SplashLanding.busy } }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .overlayGlassBlur()
+                        .pageBlur()
                         .background(MaterialTheme.colorScheme.background)
                 ) {
                     if (resolvedOnboardingState == true) {
@@ -412,11 +362,27 @@ class MainActivity : FragmentActivity() {
                         val showBottomBar = (currentDestination?.hasRoute(MainTabs::class) == true || 
                             currentDestination?.route?.startsWith("MainTabs") == true) && 
                             currentDestination.hasRoute(WorkoutExecution::class) == false &&
-                            BottomBarManager.isVisibleOverride
+                            BottomBarManager.isVisibleOverride && !BottomBarManager.nativeViewShown
 
                         AnimatedVisibility(
                             visible = showBottomBar,
-                            modifier = Modifier.align(Alignment.BottomCenter).guideCover("navbar"),
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+                        ) {
+                            CompositionLocalProvider(LocalAppGlassBackdrop provides (if (glassNavAction) glassBackdrop else null)) {
+                                if (navBarStyle == NavBarStyle.Expressive) {
+                                    com.emanuel5014.trainable.ui.components.LivePillOverBar(pagerState = pagerState, hazeState = hazeState)
+                                } else {
+                                    com.emanuel5014.trainable.ui.components.FloatingNavActions(pagerState = pagerState, hazeState = hazeState)
+                                }
+                            }
+                        }
+                        AnimatedVisibility(
+                            visible = showBottomBar,
+                            // The others see to it themselves: the classic bar goes from side to side, the expressive one has a menu over the page
+                            modifier = Modifier.align(Alignment.BottomCenter).guideCover("navbar")
+                                .then(if (navBarStyle == NavBarStyle.Floating) Modifier.padding(barSides()) else Modifier),
                             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
                         ) {
@@ -442,7 +408,8 @@ class MainActivity : FragmentActivity() {
                                 ) {
                                     BottomNavBarExpressive(
                                         navController = navController,
-                                        pagerState = pagerState
+                                        pagerState = pagerState,
+                                        hazeState = hazeState
                                     )
                                 }
                                 else -> BottomNavBar(
@@ -455,9 +422,13 @@ class MainActivity : FragmentActivity() {
                         // Over the screens and the bar, under sheets and dialogs
                         GuideLayer(
                             guide = guide,
-                            pagerState = pagerState,
-                            onOpenSettings = { navController.navigate(com.emanuel5014.trainable.ui.navigation.Settings) }
+                            pagerState = pagerState
                         )
+
+                        // Over the Dashboard only, and one window at a time
+                        if (showBottomBar && !launching && !updateUi.dialogOpen && plansToImport == null) NewLookNotice(userPreferencesRepository) {
+                            navController.navigate(com.emanuel5014.trainable.ui.navigation.PersonalizationSettings)
+                        }
                     } else {
                         OnboardingScreen(
                             onFinished = {
@@ -466,7 +437,7 @@ class MainActivity : FragmentActivity() {
                         )
                     }
 
-                    if (updateUi.dialogOpen) {
+                    if (updateUi.dialogOpen && !launching) {
                         UpdateSheet(
                             phase = updateUi.phase,
                             notes = updateNotes?.takeIf { it.first == updateUi.release?.tagName }?.second,
@@ -518,14 +489,14 @@ class MainActivity : FragmentActivity() {
                     }
                 }
               }
-            }
+            } }
         }
     }
 
     private companion object {
-        /** Colours of the app theme for the splash screen; null until resolved (or if that failed). */
+        /** What the launch screen takes from the settings; null until read (or if that failed). */
         @Volatile
-        var splashColors: SplashColors? = null
+        var splashStart: SplashStart? = null
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

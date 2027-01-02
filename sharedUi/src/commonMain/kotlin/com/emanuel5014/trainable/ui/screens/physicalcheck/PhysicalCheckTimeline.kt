@@ -3,11 +3,14 @@ package com.emanuel5014.trainable.ui.screens.physicalcheck
 import com.emanuel5014.trainable.data.local.entity.PhysicalCheckEntity
 import com.emanuel5014.trainable.platform.formatLocalDecimals
 import com.emanuel5014.trainable.util.WeightUnitConverter
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.math.abs
 import kotlin.math.round
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /** The photo files of a check, in the order they were added (the entity keeps them comma separated). */
 fun PhysicalCheckEntity.photoFilenames(): List<String> =

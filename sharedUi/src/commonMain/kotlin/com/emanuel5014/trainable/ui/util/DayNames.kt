@@ -19,3 +19,6 @@ expect fun shortMonthName(month: Int): String
  * ("Lunedì 2 novembre 2026", "Montag, 2. November 2026").
  */
 expect fun fullDate(timestampMillis: Long): String
+
+/** The time of [timestampMillis] in the device time zone, as the language writes it ("18:32", "6:32 PM"). */
+expect fun clockTime(timestampMillis: Long): String

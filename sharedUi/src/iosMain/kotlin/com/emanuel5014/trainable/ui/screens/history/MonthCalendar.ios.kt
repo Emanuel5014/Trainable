@@ -42,4 +42,14 @@ actual object MonthCalendar {
     actual fun shortMonthNames(): List<String> = NSDateFormatter()
         .apply { locale = com.emanuel5014.trainable.platform.IosAppLocale.formattingLocale() }
         .shortMonthSymbols.map { it as String }
+
+    private fun formatter() = NSDateFormatter().apply { locale = com.emanuel5014.trainable.platform.IosAppLocale.formattingLocale() }
+
+    actual fun monthNames(): List<String> = formatter().monthSymbols.map { it as String }
+
+    // Foundation starts the week on Sunday: moved to the end for the ISO order
+    actual fun weekdayNames(): List<String> = formatter().weekdaySymbols.map { it as String }.let { it.drop(1) + it.take(1) }
+
+    actual fun narrowWeekdayNames(): List<String> =
+        formatter().veryShortStandaloneWeekdaySymbols.map { it as String }.let { it.drop(1) + it.take(1) }
 }

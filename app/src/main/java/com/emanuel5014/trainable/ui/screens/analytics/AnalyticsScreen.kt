@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.map
 @Composable
 fun AnalyticsScreen(
     onNavigateToOneRepMaxes: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     viewModel: AnalyticsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -24,6 +25,7 @@ fun AnalyticsScreen(
     AnalyticsContent(
         state = viewModel.state,
         hapticEnabled = hapticEnabled,
+        onOpenSettings = onOpenSettings,
         oneRepMaxesEntry = { modifier -> OneRepMaxesEntryCard(onClick = onNavigateToOneRepMaxes, modifier = modifier) }
     )
 }

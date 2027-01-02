@@ -108,6 +108,9 @@ final class TimerLiveActivityCoordinator {
 
     func set(kind: String, state: State) {
         guard kinds.contains(kind), state.startedAt < state.endsAt else { return }
+        var state = state
+        // No colour: the app has not read its theme yet (it was just started again). The card keeps the one it has
+        if state.accentARGB == 0 { state.accentARGB = (desired[kind] ?? desired[liveKind])?.accentARGB ?? 0 }
         // Kotlin folds the timers into the live card while the workout is in memory. After iOS closed the app a
         // button only brings the process back, not the workout: the timer's change then goes into the live card
         // that shows it, instead of being lost or drawn as a second card.
@@ -337,6 +340,7 @@ private extension TrainableTimerAttributes.ContentState {
         finishedActionKeys = timer.finishedActionKeys; finishedActionLabels = timer.finishedActionLabels
         openAppText = timer.openAppText; needsApp = timer.needsApp
         nextSetToken = timer.nextSetToken; finished = timer.finished
+        if timer.accentARGB != 0 { accentARGB = timer.accentARGB }
         timerInstanceID = timer.instanceID
     }
 

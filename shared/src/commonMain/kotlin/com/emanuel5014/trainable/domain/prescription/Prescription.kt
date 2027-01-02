@@ -67,6 +67,26 @@ data class PrescriptionBlock(
             RepMode.AMRAP -> sets.coerceAtLeast(1)
             RepMode.TOTAL -> 1
         }
+
+    /** The reps of each set, also when one number stands for them all; a block without any starts from [DEFAULT_REPS]. */
+    val repsPerSet: List<Int>
+        get() = repsList.ifEmpty { listOf(DEFAULT_REPS) }.let { own -> List(effectiveSets) { own.getOrElse(it) { own.last() } } }
+
+    /** The same reps in every set: those of the first one. */
+    fun withSameReps(): PrescriptionBlock =
+        copy(sets = effectiveSets, reps = repsPerSet.first().toString(), repMode = RepMode.FIXED, totalReps = null)
+
+    /** A number of its own for each set. */
+    fun withRepsPerSet(list: List<Int> = repsPerSet): PrescriptionBlock =
+        copy(sets = list.size, reps = list.joinToString("-"), repMode = RepMode.FIXED, totalReps = null)
+
+    /** [count] sets; when each has its own reps a new one starts from those of the last. */
+    fun withSets(count: Int, perSet: Boolean): PrescriptionBlock =
+        if (perSet) withRepsPerSet(repsPerSet.let { own -> List(count) { own.getOrElse(it) { own.last() } } }) else copy(sets = count)
+
+    companion object {
+        const val DEFAULT_REPS = 5
+    }
 }
 
 /** One concrete set produced by expanding a block. */

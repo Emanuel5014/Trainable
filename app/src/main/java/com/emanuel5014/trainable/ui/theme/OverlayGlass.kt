@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.theme
 
+import com.emanuel5014.trainable.ui.redesign.LocalFrost
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -36,14 +37,16 @@ private object OverlayBlurSignal {
 
 /**
  * Put inside a sheet or dialog that should open without the blur behind it. The count is given back a moment
- * after the window is gone, once the app has its focus again, so the blur does not flash as the sheet closes.
+ * after the window is gone, once the app has its focus again, so the blur does not flash as the sheet closes. Without
+ * [lingers] it is given back at once: the sheet was only not ready yet.
  */
 @Composable
-fun NoOverlayBlur() {
+fun NoOverlayBlur(lingers: Boolean = true) {
     DisposableEffect(Unit) {
         OverlayBlurSignal.suppressed++
         onDispose {
-            Handler(Looper.getMainLooper()).postDelayed({ OverlayBlurSignal.suppressed-- }, 300)
+            if (lingers) Handler(Looper.getMainLooper()).postDelayed({ OverlayBlurSignal.suppressed-- }, 300)
+            else OverlayBlurSignal.suppressed--
         }
     }
 }
@@ -61,7 +64,8 @@ fun NoOverlayBlur() {
 fun Modifier.overlayGlassBlur(): Modifier {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return this
     val glass = LocalGlassSettings.current
-    val on = glass.isOn(GlassPart.Overlays)
+    // With the frost on the windows say themselves that they are there (Frost.kt)
+    val on = glass.isOn(GlassPart.Overlays) && !LocalFrost.current
     val view = LocalView.current
     val radiusPx = with(LocalDensity.current) { lerp(16f, 40f, glass.intensity).dp.toPx() * glass.blurScale }
     var overlayOpen by remember { mutableStateOf(false) }
@@ -69,9 +73,9 @@ fun Modifier.overlayGlassBlur(): Modifier {
     val amount = remember { Animatable(0f) }
 
     LaunchedEffect(amount) {
-        // In along with the sheet, out almost at once
+        // In along with the sheet; out almost at once, or with the sheet that says it is closing
         snapshotFlow { overlayOpen && OverlayBlurSignal.suppressed == 0 }
-            .collect { open -> amount.animateTo(if (open) 1f else 0f, tween(if (open) 200 else 60)) }
+            .collect { open -> amount.animateTo(if (open) 1f else 0f, tween(if (open || overlayOpen) 200 else 60)) }
     }
     DisposableEffect(view, on) {
         if (!on) {

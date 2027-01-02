@@ -14,11 +14,8 @@
     <string name="confirm">Confirmer</string>
     <string name="finish">Terminer</string>
     <string name="continue_text">Continuer</string>
-    <string name="reset">Réinitialiser</string>
     <string name="retry">Réessayer</string>
     <string name="dismiss">Ignorer</string>
-    <string name="yes">OUI</string>
-    <string name="no">NON</string>
     <string name="selected">Sélectionné</string>
     <string name="total">Total</string>
     <string name="share">Partager</string>
@@ -81,8 +78,6 @@
     <string name="end_date">DATE D\'EXPIRATION :</string>
     <string name="expires">Expire le :</string>
     <string name="expiration_date">Date d\'Expiration</string>
-    <string name="swipe_actions">Actions Swipe</string>
-    <string name="swipe_actions_desc">Active le balayage pour modifier/archiver/supprimer des éléments et naviguer entre les exercices</string>
     <string name="edit_category">Modifier Catégorie</string>
 
     <!-- Exercises -->
@@ -119,13 +114,8 @@
     <string name="warmup_timer_finished">Échauffement terminé !</string>
     <string name="warmup_timer_description">Réglez un minuteur pour l\'échauffement, les étirements ou autre</string>
     <string name="warmup_timer_notifications_desc">Afficher le minuteur d\'échauffement dans les notifications</string>
-    <string name="auto_stop_cardio_at_target">Arrêt auto du cardio à l\'objectif</string>
-    <string name="auto_stop_cardio_at_target_desc">Mettre le minuteur en pause automatiquement à l\'objectif de temps</string>
-    <string name="auto_stop_time_weight_at_target">Arrêt auto des séries chronométrées à l\'objectif</string>
-    <string name="auto_stop_time_weight_at_target_desc">Mettre le minuteur en pause automatiquement à l\'objectif de la série</string>
     <string name="exercise_media_too_large">Ce fichier est trop volumineux. Choisis-en un de moins de %1$d Mo.</string>
     <string name="exercise_media_unsupported">Impossible d\'ouvrir ce fichier. Choisis une image ou un GIF.</string>
-    <string name="workout_settings">Entraînement</string>
     <string name="add_duration">Ajouter une durée</string>
 
     <!-- Workout Session -->
@@ -173,11 +163,7 @@
 
     <!-- Settings -->
     <string name="personalization">PERSONNALISATION</string>
-    <string name="data_backup">DONNÉES &amp; SAUVEGARDE</string>
     <string name="account">Compte</string>
-    <string name="weekly_goal">OBJECTIF HEBDOMADAIRE</string>
-    <string name="tactile_feedback">Retour Haptique</string>
-    <string name="tactile_feedback_desc">Vibration lors des interactions</string>
     <string name="vibration_on_interactions">Vibration lors des interactions</string>
     <string name="dynamic_color">Couleur Dynamique</string>
     <string name="dynamic_color_desc">Utilise les couleurs Material You du fond d\'écran</string>
@@ -185,21 +171,13 @@
     <string name="app_palette_desc">Choisis une palette de couleurs personnalisée</string>
     <string name="theme_mode">Thème</string>
     <string name="theme_mode_system">Par défaut</string>
-    <string name="theme_mode_light">Clair</string>
-    <string name="theme_mode_dark">Sombre</string>
     <string name="theme_mode_light_short">C</string>
     <string name="theme_mode_dark_short">S</string>
 
     <!-- Personalization - Palettes & Styles -->
     <string name="notifications">NOTIFICATIONS</string>
-    <string name="timer_notifications">Notifications du Minuteur</string>
     <string name="timer_notifications_desc">Afficher le minuteur de repos et les rounds EMOM dans les notifications</string>
-    <string name="lockscreen_vibration">Vibration sur l\'écran de verrouillage</string>
-    <string name="vibration_default">Par défaut</string>
-    <string name="vibration_seconds">%d secondes</string>
     <string name="gym_membership_notifications">Alertes d\'Abonnement</string>
-    <string name="gym_membership_notifications_desc">Notifier avant l\'expiration de l\'abonnement</string>
-    <string name="notify_days_before">Délai</string>
     <string name="gym_membership_expiring">Abonnement qui Expire</string>
     <string name="gym_membership_expiring_desc">Ton abonnement à la salle expirera dans %d jours. N\'oublie pas de le renouveler !</string>
     <string name="web_server_notification_channel_name">Serveur Web</string>
@@ -214,9 +192,9 @@
     <string name="web_server_inactive">Serveur inactif</string>
     <string name="web_server_open_browser">Ouvrir dans le navigateur :</string>
     <string name="web_server_instructions">Connecte ton PC au même réseau Wi-Fi et ouvre l\'adresse ci-dessus.</string>
-    <string name="web_pin_title">CODE POUR LE NAVIGATEUR</string>
+    <string name="web_pin_title">Code pour le navigateur</string>
     <string name="web_pin_changes_in">Saisis-le dans le navigateur · change dans %1$s</string>
-    <string name="web_browsers_title">NAVIGATEURS CONNECTÉS</string>
+    <string name="web_browsers_title">Navigateurs connectés</string>
     <string name="web_browsers_empty">Aucun navigateur pour l\'instant. Ouvre l\'adresse sur ton ordinateur et saisis le code.</string>
     <string name="web_last_seen">Dernière utilisation %1$s</string>
     <string name="web_last_seen_now">Utilisé à l\'instant</string>
@@ -238,99 +216,31 @@
     <string name="web_restore_confirm">Restaurer</string>
     <string name="web_http_note">La connexion n\'est pas chiffrée : utilise le tableau de bord uniquement sur des réseaux Wi-Fi de confiance.</string>
     <string name="web_paired_toast">%1$s est maintenant connecté au tableau de bord web</string>
-    <string name="language">Langue</string>
-    <string name="language_system_default">Par Défaut du Système</string>
     <string name="current_language">Actuelle : %s</string>
-    <string name="language_english">English</string>
-    <string name="language_italian">Italiano</string>
-    <string name="language_spanish">Español</string>
-    <string name="language_french">Français</string>
-    <string name="language_german">Deutsch</string>
-    <string name="language_portuguese">Português</string>
-    <string name="language_turkish">Türkçe</string>
 
     <!-- Backup & Data -->
-    <string name="auto_backup">Sauvegarde Automatique</string>
-    <string name="auto_backup_setup">Configurer la Sauvegarde</string>
-    <string name="backup_enabled">Tous les %d jour(s)</string>
-    <string name="backup_disabled">Désactivée</string>
     <string name="backup_settings">Paramètres de Sauvegarde</string>
-    <string name="storage_location">Emplacement</string>
     <string name="custom_folder">Dossier personnalisé</string>
-    <string name="choose_folder">Choisir un dossier</string>
     <string name="folder_selected">Dossier sélectionné</string>
-    <string name="folder_required_desc">La sélection d\'un dossier est requise pour activer les sauvegardes automatiques.</string>
-    <string name="configure_backup">Configure les paramètres de sauvegarde automatique</string>
-    <string name="frequency">Fréquence</string>
-    <string name="keep_last">Garder les derniers</string>
-    <string name="backup_s">%d sauvegarde(s)</string>
-    <string name="day_s">%d jour(s)</string>
-    <string name="export_database">EXPORTER LA BASE DE DONNÉES</string>
-    <string name="export_csv">EXPORTER CSV</string>
-    <string name="import_database">IMPORTER LA BASE DE DONNÉES</string>
     <string name="export_failed">Échec de l\'exportation</string>
     <string name="import_successful">Importation réussie</string>
     <string name="import_failed">Échec de l\'importation</string>
-    <string name="importing_database">Importation en cours...</string>
     <string name="exporting_csv">Exportation CSV...</string>
     <string name="export_ready">Exportation prête</string>
     <string name="csv_exported_successfully">CSV exporté avec succès !</string>
     <string name="error_writing_file">Erreur lors de l\'écriture du fichier : %s</string>
     <string name="database_imported">Base de données importée. Redémarrage de l\'app...</string>
-    <string name="include_images">Inclure les Images ?</string>
-    <string name="include_images_description">Souhaites-tu inclure les photos des routines et les images des exercices dans ta sauvegarde ? Cela augmentera la taille du fichier.</string>
     <string name="preparing_share">Préparation de ta carte d\'entraînement...</string>
-    <string name="edit_backup">MODIFIER</string>
 
     <!-- Nextcloud Backup -->
-    <string name="nextcloud_title">Sauvegarde Cloud Nextcloud</string>
-    <string name="nextcloud_backup_desc">Sauvegarde et restaure tes données sur ton serveur privé Nextcloud.</string>
     <string name="nextcloud_configured_as">Connecté en tant que %1$s sur %2$s</string>
-    <string name="nextcloud_not_configured">Non configuré</string>
     <string name="nextcloud_configure">Configurer Nextcloud</string>
-    <string name="nextcloud_setup_title">Configuration Nextcloud</string>
-    <string name="nextcloud_server_url">URL du serveur</string>
-    <string name="nextcloud_server_url_hint">https://cloud.example.com</string>
-    <string name="nextcloud_username">Nom d\'utilisateur</string>
-    <string name="nextcloud_password_token">Mot de passe d\'application / Mot de passe</string>
-    <string name="nextcloud_password_hint">Entre le mot de passe d\'application</string>
-    <string name="nextcloud_remote_folder">Dossier distant</string>
-    <string name="nextcloud_remote_folder_hint">ex. Trainable/Backups</string>
-    <string name="nextcloud_app_password_notice">Conseil : Pour plus de sécurité, utilise un mot de passe d\'application généré dans Paramètres Nextcloud &gt; Sécurité &gt; Appareils et sessions.</string>
-    <string name="nextcloud_test_connection">Tester la connexion</string>
-    <string name="nextcloud_testing_connection">Vérification de la connexion en cours...</string>
-    <string name="nextcloud_connection_successful">Connexion réussie !</string>
-    <string name="nextcloud_connection_failed">Échec de la connexion : %s</string>
-    <string name="nextcloud_backup_now">Sauvegarder vers Nextcloud</string>
-    <string name="nextcloud_restore">Restaurer depuis Nextcloud</string>
-    <string name="nextcloud_disconnect">Déconnecter</string>
-    <string name="nextcloud_disconnect_confirm">Es-tu sûr de vouloir déconnecter Nextcloud ? Les sauvegardes présentes sur le serveur ne seront pas supprimées.</string>
-    <string name="nextcloud_auto_backup">Auto-sauvegarde Nextcloud</string>
-    <string name="nextcloud_auto_backup_desc">Envoie automatiquement les sauvegardes planifiées vers ton Nextcloud</string>
-    <string name="nextcloud_auto_backup_setup">Configuration de l\'auto-sauvegarde Nextcloud</string>
-    <string name="nextcloud_auto_backup_summary">Tous les %1$d jours • Dernières %2$d • %3$s</string>
-    <string name="restore_action">Restaurer</string>
-    <string name="backup_type_auto">Auto</string>
-    <string name="backup_type_manual">Manuelle</string>
-    <string name="with_images">Avec images</string>
-    <string name="without_images">Sans images</string>
-    <string name="nextcloud_wifi_only">Wi-Fi uniquement</string>
-    <string name="nextcloud_wifi_only_desc">Envoyer les sauvegardes vers Nextcloud uniquement en connexion Wi-Fi</string>
-    <string name="nextcloud_backups_list_title">Sauvegardes sur Nextcloud</string>
-    <string name="nextcloud_restore_picker_desc">Sélectionne une sauvegarde à restaurer</string>
-    <string name="nextcloud_loading_backups">Chargement des sauvegardes depuis Nextcloud...</string>
-    <string name="nextcloud_no_backups_found">Aucune sauvegarde trouvée dans le dossier distant</string>
-    <string name="nextcloud_restore_confirm_title">Restaurer la base de données ?</string>
-    <string name="nextcloud_restore_confirm_desc">Restaurer cette sauvegarde écrasera toutes les données actuelles de l\'app et redémarrera Trainable. Continuer ?</string>
     <string name="nextcloud_restoring">Restauration depuis Nextcloud en cours...</string>
     <string name="nextcloud_backup_success">Sauvegarde envoyée vers Nextcloud avec succès !</string>
     <string name="nextcloud_backup_failed">Échec de la sauvegarde Nextcloud : %s</string>
     <string name="nextcloud_uploading">Envoi de la sauvegarde vers Nextcloud...</string>
 
     <!-- Reset -->
-    <string name="reset_app_button">RÉINITIALISER L\'APP</string>
-    <string name="reset_app_dialog">Réinitialiser l\'App ?</string>
-    <string name="reset_app_message">Cela supprimera toutes tes données, y compris les entraînements, routines et paramètres. Cette action est irréversible.</string>
     <string name="restarting_app">Redémarrage de l\'app...</string>
     <string name="reset_complete">Réinitialisation terminée. Redémarrage...</string>
     <string name="reset_failed">Échec de la réinitialisation : %s</string>
@@ -436,17 +346,7 @@
     <string name="update_open_release">Ouvrir sur GitHub</string>
     <string name="update_error_other_source">Cette copie de Trainable est signée avec une clé différente de celle des versions GitHub (par exemple elle vient d\'une autre boutique ou d\'une compilation personnelle), Android ne peut donc pas la mettre à jour d\'ici. Pour passer à la version GitHub : sauvegardez vos données, désinstallez l\'app, installez l\'APK depuis la page de la version et restaurez la sauvegarde.</string>
     <string name="update_error_wrong_app">Le fichier de cette version n\'est pas cette app, il n\'a donc pas été installé. Signalez-le sur GitHub.</string>
-    <string name="update_sheet_title">Trainable %s</string>
-    <string name="update_beta_chip">Bêta</string>
-    <string name="update_section_new">Nouveautés</string>
-    <string name="update_section_improved">Améliorations</string>
     <string name="update_download_size">Mettre à jour · %s</string>
-    <string name="update_show_details">Voir les détails</string>
-    <plurals name="update_fixes_count">
-        <item quantity="one">%d correction</item>
-        <item quantity="other">%d corrections</item>
-        <item quantity="many">%d corrections</item>
-    </plurals>
 
     <!-- Camera & Photos -->
     <string name="camera">Appareil photo</string>
@@ -526,23 +426,13 @@
 
     <!-- AI Scan -->
     <string name="ai_device_unsupported">Cet appareil ne répond pas aux exigences de RAM pour l\'IA embarquée</string>
-    <string name="ai_model_variant">Modèle</string>
-    <string name="ai_model_requirements">Téléchargement %1$s · nécessite %2$d Go de RAM</string>
-    <string name="ai_model_download">Télécharger %1$s</string>
-    <string name="ai_model_download_retry">Réessayer le téléchargement</string>
-    <string name="ai_model_downloading">Téléchargement du modèle… %1$d%%</string>
-    <string name="ai_model_ready">Modèle prêt</string>
     <string name="ai_model_import">Importer un modèle que vous avez déjà</string>
     <string name="ai_model_import_note">Choisissez un fichier Gemma 4 E2B ou E4B .litertlm. Il est copié dans l\'app et occupe donc de nouveau sa taille jusqu\'à ce que vous supprimiez l\'original.</string>
-    <string name="ai_model_importing">Importation du modèle… %1$d%%</string>
     <string name="ai_import_error_format">Ce n\'est pas un fichier de modèle LiteRT-LM (.litertlm).</string>
     <string name="ai_import_error_unsupported">Ce fichier n\'est ni Gemma 4 E2B ni E4B, les modèles pris en charge par Trainable. Les versions pour GPU, web ou une puce précise ne fonctionnent pas.</string>
     <string name="ai_import_error_space">Espace libre insuffisant : il faut environ %1$s.</string>
     <string name="ai_import_error_read">Impossible de lire ou de copier le fichier. Réessayez.</string>
     <string name="ai_import_error_busy">Ce modèle est déjà en cours de téléchargement ou d\'importation.</string>
-    <string name="ai_model_delete">Supprimer</string>
-    <string name="ai_model_delete_confirm_title">Supprimer le modèle ?</string>
-    <string name="ai_model_delete_confirm_desc">Le modèle IA sera supprimé de votre appareil. Vous pourrez le télécharger à nouveau plus tard.</string>
     <string name="ai_scan_source_title">Scanner la fiche d\'entraînement</string>
     <string name="ai_scanning">Analyse de la fiche…</string>
     <string name="ai_scan_no_exercises">Aucun exercice détecté sur la photo</string>
@@ -573,7 +463,6 @@
     <string name="ai_analytics_backend">Backend</string>
     <string name="ai_analytics_cores">Cœurs</string>
     <string name="ai_analytics_cpu">Utilisation CPU</string>
-    <string name="ai_disclaimer_beta">Les fonctionnalités IA sont en version BETA et peuvent faire des erreurs. Vérifiez toujours les exercices et informations extraits.</string>
     <string name="ai_download_channel_name">Téléchargements de modèles IA</string>
     <string name="ai_download_channel_desc">Affiche la progression du téléchargement des modèles IA en arrière-plan</string>
     <string name="ai_download_notification_title">Téléchargement du modèle IA</string>
@@ -698,8 +587,6 @@
     <string name="ai_program_import">Importer</string>
     <string name="edit_prescription">Modifier la prescription</string>
     <string name="add_prescription">Ajouter une prescription</string>
-    <string name="advanced_programming">Programmation avancée</string>
-    <string name="advanced_programming_desc" formatted="false">Séries en %1RM, techniques comme arrêts et chaînes, programmes hebdomadaires, 1RM et RPE cibles</string>
     <string name="ai_program_review_summary">%1$d semaines · %2$d blocs</string>
     <string name="ai_program_found_max">1RM trouvé sur la page</string>
     <string name="ai_program_save_max_short">Enregistrer</string>
@@ -741,17 +628,12 @@
     <string name="program_edit_block_removed">− Bloc %1$d : %2$s</string>
 
     <!-- Import workout history from a CSV file -->
-    <string name="import_csv">IMPORTER CSV</string>
     <string name="import_history_template_saved">Fichier d\'exemple enregistré</string>
     <string name="import_history_template_error">Impossible d\'enregistrer le fichier : %1$s</string>
     <string name="import_history_template_note_warmup">échauffement</string>
     <string name="import_history_template_note_easy">allure facile</string>
 
     <!-- Workout journal -->
-    <plurals name="journal_tag_uses">
-        <item quantity="one">Utilisé dans %1$d entraînement</item>
-        <item quantity="other">Utilisé dans %1$d entraînements</item>
-    </plurals>
 
     <!-- RPE: a switch, three scales and the five levels of the simplified one -->
     <string name="rpe_level_warmup">Échauffement</string>

@@ -1,8 +1,10 @@
 package com.emanuel5014.trainable.ui
 
+import com.emanuel5014.trainable.ui.screens.settings.languageName
+import com.emanuel5014.trainable.ui.screens.settings.LanguageSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -11,6 +13,7 @@ import androidx.compose.runtime.setValue
 import com.emanuel5014.trainable.data.remote.nextcloud.NextcloudBackupFile
 import com.emanuel5014.trainable.sharedui.resources.*
 import com.emanuel5014.trainable.ui.components.LocalShowMessage
+import com.emanuel5014.trainable.data.ai.AiModelStatus
 import com.emanuel5014.trainable.data.ai.IosLocalAiDevice
 import com.emanuel5014.trainable.ui.screens.onboarding.LocalBackupBody
 import com.emanuel5014.trainable.ui.screens.onboarding.NextcloudBody
@@ -73,35 +76,26 @@ internal fun IosOnboarding() {
         val store = IosAppGraph.localModels
         val status by store.status.collectAsState()
         val importError by store.importError.collectAsState()
+        val pick = rememberIosModelPicker(store)
+        // An error left by an earlier visit is no news now
+        LaunchedEffect(Unit) { store.clearImportError() }
         OnboardingLocalAi(
             variants = listOf(store.variant),
             selected = store.variant,
             onSelect = {},
             status = status,
             onDownload = { store.startDownload() },
-            onCancel = { store.cancelDownload() },
+            // An import is a local copy that finishes on its own; only a download can be stopped
+            onCancel = if ((status as? AiModelStatus.Downloading)?.importing == true) null else { { store.cancelDownload() } },
             // An iPhone needs 8 GB for it (IosLocalAiDevice), not Android's 6
             requiredRamGb = { 8 },
-            importOption = {
-                LaunchedEffect(Unit) { store.clearImportError() }
-                ImportOption(importError, store)
-            }
+            onImport = pick,
+            importNote = stringResource(Res.string.ai_model_import_note_ios),
+            importError = importError?.message()
         )
     } else null
     // An iPhone needs 8 GB for it (IosLocalAiDevice), not Android's 6
     val ai = OnboardingAi(providers = providers, local = local, localRequiredRamGb = 8)
-
-    // Liquid Glass starts on for a new iPhone setup (the user can turn it off on Look); once per launch, so a
-    // language change (which rebuilds the tree) doesn't turn it back on
-    LaunchedEffect(Unit) {
-        if (!iosGlassDefaultApplied) {
-            iosGlassDefaultApplied = true
-            IosAppGraph.preferences.setLiquidGlassEnabled(true)
-        }
-    }
-
-    val languageOptions = iosLanguageOptions()
-    val selectedLanguage = language ?: "system"
 
     OnboardingContent(
         model = model,
@@ -109,7 +103,7 @@ internal fun IosOnboarding() {
         choices = choices,
         ai = ai,
         selectedAiModelVariant = IosAppGraph.localModels.variant.id,
-        languageLabel = languageOptions.firstOrNull { it.first == selectedLanguage }?.second ?: languageOptions.first().second,
+        languageLabel = languageName(language),
         onPickLanguage = { showLanguage = true },
         restore = OnboardingRestore(
             fromFile = restoreFromFiles.open,
@@ -121,7 +115,6 @@ internal fun IosOnboarding() {
                 backups.loadNextcloudBackups()
             }
         ),
-        nextcloudConnected = connectedUser != null,
         dataLocal = {
             LocalBackupBody(
                 autoBackupEnabled = autoBackupEnabled,
@@ -166,7 +159,7 @@ internal fun IosOnboarding() {
     )
 
     if (showLanguage) {
-        IosLanguageDialog(selectedLanguage, onPick = { code ->
+        LanguageSheet(language, onPick = { code ->
             showLanguage = false
             scope.launch { IosAppGraph.preferences.setUserLanguage(code) }
         }, onDismiss = { showLanguage = false })
@@ -197,5 +190,3 @@ internal fun IosOnboarding() {
     }
 }
 
-/** Liquid Glass was switched on for this setup already (a process-wide flag: it survives the language rebuild). */
-private var iosGlassDefaultApplied = false

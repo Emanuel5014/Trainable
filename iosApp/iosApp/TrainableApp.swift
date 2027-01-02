@@ -12,6 +12,8 @@ struct TrainableApp: App {
         IosCryptoBridge.shared.aesGcm = CryptoKitAesGcm()
         // On-device Gemma E2B (LiteRT-LM is Swift only); used by the local scan backend (A5)
         IosLocalLlmBridge.shared.engine = LocalLlmService()
+        // Spotify in the music panel, for those who gave the app a Client ID of theirs
+        IosSpotifyBridge.shared.remote = SpotifyRemoteService()
         IosWorkoutLiveActivityBridge.shared.service = WorkoutLiveActivityService()
         // The app stays awake during a workout, so the card changes the moment a countdown ends (iOS 26+)
         IosWorkoutKeepAwakeBridge.shared.service = WorkoutKeepAwakeService()
@@ -27,6 +29,8 @@ struct TrainableApp: App {
         WindowGroup {
             ContentView()
                 .onOpenURL { url in
+                    // Spotify coming back with its permission
+                    if IosMusicControls.shared.open(url: url.absoluteString) { return }
                     // trainable:// links come from the widgets; anything else may be a routine file
                     if !IosWidgetLinks.shared.open(url: url.absoluteString) { IosRoutineFiles.shared.open(url: url) }
                 }

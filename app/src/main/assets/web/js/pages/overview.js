@@ -5,10 +5,11 @@ import { api } from '../api.js';
 import { t } from '../i18n.js';
 import { h, icon } from '../ui.js';
 import * as f from '../format.js';
-import { pageHead, loading, errorState, sessionRow, titleText } from '../parts.js';
+import { pageHead, loading, errorState, sessionRow, titleText, withUnit } from '../parts.js';
+import { cookie, goalRing, isRitmo } from '../shapes.js';
 
 export async function renderOverview(main) {
-  const head = pageHead({ eyebrow: f.longDay(Date.now()), title: t('nav.overview') });
+  let head = pageHead({ eyebrow: f.longDay(Date.now()), title: t('nav.overview') });
   main.replaceChildren(h('div', { class: 'page' }, head, loading()));
   let data;
   try {
@@ -17,12 +18,13 @@ export async function renderOverview(main) {
     main.replaceChildren(h('div', { class: 'page' }, head, errorState(e, () => renderOverview(main))));
     return;
   }
+  head = pageHead({ eyebrow: f.longDay(Date.now()), title: t('nav.overview'), actions: membershipChip(data) });
   main.replaceChildren(h('div', { class: 'page' },
     head,
     data.live ? liveBanner(data.live) : null,
-    h('div', { class: 'overview-top rise' }, h('div', { class: 'overview-side' }, membership(data), thisWeek(data.week)), weeklyGoal(data.week)),
-    h('div', { class: 'grid-2 rise' }, calendar(data.calendar), records(data.records)),
-    h('div', { class: 'grid-2 rise' }, recent(data.recent), categories(data.categories)),
+    h('div', { class: 'overview-row top rise' }, weeklyGoal(data.week), thisWeek(data.week)),
+    h('div', { class: 'overview-row rise' }, calendar(data.calendar), records(data.records)),
+    h('div', { class: 'overview-row rise' }, recent(data.recent), categories(data.categories)),
   ));
 }
 
@@ -40,15 +42,32 @@ function liveBanner(live) {
     elapsed.textContent = f.clock((Date.now() - live.startedAt) / 1000);
   }, 1000);
   return h('section', { class: 'live-banner', 'aria-label': t('overview.liveTitle') },
-    h('span', { class: 'live-play', 'aria-hidden': 'true' }, icon('tv')),
-    h('div', { class: 'live-text' },
-      h('span', { class: 'live-eyebrow' }, t('overview.liveTitle')),
-      h('strong', {}, titleText(live.title)),
-      parts.length ? h('span', {}, parts.join(' · ')) : null,
-    ),
-    h('div', { class: 'live-time' }, elapsed, h('span', {}, t('overview.duration'))),
-    h('m3e-button', { variant: 'filled', class: 'ink', href: '/live' }, t('nav.live')),
+    h('span', { class: 'live-now', 'aria-hidden': 'true' }),
+    h('div', { class: 'live-text' }, h('strong', {}, titleText(live.title)), parts.length ? h('span', {}, parts.join(' · ')) : null),
+    elapsed,
+    h('m3e-button', { variant: 'filled', href: '/live' }, t('nav.live')),
   );
+}
+
+/** The gym membership as a chip at the top, in the colour of its state; it opens the card. */
+function membershipChip(data) {
+  const exp = data.membershipExpiresAt;
+  const days = exp ? f.daysUntil(exp) : null;
+  const state = days == null ? '' : days < 0 ? ' expired' : days <= 7 ? ' soon' : '';
+  return h('button', { type: 'button', class: 'member-chip' + state, 'aria-haspopup': 'dialog', onclick: () => openMembership(data) },
+    h('span', { class: 'member-chip-icon', 'aria-hidden': 'true' }, icon(state === ' expired' ? 'warning' : 'credit_card')),
+    h('span', {}, [t('overview.membership'), days == null ? null : days < 0 ? t('overview.expired') : t('overview.expiresIn', { n: days })].filter(Boolean).join(' · ')),
+  );
+}
+
+function openMembership(data) {
+  const dialog = h('dialog', { class: 'member-dialog', 'aria-labelledby': 'mem-title' },
+    membership(data),
+    h('m3e-icon-button', { variant: 'tonal', 'aria-label': t('common.close'), onclick: () => dialog.close() }, icon('close')));
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 // The app's membership card: gradient in the colour of its state, the gem and the sun turning slowly behind,
@@ -91,25 +110,23 @@ function tilt(card) {
   card.addEventListener('pointerleave', () => { card.style.removeProperty('--tilt-x'); card.style.removeProperty('--tilt-y'); });
 }
 
-// The app's weekly goal card (WeeklyGoalCard): the label, "done / goal", what is left in the primary colour and the
-// cardio count, over a wave that fills the card as far as the week has got and keeps flowing. The web has room for
-// more under it: the seven days (trained ones turn into cookies), the weeks in a row with the goal met, how many
-// days are left and the last eight weeks against the goal.
+// The app's weekly goal: the ring with what is done, what is left in the accent and the seven days with their numbers
+// (today filled, the trained ones in the tone of what is done). The web has room for more under it: the weeks in a row
+// with the goal met, how many days are left and the last eight weeks.
 function weeklyGoal(week) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const progress = week.goal > 0 ? Math.min(1, week.done / week.goal) : 0;
-  const met = progress >= 1;
+  const met = week.goal > 0 && week.done >= week.goal;
   const left = Math.max(0, week.goal - week.done);
-  const fill = h('span', { class: 'goal-fill' + (met ? ' full' : ''), hidden: progress === 0, 'aria-hidden': 'true' });
   const days = week.days.map((d) => {
     const state = d.workouts ? (d.deload ? 'deload' : 'done') : 'rest';
-    const shape = h('m3e-shape', { name: 'circle', 'aria-hidden': 'true' });
-    const li = h('li', { class: `week-day ${state}${d.date === today.getTime() ? ' today' : ''}${d.date > today.getTime() ? ' future' : ''}` },
-      shape,
+    const isToday = d.date === today.getTime();
+    return h('li', { class: `week-day ${state}${isToday ? ' today' : ''}` },
       h('span', { class: 'label', 'aria-hidden': 'true' }, f.weekdayNarrow(d.date)),
+      h('span', { class: 'day', 'aria-hidden': 'true' },
+        isToday && !isRitmo() ? cookie(44) : null,
+        isToday && d.workouts ? icon('check') : h('span', {}, f.dayNum(d.date))),
       h('span', { class: 'visually-hidden' }, `${f.date(d.date, { weekday: 'long' })}: ${t('overview.day_' + state)}`),
     );
-    return { li, shape, state };
   });
   // Days left in the week, today included
   const daysLeft = week.days.filter((d) => d.date >= today.getTime()).length;
@@ -119,67 +136,54 @@ function weeklyGoal(week) {
       : left === daysLeft ? t('overview.paceDaily', { n: daysLeft })
         : t('overview.pace', { n: left, days: daysLeft });
   }
-  // Once on screen the wave runs to its place and the trained days turn from dots into cookies, one after the other
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    fill.style.setProperty('--progress', progress);
-    days.filter((d) => d.state !== 'rest').forEach((d, i) => setTimeout(() => d.shape.setAttribute('name', d.state === 'deload' ? '4-sided-cookie' : 'sunny'), 250 + i * 90));
-  }));
   const history = week.history || [];
-  const top = Math.max(week.goal, week.done, ...history, 1);
+  const top = Math.max(week.done, ...history, 1);
   const avg = history.length ? history.reduce((a, b) => a + b, 0) / history.length : 0;
   const bars = [...history.map((n, i) => ({ n, start: week.start - (history.length - i) * 7 * 86400000, now: false })), { n: week.done, start: week.start, now: true }];
-  return h('section', { class: 'card goal' + (met ? ' met' : ''), 'aria-labelledby': 'goal-title' },
-    fill,
-    h('div', { class: 'goal-grid' },
+  const fact = (name, title, text) => h('div', { class: 'goal-fact' }, h('span', { class: 'square', 'aria-hidden': 'true' }, icon(name)),
+    h('span', {}, h('strong', {}, title), text ? h('small', {}, text) : null));
+  return h('section', { class: 'card goal', 'aria-labelledby': 'goal-title' },
     h('div', { class: 'goal-main' },
-      h('div', { class: 'goal-head' },
-        h('h2', { id: 'goal-title', class: 'goal-label' }, t('overview.weeklyGoal')),
-        met ? h('span', { class: 'goal-check' }, icon('check', t('overview.goalMet'))) : null,
-      ),
-      h('p', { class: 'goal-count' }, h('span', {}, String(week.done)), h('span', {}, ' / ' + week.goal)),
-      h('p', { class: 'goal-status' },
-        h('strong', {}, met ? t('overview.goalMet') : t('overview.remaining', { n: left })),
-        week.cardio ? h('span', {}, `• ${week.cardio} CARDIO`) : null,
-      ),
-    ),
-    h('ol', { class: 'week-days', 'aria-label': t('overview.weekDays') }, days.map((d) => d.li)),
-    h('div', { class: 'goal-facts' },
-      h('div', { class: 'goal-fact' + (week.streak ? ' hot' : '') },
-        h('m3e-shape', { name: week.streak ? 'soft-burst' : 'circle', 'aria-hidden': 'true' }, icon('local_fire_department')),
-        h('span', {}, h('strong', {}, week.streak ? t('overview.streak', { n: week.streak }) : t('overview.streakNone')), h('small', {}, t('overview.streakHint'))),
-      ),
-      h('div', { class: 'goal-fact' },
-        h('m3e-shape', { name: '4-leaf-clover', 'aria-hidden': 'true' }, icon('calendar_month')),
-        h('span', {}, h('strong', {}, met ? t('overview.metEarly') : t('overview.daysLeft', { n: daysLeft })), pace ? h('small', {}, pace) : null),
+      goalRing(week.done, week.goal, `${week.done} / ${week.goal}`),
+      h('div', { class: 'goal-side' },
+        h('div', {},
+          h('h2', { id: 'goal-title', class: 'goal-label' }, t('overview.weeklyGoal')),
+          h('p', { class: 'goal-status' },
+            h('strong', {}, met ? t('overview.goalMet') : t('overview.remaining', { n: left })),
+            week.cardio ? h('span', { class: 'chip' }, `${week.cardio} cardio`) : null),
+        ),
+        h('ol', { class: 'week-days', 'aria-label': t('overview.weekDays') }, days),
       ),
     ),
-    history.length ? h('div', { class: 'goal-history' },
-      h('div', { class: 'goal-history-head' },
-        h('span', { class: 'goal-label' }, t('overview.lastWeeks', { n: history.length })),
-        h('span', { class: 'body-s' }, t('overview.avgPerWeek', { n: f.num(avg, 1) })),
+    h('hr', { class: 'divider' }),
+    h('div', { class: 'goal-more' },
+      h('div', { class: 'goal-facts' },
+        fact('local_fire_department', week.streak ? t('overview.streak', { n: week.streak }) : t('overview.streakNone'), t('overview.streakHint')),
+        fact('calendar_month', met ? t('overview.metEarly') : t('overview.daysLeft', { n: daysLeft }), pace),
       ),
-      h('ol', { class: 'goal-bars', style: `--goal:${week.goal / top}` },
-        bars.map((b, i) => h('li', {
-          class: (b.n >= week.goal && week.goal > 0 ? 'met' : '') + (b.now ? ' now' : ''),
-          style: `--h:${b.n / top};--i:${i}`,
-          title: t('overview.weekBar', { date: f.date(b.start, { day: 'numeric', month: 'short' }), n: b.n }),
-        }, h('span', { class: 'visually-hidden' }, t('overview.weekBar', { date: f.date(b.start, { day: 'numeric', month: 'short' }), n: b.n }))))),
-    ) : null,
+      history.length ? h('div', { class: 'goal-history' },
+        h('div', { class: 'goal-history-head' },
+          h('span', {}, t('overview.lastWeeks', { n: history.length })),
+          h('span', {}, t('overview.avgPerWeek', { n: f.num(avg, 1) })),
+        ),
+        h('ol', { class: 'goal-bars' }, bars.map((b, i) => {
+          const label = t('overview.weekBar', { date: f.date(b.start, { day: 'numeric', month: 'short' }), n: b.n });
+          return h('li', { class: (b.n >= week.goal && week.goal > 0 ? 'met' : '') + (b.now ? ' now' : ''), title: label },
+            h('span', { class: 'visually-hidden' }, label), h('b', { 'aria-hidden': 'true' }, String(b.n)), h('i', { style: `--h:${b.n / top};--i:${i}`, 'aria-hidden': 'true' }));
+        })),
+      ) : null,
     ),
   );
 }
 
 function thisWeek(week) {
   const delta = week.previousVolumeKg > 0 ? Math.round(((week.volumeKg - week.previousVolumeKg) / week.previousVolumeKg) * 100) : null;
-  const tile = (value, label, cls = '') => h('div', { class: 'mini-stat' }, h('strong', {}, value), h('span', { class: cls }, label));
-  return h('section', { class: 'card stack', 'aria-labelledby': 'week-title' },
-    h('h2', { id: 'week-title', class: 'card-eyebrow' }, t('overview.thisWeek')),
-    h('div', { class: 'mini-stats' },
-      tile(f.volume(week.volumeKg), delta == null ? t('overview.volume') : t('overview.vsLastWeek', { pct: (delta > 0 ? '+' : '') + delta + '%' }), delta > 0 ? 'good' : ''),
-      tile(String(week.sets), t('overview.workingSets')),
-      tile(week.durationMs ? f.duration(week.durationMs) : '0 min', t('overview.totalTime')),
-      tile(String(week.done), t('overview.workouts')),
-    ),
+  const tile = (name, value, label, sub) => h('div', { class: 'fill-tile' }, h('span', { class: 'fill-tile-top' }, icon(name), h('span', {}, label)), h('strong', {}, withUnit(value)), sub ? h('span', {}, sub) : null);
+  return h('section', { class: 'week-tiles', 'aria-label': t('overview.thisWeek') },
+    tile('fitness_center', f.volume(week.volumeKg), t('overview.volume'), delta == null ? null : t('overview.vsLastWeek', { pct: (delta > 0 ? '+' : delta < 0 ? '−' : '') + Math.abs(delta) + '%' })),
+    tile('notes', String(week.sets), t('overview.workingSets')),
+    tile('timer', week.durationMs ? f.duration(week.durationMs) : '0 min', t('overview.totalTime')),
+    tile('history', String(week.done), t('overview.workouts')),
   );
 }
 
@@ -189,7 +193,7 @@ function calendar(days) {
   // Columns are weeks: pad the start so each column begins on the same weekday as the first day.
   const grid = h('div', { class: 'heatmap', role: 'img', 'aria-label': t('overview.calendarSummary', { n: total, avg: f.num(total / weeks, 1) }) });
   for (const d of days) {
-    const level = d.workouts === 0 ? 0 : d.deload ? 'deload' : Math.min(3, d.workouts);
+    const level = d.workouts === 0 ? 0 : d.deload ? 'deload' : Math.min(2, d.workouts);
     grid.append(h('span', { class: 'hm l' + level, title: `${f.date(d.date)}${d.workouts ? ' · ' + t('overview.workoutsN', { n: d.workouts }) : ''}` }));
   }
   return h('section', { class: 'card stack', 'aria-labelledby': 'cal-title' },
@@ -199,7 +203,7 @@ function calendar(days) {
     ),
     h('div', { class: 'heatmap-scroll' }, grid),
     h('div', { class: 'legend', 'aria-hidden': 'true' },
-      h('span', {}, t('overview.less')), h('span', { class: 'hm l0' }), h('span', { class: 'hm l1' }), h('span', { class: 'hm l2' }), h('span', { class: 'hm l3' }), h('span', {}, t('overview.more')),
+      h('span', {}, t('overview.less')), h('span', { class: 'hm l0' }), h('span', { class: 'hm l1' }), h('span', { class: 'hm l2' }), h('span', {}, t('overview.more')),
       h('span', { class: 'legend-gap' }), h('span', { class: 'hm ldeload' }), h('span', {}, t('common.deload')),
     ),
   );
@@ -209,10 +213,10 @@ function records(list) {
   return h('section', { class: 'card stack', 'aria-labelledby': 'rec-title' },
     h('h2', { id: 'rec-title', class: 'card-eyebrow' }, t('overview.records')),
     list.length
-      ? h('ul', { class: 'plain-list' }, list.map((r) => h('li', { class: 'list-row' },
-        h('m3e-shape', { class: 'row-shape' + (r.trendingUp ? ' up' : ''), name: r.trendingUp ? 'soft-burst' : '6-sided-cookie', 'aria-hidden': 'true' }, icon(r.trendingUp ? 'insights' : 'emoji_events')),
+      ? h('ul', { class: 'plain-list lined' }, list.map((r) => h('li', { class: 'list-row' },
+        h('span', { class: 'square' + (r.trendingUp ? '' : ' quiet'), 'aria-hidden': 'true' }, icon(r.trendingUp ? 'insights' : 'emoji_events')),
         h('span', { class: 'row-main' }, h('strong', {}, r.exerciseName), h('span', { class: 'row-meta' }, r.trendingUp ? t('overview.trendingUp') : t('overview.best'))),
-        h('strong', { class: 'row-value' }, f.weight(r.weightKg)),
+        h('strong', { class: 'row-value' }, withUnit(f.weight(r.weightKg))),
       )))
       : h('p', { class: 'body-s' }, t('overview.noRecords')),
   );
@@ -220,7 +224,7 @@ function records(list) {
 
 function recent(list) {
   return h('section', { class: 'card stack', 'aria-labelledby': 'recent-title' },
-    h('h2', { id: 'recent-title', class: 'card-eyebrow' }, t('overview.recent')),
+    h('div', { class: 'card-head' }, h('h2', { id: 'recent-title', class: 'card-eyebrow' }, t('overview.recent')), h('a', { class: 'text-link', href: '/workouts' }, t('nav.workouts'))),
     list.length ? h('div', { class: 'plain-list' }, list.map((s) => sessionRow(s, { href: `/workouts/${s.id}` }))) : h('p', { class: 'body-s' }, t('overview.noWorkouts')),
   );
 }
@@ -230,7 +234,7 @@ function categories(list) {
   return h('section', { class: 'card stack', 'aria-labelledby': 'cat-title' },
     h('h2', { id: 'cat-title', class: 'card-eyebrow' }, t('overview.categories')),
     list.length
-      ? h('ul', { class: 'bar-list' }, list.map((c) => h('li', {},
+      ? h('ul', { class: 'bar-list tall' }, list.map((c) => h('li', {},
         h('span', { class: 'bar-label' }, c.category),
         h('span', { class: 'bar-track', 'aria-hidden': 'true' }, h('span', { class: 'bar-fill', style: `--w:${(c.sets / max) * 100}%` })),
         h('span', { class: 'bar-value' }, t('common.sets', { n: c.sets })),

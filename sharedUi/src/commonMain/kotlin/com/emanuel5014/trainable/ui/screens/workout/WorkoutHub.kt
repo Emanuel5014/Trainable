@@ -1,109 +1,108 @@
 package com.emanuel5014.trainable.ui.screens.workout
 
-import com.emanuel5014.trainable.ui.guide.guideAnchor
-import com.emanuel5014.trainable.ui.guide.GuideTip
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import com.emanuel5014.trainable.ui.components.TimerAdjustButtons
-import androidx.compose.runtime.remember
-import com.emanuel5014.trainable.ui.components.BadgeShape
-import com.emanuel5014.trainable.ui.components.SetNumberBadge
-import com.emanuel5014.trainable.ui.components.motion.RollingText
-import com.emanuel5014.trainable.ui.components.motion.WorkoutMotion
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHighest
-import com.emanuel5014.trainable.ui.components.LocalPrescriptionText
-import com.emanuel5014.trainable.domain.prescription.PrescriptionLabels
-import com.emanuel5014.trainable.ui.components.HubSheetState
-import androidx.compose.animation.AnimatedContent
+import com.emanuel5014.trainable.ui.redesign.pageSides
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import com.emanuel5014.trainable.ui.theme.ResponsiveSize
-import com.emanuel5014.trainable.ui.components.hubScaled
-import com.emanuel5014.trainable.ui.components.HubSlot
-import com.emanuel5014.trainable.ui.components.HubPanel
-import androidx.compose.ui.util.lerp
-import androidx.compose.ui.unit.lerp
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.data.ExerciseTranslations
+import com.emanuel5014.trainable.domain.prescription.TimeAndReps
 import com.emanuel5014.trainable.sharedui.resources.Res
-import com.emanuel5014.trainable.sharedui.resources.active_set
 import com.emanuel5014.trainable.sharedui.resources.add_exercise
-import com.emanuel5014.trainable.sharedui.resources.adjust_set_number
 import com.emanuel5014.trainable.sharedui.resources.amrap_enter_reps
 import com.emanuel5014.trainable.sharedui.resources.cancel
 import com.emanuel5014.trainable.sharedui.resources.collapse
 import com.emanuel5014.trainable.sharedui.resources.done
-import com.emanuel5014.trainable.sharedui.resources.extra_badge
+import com.emanuel5014.trainable.sharedui.resources.live_card_exercise_of
+import com.emanuel5014.trainable.sharedui.resources.live_card_rest
+import com.emanuel5014.trainable.sharedui.resources.live_card_set_of
 import com.emanuel5014.trainable.sharedui.resources.max_label
+import com.emanuel5014.trainable.sharedui.resources.mini_set_so_far
+import com.emanuel5014.trainable.sharedui.resources.mini_set_title
+import com.emanuel5014.trainable.sharedui.resources.next_set_done
 import com.emanuel5014.trainable.sharedui.resources.reps_goal
+import com.emanuel5014.trainable.sharedui.resources.rest_next_set
+import com.emanuel5014.trainable.sharedui.resources.rest_then
+import com.emanuel5014.trainable.sharedui.resources.skip_rest
 import com.emanuel5014.trainable.sharedui.resources.warmup_label
-import com.emanuel5014.trainable.ui.components.GymButton
+import com.emanuel5014.trainable.ui.components.HubAction
+import com.emanuel5014.trainable.ui.components.HubMorph
+import com.emanuel5014.trainable.ui.components.HubPanel
+import com.emanuel5014.trainable.ui.components.HubSheetState
+import com.emanuel5014.trainable.ui.components.HubSlot
+import com.emanuel5014.trainable.ui.components.HubSwap
+import com.emanuel5014.trainable.ui.components.HubColumn
+import com.emanuel5014.trainable.ui.components.LocalHubColumn
+import com.emanuel5014.trainable.ui.components.LocalHubStage
 import com.emanuel5014.trainable.ui.components.PlateCalculatorEnableChip
 import com.emanuel5014.trainable.ui.components.PlateChip
-import androidx.compose.ui.semantics.contentDescription
 import com.emanuel5014.trainable.ui.components.RestTimerSection
+import com.emanuel5014.trainable.ui.components.TimeRepsInput
+import com.emanuel5014.trainable.ui.components.TimerCard
+import com.emanuel5014.trainable.ui.components.TimerSteps
 import com.emanuel5014.trainable.ui.components.WeightRepsInput
 import com.emanuel5014.trainable.ui.components.WeightTimeInput
-import com.emanuel5014.trainable.ui.components.TimeRepsInput
+import com.emanuel5014.trainable.ui.components.motion.RollingText
+import com.emanuel5014.trainable.ui.components.motion.WorkoutMotion
+import com.emanuel5014.trainable.ui.components.restAction
 import com.emanuel5014.trainable.ui.components.setValueText
-import com.emanuel5014.trainable.data.local.entity.SetLogKind
-import com.emanuel5014.trainable.domain.prescription.TimeAndReps
-import com.emanuel5014.trainable.ui.theme.OnPrimary
-import com.emanuel5014.trainable.ui.theme.OnSurfaceVariant
-import com.emanuel5014.trainable.ui.theme.OnTertiary
-import com.emanuel5014.trainable.ui.theme.Primary
-import com.emanuel5014.trainable.ui.theme.SurfaceContainerHigh
-import com.emanuel5014.trainable.ui.theme.Tertiary
-import com.emanuel5014.trainable.domain.prescription.PrescriptionFormatter
-import androidx.compose.foundation.layout.BoxScope
-import com.emanuel5014.trainable.ui.util.uppercaseUi
+import com.emanuel5014.trainable.ui.guide.GuideTip
+import com.emanuel5014.trainable.ui.guide.guideAnchor
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.RollingEyebrow
+import com.emanuel5014.trainable.ui.redesign.SheetButton
+import com.emanuel5014.trainable.ui.redesign.benchFold
+import com.emanuel5014.trainable.ui.redesign.redesignButton
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.merge
+import org.jetbrains.compose.resources.stringResource
 
 /** The bottom hub of the workout: the card of the active set, its editor, the rest card and the way to the next exercise. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BoxScope.WorkoutHub(
     state: WorkoutState,
@@ -118,15 +117,16 @@ fun BoxScope.WorkoutHub(
     hubSheet: HubSheetState,
     onHubHeightChanged: (Int) -> Unit,
     languageCode: String,
-    prescriptionLabels: PrescriptionLabels,
-    plateExercises: Map<Int, Float?>
+    plateExercises: Map<Int, Float?>,
+    /** Where the hub is when it has a column of its own beside the sets, as padding of the page; null at the bottom of the screen. */
+    column: PaddingValues? = null
 ) {
-    val prescriptionText = LocalPrescriptionText.current
     val isCardioActive = currentExState?.isCardio == true
     val isEmomActive = currentExState != null && usesEmomClock(currentExState)
-    // While the minute clock runs, its screen has everything the lifter needs.
-    val showBottomHub = (!isCardioActive || currentExState.isCardioCompleted || (!state.cardioTimerRunning && !state.cardioTimerPaused)) &&
-        !(isEmomActive && state.emomRun != null)
+    // While the minute clock or the cardio timer is on, its screen has everything the lifter needs.
+    val showBottomHub = !(isEmomActive && state.emomRun != null) &&
+        (!isCardioActive || currentExState.isCardioCompleted || !state.cardioOnTimer)
+    val isDone = if (isCardioActive) currentExState.isCardioCompleted else isExerciseCompleted
     val isResting = state.remainingRestSeconds > 0
     val hubMode = when {
         // The pause of a mini-set is over: how many reps did it have?
@@ -136,8 +136,9 @@ fun BoxScope.WorkoutHub(
         // The next set can be prepared while the rest runs: its editor wins too, the countdown stays on its card
         ui.isEditingValues && !isCardioActive && !isEmomActive && activeSet != null && !activeSet.isCompleted -> HubMode.Editing
         isResting -> HubMode.Resting
-        // Cardio and the EMOM clock have their own screens: the hub only navigates.
-        isCardioActive || isEmomActive -> HubMode.Cardio
+        // Cardio and the EMOM clock start from their own screens: the hub only navigates
+        isCardioActive && !isDone -> HubMode.Cardio
+        isEmomActive -> HubMode.Emom
         activeSet == null || activeSet.isCompleted -> HubMode.Completed
         else -> HubMode.Logging
     }
@@ -146,13 +147,154 @@ fun BoxScope.WorkoutHub(
     // Logging and the two editors share one panel, so changing between them does not swap the content of the hub
     val hubKey = if (hubMode == HubMode.Editing || hubMode == HubMode.EditingSet) HubMode.Logging else hubMode
 
+    var panelHeight by remember { mutableIntStateOf(0) }
+    val colors = rememberRedesignColors()
+    val steps = { onAdjust: (Int) -> Unit ->
+        TimerSteps(state.timerSubtractSeconds.takeIf { state.showTimerSubtract }, state.timerAddSeconds.takeIf { state.showTimerAdd }, onAdjust)
+    }
+    val restSteps = steps(viewModel::adjustRestTime)
+
+    // The set in the panel: the one to do now, or the one tapped in the list
+    val tapped = hubMode == HubMode.EditingSet
+    val editedIndex = ui.editingSetIndex ?: ui.lastEditedIndex
+    val shownIndex = if (tapped) editedIndex else activeSetIndex
+    val shownSet = if (tapped) currentExState?.sets?.getOrNull(editedIndex) else activeSet
+    val action = when (hubMode) {
+        HubMode.Resting -> restAction(restSteps, colors, viewModel::skipRestTimer)
+        HubMode.EditingSet -> HubAction(stringResource(Res.string.done), Icons.Rounded.Check) { ui.editingSetIndex = null }
+        HubMode.Logging, HubMode.Editing -> HubAction(
+            stringResource(Res.string.next_set_done), Icons.Rounded.Check, modifier = Modifier.guideAnchor(GuideTip.WorkoutSetDone)
+        ) {
+            val set = shownSet ?: return@HubAction
+            // How many reps a set to failure had is known only now
+            if (set.isAmrap && hubMode != HubMode.Editing) ui.isEditingValues = true
+            else {
+                val at = state.currentExerciseIndex
+                if (currentExState?.isTimed == true) {
+                    viewModel.skipTimerAndLogSet(at, shownIndex, set.weight, set.timeSeconds ?: currentExState.timeTargetSeconds ?: 45)
+                } else viewModel.toggleSetComplete(at, shownIndex)
+                ui.isEditingValues = false
+            }
+        }
+        HubMode.MiniSet, HubMode.Completed, HubMode.Emom, HubMode.Cardio -> null
+    }
+    // After the last exercise of a quick workout the next step is another exercise: adding is the main action and
+    // finishing stays one quiet tap away
+    val addFirst = hubMode == HubMode.Completed && state.isQuickWorkout && state.currentExerciseIndex == state.exercises.lastIndex
+
+    /** What the hub shows in each mode, over its button. */
+    val content: @Composable (expansion: () -> Float) -> Unit = { expansion ->
+        HubSwap(hubKey) { mode ->
+            when (mode) {
+                HubMode.Cardio -> if (state.allowsExerciseChanges) HubSlot(expansion = expansion, from = 0.55f, to = 0.8f, gapBelow = 10.dp) {
+                    SheetButton(
+                        stringResource(Res.string.add_exercise), colors, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add, height = 48.dp
+                    ) { ui.showAddExerciseSheet = true }
+                }
+                HubMode.Emom -> {}
+                HubMode.Resting -> Column {
+                    val miniSet = state.miniSet
+                    val resting = miniSet?.let { state.exercises.getOrNull(it.exerciseIndex)?.sets?.getOrNull(it.setIndex) }
+                    val following = state.nextToDo()?.let { ExerciseTranslations.translate(state.exercises[it].exercise.nome, languageCode) }
+                    val next = activeSet?.takeIf { !it.isCompleted }
+                    RestTimerSection(
+                        remainingSeconds = state.remainingRestSeconds,
+                        totalRestSeconds = state.totalRestSeconds,
+                        title = when {
+                            resting != null -> stringResource(Res.string.mini_set_title, resting.setNumber)
+                            next != null -> stringResource(Res.string.rest_next_set, next.setNumber)
+                            else -> following
+                        },
+                        detail = when {
+                            resting != null -> stringResource(Res.string.mini_set_so_far, resting.partsText())
+                            next != null && currentExState != null -> listOfNotNull(
+                                next.valueText(currentExState, state.weightUnit), following?.let { stringResource(Res.string.rest_then, it) }
+                            ).joinToString(" · ")
+                            else -> null
+                        },
+                        colors = colors, expansion = expansion
+                    )
+                    val offer = state.miniSetOffer
+                    if (resting == null && offer != null) HubSlot(expansion = expansion, from = 0.45f, to = 0.7f, gap = 10.dp) {
+                        MiniSetOfferButton(missing = offer.missing, onClick = { viewModel.startMiniSet(offer.exerciseIndex, offer.setIndex) })
+                    }
+                    // The rest is the time to load the bar for the next set
+                    HubSlot(expansion = expansion, from = 0.45f, to = 0.7f, gap = 10.dp) {
+                        ActiveSetPlateChip(currentExState, activeSet, state, plateExercises) { ui.showPlateSheet = true }
+                    }
+                }
+                // Logging, editing the active set and editing a tapped set are one panel: the values stay, the editor opens around them
+                HubMode.Logging, HubMode.Editing, HubMode.EditingSet -> {
+                    // Once logged it leaves as it was, without turning into the next set on its way out
+                    val here = hubMode == HubMode.Logging || hubMode == HubMode.Editing || hubMode == HubMode.EditingSet
+                    val held = remember { arrayOfNulls<SetOnPanel>(1) }
+                    if (here && shownSet != null) held[0] = SetOnPanel(currentExState, shownSet, shownIndex)
+                    held[0]?.let { on -> SetPanel(
+                        hubMode = hubMode, expansion = expansion, state = state, ui = ui, viewModel = viewModel, currentExState = on.exercise,
+                        set = on.set, index = on.index, isResting = isResting, restSteps = restSteps, plateExercises = plateExercises, colors = colors
+                    ) }
+                }
+                HubMode.MiniSet -> state.miniSet?.let { run ->
+                    state.exercises.getOrNull(run.exerciseIndex)?.sets?.getOrNull(run.setIndex)?.let { set ->
+                        MiniSetEntry(set.setNumber, set.partsText(), run.missing, onLog = { viewModel.logMiniSet(it) }, onEnd = { viewModel.endMiniSet() })
+                    }
+                }
+                HubMode.Completed -> Column(Modifier.fillMaxWidth()) {
+                    // The last set of the workout has no rest to offer it in
+                    state.miniSetOffer?.let { offer ->
+                        HubSlot(expansion = expansion, from = 0.55f, to = 0.8f, gapBelow = 10.dp) {
+                            MiniSetOfferButton(missing = offer.missing, onClick = { viewModel.startMiniSet(offer.exerciseIndex, offer.setIndex) })
+                        }
+                    }
+                    // On the strip Add is gone
+                    if (state.allowsExerciseChanges) HubSlot(expansion = expansion, from = 0.55f, to = 0.8f, gapBelow = 10.dp) {
+                        SheetButton(
+                            stringResource(Res.string.add_exercise), colors, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add, main = addFirst, height = 48.dp
+                        ) { ui.showAddExerciseSheet = true }
+                    }
+                }
+            }
+        }
+    }
+
+    if (column != null) return HubColumn(Modifier.fillMaxSize().padding(column)) { roomy ->
+        // In a low column the rest is in one row, as on the strip: its buttons stay in sight
+        val bench = benchFold != null
+        val shown by animateFloatAsState(if (roomy || bench || hubMode != HubMode.Resting) 1f else 0f, tween(RedesignMotion.PAGE, easing = RedesignMotion.Smooth), label = "columnHub")
+        // Always as tall, so that what is in the middle stays where it is when there is nothing to say
+        Box(Modifier.fillMaxWidth().heightIn(min = 32.dp)) {
+            if (hubKey == HubMode.Logging && shownSet != null) SetHeading(hubMode, shownSet, currentExState, state, ui, colors)
+        }
+        WarmupCard(state, viewModel, colors, steps)
+        Spacer(Modifier.weight(1f))
+        HubMorph({ shown }, action, colors, Modifier.padding(vertical = 10.dp)) { content({ shown }) }
+        Spacer(Modifier.weight(1f))
+        WorkoutNav(if (isDone && !isEmomActive && !addFirst) HubNavEmphasis.Filled else HubNavEmphasis.Tonal, state, viewModel, languageCode) { ui.showFinishDialog = true }
+    }
+
+    // On the strip the way to the next exercise is gone: once this one is done it waits over the panel until the rest ends.
+    // It is drawn before the panel, which opens over it.
+    val moveOn = if (showBottomHub && hubMode == HubMode.Resting && isDone && !isEmomActive) state.nextToDo() else null
+    val stripHeight = remember { mutableIntStateOf(0) }
+    if (hubSheet.atStrip) SideEffect { stripHeight.intValue = panelHeight }
+    MoveOnPill(
+        moveOn?.let { state.exercises[it].exercise.nome }, languageCode, { hubSheet.expansion }, colors,
+        Modifier.align(Alignment.BottomEnd)
+            .offset { IntOffset(0, -minOf(panelHeight, stripHeight.intValue.takeIf { it > 0 } ?: panelHeight) - 12.dp.roundToPx()) }
+            .padding(pageSides())
+            .padding(horizontal = 20.dp)
+    ) { state.nextToDo()?.let(viewModel::goToExercise) }
+
     HubPanel(
         sheet = hubSheet,
         visible = showBottomHub,
         locked = hubNeedsInput,
         hapticEnabled = state.hapticEnabled,
-        horizontalPadding = com.emanuel5014.trainable.ui.theme.ResponsiveSize.horizontalPadding,
-        onHeightChanged = onHubHeightChanged,
+        horizontalPadding = 16.dp,
+        onHeightChanged = {
+            panelHeight = it
+            onHubHeightChanged(it)
+        },
         modifier = Modifier.align(Alignment.BottomCenter),
         // A swipe down on the hub closes the editor of a set; the reps of a mini-set still have to be given
         onDismissInput = when (hubMode) {
@@ -161,336 +303,66 @@ fun BoxScope.WorkoutHub(
             else -> null
         }
     ) { expansion ->
-            AnimatedVisibility(
-                visible = state.warmupTimerEnabled && state.warmupTimerRemaining > 0,
-                enter = scaleIn(WorkoutMotion.spatial(), initialScale = 0.92f) + fadeIn(WorkoutMotion.effects()) +
-                    expandVertically(WorkoutMotion.spatial(), expandFrom = Alignment.Top),
-                exit = scaleOut(WorkoutMotion.spatial(), targetScale = 0.92f) + fadeOut(WorkoutMotion.effects()) +
-                    shrinkVertically(WorkoutMotion.spatial(), shrinkTowards = Alignment.Top)
-            ) {
-                val warmupProgress = if (state.warmupTimerTotalSeconds > 0)
-                    1f - (state.warmupTimerRemaining.toFloat() / state.warmupTimerTotalSeconds.toFloat()) else 0f
-                val e = expansion()
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
-                        .clip(RoundedCornerShape(lerp(14.dp, 18.dp, e)))
-                        .background(Tertiary)
-                        .padding(lerp(9.dp, 16.dp, e))
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                CircularWavyProgressIndicator(
-                                    progress = { warmupProgress },
-                                    modifier = Modifier.size(lerp(32.dp, 48.dp, e)),
-                                    color = OnTertiary,
-                                    trackColor = OnTertiary.copy(alpha = 0.2f),
-                                    stroke = WavyProgressIndicatorDefaults.circularIndicatorStroke,
-                                    trackStroke = WavyProgressIndicatorDefaults.circularTrackStroke
-                                )
-                                Icon(
-                                    imageVector = Icons.Rounded.Timer,
-                                    contentDescription = null,
-                                    tint = OnTertiary,
-                                    modifier = Modifier.size(lerp(14.dp, 20.dp, e))
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(lerp(10.dp, 14.dp, e)))
-                            Column {
-                                HubSlot(expansion = expansion, from = 0.3f, to = 0.55f) {
-                                    Text(
-                                        text = stringResource(Res.string.warmup_label).uppercaseUi(),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = OnTertiary.copy(alpha = 0.7f),
-                                        fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                val wMinutes = state.warmupTimerRemaining / 60
-                                val wSeconds = state.warmupTimerRemaining % 60
-                                RollingText(
-                                    text = workoutTime(wMinutes, wSeconds),
-                                    style = MaterialTheme.typography.titleLarge.hubScaled(lerp(0.78f, 1f, e)),
-                                    color = OnTertiary,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TimerAdjustButtons(
-                                showSubtract = state.showTimerSubtract,
-                                subtractLabel = "−${state.timerSubtractSeconds}s",
-                                onSubtract = { viewModel.adjustWarmupTime(-state.timerSubtractSeconds) },
-                                showAdd = state.showTimerAdd,
-                                addLabel = "+${state.timerAddSeconds}s",
-                                onAdd = { viewModel.adjustWarmupTime(state.timerAddSeconds) }
-                            )
-                            FilledIconButton(
-                                onClick = { viewModel.skipWarmupTimer() },
-                                colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = OnTertiary,
-                                    contentColor = Tertiary
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(Res.string.cancel)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+        WarmupCard(state, viewModel, colors, steps)
 
-            AnimatedContent(
-                targetState = hubKey,
-                label = "HubTransition",
-                transitionSpec = {
-                    (fadeIn() + expandVertically(expandFrom = Alignment.Bottom))
-                        .togetherWith(fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom))
-                }
-            ) { mode ->
-                when (mode) {
-                    HubMode.Cardio -> {
-                        currentExState?.let { ex ->
-                            CardioHubSection(
-                                exerciseState = ex,
-                                state = state,
-                                viewModel = viewModel,
-                                languageCode = languageCode,
-                                onFinishWorkout = { ui.showFinishDialog = true },
-                                onAddExercise = {
-                                    ui.showAddExerciseSheet = true
-                                },
-                                expansion = expansion
-                            )
-                        }
-                    }
-                    HubMode.Resting -> {
-                        Column {
-                            RestTimerSection(
-                                remainingSeconds = state.remainingRestSeconds,
-                                totalRestSeconds = state.totalRestSeconds,
-                                onAddTime = { viewModel.adjustRestTime(state.timerAddSeconds) },
-                                onSubtractTime = { viewModel.adjustRestTime(-state.timerSubtractSeconds) },
-                                addSeconds = state.timerAddSeconds,
-                                subtractSeconds = state.timerSubtractSeconds,
-                                showAdd = state.showTimerAdd,
-                                showSubtract = state.showTimerSubtract,
-                                onSkip = { viewModel.skipRestTimer() },
-                                expansion = expansion
-                            )
-                            val miniSet = state.miniSet
-                            val offer = state.miniSetOffer
-                            if (miniSet != null) {
-                                val miniSetNumber = state.exercises.getOrNull(miniSet.exerciseIndex)?.sets?.getOrNull(miniSet.setIndex)?.setNumber ?: 0
-                                HubSlot(expansion = expansion, from = 0.45f, to = 0.7f, gap = 8.dp, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                                    MiniSetPauseLabel(miniSetNumber)
-                                }
-                            } else if (offer != null) {
-                                HubSlot(expansion = expansion, from = 0.45f, to = 0.7f, gap = 8.dp) {
-                                    MiniSetOfferButton(missing = offer.missing, onClick = { viewModel.startMiniSet(offer.exerciseIndex, offer.setIndex) })
-                                }
-                            }
-                            // The rest is the time to load the bar for the next set
-                            HubSlot(expansion = expansion, from = 0.45f, to = 0.7f, gap = 8.dp) {
-                                ActiveSetPlateChip(currentExState, activeSet, state, plateExercises) { ui.showPlateSheet = true }
-                            }
-                        }
-                    }
-                    HubMode.Logging, HubMode.Editing, HubMode.EditingSet -> {
-                        // Logging, editing the active set and editing a tapped set are one panel: the card stays, the editor opens under it
-                        SetPanel(
-                            hubMode = hubMode,
-                            expansion = expansion,
-                            state = state,
-                            ui = ui,
-                            viewModel = viewModel,
-                            currentExState = currentExState,
-                            activeSet = activeSet,
-                            activeSetIndex = activeSetIndex,
-                            isResting = isResting,
-                            prescriptionLabels = prescriptionLabels,
-                            plateExercises = plateExercises
-                        )
-                    }
-                    HubMode.MiniSet -> {
-                        state.miniSet?.let { run ->
-                            val miniSetSet = state.exercises.getOrNull(run.exerciseIndex)?.sets?.getOrNull(run.setIndex)
-                            if (miniSetSet != null) {
-                                MiniSetEntry(
-                                    setNumber = miniSetSet.setNumber,
-                                    soFar = miniSetSet.repParts.ifEmpty { listOf(miniSetSet.reps) }.joinToString("+"),
-                                    initialReps = run.missing,
-                                    hapticEnabled = state.hapticEnabled,
-                                    onLog = { viewModel.logMiniSet(it) },
-                                    onEnd = { viewModel.endMiniSet() }
-                                )
-                            }
-                        }
-                    }
-                    HubMode.Completed -> {
-                        val isLastExercise = state.currentExerciseIndex == state.exercises.size - 1
-                        val allowModify = state.allowsExerciseChanges
-                        // After the last exercise of a quick workout the next step is another exercise: adding is
-                        // the main action and finishing stays one quiet tap away
-                        val addFirst = state.isQuickWorkout && isLastExercise
-                        // On the strip Add and the mini-set offer are gone
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            // The last set of the workout has no rest to offer it in
-                            state.miniSetOffer?.let { offer ->
-                                HubSlot(expansion = expansion, from = 0.55f, to = 0.8f, gapBelow = 8.dp) {
-                                    MiniSetOfferButton(missing = offer.missing, onClick = { viewModel.startMiniSet(offer.exerciseIndex, offer.setIndex) })
-                                }
-                            }
-                            if (allowModify) {
-                                HubSlot(expansion = expansion, from = 0.55f, to = 0.8f, gapBelow = 8.dp) {
-                                    GymButton(
-                                        onClick = {
-                                            ui.showAddExerciseSheet = true
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        containerColor = if (addFirst) Primary else SurfaceContainerHigh,
-                                        contentColor = if (addFirst) OnPrimary else Primary,
-                                        pressMorph = true
-                                    ) {
-                                        Icon(Icons.Rounded.FitnessCenter, contentDescription = null)
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = stringResource(Res.string.add_exercise).uppercaseUi(),
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
-                                    }
-                                }
-                            }
+        HubMorph(expansion, action, colors) { content(expansion) }
 
-                            HubNav(
-                                emphasis = if (addFirst) HubNavEmphasis.Tonal else HubNavEmphasis.Filled,
-                                previousName = if (state.currentExerciseIndex > 0) state.exercises[state.currentExerciseIndex - 1].exercise.nome else null,
-                                nextName = if (!isLastExercise) state.exercises[state.currentExerciseIndex + 1].exercise.nome else null,
-                                isLast = isLastExercise,
-                                languageCode = languageCode,
-                                expansion = expansion,
-                                onPrevious = { viewModel.previousExercise() },
-                                onNext = { viewModel.nextExercise() },
-                                onFinish = { ui.showFinishDialog = true }
-                            )
-                        }
-                    }
-                }
+        // Always the same two buttons: they leave last as the hub shrinks, or stay on the strip when there is nothing else in it
+        val alone by animateFloatAsState(
+            if (hubMode == HubMode.Completed || hubMode == HubMode.Emom || hubMode == HubMode.Cardio) 1f else 0f, tween(RedesignMotion.PAGE, easing = RedesignMotion.Smooth), label = "navAlone"
+        )
+        AnimatedVisibility(
+            hubMode == HubMode.Completed || isEmomActive || !isDone || isResting,
+            enter = expandVertically(tween(RedesignMotion.PAGE, easing = RedesignMotion.Smooth)) + fadeIn(tween(RedesignMotion.PAGE, easing = RedesignMotion.Smooth)),
+            exit = shrinkVertically(tween(RedesignMotion.PAGE, easing = RedesignMotion.Smooth)) + fadeOut(tween(RedesignMotion.CLOSE))
+        ) {
+            HubSlot(expansion = { maxOf(expansion(), alone) }, from = 0f, to = 0.35f, gap = 12.dp * (1f - alone)) {
+                WorkoutNav(if (isDone && !isEmomActive && !addFirst) HubNavEmphasis.Filled else HubNavEmphasis.Tonal, state, viewModel, languageCode) { ui.showFinishDialog = true }
             }
-
-            // The first thing to leave when the hub shrinks: the strip keeps only the main action
-            if ((!isExerciseCompleted && !isEmomActive) || isResting) {
-                HubSlot(expansion = expansion, from = 0.7f, to = 0.95f, gap = 16.dp) {
-                    HubNav(
-                        emphasis = HubNavEmphasis.Tonal,
-                        previousName = if (state.currentExerciseIndex > 0) state.exercises[state.currentExerciseIndex - 1].exercise.nome else null,
-                        nextName = if (state.currentExerciseIndex < state.exercises.size - 1) state.exercises[state.currentExerciseIndex + 1].exercise.nome else null,
-                        isLast = state.currentExerciseIndex == state.exercises.size - 1,
-                        languageCode = languageCode,
-                        expansion = expansion,
-                        onPrevious = { viewModel.previousExercise() },
-                        onNext = { viewModel.nextExercise() },
-                        onFinish = { ui.showFinishDialog = true }
-                    )
-                }
-            }
-    }
-}
-
-/**
- * The editor of a set in the bottom hub, opened under the card of the set: its weight and reps (or time), the way it felt,
- * and what else the lifter logs about it. It serves both the active set and a set tapped in the list; what differs between the two comes in as
- * callbacks and slots: [aboveInputs] and [afterPercentChip] sit around the weight and reps wheels of a strength set,
- * [afterExtras] under the extras row, [primaryAction] is the button at the bottom.
- */
-@Composable
-fun SetEditorPanel(
-    exercise: WorkoutExerciseState?,
-    set: WorkoutSetState,
-    setIndex: Int,
-    state: WorkoutState,
-    ui: WorkoutScreenUiState,
-    viewModel: WorkoutModel,
-    onWeightChange: (Float) -> Unit,
-    onRepsChange: (Int) -> Unit,
-    onSecondsChange: (Int) -> Unit,
-    onRpeChange: (Float?) -> Unit,
-    primaryAction: @Composable () -> Unit,
-    aboveInputs: @Composable () -> Unit = {},
-    afterPercentChip: @Composable () -> Unit = {},
-    afterExtras: @Composable () -> Unit = {}
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (exercise?.isTimeAndReps == true) {
-            TimeRepsInput(
-                seconds = set.timeSeconds ?: exercise.timeTargetSeconds ?: TimeAndReps.DEFAULT_SECONDS,
-                reps = set.reps,
-                onSecondsChange = onSecondsChange,
-                onRepsChange = onRepsChange
-            )
-            RpeInput(state, set.rpe, onRpeChange)
-        } else if (exercise?.isTimeAndWeight == true) {
-            WeightTimeInput(
-                weight = set.weight,
-                seconds = set.timeSeconds ?: exercise.timeTargetSeconds ?: 45,
-                onWeightChange = onWeightChange,
-                onSecondsChange = onSecondsChange,
-                weightUnit = state.weightUnit
-            )
-            RpeInput(state, set.rpe, onRpeChange)
-        } else {
-            aboveInputs()
-            WeightRepsInput(
-                weight = set.weight,
-                reps = set.reps,
-                onWeightChange = onWeightChange,
-                onRepsChange = onRepsChange,
-                weightUnit = state.weightUnit
-            )
-            SetPercentChip(exercise, set) {
-                ui.loadSheetFor = state.currentExerciseIndex to set.prescription?.blockIndex
-            }
-            afterPercentChip()
-            RpeInput(state, set.rpe, onRpeChange)
-            if (state.setPerformanceEnabled) {
-                SetExtrasRow(
-                    assisted = set.assistedReps,
-                    partial = set.partialReps,
-                    onAssistedChange = { viewModel.updateSetAssistedReps(state.currentExerciseIndex, setIndex, it) },
-                    onPartialChange = { viewModel.updateSetPartialReps(state.currentExerciseIndex, setIndex, it) },
-                    hapticEnabled = state.hapticEnabled,
-                    techniqueChanged = set.performedTechniques != null,
-                    onEditTechnique = if (set.prescription?.techniques.isNullOrEmpty()) null else {
-                        { ui.techniqueDialogFor = state.currentExerciseIndex to setIndex }
-                    }
-                )
-            }
-            afterExtras()
         }
-        primaryAction()
     }
 }
+
+private class SetOnPanel(val exercise: WorkoutExerciseState?, val set: WorkoutSetState, val index: Int)
+
+/** The exercise after the one shown that still has something to do, starting over from the first; null when there is none. */
+internal fun WorkoutState.nextToDo(): Int? {
+    val others = (currentExerciseIndex + 1..exercises.lastIndex) + (0 until currentExerciseIndex)
+    return others.firstOrNull { index ->
+        exercises[index].let { if (it.isCardio) !it.isCardioCompleted else it.sets.any { set -> !set.isCompleted } }
+    }
+}
+
+/** The reps of a set done in parts ("5+2+1"). */
+private fun WorkoutSetState.partsText(): String = repParts.ifEmpty { listOf(reps) }.joinToString("+")
+
+/** What a set asks, as the list writes it ("72,5 kg × 8"). */
+@Composable
+private fun WorkoutSetState.valueText(exercise: WorkoutExerciseState, weightUnit: String): String = setValueText(
+    kind = exercise.setKind, weightKg = weight, reps = reps,
+    seconds = if (exercise.isTimed) timeSeconds ?: exercise.timeTargetSeconds ?: 45 else null,
+    weightUnit = weightUnit, repsText = if (isAmrap) stringResource(Res.string.max_label) else null
+)
+
+/** The [HubNav] of the exercise on screen. */
+@Composable
+internal fun WorkoutNav(emphasis: HubNavEmphasis, state: WorkoutState, viewModel: WorkoutModel, languageCode: String, onFinish: () -> Unit) = HubNav(
+    emphasis = emphasis,
+    previousName = state.exercises.getOrNull(state.currentExerciseIndex - 1)?.exercise?.nome,
+    nextName = state.exercises.getOrNull(state.currentExerciseIndex + 1)?.exercise?.nome,
+    isLast = state.currentExerciseIndex == state.exercises.lastIndex,
+    position = state.currentExerciseIndex,
+    languageCode = languageCode,
+    onPrevious = { viewModel.previousExercise() }, onNext = { viewModel.nextExercise() }, onFinish = onFinish
+)
 
 /** What the editor of the hub shows: the set, where it stands in the list, and whether it was tapped in the list. */
 private data class EditorTarget(val set: WorkoutSetState, val index: Int, val tapped: Boolean)
 
 /**
- * The card of the set being worked on and, when the lifter edits it, the editor opened under the same card: the card
- * keeps its place and turns into the title of the editor.
+ * The set being worked on: where it stands and its values. When the lifter edits it, or taps
+ * another set of the list, what else can be said of the set comes under its values.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SetPanel(
     hubMode: HubMode,
@@ -499,306 +371,161 @@ private fun SetPanel(
     ui: WorkoutScreenUiState,
     viewModel: WorkoutModel,
     currentExState: WorkoutExerciseState?,
-    activeSet: WorkoutSetState?,
-    activeSetIndex: Int,
+    set: WorkoutSetState,
+    index: Int,
     isResting: Boolean,
-    prescriptionLabels: PrescriptionLabels,
-    plateExercises: Map<Int, Float?>
+    restSteps: TimerSteps,
+    plateExercises: Map<Int, Float?>,
+    colors: RedesignColors
 ) {
     val editing = hubMode == HubMode.Editing || hubMode == HubMode.EditingSet
-    val editsTappedSet = hubMode == HubMode.EditingSet
-    val editedIndex = ui.editingSetIndex ?: ui.lastEditedIndex
-    val shownIndex = if (editsTappedSet) editedIndex else activeSetIndex
-    val shownSet = if (editsTappedSet) currentExState?.sets?.getOrNull(editedIndex) else activeSet
+    val tapped = hubMode == HubMode.EditingSet
+    val exerciseIndex = state.currentExerciseIndex
 
     // The editor keeps what it showed while it closes, so its values do not jump to those of the active set
     val lastEditor = remember { arrayOfNulls<EditorTarget>(1) }
-    val editor = if (editing && shownSet != null) {
-        EditorTarget(shownSet, shownIndex, editsTappedSet).also { lastEditor[0] = it }
-    } else {
-        lastEditor[0]
-    }
+    val editor = if (editing) EditorTarget(set, index, tapped).also { lastEditor[0] = it } else lastEditor[0]
 
-    val collapseEditor = { if (editsTappedSet) ui.editingSetIndex = null else ui.isEditingValues = false }
+    // A wheel left open belongs to the set it was opened for
+    val stage = LocalHubStage.current
+    LaunchedEffect(exerciseIndex, index, tapped) { stage?.close() }
 
     Column {
-        if (shownSet != null) {
-            SetCard(
-                set = shownSet,
-                exercise = currentExState,
-                state = state,
-                isActiveSet = !editsTappedSet,
-                expansion = expansion,
-                prescriptionLabels = prescriptionLabels,
-                // While the editor is open the whole card closes it, not only the arrow on its right
-                onClick = if (editing) collapseEditor else ({ ui.isEditingValues = true }),
-                showDetail = !editing,
-                trailing = {
-                    if (editing) {
-                        // The rest card is hidden while a set is edited: keep the countdown in sight
-                        if (isResting) RestTimerPill(state.remainingRestSeconds)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(SurfaceContainerHighest)
-                                .clickable { collapseEditor() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.ExpandMore, contentDescription = stringResource(Res.string.collapse))
-                        }
-                    } else {
-                        val e = expansion()
-                        Icon(Icons.Rounded.Edit, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(12.dp))
-                        LogSetButton(
-                            onClick = {
-                                if (shownSet.isAmrap) {
-                                    ui.isEditingValues = true
-                                } else if (currentExState?.isTimed == true) {
-                                    viewModel.skipTimerAndLogSet(
-                                        state.currentExerciseIndex,
-                                        activeSetIndex,
-                                        shownSet.weight,
-                                        shownSet.timeSeconds ?: currentExState.timeTargetSeconds ?: 45
-                                    )
-                                } else {
-                                    viewModel.toggleSetComplete(state.currentExerciseIndex, activeSetIndex)
-                                }
-                            },
-                            modifier = Modifier
-                                .guideAnchor(GuideTip.WorkoutSetDone)
-                                .width(if (workoutWindowWidthDp() < 400) 76.dp else 120.dp)
-                                .height(lerp(44.dp, 48.dp, e)),
-                            compact = true
-                        )
-                    }
-                }
+        // The rest has no room of its own while a set is edited: it goes on in one row
+        AnimatedVisibility(editing && isResting) {
+            TimerCard(
+                stringResource(Res.string.live_card_rest), state.remainingRestSeconds, state.totalRestSeconds, restSteps,
+                stringResource(Res.string.skip_rest), viewModel::skipRestTimer, colors, Modifier.padding(bottom = 10.dp)
             )
         }
+        // In a column of its own it is at the top of the hub
+        if (!LocalHubColumn.current) HubSlot(expansion = expansion, from = 0.6f, to = 0.95f, gapBelow = 10.dp) {
+            SetHeading(hubMode, set, currentExState, state, ui, colors)
+        }
+        SetValues(currentExState, set, index, tapped, editing, state, viewModel, expansion)
         AnimatedVisibility(
             visible = editing,
             enter = expandVertically(WorkoutMotion.spatial()) + fadeIn(WorkoutMotion.effects()),
             exit = shrinkVertically(WorkoutMotion.spatial()) + fadeOut(WorkoutMotion.effects())
-        ) {
-            if (editor != null) {
-                Box(modifier = Modifier.padding(top = 16.dp)) {
-                    if (editor.tapped) {
-                        SetEditorPanel(
-                            exercise = currentExState,
-                            set = editor.set,
-                            setIndex = editor.index,
-                            state = state,
-                            ui = ui,
-                            viewModel = viewModel,
-                            onWeightChange = { viewModel.editSetWeight(state.currentExerciseIndex, editor.index, it) },
-                            onRepsChange = { viewModel.editSetReps(state.currentExerciseIndex, editor.index, it) },
-                            onSecondsChange = { viewModel.editSetSeconds(state.currentExerciseIndex, editor.index, it) },
-                            onRpeChange = { viewModel.editSetRpe(state.currentExerciseIndex, editor.index, it) },
-                            afterExtras = {
-                                // A set already done can still be finished after a short pause
-                                if (state.setPerformanceEnabled && editor.set.isCompleted && !editor.set.isEmom) {
-                                    MiniSetOfferButton(missing = 0, onClick = {
-                                        ui.editingSetIndex = null
-                                        viewModel.startMiniSet(state.currentExerciseIndex, editor.index)
-                                    })
-                                }
-                            },
-                            primaryAction = {
-                                GymButton(
-                                    onClick = { ui.editingSetIndex = null },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    pressMorph = true
-                                ) {
-                                    Icon(Icons.Rounded.Check, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        stringResource(Res.string.done).uppercaseUi(),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
-                                }
-                            }
-                        )
-                    } else {
-                        SetEditorPanel(
-                            exercise = currentExState,
-                            set = editor.set,
-                            setIndex = editor.index,
-                            state = state,
-                            ui = ui,
-                            viewModel = viewModel,
-                            onWeightChange = { newW -> viewModel.updateSetWeight(state.currentExerciseIndex, editor.index, newW) },
-                            onRepsChange = { newR -> viewModel.updateSetReps(state.currentExerciseIndex, editor.index, newR) },
-                            onSecondsChange = { newT -> viewModel.updateSetTimeSeconds(state.currentExerciseIndex, editor.index, newT) },
-                            onRpeChange = { viewModel.updateSetRpe(state.currentExerciseIndex, editor.index, it) },
-                            aboveInputs = {
-                                if (editor.set.isAmrap) {
-                                    Text(
-                                        text = stringResource(Res.string.amrap_enter_reps),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = Primary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                                editor.set.repsRange?.let { range ->
-                                    Text(
-                                        text = stringResource(Res.string.reps_goal, range.text),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = Primary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            },
-                            afterPercentChip = {
-                                if (state.plateCalculatorEnabled && currentExState != null) {
-                                    val exerciseId = currentExState.exercise.id
-                                    if (exerciseId in plateExercises) {
-                                        PlateChip(
-                                            weightKg = editor.set.weight,
-                                            barKg = plateExercises[exerciseId],
-                                            weightUnit = state.weightUnit,
-                                            plates = state.availablePlates,
-                                            onClick = { ui.showPlateSheet = true }
-                                        )
-                                    } else {
-                                        PlateCalculatorEnableChip(onClick = {
-                                            viewModel.setPlateCalculator(exerciseId, true, null)
-                                            ui.showPlateSheet = true
-                                        })
-                                    }
-                                }
-                            },
-                            primaryAction = {
-                                LogSetButton(onClick = {
-                                    if (currentExState?.isTimed == true) {
-                                        viewModel.skipTimerAndLogSet(
-                                            state.currentExerciseIndex,
-                                            editor.index,
-                                            editor.set.weight,
-                                            editor.set.timeSeconds ?: currentExState.timeTargetSeconds ?: 45
-                                        )
-                                    } else {
-                                        viewModel.toggleSetComplete(state.currentExerciseIndex, editor.index)
-                                    }
-                                    ui.isEditingValues = false
-                                })
-                            }
-                        )
-                    }
-                }
-            }
-        }
-        if (!editing && shownSet != null) {
-            HubSlot(expansion = expansion, from = 0.45f, to = 0.7f, gap = 8.dp) {
-                ActiveSetPlateChip(currentExState, shownSet, state, plateExercises) { ui.showPlateSheet = true }
-            }
+        ) { if (editor != null) SetExtras(editor, currentExState, state, ui, viewModel, plateExercises, colors) }
+        if (!editing) HubSlot(expansion = expansion, from = 0.45f, to = 0.7f, gap = 10.dp) {
+            ActiveSetPlateChip(currentExState, set, state, plateExercises) { ui.showPlateSheet = true }
         }
     }
 }
 
-/** The card of a set in the hub: its number, what it asks, and what the lifter can do with it ([trailing]). */
+/** Where the [set] stands among those of its exercise, and the exercise in the workout; the way out of its editor while it is open. */
 @Composable
-private fun SetCard(
+private fun SetHeading(hubMode: HubMode, set: WorkoutSetState, exercise: WorkoutExerciseState?, state: WorkoutState, ui: WorkoutScreenUiState, colors: RedesignColors) =
+    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        RollingEyebrow(stringResource(Res.string.live_card_set_of, set.setNumber, exercise?.sets.orEmpty().size), colors, Modifier.weight(1f))
+        if (hubMode == HubMode.Editing || hubMode == HubMode.EditingSet) Row(
+            Modifier.heightIn(min = 32.dp)
+                .redesignButton(CircleShape, onClick = { if (hubMode == HubMode.EditingSet) ui.editingSetIndex = null else ui.isEditingValues = false })
+                .padding(start = 10.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HeaderNote(stringResource(Res.string.collapse), colors)
+            Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = colors.onVariant, modifier = Modifier.size(20.dp))
+        } else HeaderNote(stringResource(Res.string.live_card_exercise_of, state.currentExerciseIndex + 1, state.exercises.size), colors)
+    }
+
+/** The warm-up while it runs, over what the hub shows. */
+@Composable
+private fun ColumnScope.WarmupCard(state: WorkoutState, viewModel: WorkoutModel, colors: RedesignColors, steps: ((Int) -> Unit) -> TimerSteps) = AnimatedVisibility(
+    visible = state.warmupTimerEnabled && state.warmupTimerRemaining > 0,
+    enter = fadeIn(WorkoutMotion.effects()) + expandVertically(WorkoutMotion.spatial(), expandFrom = Alignment.Top),
+    exit = fadeOut(WorkoutMotion.effects()) + shrinkVertically(WorkoutMotion.spatial(), shrinkTowards = Alignment.Top)
+) {
+    TimerCard(
+        stringResource(Res.string.warmup_label), state.warmupTimerRemaining, state.warmupTimerTotalSeconds, steps(viewModel::adjustWarmupTime),
+        stringResource(Res.string.cancel), viewModel::skipWarmupTimer, colors, Modifier.padding(bottom = 10.dp)
+    )
+}
+
+@Composable
+private fun HeaderNote(text: String, colors: RedesignColors) =
+    RollingText(text, style = LocalTextStyle.current.merge(TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)), color = colors.onVariant)
+
+/** The values of a set, as two tiles that change the active set or the one [tapped] in the list. */
+@Composable
+private fun SetValues(
+    exercise: WorkoutExerciseState?,
     set: WorkoutSetState,
+    index: Int,
+    tapped: Boolean,
+    editing: Boolean,
+    state: WorkoutState,
+    viewModel: WorkoutModel,
+    expansion: () -> Float
+) {
+    val at = state.currentExerciseIndex
+    val onWeight: (Float) -> Unit = { if (tapped) viewModel.editSetWeight(at, index, it) else viewModel.updateSetWeight(at, index, it) }
+    val onReps: (Int) -> Unit = { if (tapped) viewModel.editSetReps(at, index, it) else viewModel.updateSetReps(at, index, it) }
+    val onSeconds: (Int) -> Unit = { if (tapped) viewModel.editSetSeconds(at, index, it) else viewModel.updateSetTimeSeconds(at, index, it) }
+    val modifier = Modifier.guideAnchor(GuideTip.WorkoutSetValues, enabled = !editing)
+    when {
+        exercise?.isTimeAndReps == true -> TimeRepsInput(
+            set.timeSeconds ?: exercise.timeTargetSeconds ?: TimeAndReps.DEFAULT_SECONDS, set.reps, onSeconds, onReps, modifier, expansion
+        )
+        exercise?.isTimeAndWeight == true -> WeightTimeInput(
+            set.weight, set.timeSeconds ?: exercise.timeTargetSeconds ?: 45, onWeight, onSeconds, modifier, state.weightUnit, expansion
+        )
+        else -> WeightRepsInput(
+            set.weight, set.reps, onWeight, onReps, modifier, state.weightUnit, expansion,
+            repsText = if (set.isAmrap && !set.isCompleted) stringResource(Res.string.max_label) else null
+        )
+    }
+}
+
+/** What comes under the values of a set being edited: its goal, its load, how it felt and how it was really done. */
+@Composable
+private fun SetExtras(
+    editor: EditorTarget,
     exercise: WorkoutExerciseState?,
     state: WorkoutState,
-    isActiveSet: Boolean,
-    expansion: () -> Float,
-    prescriptionLabels: PrescriptionLabels,
-    onClick: (() -> Unit)?,
-    /** What the set asks (percentage, techniques) under its value; the editor leaves it out, the list above has it. */
-    showDetail: Boolean,
-    trailing: @Composable () -> Unit
+    ui: WorkoutScreenUiState,
+    viewModel: WorkoutModel,
+    plateExercises: Map<Int, Float?>,
+    colors: RedesignColors
 ) {
-    val prescriptionText = LocalPrescriptionText.current
-    // The card keeps its place all the way down to the strip: what goes around it leaves first
-    val e = expansion()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .guideAnchor(GuideTip.WorkoutSetValues, enabled = isActiveSet && showDetail && onClick != null)
-            .clip(RoundedCornerShape(lerp(18.dp, 24.dp, e)))
-            .background(SurfaceContainerHigh)
-            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(lerp(8.dp, 12.dp, e)),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SetNumberBadge(
-            number = set.setNumber,
-            shape = when {
-                set.isCompleted -> BadgeShape.Done
-                isActiveSet -> BadgeShape.Active
-                else -> BadgeShape.Pending
-            },
-            containerColor = when {
-                set.isCompleted -> Tertiary
-                isActiveSet -> Primary
-                else -> SurfaceContainerHighest
-            },
-            contentColor = when {
-                set.isCompleted -> OnTertiary
-                isActiveSet -> OnPrimary
-                else -> OnSurfaceVariant
-            },
-            size = lerp(36.dp, 48.dp, e)
-        )
-        Spacer(modifier = Modifier.width(lerp(10.dp, 16.dp, e)))
-        Column(modifier = Modifier.weight(1f)) {
-            HubSlot(expansion = expansion, from = 0.3f, to = 0.6f) {
-                Text(
-                    text = if (isActiveSet) stringResource(Res.string.active_set) else stringResource(Res.string.adjust_set_number, set.setNumber),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = OnSurfaceVariant,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                )
-            }
-            val valueText = setValueText(
-                kind = exercise?.setKind ?: SetLogKind.STRENGTH,
-                weightKg = set.weight,
-                reps = set.reps,
-                seconds = if (exercise?.isTimed == true) set.timeSeconds ?: exercise.timeTargetSeconds ?: 45 else null,
-                weightUnit = state.weightUnit,
-                repsText = if (set.isAmrap) stringResource(Res.string.max_label) else null
+    val (set, index, tapped) = editor
+    val at = state.currentExerciseIndex
+    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (exercise?.isTimed != true) {
+            val goal = listOfNotNull(
+                if (set.isAmrap && !tapped) stringResource(Res.string.amrap_enter_reps) else null,
+                if (!tapped) set.repsRange?.let { stringResource(Res.string.reps_goal, it.text) } else null
             )
-            val valueStyle = MaterialTheme.typography.titleLarge.hubScaled(lerp(0.82f, 1f, e))
-            // The digits roll on a line of their own; a value that does not fit on one line (narrow phone, large text) wraps instead
-            val measurer = rememberTextMeasurer()
-            BoxWithConstraints {
-                val fitsOnOneLine = remember(valueText, valueStyle, constraints.maxWidth) {
-                    measurer.measure(
-                        text = valueText,
-                        style = valueStyle.copy(fontWeight = FontWeight.ExtraBold),
-                        softWrap = false
-                    ).size.width <= constraints.maxWidth
-                }
-                if (fitsOnOneLine) {
-                    RollingText(text = valueText, style = valueStyle, fontWeight = FontWeight.ExtraBold)
-                } else {
-                    Text(text = valueText, style = valueStyle, fontWeight = FontWeight.ExtraBold)
-                }
+            if (goal.isNotEmpty()) Text(
+                goal.joinToString(" · "), Modifier.fillMaxWidth(), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold,
+                color = colors.onVariant, textAlign = TextAlign.Center
+            )
+            if (!tapped && state.plateCalculatorEnabled && exercise != null) {
+                val id = exercise.exercise.id
+                if (id in plateExercises) PlateChip(set.weight, plateExercises[id], state.weightUnit, state.availablePlates, { ui.showPlateSheet = true })
+                else PlateCalculatorEnableChip(onClick = {
+                    viewModel.setPlateCalculator(id, true, null)
+                    ui.showPlateSheet = true
+                })
             }
-            val p = set.prescription
-            val detail = listOfNotNull(
-                p?.let { PrescriptionFormatter.intensity(it.intensityType, it.intensityValue, prescriptionLabels) },
-                set.repsRange?.let { stringResource(Res.string.reps_goal, it.text) }
-            ) + p?.techniques.orEmpty().map { prescriptionText.technique(it) } +
-                listOfNotNull(if (set.isExtra) stringResource(Res.string.extra_badge) else null)
-            if (showDetail && detail.isNotEmpty()) {
-                HubSlot(expansion = expansion, from = 0.25f, to = 0.5f) {
-                    Text(
-                        text = detail.joinToString(" · "),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Primary,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                }
-            }
+            SetPercentChip(exercise, set) { ui.loadSheetFor = at to set.prescription?.blockIndex }
         }
-        trailing()
+        RpeInput(state, set.rpe) { if (tapped) viewModel.editSetRpe(at, index, it) else viewModel.updateSetRpe(at, index, it) }
+        if (exercise?.isTimed != true && state.setPerformanceEnabled) {
+            SetExtrasRow(
+                assisted = set.assistedReps,
+                partial = set.partialReps,
+                onAssistedChange = { viewModel.updateSetAssistedReps(at, index, it) },
+                onPartialChange = { viewModel.updateSetPartialReps(at, index, it) },
+                onEditTechnique = if (set.prescription?.techniques.isNullOrEmpty()) null else ({ ui.techniqueDialogFor = at to index }),
+                techniqueChanged = set.performedTechniques != null
+            )
+            // A set already done can still be finished after a short pause
+            if (tapped && set.isCompleted && !set.isEmom) MiniSetOfferButton(missing = 0, onClick = {
+                ui.editingSetIndex = null
+                viewModel.startMiniSet(at, index)
+            })
+        }
     }
 }

@@ -1,148 +1,100 @@
 package com.emanuel5014.trainable.ui.screens.onboarding
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import com.emanuel5014.trainable.ui.screens.settings.WorkoutGlowRows
+import com.emanuel5014.trainable.data.model.WorkoutGlow
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import com.emanuel5014.trainable.ui.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
+import com.emanuel5014.trainable.data.model.GlassSettings
 import com.emanuel5014.trainable.data.model.NavBarStyle
-import com.emanuel5014.trainable.sharedui.resources.*
+import com.emanuel5014.trainable.data.model.ScreenBackground
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.frosted_windows
+import com.emanuel5014.trainable.sharedui.resources.frosted_windows_desc
+import com.emanuel5014.trainable.sharedui.resources.frosted_windows_unavailable
+import com.emanuel5014.trainable.sharedui.resources.liquid_glass
+import com.emanuel5014.trainable.sharedui.resources.liquid_glass_desc
+import com.emanuel5014.trainable.sharedui.resources.onboarding_details_glass
+import com.emanuel5014.trainable.sharedui.resources.onboarding_details_title
+import com.emanuel5014.trainable.sharedui.resources.personalization_title
+import com.emanuel5014.trainable.ui.screens.settings.AppearancePreview
+import com.emanuel5014.trainable.ui.screens.settings.NavBarChoice
+import com.emanuel5014.trainable.ui.screens.settings.PreviewScene
+import com.emanuel5014.trainable.ui.screens.settings.PreviewSpot
+import com.emanuel5014.trainable.ui.screens.settings.ScreenBackgroundPanel
+import com.emanuel5014.trainable.ui.screens.settings.SettingsCard
+import com.emanuel5014.trainable.ui.screens.settings.SettingsNote
+import com.emanuel5014.trainable.ui.screens.settings.SettingsToggleRow
+import com.emanuel5014.trainable.ui.screens.settings.staysUnderBar
+import com.emanuel5014.trainable.ui.theme.GlassCanBlur
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * "Il tuo stile": light or dark (and pure black), contrast, navigation bar and Liquid Glass, written at once with a
- * live preview. The colours have their own step just before ([ColorsStep]).
+ * "Rifinisci l'aspetto": what is behind the screens, the navigation bar and the effects,
+ * written at once. The style and its colours come just before ([ColorsStep]).
  */
 @Composable
-fun LookStep(model: OnboardingModel, hero: @Composable () -> Unit) {
-    val theme by model.themeSettings.collectAsState(initial = null)
-    val themeMode by model.themeMode.collectAsState(initial = 0)
+internal fun LookStep(model: OnboardingModel, hero: @Composable () -> Unit) = OnboardingPage(
+    stringResource(Res.string.personalization_title), stringResource(Res.string.onboarding_details_title), hero, tightVeil = true
+) { scroll ->
+    val stored by model.screenBackground.collectAsState(initial = null)
     val navBarStyle by model.navBarStyle.collectAsState(initial = NavBarStyle.Floating)
-    val glass by model.liquidGlassEnabled.collectAsState(initial = false)
+    val glass by model.glassSettings.collectAsState(initial = GlassSettings())
+    val glow by model.workoutGlow.collectAsState(initial = true)
+    val glowIntensity by model.workoutGlowIntensity.collectAsState(initial = WorkoutGlow.DEFAULT_INTENSITY)
+    // The preview turns to the part of the app the last choice shows in
+    var scene by remember { mutableStateOf(PreviewScene.Home) }
+    // What is under the finger, until it is kept
+    var live by remember(stored) { mutableStateOf(stored) }
+    var liveGlow by remember(glow, glowIntensity) { mutableStateOf<Float?>(null) }
 
-    OnboardingPage(underTopRow = true) {
-        hero()
-        OnboardingTitle(stringResource(Res.string.onboarding_look_title))
-        LookPreview(navBarStyle)
-
-        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OptionLabel(stringResource(Res.string.theme_mode))
-                val light = stringResource(Res.string.theme_mode_light)
-                val dark = stringResource(Res.string.theme_mode_dark)
-                val system = stringResource(Res.string.theme_source_system)
-                // Mode ids as stored: 0 system, 1 light, 2 dark
-                OptionGroup(listOf(1, 2, 0), themeMode, { when (it) { 1 -> light; 2 -> dark; else -> system } }, { model.setThemeMode(it) })
-            }
-
-            theme?.let { current ->
-                // Pure black only shows in the dark theme, so it sits under the mode it belongs to
-                if (themeMode != 1) {
-                    SwitchRow(
-                        position = JoinedPosition.Single,
-                        title = stringResource(Res.string.theme_pure_black),
-                        description = stringResource(Res.string.theme_pure_black_desc),
-                        checked = current.pureBlack,
-                        onCheckedChange = { model.setThemeSettings(current.copy(pureBlack = it)) }
-                    )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OptionLabel(stringResource(Res.string.theme_section_contrast))
-                    val names = listOf(
-                        stringResource(Res.string.theme_contrast_standard),
-                        stringResource(Res.string.theme_contrast_medium),
-                        stringResource(Res.string.theme_contrast_high)
-                    )
-                    OptionGroup(listOf(0, 1, 2), current.contrast, { names[it] }, { model.setThemeSettings(current.copy(contrast = it)) })
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OptionLabel(stringResource(Res.string.nav_bar_style))
-                val names = mapOf(
-                    NavBarStyle.Classic to stringResource(Res.string.nav_bar_style_classic),
-                    NavBarStyle.Floating to stringResource(Res.string.nav_bar_style_floating),
-                    NavBarStyle.Expressive to stringResource(Res.string.nav_bar_style_expressive)
-                )
-                OptionGroup(names.keys.toList(), navBarStyle, { names.getValue(it) }, { model.setNavBarStyle(it) })
-            }
-
-            SwitchRow(
-                position = JoinedPosition.Single,
-                title = stringResource(Res.string.liquid_glass),
-                description = stringResource(Res.string.liquid_glass_desc),
-                checked = glass,
-                onCheckedChange = { model.setLiquidGlassEnabled(it) }
-            )
-        }
+    LivePreview(model, scene, scroll, live, liveGlow)
+    stored?.let { background ->
+        ScreenBackgroundPanel(
+            background, { scene = PreviewScene.Home; model.setScreenBackgroundStyle(it) }, model::setScreenBackgroundIntensity,
+            model::setScreenBackgroundBlur, onPhotoSaved = { scene = PreviewScene.Home; model.setScreenBackgroundPhoto(it) },
+            onLive = { scene = PreviewScene.Home; live = it }
+        )
     }
+    NavBarChoice(navBarStyle) { scene = PreviewScene.Home; model.setNavBarStyle(it) }
+    SettingsCard {
+        WorkoutGlowRows(
+            glow, glowIntensity, { scene = PreviewScene.Workout; model.setWorkoutGlow(it) }, model::setWorkoutGlowIntensity,
+            onSlide = { scene = PreviewScene.Workout; liveGlow = it }
+        )
+        SettingsToggleRow(
+            stringResource(Res.string.frosted_windows), glass.frost && GlassCanBlur, { scene = PreviewScene.Window; model.setFrostedWindows(it) },
+            icon = Icons.Rounded.BlurOn, enabled = GlassCanBlur,
+            description = stringResource(if (GlassCanBlur) Res.string.frosted_windows_desc else Res.string.frosted_windows_unavailable)
+        )
+        SettingsToggleRow(
+            stringResource(Res.string.liquid_glass), glass.enabled, { scene = PreviewScene.Home; model.setLiquidGlassEnabled(it) },
+            icon = Icons.Rounded.AutoAwesome, description = stringResource(Res.string.liquid_glass_desc)
+        )
+    }
+    if (glass.enabled) SettingsNote(stringResource(Res.string.onboarding_details_glass))
 }
 
-/** A tiny dashboard drawn with the live theme: two cards and the chosen navigation bar. */
+/** The piece of the app of Settings › Appearance, with the choices as they are now; it stays in sight while the rest scrolls, on a window tall enough. */
 @Composable
-internal fun LookPreview(style: NavBarStyle) {
-    val scheme = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(scheme.surfaceContainerLow)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(16.dp)).background(scheme.primaryContainer))
-            Box(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(16.dp)).background(scheme.secondaryContainer))
-        }
-        Box(Modifier.fillMaxWidth().height(32.dp).clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerHigh))
-        Spacer(Modifier.height(4.dp))
-        val dots: @Composable () -> Unit = {
-            repeat(4) { i ->
-                Box(Modifier.size(if (i == 0) 18.dp else 12.dp).clip(CircleShape).background(if (i == 0) scheme.primary else scheme.onSurfaceVariant.copy(alpha = 0.5f)))
-            }
-        }
-        when (style) {
-            NavBarStyle.Classic -> Row(
-                modifier = Modifier.fillMaxWidth().height(34.dp).background(scheme.surfaceContainer),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) { dots() }
-            NavBarStyle.Floating -> Row(
-                modifier = Modifier.padding(horizontal = 28.dp).fillMaxWidth().height(34.dp).clip(CircleShape).background(scheme.surfaceContainerHighest),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) { dots() }
-            else -> Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f).height(34.dp).clip(CircleShape).background(scheme.surfaceContainerHighest),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) { dots() }
-                Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(scheme.primaryContainer))
-            }
-        }
-        Spacer(Modifier.width(1.dp))
-    }
+internal fun LivePreview(model: OnboardingModel, scene: PreviewScene, scroll: ScrollState, live: ScreenBackground? = null, liveGlow: Float? = null) {
+    val background by model.screenBackground.collectAsState(initial = ScreenBackground())
+    val bar by model.navBarStyle.collectAsState(initial = NavBarStyle.Floating)
+    val glass by model.glassSettings.collectAsState(initial = GlassSettings())
+    val glow by model.workoutGlowShown.collectAsState(initial = WorkoutGlow.DEFAULT_INTENSITY)
+    val spot = remember { PreviewSpot() }
+    val tall = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } >= 680.dp
+    Box(Modifier.staysUnderBar(scroll, tall)) { AppearancePreview(scene, live ?: background, bar, glass, spot, liveGlow ?: glow, workoutPanel = false) }
 }

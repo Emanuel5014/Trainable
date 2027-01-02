@@ -1,6 +1,9 @@
 package com.emanuel5014.trainable.data.repository
 
+import kotlinx.coroutines.flow.combine
+import com.emanuel5014.trainable.data.model.WorkoutGlow
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -8,9 +11,20 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.emanuel5014.trainable.domain.session.DeloadRules
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.emanuel5014.trainable.data.model.AvatarStyle
+import com.emanuel5014.trainable.data.model.CardDecoration
 import com.emanuel5014.trainable.data.model.GlassPart
+import com.emanuel5014.trainable.data.model.ProfileLook
 import com.emanuel5014.trainable.data.model.GlassSettings
+import com.emanuel5014.trainable.data.model.HomeWidget
+import com.emanuel5014.trainable.data.model.ScreenBackground
+import com.emanuel5014.trainable.data.model.ScreenBackgroundStyle
 import com.emanuel5014.trainable.data.model.NavBarStyle
+import com.emanuel5014.trainable.data.model.OriginalLook
+import com.emanuel5014.trainable.data.model.AppStyle
+import com.emanuel5014.trainable.data.model.RitmoCustom
+import com.emanuel5014.trainable.data.model.RitmoPalette
+import com.emanuel5014.trainable.data.model.SavedRitmo
 import com.emanuel5014.trainable.data.model.ThemeSettings
 import com.emanuel5014.trainable.data.model.ThemeSource
 import com.emanuel5014.trainable.domain.exercise.ExerciseTypeMemory
@@ -56,6 +70,7 @@ class UserPreferencesRepository(
         val GLASS_BLUR = floatPreferencesKey("glass_blur")
         val GLASS_STRETCH = booleanPreferencesKey("glass_stretch")
         val GLASS_JIGGLE = booleanPreferencesKey("glass_jiggle")
+        val FROSTED_WINDOWS = booleanPreferencesKey("frosted_windows")
         val GLASS_NAV_BAR = booleanPreferencesKey("glass_nav_bar")
         val GLASS_HEADER_BUTTONS = booleanPreferencesKey("glass_header_buttons")
         val GLASS_ACTION_BUTTONS = booleanPreferencesKey("glass_action_buttons")
@@ -66,6 +81,7 @@ class UserPreferencesRepository(
         val GLASS_SEARCH_BARS = booleanPreferencesKey("glass_search_bars")
         val GLASS_SLIDERS = booleanPreferencesKey("glass_sliders")
         val GLASS_WORKOUT_NAV = booleanPreferencesKey("glass_workout_nav")
+        val GLASS_CARDS = booleanPreferencesKey("glass_cards")
 
         fun glassPartKey(part: GlassPart) = when (part) {
             GlassPart.NavBar -> GLASS_NAV_BAR
@@ -78,6 +94,7 @@ class UserPreferencesRepository(
             GlassPart.SearchBars -> GLASS_SEARCH_BARS
             GlassPart.Sliders -> GLASS_SLIDERS
             GlassPart.WorkoutNav -> GLASS_WORKOUT_NAV
+            GlassPart.Cards -> GLASS_CARDS
         }
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val DYNAMIC_COLOR_SEED = intPreferencesKey("dynamic_color_seed")
@@ -94,9 +111,27 @@ class UserPreferencesRepository(
         val THEME_CONTRAST = intPreferencesKey("theme_contrast")
         val THEME_PURE_BLACK = booleanPreferencesKey("theme_pure_black")
         val THEME_SAVED = stringPreferencesKey("theme_saved")
+        /** [LookMigration] has looked at what the app looked like before the two styles. */
+        val LOOK_CHECKED = booleanPreferencesKey("look_checked")
+        // Only while whoever comes from before the two styles has still to be told about them (LookMigration); not in backups
+        val NEW_LOOK_NOTICE = booleanPreferencesKey("new_look_notice")
+        // Ritmo or Material 3 (2026-12): unset reads as Ritmo
+        val APP_STYLE = intPreferencesKey("app_style")
+        val RITMO_PALETTE = intPreferencesKey("ritmo_palette")
+        val RITMO_CUSTOM = stringPreferencesKey("ritmo_custom")
+        val RITMO_SAVED = stringPreferencesKey("ritmo_saved")
 
         /** Every theme preference read at once; the splash screens read the raw preferences with it. */
-        fun themeSettings(preferences: Preferences): ThemeSettings = ThemeSettings(
+        fun themeSettings(preferences: Preferences): ThemeSettings {
+            val theme = storedTheme(preferences)
+            // Never chosen a colour: Material starts from the greys of the design too. The wallpaper switch on says nothing, it
+            // was the default, and backups write it. In Material already, it is a look from before the styles, whose
+            // colours were the wallpaper's (see LookMigration)
+            val untouched = theme.appStyle != AppStyle.Material && theme.source == null && theme.dynamicColor && theme.dynamicColorSeed == null && theme.palette == 0 && theme.style == 0
+            return if (untouched) theme.copy(source = OriginalLook.theme.source, palette = OriginalLook.theme.palette) else theme
+        }
+
+        private fun storedTheme(preferences: Preferences) = ThemeSettings(
             source = ThemeSource.fromId(preferences[THEME_SOURCE]),
             dynamicColor = preferences[DYNAMIC_COLOR] ?: true,
             dynamicColorSeed = preferences[DYNAMIC_COLOR_SEED],
@@ -110,7 +145,11 @@ class UserPreferencesRepository(
             neutralTint = preferences[THEME_NEUTRAL_TINT],
             contrast = (preferences[THEME_CONTRAST] ?: 0).coerceIn(0, 2),
             pureBlack = preferences[THEME_PURE_BLACK] ?: false,
-            saved = ThemeSettings.decodeSaved(preferences[THEME_SAVED])
+            saved = ThemeSettings.decodeSaved(preferences[THEME_SAVED]),
+            appStyle = AppStyle.fromId(preferences[APP_STYLE]),
+            ritmoPalette = RitmoPalette.fromId(preferences[RITMO_PALETTE]),
+            ritmoCustom = RitmoCustom.decode(preferences[RITMO_CUSTOM]),
+            ritmoSaved = SavedRitmo.decode(preferences[RITMO_SAVED])
         )
         val TIMER_NOTIFICATIONS_ENABLED = booleanPreferencesKey("timer_notifications_enabled")
         val SWIPE_ACTIONS_ENABLED = booleanPreferencesKey("swipe_actions_enabled")
@@ -132,6 +171,8 @@ class UserPreferencesRepository(
         val PHYSICAL_CHECK_VALIDATION_IV = stringPreferencesKey("physical_check_validation_iv")
         val EDITABLE_PRESET_EXERCISES = booleanPreferencesKey("editable_preset_exercises")
     val WORKOUT_TIMER_ENABLED = booleanPreferencesKey("workout_timer_enabled")
+    val WORKOUT_GLOW = booleanPreferencesKey("workout_glow")
+    val WORKOUT_GLOW_INTENSITY = floatPreferencesKey("workout_glow_intensity")
     val INLINE_EXERCISE_MODIFICATIONS_ENABLED = booleanPreferencesKey("inline_exercise_modifications_enabled")
     val AI_SCAN_ENABLED = booleanPreferencesKey("ai_scan_enabled")
     val AI_RESOURCE_ANALYTICS_ENABLED = booleanPreferencesKey("ai_resource_analytics_enabled")
@@ -151,6 +192,9 @@ class UserPreferencesRepository(
     /** With exercise media on: also fill the free space under the sets with a large preview when there is room. */
     val EXERCISE_MEDIA_LARGE = booleanPreferencesKey("exercise_media_large")
     /** Shows the machine setup of each exercise above its sets, or a chip to add one (issue #67). On by default. */
+    val MUSIC_CONTROLS = booleanPreferencesKey("music_controls")
+    /** iOS: the Client ID of the Spotify app the user registered for themselves; empty leaves Apple's Music app. */
+    val SPOTIFY_CLIENT_ID = stringPreferencesKey("spotify_client_id")
     val EXERCISE_SETUP_VISIBLE = booleanPreferencesKey("exercise_setup_visible")
     /** Offers a heavier weight once every set of the last workout reached the top of the rep range. Off by default. */
     val PROGRESSION_SUGGESTION_ENABLED = booleanPreferencesKey("progression_suggestion_enabled")
@@ -166,12 +210,15 @@ class UserPreferencesRepository(
      * in the last workout of the routine (when there is one). On by default: what was really done last time wins.
      */
     val REPS_FROM_LAST_WORKOUT = booleanPreferencesKey("reps_from_last_workout")
+    /**
+     * The sets to do of a workout also write, in another colour, the reps they did not start from: the routine's beside
+     * last time's, or last time's beside the routine's (see [REPS_FROM_LAST_WORKOUT]). Off by default.
+     */
+    val COMPARE_REPS = booleanPreferencesKey("compare_reps")
     /** Deload workouts: the share (40..100%) of the last normal workout's weight they propose. 60 by default. */
     val DELOAD_WEIGHT_PERCENT = intPreferencesKey("deload_weight_percent")
     /** Deload workouts count as days trained (weekly goal, widgets, training days). On by default. */
     val DELOAD_COUNTS_FOR_GOAL = booleanPreferencesKey("deload_counts_for_goal")
-    /** The workout screen shows how long the workout has run (h:mm:ss) under its name. Off by default; the dashboard always does. */
-    val SHOW_WORKOUT_ELAPSED = booleanPreferencesKey("show_workout_elapsed")
     /** The guide for newcomers: tips the first time a screen opens. Off unless the user asked for it after the setup. */
     val GUIDE_TIPS_ENABLED = booleanPreferencesKey("guide_tips_enabled")
     /** The "first steps" card on the Dashboard. */
@@ -179,8 +226,11 @@ class UserPreferencesRepository(
     /** Ids of the tips already read and of the first steps already done, comma separated. */
     val GUIDE_SEEN_TIPS = stringPreferencesKey("guide_seen_tips")
     val GUIDE_DONE_STEPS = stringPreferencesKey("guide_done_steps")
-    /** The top of the routine screen (photos, note, muscle groups, big day pills) is open. Compact by default. */
-    val ROUTINE_HEADER_EXPANDED = booleanPreferencesKey("routine_header_expanded")
+    /**
+     * The top of the routine screen (photos, note, muscle groups, big day pills) is open. Open by default.
+     * Not the older "routine_header_expanded", from when it started compact: what was left there does not count.
+     */
+    val ROUTINE_HEADER_EXPANDED = booleanPreferencesKey("routine_header_open")
     /**
      * Set details: mini-sets after a short pause, assisted and partial reps and the technique a set was really done
      * with. Off by default, sets then carry only their note.
@@ -223,6 +273,20 @@ class UserPreferencesRepository(
     val WORKOUT_LIVE_CARD_STATE = stringPreferencesKey("workout_live_card_state")
     /** Workout mode of the dashboard: while a workout runs, a big panel with the rest and its buttons goes on top. */
     val DASHBOARD_WORKOUT_MODE = booleanPreferencesKey("dashboard_workout_mode")
+    /** The background of the redesigned screens (ScreenBackgroundStyle id) and the strength of its colours (0..1). */
+    val SCREEN_BACKGROUND_STYLE = intPreferencesKey("screen_background_style")
+    val SCREEN_BACKGROUND_INTENSITY = floatPreferencesKey("screen_background_intensity")
+        val SCREEN_BACKGROUND_BLUR = floatPreferencesKey("screen_background_blur")
+    /** When the background photo was last replaced (0 = none): the photo is a file of the app, not in the preferences. */
+    val SCREEN_BACKGROUND_PHOTO = androidx.datastore.preferences.core.longPreferencesKey("screen_background_photo")
+    /** The look of the profile and the membership card: AvatarStyle and CardDecoration ids. */
+    val PROFILE_AVATAR_STYLE = intPreferencesKey("profile_avatar_style")
+    val MEMBERSHIP_CARD_DECORATION = intPreferencesKey("membership_card_decoration")
+    /** When the avatar photo and the card photo were last replaced (0 = none); the photos are files of the app. */
+    val PROFILE_AVATAR_PHOTO = androidx.datastore.preferences.core.longPreferencesKey("profile_avatar_photo")
+    val MEMBERSHIP_CARD_PHOTO = androidx.datastore.preferences.core.longPreferencesKey("membership_card_photo")
+    /** The statistics widgets on the Dashboard, in order (HomeWidget keys, comma separated). */
+    val HOME_WIDGETS = stringPreferencesKey("home_widgets")
     /** What the open workout last announced (current set, progress), so the dashboard can show it once the workout is closed. */
     val LIVE_WORKOUT_SNAPSHOT = stringPreferencesKey("live_workout_snapshot")
     /** Each of the two time buttons on its own: with both off the timers carry neither. On by default. */
@@ -408,6 +472,7 @@ class UserPreferencesRepository(
                 blur = (preferences[GLASS_BLUR] ?: GlassSettings.DEFAULT_BLUR).coerceIn(0f, 1f),
                 stretch = preferences[GLASS_STRETCH] ?: true,
                 jiggle = preferences[GLASS_JIGGLE] ?: true,
+                frost = preferences[FROSTED_WINDOWS] ?: true,
                 parts = GlassPart.entries.filter { preferences[glassPartKey(it)] ?: true }.toSet()
             )
         }
@@ -461,6 +526,30 @@ class UserPreferencesRepository(
         .map { preferences ->
             preferences[EDITABLE_PRESET_EXERCISES] ?: false
         }
+
+    /** Whether the theme's colours glow behind a workout; without them its page is plain. */
+    /** Whether to tell about the new style, once, whoever had the app before it. */
+    val newLookNotice: Flow<Boolean> = dataStore.data.map { it[NEW_LOOK_NOTICE] ?: false }.distinctUntilChanged()
+
+    suspend fun newLookNoticeSeen() {
+        dataStore.edit { it.remove(NEW_LOOK_NOTICE) }
+    }
+
+    val workoutGlow: Flow<Boolean> = dataStore.data.map { it[WORKOUT_GLOW] ?: true }.distinctUntilChanged()
+
+    suspend fun setWorkoutGlow(enabled: Boolean) {
+        dataStore.edit { it[WORKOUT_GLOW] = enabled }
+    }
+
+    /** How strong the glow is when it is on, see [WorkoutGlow]. */
+    val workoutGlowIntensity: Flow<Float> = dataStore.data.map { WorkoutGlow.intensity(it[WORKOUT_GLOW_INTENSITY]) }.distinctUntilChanged()
+
+    suspend fun setWorkoutGlowIntensity(intensity: Float) {
+        dataStore.edit { it[WORKOUT_GLOW_INTENSITY] = WorkoutGlow.intensity(intensity) }
+    }
+
+    /** The glow as it is drawn: 0 when it is off. */
+    val workoutGlowShown: Flow<Float> = combine(workoutGlow, workoutGlowIntensity) { on, intensity -> if (on) intensity else 0f }.distinctUntilChanged()
 
     val workoutTimerEnabled: Flow<Boolean> = dataStore.data
         .map { preferences ->
@@ -524,7 +613,7 @@ class UserPreferencesRepository(
 
     val themeMode: Flow<Int> = dataStore.data
         .map { preferences ->
-            preferences[THEME_MODE] ?: 0
+            preferences[THEME_MODE] ?: OriginalLook.MODE
         }
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
@@ -610,6 +699,20 @@ class UserPreferencesRepository(
         dataStore.edit { preferences ->
             preferences[EXERCISE_MEDIA_ENABLED] = enabled
         }
+    }
+
+    /** Holding the clock of the workout opens the music of the phone. */
+    val musicControls: Flow<Boolean> = dataStore.data.map { it[MUSIC_CONTROLS] ?: true }.distinctUntilChanged()
+
+    suspend fun setMusicControls(enabled: Boolean) {
+        dataStore.edit { it[MUSIC_CONTROLS] = enabled }
+    }
+
+    /** The user's own Spotify Client ID (iOS), empty when there is none. */
+    val spotifyClientId: Flow<String> = dataStore.data.map { it[SPOTIFY_CLIENT_ID].orEmpty() }.distinctUntilChanged()
+
+    suspend fun setSpotifyClientId(id: String) {
+        dataStore.edit { if (id.isBlank()) it.remove(SPOTIFY_CLIENT_ID) else it[SPOTIFY_CLIENT_ID] = id.trim() }
     }
 
     val exerciseSetupVisible: Flow<Boolean> = dataStore.data
@@ -811,6 +914,113 @@ class UserPreferencesRepository(
     val dashboardWorkoutMode: Flow<Boolean> = dataStore.data
         .map { preferences -> preferences[DASHBOARD_WORKOUT_MODE] ?: false }
 
+    val screenBackground: Flow<ScreenBackground> = dataStore.data
+        .map { preferences ->
+            ScreenBackground(
+                style = ScreenBackgroundStyle.fromId(preferences[SCREEN_BACKGROUND_STYLE]),
+                intensity = (preferences[SCREEN_BACKGROUND_INTENSITY] ?: ScreenBackground.DEFAULT_INTENSITY).coerceIn(0f, 1f),
+                photo = preferences[SCREEN_BACKGROUND_PHOTO] ?: 0L,
+                blur = (preferences[SCREEN_BACKGROUND_BLUR] ?: ScreenBackground.DEFAULT_BLUR).coerceIn(0f, 1f)
+            )
+        }
+        .distinctUntilChanged()
+
+    /** A new background photo was saved: the screens read it again. */
+    suspend fun setScreenBackgroundPhoto(stamp: Long) {
+        dataStore.edit { preferences -> preferences[SCREEN_BACKGROUND_PHOTO] = stamp }
+    }
+
+    val profileLook: Flow<ProfileLook> = dataStore.data
+        .map { preferences ->
+            ProfileLook(
+                avatar = AvatarStyle.fromId(preferences[PROFILE_AVATAR_STYLE]),
+                decoration = CardDecoration.fromId(preferences[MEMBERSHIP_CARD_DECORATION]),
+                avatarPhoto = preferences[PROFILE_AVATAR_PHOTO] ?: 0L,
+                cardPhoto = preferences[MEMBERSHIP_CARD_PHOTO] ?: 0L
+            )
+        }
+        .distinctUntilChanged()
+
+    suspend fun setAvatarStyle(style: AvatarStyle) {
+        dataStore.edit { preferences -> preferences[PROFILE_AVATAR_STYLE] = style.id }
+    }
+
+    suspend fun setCardDecoration(decoration: CardDecoration) {
+        dataStore.edit { preferences -> preferences[MEMBERSHIP_CARD_DECORATION] = decoration.id }
+    }
+
+    /** A new avatar photo was saved: it becomes the avatar. */
+    suspend fun setAvatarPhoto(stamp: Long) {
+        dataStore.edit { preferences ->
+            preferences[PROFILE_AVATAR_PHOTO] = stamp
+            preferences[PROFILE_AVATAR_STYLE] = AvatarStyle.Photo.id
+        }
+    }
+
+    /** A new card photo was saved: it becomes the card's background. */
+    suspend fun setCardPhoto(stamp: Long) {
+        dataStore.edit { preferences ->
+            preferences[MEMBERSHIP_CARD_PHOTO] = stamp
+            preferences[MEMBERSHIP_CARD_DECORATION] = CardDecoration.Photo.id
+        }
+    }
+
+    /** Back to the initials and the card's shapes; the photos stay, to pick again. */
+    suspend fun resetProfileLook() {
+        dataStore.edit { preferences ->
+            preferences.remove(PROFILE_AVATAR_STYLE)
+            preferences.remove(MEMBERSHIP_CARD_DECORATION)
+        }
+    }
+
+    suspend fun setScreenBackgroundStyle(style: ScreenBackgroundStyle) {
+        dataStore.edit { preferences -> preferences[SCREEN_BACKGROUND_STYLE] = style.id }
+    }
+
+    suspend fun setScreenBackgroundIntensity(intensity: Float) {
+        dataStore.edit { preferences -> preferences[SCREEN_BACKGROUND_INTENSITY] = intensity.coerceIn(0f, 1f) }
+    }
+
+    suspend fun setScreenBackgroundBlur(blur: Float) {
+        dataStore.edit { preferences -> preferences[SCREEN_BACKGROUND_BLUR] = blur.coerceIn(0f, 1f) }
+    }
+
+    /** Back to [OriginalLook]; what was kept on purpose (photos, saved themes, the user's own colours) stays. */
+    suspend fun restoreOriginalLook() {
+        dataStore.edit { p ->
+            listOf(
+                APP_STYLE, RITMO_PALETTE, THEME_MODE, THEME_SOURCE, DYNAMIC_COLOR, DYNAMIC_COLOR_SEED, THEME_PALETTE, THEME_STYLE, THEME_SECONDARY_HUE,
+                THEME_TERTIARY_HUE, THEME_NEUTRAL_TINT, THEME_CONTRAST, THEME_PURE_BLACK
+            ).forEach { p.remove(it) }
+            p.removeLookBesidesColors()
+        }
+    }
+
+    /** Back to [OriginalLook] in all that is not a colour: the style and the colours become those of [theme], light or dark stays. */
+    suspend fun restoreOriginalLook(theme: ThemeSettings) {
+        dataStore.edit { p ->
+            p.removeLookBesidesColors()
+            p.put(theme)
+        }
+    }
+
+    /** The background, the glow, the bar and the glass. */
+    private fun MutablePreferences.removeLookBesidesColors() {
+        listOf(
+            SCREEN_BACKGROUND_STYLE, SCREEN_BACKGROUND_INTENSITY, SCREEN_BACKGROUND_BLUR, WORKOUT_GLOW, WORKOUT_GLOW_INTENSITY, FROSTED_WINDOWS,
+            NAV_BAR_STYLE, FLOATING_NAV_BAR, LIQUID_GLASS_ENABLED, GLASS_INTENSITY, GLASS_BLUR, GLASS_STRETCH, GLASS_JIGGLE
+        ).forEach { remove(it) }
+        GlassPart.entries.forEach { remove(glassPartKey(it)) }
+    }
+
+    val homeWidgets: Flow<List<HomeWidget>> = dataStore.data
+        .map { preferences -> HomeWidget.decode(preferences[HOME_WIDGETS]) }
+        .distinctUntilChanged()
+
+    suspend fun setHomeWidgets(widgets: List<HomeWidget>) {
+        dataStore.edit { preferences -> preferences[HOME_WIDGETS] = HomeWidget.encode(widgets) }
+    }
+
     suspend fun setDashboardWorkoutMode(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[DASHBOARD_WORKOUT_MODE] = enabled
@@ -827,7 +1037,7 @@ class UserPreferencesRepository(
     }
 
     val routineHeaderExpanded: Flow<Boolean> = dataStore.data
-        .map { preferences -> preferences[ROUTINE_HEADER_EXPANDED] ?: false }
+        .map { preferences -> preferences[ROUTINE_HEADER_EXPANDED] ?: true }
 
     suspend fun setRoutineHeaderExpanded(expanded: Boolean) {
         dataStore.edit { preferences ->
@@ -853,6 +1063,15 @@ class UserPreferencesRepository(
         }
     }
 
+    val compareReps: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[COMPARE_REPS] ?: false }
+
+    suspend fun setCompareReps(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[COMPARE_REPS] = enabled
+        }
+    }
+
     val deloadWeightPercent: Flow<Int> = dataStore.data
         .map { preferences -> DeloadRules.clampPercent(preferences[DELOAD_WEIGHT_PERCENT] ?: DeloadRules.DEFAULT_PERCENT) }
 
@@ -868,15 +1087,6 @@ class UserPreferencesRepository(
     suspend fun setDeloadCountsForGoal(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[DELOAD_COUNTS_FOR_GOAL] = enabled
-        }
-    }
-
-    val showWorkoutElapsed: Flow<Boolean> = dataStore.data
-        .map { preferences -> preferences[SHOW_WORKOUT_ELAPSED] ?: false }
-
-    suspend fun setShowWorkoutElapsed(enabled: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[SHOW_WORKOUT_ELAPSED] = enabled
         }
     }
 
@@ -1164,6 +1374,12 @@ class UserPreferencesRepository(
         }
     }
 
+    suspend fun setFrostedWindows(on: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[FROSTED_WINDOWS] = on
+        }
+    }
+
     suspend fun setGlassJiggle(on: Boolean) {
         dataStore.edit { preferences ->
             preferences[GLASS_JIGGLE] = on
@@ -1193,24 +1409,30 @@ class UserPreferencesRepository(
      * opened by an older version still shows the wallpaper or palette part of it.
      */
     suspend fun setThemeSettings(theme: ThemeSettings) {
-        dataStore.edit { p ->
-            fun <T> put(key: Preferences.Key<T>, value: T?) { if (value != null) p[key] = value else p.remove(key) }
-            put(THEME_SOURCE, theme.source?.id)
-            p[DYNAMIC_COLOR] = theme.source?.let { it == ThemeSource.System } ?: theme.dynamicColor
-            // Only ever the wallpaper colour picked under System: the photo and custom seeds have keys of their own
-            put(DYNAMIC_COLOR_SEED, theme.dynamicColorSeed)
-            p[THEME_PALETTE] = theme.palette
-            p[THEME_STYLE] = theme.style
-            put(THEME_PHOTO_SEED, theme.photoSeed)
-            put(THEME_PHOTO_COLORS, theme.photoColors.takeIf { it.isNotEmpty() }?.let(ThemeSettings::encodeColors))
-            put(THEME_CUSTOM_SEED, theme.customSeed)
-            put(THEME_SECONDARY_HUE, theme.secondaryHue)
-            put(THEME_TERTIARY_HUE, theme.tertiaryHue)
-            put(THEME_NEUTRAL_TINT, theme.neutralTint)
-            put(THEME_CONTRAST, theme.contrast.takeIf { it != 0 })
-            put(THEME_PURE_BLACK, theme.pureBlack.takeIf { it })
-            put(THEME_SAVED, theme.saved.takeIf { it.isNotEmpty() }?.let(ThemeSettings::encodeSaved))
-        }
+        dataStore.edit { it.put(theme) }
+    }
+
+    private fun MutablePreferences.put(theme: ThemeSettings) {
+        fun <T> write(key: Preferences.Key<T>, value: T?) { if (value != null) this[key] = value else remove(key) }
+        write(THEME_SOURCE, theme.source?.id)
+        this[DYNAMIC_COLOR] = theme.source?.let { it == ThemeSource.System } ?: theme.dynamicColor
+        // Only ever the wallpaper colour picked under System: the photo and custom seeds have keys of their own
+        write(DYNAMIC_COLOR_SEED, theme.dynamicColorSeed)
+        this[THEME_PALETTE] = theme.palette
+        this[THEME_STYLE] = theme.style
+        write(THEME_PHOTO_SEED, theme.photoSeed)
+        write(THEME_PHOTO_COLORS, theme.photoColors.takeIf { it.isNotEmpty() }?.let(ThemeSettings::encodeColors))
+        write(THEME_CUSTOM_SEED, theme.customSeed)
+        write(THEME_SECONDARY_HUE, theme.secondaryHue)
+        write(THEME_TERTIARY_HUE, theme.tertiaryHue)
+        write(THEME_NEUTRAL_TINT, theme.neutralTint)
+        write(THEME_CONTRAST, theme.contrast.takeIf { it != 0 })
+        write(THEME_PURE_BLACK, theme.pureBlack.takeIf { it })
+        write(THEME_SAVED, theme.saved.takeIf { it.isNotEmpty() }?.let(ThemeSettings::encodeSaved))
+        this[APP_STYLE] = theme.appStyle.id
+        this[RITMO_PALETTE] = theme.ritmoPalette.id
+        write(RITMO_CUSTOM, theme.ritmoCustom?.encode())
+        write(RITMO_SAVED, theme.ritmoSaved.takeIf { it.isNotEmpty() }?.let(SavedRitmo::encode))
     }
 
     /** Onboarding writes the old keys; this makes them the ones that count again. */

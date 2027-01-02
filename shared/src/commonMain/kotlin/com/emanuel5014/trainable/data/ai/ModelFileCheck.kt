@@ -50,9 +50,15 @@ object ModelFileValidator {
         val major = (0 until 4).fold(0) { acc, i -> acc or ((header[MAGIC.size + i].toInt() and 0xff) shl (8 * i)) }
         if (major != SUPPORTED_MAJOR_VERSION) return ModelImportCheck.NotLiteRtLm
 
-        val variant = AiModelVariant.entries.firstOrNull {
-            abs(sizeBytes - it.fileSizeBytes) <= it.fileSizeBytes * SIZE_TOLERANCE
-        } ?: return ModelImportCheck.UnsupportedModel
+        val variant = variantOfSize(sizeBytes) ?: return ModelImportCheck.UnsupportedModel
         return ModelImportCheck.Supported(variant)
+    }
+
+    /**
+     * The model a file of [sizeBytes] is, or null when it is none of them. Also how a model already on the device is
+     * told from a newer build of the same name that the engine cannot open (see the revisions in AiModels.kt).
+     */
+    fun variantOfSize(sizeBytes: Long): AiModelVariant? = AiModelVariant.entries.firstOrNull {
+        abs(sizeBytes - it.fileSizeBytes) <= it.fileSizeBytes * SIZE_TOLERANCE
     }
 }

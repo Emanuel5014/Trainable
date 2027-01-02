@@ -9,7 +9,7 @@ plugins {
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 /** The app version; versionCode follows from it, so a release only changes this line. */
-val appVersionName = "3.2.0"
+val appVersionName = "4.0.0"
 
 /**
  * versionCode from a versionName such as "3.0.0", "3.0.0-beta2" or "3.0.0-rc1":
@@ -62,7 +62,10 @@ android {
                 "String", "RELEASE_CERT_SHA256",
                 "\"e7410df96be8deec8243dce02f58da247ca086c31a8a5254ea8b668fbc8be479\""
             )
-            isMinifyEnabled = false
+            // R8 removes unused code and resources (about 120 -> 40 MB). Debug and fast builds never go through it, so
+            // what it can break shows only here: see proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
             manifestPlaceholders["appName"] = "Trainable"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -116,6 +119,18 @@ android {
         jniLibs {
             useLegacyPackaging = true
         }
+    }
+}
+
+// Debug and fast builds take the highest code of their version (4.0.0-beta1 → 4000099, as 4.0.0): they go on the
+// developer's phone over whatever build of that version is there, and a beta after the final of its version never
+// refuses to install. Releases keep the code of their own stage.
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.outputs.forEach { it.versionCode.set(versionCodeOf(appVersionName.substringBefore('-'))) }
+    }
+    onVariants(selector().withBuildType("fast")) { variant ->
+        variant.outputs.forEach { it.versionCode.set(versionCodeOf(appVersionName.substringBefore('-'))) }
     }
 }
 
@@ -203,6 +218,8 @@ dependencies {
 
 
     testImplementation(libs.junit)
+    // The index of the Settings search names its strings by their resources
+    testImplementation(libs.jb.compose.resources)
     // Real org.json for JVM unit tests (the Android stub returns defaults)
     testImplementation("org.json:json:20260814")
     // Nextcloud WebDAV over OkHttp against a local https server (same OkHttp version as the app)

@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui
 
+import com.emanuel5014.trainable.ui.redesign.LocalFrost
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -33,12 +34,13 @@ import platform.UIKit.UIView
  */
 internal object IosPlatformGlass : KyantPlatformGlass() {
     @Composable
-    override fun NoOverlayBlur() {
+    override fun NoOverlayBlur(lingers: Boolean) {
         DisposableEffect(Unit) {
             IosOverlaySignal.suppressed++
             onDispose {
                 // Given back a moment after the sheet is gone, as on Android, so the blur does not flash as it closes
-                IosOverlaySignal.scope.launch { delay(300); IosOverlaySignal.suppressed-- }
+                if (lingers) IosOverlaySignal.scope.launch { delay(300); IosOverlaySignal.suppressed-- }
+                else IosOverlaySignal.suppressed--
             }
         }
     }
@@ -72,7 +74,8 @@ private object IosOverlaySignal {
 @Composable
 internal fun Modifier.iosOverlayGlassBlur(): Modifier {
     val glass = LocalGlassSettings.current
-    val on = glass.isOn(GlassPart.Overlays)
+    // With the frost on the windows say themselves that they are there (Frost.kt)
+    val on = glass.isOn(GlassPart.Overlays) && !LocalFrost.current
     val controller = LocalUIViewController.current
     val radiusPx = with(LocalDensity.current) { lerp(16f, 40f, glass.intensity).dp.toPx() * glass.blurScale }
     var overlayOpen by remember { mutableStateOf(false) }
@@ -80,9 +83,9 @@ internal fun Modifier.iosOverlayGlassBlur(): Modifier {
     val amount = remember { Animatable(0f) }
 
     LaunchedEffect(amount) {
-        // In along with the sheet, out almost at once
+        // In along with the sheet; out almost at once, or with the sheet that says it is closing
         snapshotFlow { overlayOpen && IosOverlaySignal.suppressed == 0 }
-            .collect { open -> amount.animateTo(if (open) 1f else 0f, tween(if (open) 200 else 60)) }
+            .collect { open -> amount.animateTo(if (open) 1f else 0f, tween(if (open || overlayOpen) 200 else 60)) }
     }
     LaunchedEffect(controller, on) {
         if (!on) {

@@ -23,3 +23,8 @@ actual fun fullDate(timestampMillis: Long): String =
         .withLocale(Locale.getDefault())
         .format(java.time.Instant.ofEpochMilli(timestampMillis).atZone(java.time.ZoneId.systemDefault()))
         .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+
+actual fun clockTime(timestampMillis: Long): String =
+    java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT)
+        .withLocale(Locale.getDefault())
+        .format(java.time.Instant.ofEpochMilli(timestampMillis).atZone(java.time.ZoneId.systemDefault()))

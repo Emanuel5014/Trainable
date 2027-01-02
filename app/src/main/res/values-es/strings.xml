@@ -14,11 +14,8 @@
     <string name="confirm">Confirmar</string>
     <string name="finish">Finalizar</string>
     <string name="continue_text">Continuar</string>
-    <string name="reset">Reiniciar</string>
     <string name="retry">Reintentar</string>
     <string name="dismiss">Descartar</string>
-    <string name="yes">SÍ</string>
-    <string name="no">NO</string>
     <string name="selected">Seleccionado</string>
     <string name="total">Total</string>
     <string name="share">Compartir</string>
@@ -81,8 +78,6 @@
     <string name="end_date">FECHA DE VENCIMIENTO:</string>
     <string name="expires">Vence:</string>
     <string name="expiration_date">Fecha de Vencimiento</string>
-    <string name="swipe_actions">Acciones Swipe</string>
-    <string name="swipe_actions_desc">Activa deslizar para editar/archivar/eliminar elementos y navegar entre ejercicios</string>
     <string name="edit_category">Editar Categoría</string>
 
     <!-- Exercises -->
@@ -119,13 +114,8 @@
     <string name="warmup_timer_finished">¡Calentamiento terminado!</string>
     <string name="warmup_timer_description">Configure un temporizador para calentamiento, estiramientos u otros</string>
     <string name="warmup_timer_notifications_desc">Mostrar temporizador de calentamiento en notificaciones</string>
-    <string name="auto_stop_cardio_at_target">Parada automática de cardio en el objetivo</string>
-    <string name="auto_stop_cardio_at_target_desc">Pausar el temporizador automáticamente al alcanzar el tiempo objetivo</string>
-    <string name="auto_stop_time_weight_at_target">Parada automática de series temporizadas en el objetivo</string>
-    <string name="auto_stop_time_weight_at_target_desc">Pausar el temporizador automáticamente al alcanzar el tiempo de la serie</string>
     <string name="exercise_media_too_large">El archivo es demasiado grande. Elige uno de menos de %1$d MB.</string>
     <string name="exercise_media_unsupported">No se pudo abrir el archivo. Elige una imagen o un GIF.</string>
-    <string name="workout_settings">Entrenamiento</string>
     <string name="add_duration">Añadir duración</string>
 
     <!-- Workout Session -->
@@ -173,11 +163,7 @@
 
     <!-- Settings -->
     <string name="personalization">PERSONALIZACIÓN</string>
-    <string name="data_backup">DATOS Y COPIA</string>
     <string name="account">Cuenta</string>
-    <string name="weekly_goal">OBJETIVO SEMANAL</string>
-    <string name="tactile_feedback">Respuesta Háptica</string>
-    <string name="tactile_feedback_desc">Vibración en interacciones</string>
     <string name="vibration_on_interactions">Vibración en interacciones</string>
     <string name="dynamic_color">Color Dinámico</string>
     <string name="dynamic_color_desc">Usa colores Material You del fondo de pantalla</string>
@@ -185,21 +171,13 @@
     <string name="app_palette_desc">Elige una combinación de colores personalizada</string>
     <string name="theme_mode">Tema</string>
     <string name="theme_mode_system">Predeterminado del sistema</string>
-    <string name="theme_mode_light">Claro</string>
-    <string name="theme_mode_dark">Oscuro</string>
     <string name="theme_mode_light_short">C</string>
     <string name="theme_mode_dark_short">O</string>
 
     <!-- Personalization - Palettes & Styles -->
     <string name="notifications">NOTIFICACIONES</string>
-    <string name="timer_notifications">Notificaciones de Temporizador</string>
     <string name="timer_notifications_desc">Mostrar temporizador de descanso y rondas EMOM en notificaciones</string>
-    <string name="lockscreen_vibration">Vibración en pantalla de bloqueo</string>
-    <string name="vibration_default">Predeterminada</string>
-    <string name="vibration_seconds">%d segundos</string>
     <string name="gym_membership_notifications">Alertas de Membresía</string>
-    <string name="gym_membership_notifications_desc">Notificar antes de que venza la membresía</string>
-    <string name="notify_days_before">Antelación</string>
     <string name="gym_membership_expiring">Membresía por Vencer</string>
     <string name="gym_membership_expiring_desc">Tu membresía del gym vencerá en %d días. ¡No olvides renovarla!</string>
     <string name="web_server_notification_channel_name">Servidor Web</string>
@@ -214,9 +192,9 @@
     <string name="web_server_inactive">Servidor inactivo</string>
     <string name="web_server_open_browser">Abrir en el navegador:</string>
     <string name="web_server_instructions">Conecta tu PC a la misma red Wi-Fi y abre la dirección de arriba.</string>
-    <string name="web_pin_title">CÓDIGO PARA EL NAVEGADOR</string>
+    <string name="web_pin_title">Código para el navegador</string>
     <string name="web_pin_changes_in">Escríbelo en el navegador · cambia en %1$s</string>
-    <string name="web_browsers_title">NAVEGADORES CONECTADOS</string>
+    <string name="web_browsers_title">Navegadores conectados</string>
     <string name="web_browsers_empty">Aún no hay navegadores. Abre la dirección en el ordenador y escribe el código.</string>
     <string name="web_last_seen">Último uso %1$s</string>
     <string name="web_last_seen_now">En uso ahora</string>
@@ -238,99 +216,31 @@
     <string name="web_restore_confirm">Restaurar</string>
     <string name="web_http_note">La conexión no está cifrada: usa el panel solo en redes Wi-Fi de confianza.</string>
     <string name="web_paired_toast">%1$s ya está conectado al panel web</string>
-    <string name="language">Idioma</string>
-    <string name="language_system_default">Predeterminado del Sistema</string>
     <string name="current_language">Actual: %s</string>
-    <string name="language_english">English</string>
-    <string name="language_italian">Italiano</string>
-    <string name="language_spanish">Español</string>
-    <string name="language_french">Français</string>
-    <string name="language_german">Deutsch</string>
-    <string name="language_portuguese">Português</string>
-    <string name="language_turkish">Türkçe</string>
 
     <!-- Backup & Data -->
-    <string name="auto_backup">Copia de Seguridad</string>
-    <string name="auto_backup_setup">Configurar Copia</string>
-    <string name="backup_enabled">Cada %d día(s)</string>
-    <string name="backup_disabled">Desactivada</string>
     <string name="backup_settings">Ajustes de Copia</string>
-    <string name="storage_location">Ubicación</string>
     <string name="custom_folder">Carpeta personalizada</string>
-    <string name="choose_folder">Elegir carpeta</string>
     <string name="folder_selected">Carpeta seleccionada</string>
-    <string name="folder_required_desc">Seleccionar una carpeta es obligatorio para activar las copias automáticas.</string>
-    <string name="configure_backup">Configura los ajustes de copia de seguridad automática</string>
-    <string name="frequency">Frecuencia</string>
-    <string name="keep_last">Conservar últimos</string>
-    <string name="backup_s">%d copia(s)</string>
-    <string name="day_s">%d día(s)</string>
-    <string name="export_database">EXPORTAR BASE DE DATOS</string>
-    <string name="export_csv">EXPORTAR CSV</string>
-    <string name="import_database">IMPORTAR BASE DE DATOS</string>
     <string name="export_failed">Exportación fallida</string>
     <string name="import_successful">Importación exitosa</string>
     <string name="import_failed">Importación fallida</string>
-    <string name="importing_database">Importando...</string>
     <string name="exporting_csv">Exportando CSV...</string>
     <string name="export_ready">Exportación lista</string>
     <string name="csv_exported_successfully">¡CSV exportado exitosamente!</string>
     <string name="error_writing_file">Error al escribir archivo: %s</string>
     <string name="database_imported">Base de datos importada. Reiniciando app...</string>
-    <string name="include_images">¿Incluir Imágenes?</string>
-    <string name="include_images_description">¿Quieres incluir las fotos de las rutinas y las imágenes de los ejercicios en tu copia? Esto aumentará el tamaño del archivo.</string>
     <string name="preparing_share">Preparando tarjeta de entrenamiento...</string>
-    <string name="edit_backup">EDITAR</string>
 
     <!-- Nextcloud Backup -->
-    <string name="nextcloud_title">Copia de seguridad en Nextcloud</string>
-    <string name="nextcloud_backup_desc">Guarda y restaura tus datos en tu servidor privado de Nextcloud.</string>
     <string name="nextcloud_configured_as">Conectado como %1$s en %2$s</string>
-    <string name="nextcloud_not_configured">Sin configurar</string>
     <string name="nextcloud_configure">Configurar Nextcloud</string>
-    <string name="nextcloud_setup_title">Configuración de Nextcloud</string>
-    <string name="nextcloud_server_url">URL del servidor</string>
-    <string name="nextcloud_server_url_hint">https://cloud.example.com</string>
-    <string name="nextcloud_username">Nombre de usuario</string>
-    <string name="nextcloud_password_token">Contraseña de aplicación / Contraseña</string>
-    <string name="nextcloud_password_hint">Introduce la contraseña de aplicación</string>
-    <string name="nextcloud_remote_folder">Carpeta remota</string>
-    <string name="nextcloud_remote_folder_hint">p. ej. Trainable/Backups</string>
-    <string name="nextcloud_app_password_notice">Consejo: Por seguridad, usa una contraseña de aplicación generada en Ajustes de Nextcloud &gt; Seguridad &gt; Dispositivos y sesiones.</string>
-    <string name="nextcloud_test_connection">Probar conexión</string>
-    <string name="nextcloud_testing_connection">Verificando conexión...</string>
-    <string name="nextcloud_connection_successful">¡Conexión exitosa!</string>
-    <string name="nextcloud_connection_failed">Conexión fallida: %s</string>
-    <string name="nextcloud_backup_now">Guardar en Nextcloud</string>
-    <string name="nextcloud_restore">Restaurar desde Nextcloud</string>
-    <string name="nextcloud_disconnect">Desconectar</string>
-    <string name="nextcloud_disconnect_confirm">¿Seguro que quieres desconectar Nextcloud? Las copias del servidor no se eliminarán.</string>
-    <string name="nextcloud_auto_backup">Auto-backup en Nextcloud</string>
-    <string name="nextcloud_auto_backup_desc">Sube automáticamente las copias programadas a tu Nextcloud</string>
-    <string name="nextcloud_auto_backup_setup">Configuración del auto-backup en Nextcloud</string>
-    <string name="nextcloud_auto_backup_summary">Cada %1$d días • Últimas %2$d • %3$s</string>
-    <string name="restore_action">Restaurar</string>
-    <string name="backup_type_auto">Auto</string>
-    <string name="backup_type_manual">Manual</string>
-    <string name="with_images">Con imágenes</string>
-    <string name="without_images">Sin imágenes</string>
-    <string name="nextcloud_wifi_only">Solo Wi-Fi</string>
-    <string name="nextcloud_wifi_only_desc">Subir copias a Nextcloud solo cuando estés conectado a una red Wi-Fi</string>
-    <string name="nextcloud_backups_list_title">Copias en Nextcloud</string>
-    <string name="nextcloud_restore_picker_desc">Selecciona una copia para restaurar</string>
-    <string name="nextcloud_loading_backups">Cargando copias desde Nextcloud...</string>
-    <string name="nextcloud_no_backups_found">No se encontraron copias en la carpeta remota</string>
-    <string name="nextcloud_restore_confirm_title">¿Restaurar base de datos?</string>
-    <string name="nextcloud_restore_confirm_desc">Restaurar esta copia sobrescribirá todos los datos actuales de la app y reiniciará Trainable. ¿Continuar?</string>
     <string name="nextcloud_restoring">Restaurando desde Nextcloud...</string>
     <string name="nextcloud_backup_success">¡Copia subida a Nextcloud con éxito!</string>
     <string name="nextcloud_backup_failed">Fallo la copia en Nextcloud: %s</string>
     <string name="nextcloud_uploading">Subiendo copia a Nextcloud...</string>
 
     <!-- Reset -->
-    <string name="reset_app_button">REINICIAR APP</string>
-    <string name="reset_app_dialog">¿Reiniciar App?</string>
-    <string name="reset_app_message">Esto eliminará todos tus datos incluidos entrenamientos, rutinas y ajustes. Esta acción no se puede deshacer.</string>
     <string name="restarting_app">Reiniciando app...</string>
     <string name="reset_complete">Reinicio completo. Reiniciando...</string>
     <string name="reset_failed">Reinicio fallido: %s</string>
@@ -436,17 +346,7 @@
     <string name="update_open_release">Abrir en GitHub</string>
     <string name="update_error_other_source">Esta copia de Trainable está firmada con una clave distinta a la de las versiones de GitHub (por ejemplo, viene de otra tienda o es una compilación propia), así que Android no puede actualizarla desde aquí. Para pasar a la versión de GitHub: haz una copia de seguridad, desinstala la app, instala el APK desde la página de la versión y restaura la copia.</string>
     <string name="update_error_wrong_app">El archivo de esta versión no es esta app, así que no se instaló. Avísalo en GitHub.</string>
-    <string name="update_sheet_title">Trainable %s</string>
-    <string name="update_beta_chip">Beta</string>
-    <string name="update_section_new">Novedades</string>
-    <string name="update_section_improved">Mejoras</string>
     <string name="update_download_size">Actualizar · %s</string>
-    <string name="update_show_details">Ver detalles</string>
-    <plurals name="update_fixes_count">
-        <item quantity="one">%d corrección</item>
-        <item quantity="other">%d correcciones</item>
-        <item quantity="many">%d correcciones</item>
-    </plurals>
 
     <!-- Camera & Photos -->
     <string name="camera">Cámara</string>
@@ -526,23 +426,13 @@
 
     <!-- AI Scan -->
     <string name="ai_device_unsupported">Este dispositivo no cumple los requisitos de RAM para IA local</string>
-    <string name="ai_model_variant">Modelo</string>
-    <string name="ai_model_requirements">%1$s de descarga · requiere %2$d GB de RAM</string>
-    <string name="ai_model_download">Descargar %1$s</string>
-    <string name="ai_model_download_retry">Reintentar descarga</string>
-    <string name="ai_model_downloading">Descargando modelo… %1$d%%</string>
-    <string name="ai_model_ready">Modelo listo</string>
     <string name="ai_model_import">Importar un modelo que ya tienes</string>
     <string name="ai_model_import_note">Elige un archivo Gemma 4 E2B o E4B .litertlm. Se copia dentro de la app, así que ocupa su tamaño otra vez hasta que borres el original.</string>
-    <string name="ai_model_importing">Importando el modelo… %1$d%%</string>
     <string name="ai_import_error_format">Este no es un archivo de modelo LiteRT-LM (.litertlm).</string>
     <string name="ai_import_error_unsupported">Este archivo no es Gemma 4 E2B ni E4B, los modelos que admite Trainable. Las versiones para GPU, web o un chip concreto no funcionan.</string>
     <string name="ai_import_error_space">No hay espacio libre suficiente: hacen falta unos %1$s.</string>
     <string name="ai_import_error_read">No se pudo leer ni copiar el archivo. Inténtalo de nuevo.</string>
     <string name="ai_import_error_busy">Este modelo ya se está descargando o importando.</string>
-    <string name="ai_model_delete">Eliminar</string>
-    <string name="ai_model_delete_confirm_title">¿Eliminar modelo?</string>
-    <string name="ai_model_delete_confirm_desc">El modelo de IA se eliminará de tu dispositivo. Puedes descargarlo de nuevo más tarde.</string>
     <string name="ai_scan_source_title">Escanear hoja de rutina</string>
     <string name="ai_scanning">Analizando la hoja…</string>
     <string name="ai_scan_no_exercises">No se detectaron ejercicios en la foto</string>
@@ -573,7 +463,6 @@
     <string name="ai_analytics_backend">Backend</string>
     <string name="ai_analytics_cores">Núcleos</string>
     <string name="ai_analytics_cpu">Uso de CPU</string>
-    <string name="ai_disclaimer_beta">Las funciones de IA están en versión BETA y pueden cometer errores. Verifica siempre los ejercicios y la información extraída.</string>
     <string name="ai_download_channel_name">Descargas de modelos IA</string>
     <string name="ai_download_channel_desc">Muestra el progreso de descarga de modelos IA en segundo plano</string>
     <string name="ai_download_notification_title">Descargando modelo IA</string>
@@ -698,8 +587,6 @@
     <string name="ai_program_import">Importar</string>
     <string name="edit_prescription">Editar prescripción</string>
     <string name="add_prescription">Añadir prescripción</string>
-    <string name="advanced_programming">Programación avanzada</string>
-    <string name="advanced_programming_desc" formatted="false">Series en %1RM, técnicas como pausas y cadenas, programas semanales, 1RM y RPE objetivo</string>
     <string name="ai_program_review_summary">%1$d semanas · %2$d bloques</string>
     <string name="ai_program_found_max">1RM encontrado en la página</string>
     <string name="ai_program_save_max_short">Guardar</string>
@@ -741,17 +628,12 @@
     <string name="program_edit_block_removed">− Bloque %1$d: %2$s</string>
 
     <!-- Import workout history from a CSV file -->
-    <string name="import_csv">IMPORTAR CSV</string>
     <string name="import_history_template_saved">Archivo de ejemplo guardado</string>
     <string name="import_history_template_error">No se pudo guardar el archivo: %1$s</string>
     <string name="import_history_template_note_warmup">calentamiento</string>
     <string name="import_history_template_note_easy">ritmo fácil</string>
 
     <!-- Workout journal -->
-    <plurals name="journal_tag_uses">
-        <item quantity="one">Usada en %1$d entrenamiento</item>
-        <item quantity="other">Usada en %1$d entrenamientos</item>
-    </plurals>
 
     <!-- RPE: a switch, three scales and the five levels of the simplified one -->
     <string name="rpe_level_warmup">Calentamiento</string>

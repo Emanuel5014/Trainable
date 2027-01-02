@@ -48,4 +48,13 @@ actual object MonthCalendar {
 
     actual fun shortMonthNames(): List<String> =
         DateFormatSymbols.getInstance(Locale.getDefault()).shortMonths.filter { it.isNotEmpty() }
+
+    actual fun monthNames(): List<String> =
+        java.time.Month.entries.map { it.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault()) }
+
+    actual fun weekdayNames(): List<String> =
+        java.time.DayOfWeek.entries.map { it.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault()) }
+
+    actual fun narrowWeekdayNames(): List<String> =
+        java.time.DayOfWeek.entries.map { it.getDisplayName(java.time.format.TextStyle.NARROW, Locale.getDefault()) }
 }

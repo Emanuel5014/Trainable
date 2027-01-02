@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.ui.screens.routines
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -11,8 +12,11 @@ import com.emanuel5014.trainable.util.ShareUtils
 @Composable
 fun RoutineListScreen(
     onNavigateToDetail: (Int) -> Unit,
+    onStartWorkout: (planId: Int, sessionId: Int?) -> Unit,
+    /** The same from the routine beside the list, with the week of it to train (null = its current one). */
+    onStartWeek: (planId: Int, sessionId: Int?, week: Int?) -> Unit,
     onGenerateReport: (List<Int>) -> Unit = {},
-    onSwipingItemChange: ((Boolean) -> Unit)? = null,
+    onOpenHistory: () -> Unit = {},
     isVisible: Boolean = true,
     viewModel: RoutinesViewModel = hiltViewModel()
 ) {
@@ -21,12 +25,17 @@ fun RoutineListScreen(
     RoutineListContent(
         state = viewModel.state,
         languageCode = languageCode,
-        sharePlans = { ids, includeImages, includeMaximums, fileName ->
-            ShareUtils.shareWorkoutPlans(context, viewModel.exportPlans(ids, includeImages, includeMaximums), fileName)
-        },
+        sharePlans = viewModel.sharePlans(context),
         onNavigateToDetail = onNavigateToDetail,
+        onStartWorkout = onStartWorkout,
         onGenerateReport = onGenerateReport,
-        onSwipingItemChange = onSwipingItemChange,
-        isVisible = isVisible
+        onOpenHistory = onOpenHistory,
+        isVisible = isVisible,
+        detail = { planId, pane -> RoutineDetailPane(planId, pane, onStartWeek) }
     )
+}
+
+/** Exports routines to a file and hands it to Android's share sheet. */
+fun RoutinesViewModel.sharePlans(context: Context): SharePlans = { ids, includeImages, includeMaximums, fileName ->
+    ShareUtils.shareWorkoutPlans(context, exportPlans(ids, includeImages, includeMaximums), fileName)
 }

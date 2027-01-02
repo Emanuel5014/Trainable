@@ -62,15 +62,19 @@ struct TrainableTimerWidget: Widget {
                     .frame(width: 18, height: 18)
                     .padding(.leading, 2)
             } compactTrailing: {
-                Group {
-                    if done {
-                        // Rest is over: time to lift.
-                        Image(systemName: kind == emomKind ? "flag.checkered" : "figure.strengthtraining.traditional")
-                    } else {
-                        TimerCountdown(interval: clock).frame(width: 40, alignment: .trailing)
+                // Rest is over: time to lift.
+                let over = Image(systemName: kind == emomKind ? "flag.checkered" : "figure.strengthtraining.traditional")
+                ByIslandWidth {
+                    Group {
+                        if done { over } else { TimerCountdown(interval: clock).frame(width: 40, alignment: .trailing) }
                     }
+                    .font(.system(.footnote, design: .rounded, weight: .semibold))
+                } narrow: {
+                    Group {
+                        if done { over } else { TimerCountdown(interval: clock) }
+                    }
+                    .inNarrowIsland()
                 }
-                .font(.system(.footnote, design: .rounded, weight: .semibold))
                 .foregroundStyle(accent)
             } minimal: {
                 Group {
@@ -104,6 +108,7 @@ private enum CardMetrics {
     static let islandBarRow: CGFloat = 12
     static let islandHeader: CGFloat = 24
     static let islandInset: CGFloat = 10
+    static let islandNarrow: CGFloat = 28
 }
 
 /// "Rest · Exercise 2 of 6" on the left (the first word in the theme colour), something small on the right.
@@ -159,6 +164,38 @@ private struct IslandHeaderLeading: View {
         Text(label).font(.caption.weight(.semibold)).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.8)
             .frame(height: CardMetrics.islandHeader)
             .padding(.leading, CardMetrics.islandInset)
+    }
+}
+
+/// Turned on its side, and always on an iPhone Duo, where it stands upright, the Dynamic Island has no room to grow:
+/// each side of it is a circle of 28 pt, and what is wider is cut. There the [narrow] side is drawn.
+private struct ByIslandWidth<Wide: View, Narrow: View>: View {
+    @ViewBuilder var wide: () -> Wide
+    @ViewBuilder var narrow: () -> Narrow
+
+    var body: some View {
+        if #available(iOS 27.0, *) { Reader(wide: wide, narrow: narrow) } else { wide() }
+    }
+
+    @available(iOS 27.0, *)
+    private struct Reader: View {
+        let wide: () -> Wide
+        let narrow: () -> Narrow
+        @Environment(\.isDynamicIslandLimitedInWidth) private var isNarrow
+
+        var body: some View {
+            if isNarrow { narrow() } else { wide() }
+        }
+    }
+}
+
+private extension View {
+    /// Small text or a symbol that fits the circle of a narrow Dynamic Island: "1:56" whole, longer ones shrunk.
+    func inNarrowIsland() -> some View {
+        font(.system(size: 12, weight: .semibold, design: .rounded))
+            .multilineTextAlignment(.center)
+            .lineLimit(1).minimumScaleFactor(0.5)
+            .frame(width: CardMetrics.islandNarrow, height: CardMetrics.islandNarrow)
     }
 }
 
@@ -755,6 +792,34 @@ private struct LiveCompactClock: View {
     }
 }
 
+/// The same in a narrow Dynamic Island. The workout's time does not fit there: during a set it says which one it is,
+/// and with nothing to say it leaves the side empty, which the system then hides.
+private struct LiveNarrowClock: View {
+    let state: TrainableTimerAttributes.ContentState
+    let isStale: Bool
+
+    var body: some View {
+        if state.liveFinished(isStale: isStale) {
+            Group {
+                if state.liveMode == "clock" || state.liveGo.isEmpty { Image(systemName: "checkmark") }
+                else { Text(state.liveGo) }
+            }
+            .inNarrowIsland()
+        } else {
+            switch state.liveMode {
+            case "rest", "warmup", "clock":
+                TimerCountdown(interval: state.startedAt...state.endsAt).inNarrowIsland()
+            case "emom":
+                TimerCountdown(interval: state.clock(kind: emomKind, isStale: isStale)).inNarrowIsland()
+            case "done":
+                Image(systemName: "checkmark").inNarrowIsland()
+            default:
+                if !state.compactText.isEmpty { Text(state.compactText).inNarrowIsland() }
+            }
+        }
+    }
+}
+
 private func liveIsland(_ context: ActivityViewContext<TrainableTimerAttributes>) -> DynamicIsland {
     let state = context.state
     let accent = TimerPalette.accent(state.accentARGB)
@@ -780,17 +845,25 @@ private func liveIsland(_ context: ActivityViewContext<TrainableTimerAttributes>
             .padding(.horizontal, CardMetrics.islandInset)
         }
     } compactLeading: {
-        HStack(spacing: 4) {
-            AppMark().frame(width: 18, height: 18)
-            if !state.compactText.isEmpty {
-                Text(state.compactText).font(.system(.footnote, design: .rounded, weight: .semibold)).foregroundStyle(accent)
+        ByIslandWidth {
+            HStack(spacing: 4) {
+                AppMark().frame(width: 18, height: 18)
+                if !state.compactText.isEmpty {
+                    Text(state.compactText).font(.system(.footnote, design: .rounded, weight: .semibold)).foregroundStyle(accent)
+                }
             }
+            .padding(.leading, 2)
+        } narrow: {
+            AppMark().frame(width: 20, height: 20)
         }
-        .padding(.leading, 2)
     } compactTrailing: {
-        LiveCompactClock(state: state, isStale: context.isStale)
-            .font(.system(.footnote, design: .rounded, weight: .semibold))
-            .foregroundStyle(accent)
+        ByIslandWidth {
+            LiveCompactClock(state: state, isStale: context.isStale)
+                .font(.system(.footnote, design: .rounded, weight: .semibold))
+        } narrow: {
+            LiveNarrowClock(state: state, isStale: context.isStale)
+        }
+        .foregroundStyle(accent)
     } minimal: {
         Group {
             if counting { TimerRing(interval: state.startedAt...state.endsAt, accent: accent) }
@@ -814,22 +887,35 @@ enum TimerPalette {
     private static let fallback: Int64 = 0xFF8EA4F5
 
     static func accent(_ argb: Int64) -> Color {
-        let (r, g, b) = components(argb == 0 ? fallback : argb)
-        // Keep the ring and labels readable on the dark card even with a very dark theme colour.
-        let lift = max(0, 0.45 - luminance(r, g, b)) / 0.45 * 0.6
-        return Color(red: r + (1 - r) * lift, green: g + (1 - g) * lift, blue: b + (1 - b) * lift)
+        let (r, g, b) = shown(argb)
+        return Color(red: r, green: g, blue: b)
     }
 
+    /// White on the colours the app writes in white on, ink on the paler ones (the app's own rule).
     static func onAccent(accent argb: Int64) -> Color {
-        let (r, g, b) = components(argb == 0 ? fallback : argb)
-        return luminance(r, g, b) > 0.5 ? Color(red: 0.07, green: 0.07, blue: 0.09) : .white
+        1.05 / (luminance(shown(argb)) + 0.05) < 2.8 ? Color(red: 0.04, green: 0.04, blue: 0.06) : .white
     }
+
+    /// The theme's colour as it is. Only one too dark to be read on the card is lifted, and no more than it takes.
+    private static func shown(_ argb: Int64) -> (Double, Double, Double) {
+        let (r, g, b) = components(argb == 0 ? fallback : argb)
+        var color = (r, g, b)
+        var lift = 0.0
+        while (luminance(color) + 0.05) / (backgroundLuminance + 0.05) < 3, lift < 1 {
+            lift += 0.04
+            color = (r + (1 - r) * lift, g + (1 - g) * lift, b + (1 - b) * lift)
+        }
+        return color
+    }
+
+    private static let backgroundLuminance = luminance((0x14 / 255, 0x13 / 255, 0x17 / 255))
 
     private static func components(_ argb: Int64) -> (Double, Double, Double) {
         (Double((argb >> 16) & 0xFF) / 255, Double((argb >> 8) & 0xFF) / 255, Double(argb & 0xFF) / 255)
     }
 
-    private static func luminance(_ r: Double, _ g: Double, _ b: Double) -> Double {
-        0.2126 * r + 0.7152 * g + 0.0722 * b
+    private static func luminance(_ color: (Double, Double, Double)) -> Double {
+        func linear(_ c: Double) -> Double { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(color.0) + 0.7152 * linear(color.1) + 0.0722 * linear(color.2)
     }
 }

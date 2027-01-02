@@ -1,5 +1,6 @@
 package com.emanuel5014.trainable.data.ai.backend
 
+import android.util.Log
 import com.emanuel5014.trainable.data.ai.AiModelVariant
 import com.emanuel5014.trainable.data.ai.LlmScanResult
 import com.emanuel5014.trainable.data.ai.LocalLlmEngine
@@ -16,7 +17,13 @@ class LocalScanBackend(
 
     override suspend fun prepare() {
         if (!modelFileManager.isDownloaded(variant)) throw ScanBackendException.ModelMissing()
-        engine.ensureReady(modelFileManager.getModelFile(variant))
+        try {
+            engine.ensureReady(modelFileManager.getModelFile(variant))
+        } catch (e: Exception) {
+            // The screen only says the scan failed: the reason the engine gives stays in the log
+            Log.e(TAG, "The on-device model could not be loaded", e)
+            throw e
+        }
     }
 
     override suspend fun run(request: ScanRequest, onStreamUpdate: (String, String) -> Unit): LlmScanResult =
@@ -30,4 +37,8 @@ class LocalScanBackend(
         )
 
     override suspend fun release() = engine.release()
+
+    private companion object {
+        const val TAG = "LocalScanBackend"
+    }
 }

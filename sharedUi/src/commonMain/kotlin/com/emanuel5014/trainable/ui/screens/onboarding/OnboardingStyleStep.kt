@@ -1,42 +1,46 @@
 package com.emanuel5014.trainable.ui.screens.onboarding
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.emanuel5014.trainable.sharedui.resources.*
+import com.emanuel5014.trainable.ui.redesign.RedesignConfirm
+import com.emanuel5014.trainable.ui.redesign.RedesignMotion
+import com.emanuel5014.trainable.ui.redesign.pressShrink
+import com.emanuel5014.trainable.ui.redesign.redesignSurface
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignColors
+import com.emanuel5014.trainable.ui.redesign.rememberRedesignPress
+import com.emanuel5014.trainable.ui.screens.settings.ChoiceDot
+import com.emanuel5014.trainable.ui.screens.settings.RowIcon
+import com.emanuel5014.trainable.ui.screens.settings.settingsColors
+import com.kyant.shapes.RoundedRectangle
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -55,91 +59,62 @@ private fun OnboardingStyle.descRes(): StringResource = when (this) {
 
 private fun OnboardingStyle.icon(): ImageVector = when (this) {
     OnboardingStyle.Simple -> Icons.Rounded.FitnessCenter
-    OnboardingStyle.Hypertrophy -> Icons.Rounded.LocalFireDepartment
+    OnboardingStyle.Hypertrophy -> Icons.Rounded.BarChart
     OnboardingStyle.Strength -> Icons.Rounded.EmojiEvents
 }
 
 /** "Come ti alleni?": three style cards; picking one applies its features, after a warning if Tweaks were edited. */
 @Composable
-fun StyleStep(choices: OnboardingChoices, hero: @Composable () -> Unit) {
+internal fun StyleStep(choices: OnboardingChoices, hero: @Composable () -> Unit) = OnboardingPage(
+    stringResource(Res.string.onboarding_ready_style), stringResource(Res.string.onboarding_style_title), hero, stringResource(Res.string.onboarding_style_desc)
+) {
     val current by choices.style
     var pending by remember { mutableStateOf<OnboardingStyle?>(null) }
 
-    OnboardingPage(underTopRow = true) {
-        hero()
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OnboardingTitle(stringResource(Res.string.onboarding_style_title))
-            Text(
-                stringResource(Res.string.onboarding_style_desc),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Column(modifier = Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OnboardingStyle.entries.forEach { style ->
-                StyleCard(style, selected = style == current) {
-                    when {
-                        style == current -> Unit
-                        current.isTweaked(choices) -> pending = style
-                        else -> style.applyTo(choices)
-                    }
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OnboardingStyle.entries.forEach { style ->
+            StyleCard(style, selected = style == current) {
+                when {
+                    style == current -> Unit
+                    current.isTweaked(choices) -> pending = style
+                    else -> style.applyTo(choices)
                 }
             }
         }
     }
-
     pending?.let { target ->
-        AlertDialog(
-            onDismissRequest = { pending = null },
-            title = { Text(stringResource(Res.string.onboarding_style_change_title)) },
-            text = { Text(stringResource(Res.string.onboarding_style_change_desc)) },
-            confirmButton = {
-                TextButton(onClick = { target.applyTo(choices); pending = null }) {
-                    Text(stringResource(Res.string.onboarding_style_change_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pending = null }) { Text(stringResource(Res.string.cancel)) }
-            }
-        )
+        RedesignConfirm(
+            stringResource(Res.string.onboarding_style_change_title), stringResource(Res.string.onboarding_style_change_desc),
+            stringResource(Res.string.onboarding_style_change_confirm), rememberRedesignColors(), onDismiss = { pending = null }
+        ) {
+            target.applyTo(choices)
+            pending = null
+        }
     }
 }
 
 @Composable
 private fun StyleCard(style: OnboardingStyle, selected: Boolean, onClick: () -> Unit) {
-    val reduceMotion = rememberReduceMotion()
-    val spec = if (reduceMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.Dp>()
-    val corner by animateDpAsState(if (selected) 28.dp else 16.dp, spec, label = "styleCorner")
-    val iconCorner by animateDpAsState(if (selected) 20.dp else 11.dp, spec, label = "styleIconCorner")
-    val container by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-        label = "styleContainer"
-    )
-    val content = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-
+    val colors = settingsColors()
+    val press = rememberRedesignPress()
+    val line by animateDpAsState(if (selected) 2.dp else 0.dp, tween(RedesignMotion.OPEN), label = "styleLine")
+    val cut = RoundedCornerShape(28.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(corner))
-            .background(container)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .pressShrink(press)
+            .redesignSurface(RoundedRectangle(28.dp), colors.cardHigh)
+            .border(line, if (line > 0.dp) colors.accent else Color.Transparent, cut)
+            .clip(cut)
+            .selectable(selected, press.interaction, null, role = Role.RadioButton, onClick = onClick)
             .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(iconCorner))
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(style.icon(), null, tint = MaterialTheme.colorScheme.primary)
+        RowIcon(rememberVectorPainter(style.icon()))
+        Column(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(style.nameRes()), fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = colors.on)
+            Text(stringResource(style.descRes()), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.onVariant)
         }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(style.nameRes()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = content)
-            Text(stringResource(style.descRes()), style = MaterialTheme.typography.bodySmall, color = content.copy(alpha = 0.8f))
-        }
-        if (selected) Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
+        ChoiceDot(selected, colors)
     }
 }

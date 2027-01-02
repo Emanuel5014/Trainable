@@ -1,8 +1,11 @@
 package com.emanuel5014.trainable.util.backup
 
+import com.emanuel5014.trainable.data.model.WorkoutGlow
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import com.emanuel5014.trainable.data.model.AppStyle
 import com.emanuel5014.trainable.data.model.GlassPart
+import com.emanuel5014.trainable.data.model.OriginalLook
 import com.emanuel5014.trainable.data.repository.UserPreferencesRepository
 import com.emanuel5014.trainable.domain.exercise.ExerciseTypeMemory
 import com.emanuel5014.trainable.domain.rpe.RpePreference
@@ -44,6 +47,11 @@ object BackupSettingsCodec {
         prefs[UserPreferencesRepository.THEME_CONTRAST]?.let { json.put("theme_contrast", it) }
         prefs[UserPreferencesRepository.THEME_PURE_BLACK]?.let { json.put("theme_pure_black", it) }
         prefs[UserPreferencesRepository.THEME_SAVED]?.let { json.put("theme_saved", it) }
+        // Always: a backup without it is from before the two styles
+        json.put("app_style", prefs[UserPreferencesRepository.APP_STYLE] ?: AppStyle.Default.id)
+        prefs[UserPreferencesRepository.RITMO_PALETTE]?.let { json.put("ritmo_palette", it) }
+        prefs[UserPreferencesRepository.RITMO_CUSTOM]?.let { json.put("ritmo_custom", it) }
+        prefs[UserPreferencesRepository.RITMO_SAVED]?.let { json.put("ritmo_saved", it) }
         json.put("haptic_enabled", prefs[UserPreferencesRepository.HAPTIC_ENABLED] ?: true)
         json.put("weekly_goal", prefs[UserPreferencesRepository.WEEKLY_GOAL] ?: 3)
         json.put("floating_nav_bar", prefs[UserPreferencesRepository.FLOATING_NAV_BAR] ?: true)
@@ -53,11 +61,16 @@ object BackupSettingsCodec {
         prefs[UserPreferencesRepository.GLASS_BLUR]?.let { json.put("glass_blur", it.toDouble()) }
         prefs[UserPreferencesRepository.GLASS_STRETCH]?.let { json.put("glass_stretch", it) }
         prefs[UserPreferencesRepository.GLASS_JIGGLE]?.let { json.put("glass_jiggle", it) }
+        prefs[UserPreferencesRepository.FROSTED_WINDOWS]?.let { json.put("frosted_windows", it) }
+        prefs[UserPreferencesRepository.WORKOUT_GLOW]?.let { json.put("workout_glow", it) }
+        prefs[UserPreferencesRepository.MUSIC_CONTROLS]?.let { json.put("music_controls", it) }
+        prefs[UserPreferencesRepository.SPOTIFY_CLIENT_ID]?.let { json.put("spotify_client_id", it) }
+        prefs[UserPreferencesRepository.WORKOUT_GLOW_INTENSITY]?.let { json.put("workout_glow_intensity", it.toDouble()) }
         GlassPart.entries.forEach { part ->
             val key = UserPreferencesRepository.glassPartKey(part)
             prefs[key]?.let { json.put(key.name, it) }
         }
-        json.put("theme_mode", prefs[UserPreferencesRepository.THEME_MODE] ?: 0)
+        json.put("theme_mode", prefs[UserPreferencesRepository.THEME_MODE] ?: OriginalLook.MODE)
         json.put("timer_notifications_enabled", prefs[UserPreferencesRepository.TIMER_NOTIFICATIONS_ENABLED] ?: true)
         json.put("warmup_timer_enabled", prefs[UserPreferencesRepository.WARMUP_TIMER_ENABLED] ?: true)
         json.put("gym_membership_expiry_notifications_enabled", prefs[UserPreferencesRepository.GYM_MEMBERSHIP_EXPIRY_NOTIFICATIONS_ENABLED] ?: true)
@@ -102,12 +115,18 @@ object BackupSettingsCodec {
         prefs[UserPreferencesRepository.WORKOUT_KEEP_AWAKE]?.let { json.put("workout_keep_awake", it) }
         prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_ALERT]?.let { json.put("workout_live_card_alert", it) }
         prefs[UserPreferencesRepository.DASHBOARD_WORKOUT_MODE]?.let { json.put("dashboard_workout_mode", it) }
+        prefs[UserPreferencesRepository.SCREEN_BACKGROUND_STYLE]?.let { json.put("screen_background_style", it) }
+        prefs[UserPreferencesRepository.SCREEN_BACKGROUND_INTENSITY]?.let { json.put("screen_background_intensity", it.toDouble()) }
+        prefs[UserPreferencesRepository.SCREEN_BACKGROUND_BLUR]?.let { json.put("screen_background_blur", it.toDouble()) }
+        prefs[UserPreferencesRepository.HOME_WIDGETS]?.let { json.put("home_widgets", it) }
+        prefs[UserPreferencesRepository.PROFILE_AVATAR_STYLE]?.let { json.put("profile_avatar_style", it) }
+        prefs[UserPreferencesRepository.MEMBERSHIP_CARD_DECORATION]?.let { json.put("membership_card_decoration", it) }
         json.put("starting_weight_enabled", prefs[UserPreferencesRepository.STARTING_WEIGHT_ENABLED] ?: false)
         json.put("reps_from_last_workout", prefs[UserPreferencesRepository.REPS_FROM_LAST_WORKOUT] ?: true)
+        json.put("compare_reps", prefs[UserPreferencesRepository.COMPARE_REPS] ?: false)
         prefs[UserPreferencesRepository.DELOAD_WEIGHT_PERCENT]?.let { json.put("deload_weight_percent", it) }
         json.put("deload_counts_for_goal", prefs[UserPreferencesRepository.DELOAD_COUNTS_FOR_GOAL] ?: true)
         prefs[UserPreferencesRepository.WEEK_START_DAY]?.let { json.put("week_start_day", it) }
-        json.put("show_workout_elapsed", prefs[UserPreferencesRepository.SHOW_WORKOUT_ELAPSED] ?: false)
         json.put("set_performance_enabled", prefs[UserPreferencesRepository.SET_PERFORMANCE_ENABLED] ?: false)
         json.put("plate_calculator_enabled", prefs[UserPreferencesRepository.PLATE_CALCULATOR_ENABLED] ?: false)
         prefs[UserPreferencesRepository.PLATE_CALCULATOR_PLATES_KG]?.let { json.put("plate_calculator_plates_kg", it) }
@@ -149,6 +168,12 @@ object BackupSettingsCodec {
         // A backup from before the Themes section has no source: its old keys are the theme again
         if (jsonObject.has("dynamic_color") || jsonObject.has("theme_palette") || jsonObject.has("theme_source"))
             restoreThemeSection(jsonObject, prefs)
+        // A backup from before the two styles is of an app in Material's colours: they come back as they were
+        if (jsonObject.has("app_style")) prefs[UserPreferencesRepository.APP_STYLE] = jsonObject.getInt("app_style")
+        else if (jsonObject.has("dynamic_color")) prefs[UserPreferencesRepository.APP_STYLE] = AppStyle.Material.id
+        if (jsonObject.has("ritmo_palette")) prefs[UserPreferencesRepository.RITMO_PALETTE] = jsonObject.getInt("ritmo_palette")
+        if (jsonObject.has("ritmo_custom")) prefs[UserPreferencesRepository.RITMO_CUSTOM] = jsonObject.getString("ritmo_custom")
+        if (jsonObject.has("ritmo_saved")) prefs[UserPreferencesRepository.RITMO_SAVED] = jsonObject.getString("ritmo_saved")
         if (jsonObject.has("haptic_enabled"))
             prefs[UserPreferencesRepository.HAPTIC_ENABLED] = jsonObject.getBoolean("haptic_enabled")
         if (jsonObject.has("weekly_goal"))
@@ -173,6 +198,16 @@ object BackupSettingsCodec {
             prefs[UserPreferencesRepository.GLASS_STRETCH] = jsonObject.getBoolean("glass_stretch")
         if (jsonObject.has("glass_jiggle"))
             prefs[UserPreferencesRepository.GLASS_JIGGLE] = jsonObject.getBoolean("glass_jiggle")
+        if (jsonObject.has("frosted_windows"))
+            prefs[UserPreferencesRepository.FROSTED_WINDOWS] = jsonObject.getBoolean("frosted_windows")
+        if (jsonObject.has("music_controls"))
+            prefs[UserPreferencesRepository.MUSIC_CONTROLS] = jsonObject.getBoolean("music_controls")
+        if (jsonObject.has("spotify_client_id"))
+            prefs[UserPreferencesRepository.SPOTIFY_CLIENT_ID] = jsonObject.getString("spotify_client_id")
+        if (jsonObject.has("workout_glow"))
+            prefs[UserPreferencesRepository.WORKOUT_GLOW] = jsonObject.getBoolean("workout_glow")
+        if (jsonObject.has("workout_glow_intensity"))
+            prefs[UserPreferencesRepository.WORKOUT_GLOW_INTENSITY] = WorkoutGlow.intensity(jsonObject.getDouble("workout_glow_intensity").toFloat())
         if (jsonObject.has("glass_blur"))
             prefs[UserPreferencesRepository.GLASS_BLUR] =
                 jsonObject.getDouble("glass_blur").toFloat().coerceIn(0f, 1f)
@@ -268,10 +303,27 @@ object BackupSettingsCodec {
             prefs[UserPreferencesRepository.WORKOUT_LIVE_CARD_ALERT] = jsonObject.getBoolean("workout_live_card_alert")
         if (jsonObject.has("dashboard_workout_mode"))
             prefs[UserPreferencesRepository.DASHBOARD_WORKOUT_MODE] = jsonObject.getBoolean("dashboard_workout_mode")
+        if (jsonObject.has("screen_background_style"))
+            prefs[UserPreferencesRepository.SCREEN_BACKGROUND_STYLE] = jsonObject.getInt("screen_background_style")
+        if (jsonObject.has("screen_background_intensity"))
+            prefs[UserPreferencesRepository.SCREEN_BACKGROUND_INTENSITY] =
+                jsonObject.getDouble("screen_background_intensity").toFloat().coerceIn(0f, 1f)
+        if (jsonObject.has("screen_background_blur"))
+            prefs[UserPreferencesRepository.SCREEN_BACKGROUND_BLUR] = jsonObject.getDouble("screen_background_blur").toFloat().coerceIn(0f, 1f)
+        if (jsonObject.has("home_widgets"))
+            prefs[UserPreferencesRepository.HOME_WIDGETS] = jsonObject.getString("home_widgets")
+        // The photos are files of the device, not in the backup: without them the avatar, the card and the background
+        // fall back to the initials, the card's shapes and the logo until a photo is picked again
+        if (jsonObject.has("profile_avatar_style"))
+            prefs[UserPreferencesRepository.PROFILE_AVATAR_STYLE] = jsonObject.getInt("profile_avatar_style")
+        if (jsonObject.has("membership_card_decoration"))
+            prefs[UserPreferencesRepository.MEMBERSHIP_CARD_DECORATION] = jsonObject.getInt("membership_card_decoration")
         if (jsonObject.has("starting_weight_enabled"))
             prefs[UserPreferencesRepository.STARTING_WEIGHT_ENABLED] = jsonObject.getBoolean("starting_weight_enabled")
         if (jsonObject.has("reps_from_last_workout"))
             prefs[UserPreferencesRepository.REPS_FROM_LAST_WORKOUT] = jsonObject.getBoolean("reps_from_last_workout")
+        if (jsonObject.has("compare_reps"))
+            prefs[UserPreferencesRepository.COMPARE_REPS] = jsonObject.getBoolean("compare_reps")
         if (jsonObject.has("deload_weight_percent"))
             prefs[UserPreferencesRepository.DELOAD_WEIGHT_PERCENT] = jsonObject.getInt("deload_weight_percent")
         if (jsonObject.has("deload_counts_for_goal"))
@@ -280,8 +332,6 @@ object BackupSettingsCodec {
             val day = jsonObject.getInt("week_start_day")
             if (day in 1..7) prefs[UserPreferencesRepository.WEEK_START_DAY] = day else prefs.remove(UserPreferencesRepository.WEEK_START_DAY)
         }
-        if (jsonObject.has("show_workout_elapsed"))
-            prefs[UserPreferencesRepository.SHOW_WORKOUT_ELAPSED] = jsonObject.getBoolean("show_workout_elapsed")
         if (jsonObject.has("set_performance_enabled"))
             prefs[UserPreferencesRepository.SET_PERFORMANCE_ENABLED] = jsonObject.getBoolean("set_performance_enabled")
         if (jsonObject.has("plate_calculator_enabled"))

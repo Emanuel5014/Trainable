@@ -18,8 +18,17 @@ object PhotoThemeColors {
 
     /** Up to [count] seed colours, best first; Google blue when the photo has no usable colour at all. */
     fun extract(bitmap: ImageBitmap, count: Int = 4): List<Int> {
+        val small = small(bitmap)
+        val pixels = IntArray(small.width * small.height)
+        small.readPixels(pixels)
+        val opaque = pixels.filter { (it ushr 24) == 0xFF }.toIntArray()
+        return Score.score(QuantizerCelebi.quantize(opaque, 128), desired = count)
+    }
+
+    /** The [bitmap] in the size colours are looked for in. */
+    internal fun small(bitmap: ImageBitmap): ImageBitmap {
         val scale = SIDE.toFloat() / max(bitmap.width, bitmap.height)
-        val small = if (scale >= 1f) bitmap else {
+        return if (scale >= 1f) bitmap else {
             val width = (bitmap.width * scale).roundToInt().coerceAtLeast(1)
             val height = (bitmap.height * scale).roundToInt().coerceAtLeast(1)
             ImageBitmap(width, height).also { target ->
@@ -33,10 +42,6 @@ object PhotoThemeColors {
                 )
             }
         }
-        val pixels = IntArray(small.width * small.height)
-        small.readPixels(pixels)
-        val opaque = pixels.filter { (it ushr 24) == 0xFF }.toIntArray()
-        return Score.score(QuantizerCelebi.quantize(opaque, 128), desired = count)
     }
 }
 

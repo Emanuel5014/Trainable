@@ -51,7 +51,7 @@ fun AiProgramScanButton(
 
     val context = LocalContext.current
     val themeMode by remember(context) {
-        context.dataStore.data.map { it[UserPreferencesRepository.THEME_MODE] ?: 0 }
+        context.dataStore.data.map { it[UserPreferencesRepository.THEME_MODE] ?: com.emanuel5014.trainable.data.model.OriginalLook.MODE }
     }.collectAsState(initial = 0)
     val isDark = when (themeMode) {
         1 -> false
@@ -103,7 +103,6 @@ fun AiProgramScanButton(
         currentOneRepMaxKg = currentOneRepMaxKg,
         weightUnit = weightUnit,
         roundingIncrement = roundingIncrement,
-        isDark = isDark,
         takePhoto = ::openCamera,
         pickPhoto = { galleryLauncher.launch("image/*") },
         showError = { failed ->

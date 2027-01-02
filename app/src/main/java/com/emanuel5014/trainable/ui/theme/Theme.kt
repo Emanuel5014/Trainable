@@ -7,11 +7,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.emanuel5014.trainable.data.model.ColorSource
@@ -119,6 +121,8 @@ fun GymTrackingTheme(
 
     val view = LocalView.current
     if (!view.isInEditMode) {
+        // Read so that a window that changes shape, as when the phone opens, does not keep the colours the system gives it back
+        LocalConfiguration.current
         SideEffect {
             val window = (view.context as Activity).window
             @Suppress("DEPRECATION")
@@ -130,10 +134,12 @@ fun GymTrackingTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = AppTypography,
-        shapes = Shapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalAppLook provides theme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = AppTypography,
+            shapes = Shapes,
+            content = content
+        )
+    }
 }

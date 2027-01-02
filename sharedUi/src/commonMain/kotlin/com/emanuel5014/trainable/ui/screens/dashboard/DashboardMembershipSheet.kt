@@ -1,0 +1,159 @@
+package com.emanuel5014.trainable.ui.screens.dashboard
+
+import com.emanuel5014.trainable.ui.redesign.redesignButton
+import com.emanuel5014.trainable.sharedui.resources.membership_expired_on
+import com.emanuel5014.trainable.sharedui.resources.membership_expires_in
+import com.emanuel5014.trainable.sharedui.resources.membership_expires_today
+import com.emanuel5014.trainable.sharedui.resources.membership_no_expiry
+import com.emanuel5014.trainable.sharedui.resources.membership_status_active
+import com.emanuel5014.trainable.ui.profile.MembershipStatus
+import com.emanuel5014.trainable.ui.redesign.RedesignSheet
+import com.emanuel5014.trainable.ui.redesign.SheetRow
+import com.emanuel5014.trainable.ui.redesign.SheetRowSeparator
+import com.emanuel5014.trainable.ui.redesign.SheetRows
+import com.emanuel5014.trainable.ui.util.DateFormatter
+import org.jetbrains.compose.resources.pluralStringResource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.emanuel5014.trainable.data.model.ProfileLook
+import com.emanuel5014.trainable.sharedui.resources.Res
+import com.emanuel5014.trainable.sharedui.resources.month_1
+import com.emanuel5014.trainable.sharedui.resources.membership_choose_date
+import com.emanuel5014.trainable.sharedui.resources.membership_manage
+import com.emanuel5014.trainable.sharedui.resources.membership_remove
+import com.emanuel5014.trainable.sharedui.resources.membership_title
+import com.emanuel5014.trainable.sharedui.resources.months_3
+import com.emanuel5014.trainable.sharedui.resources.months_6
+import com.emanuel5014.trainable.sharedui.resources.quick_renewal
+import com.emanuel5014.trainable.sharedui.resources.year_1
+import com.emanuel5014.trainable.ui.profile.MembershipCard
+import com.emanuel5014.trainable.ui.redesign.RedesignColors
+import com.emanuel5014.trainable.ui.theme.Error
+import com.emanuel5014.trainable.ui.util.uppercaseUi
+import org.jetbrains.compose.resources.stringResource
+
+/** The quick renewals: what the button says and how many months it adds. */
+private val Renewals = listOf(Res.string.month_1 to 1, Res.string.months_3 to 3, Res.string.months_6 to 6, Res.string.year_1 to 12)
+
+/**
+ * The membership, opened from the Dashboard chip: the card as it looks (where it stands today is on it), the quick
+ * renewals, a date of the user's choice, the way to the card's look in Settings and, once set, its removal.
+ */
+@Composable
+internal fun MembershipSheet(
+    look: ProfileLook,
+    name: String,
+    expiryMillis: Long?,
+    avatarPhoto: ImageBitmap?,
+    cardPhoto: ImageBitmap?,
+    colors: RedesignColors,
+    onRenew: (months: Int) -> Unit,
+    onChooseDate: () -> Unit,
+    onRemove: () -> Unit,
+    onCustomize: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    RedesignSheet(title = stringResource(Res.string.membership_title), colors = colors, onDismiss = onDismiss) {
+        MembershipCard(
+            look = look,
+            name = name,
+            expiryMillis = expiryMillis,
+            avatarPhoto = avatarPhoto,
+            cardPhoto = cardPhoto,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        MembershipStatusLine(expiryMillis, colors)
+
+        Text(
+            text = stringResource(Res.string.quick_renewal).let { if (colors.material) it else it.uppercaseUi() },
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp,
+            color = colors.onVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 8.dp)
+        )
+        Renewals.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { (label, months) ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .redesignButton(RoundedCornerShape(24.dp), colors.done) { onRenew(months) }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "+ ${stringResource(label)}",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight(650),
+                            color = colors.onDone,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+
+        SheetRows(colors, Modifier.padding(top = 8.dp)) {
+            SheetRow(Icons.Rounded.CalendarMonth, stringResource(Res.string.membership_choose_date), colors, onClick = onChooseDate)
+            SheetRowSeparator(colors)
+            SheetRow(Icons.Rounded.Palette, stringResource(Res.string.membership_manage), colors, chevron = true, onClick = onCustomize)
+            if (expiryMillis != null) {
+                SheetRowSeparator(colors)
+                SheetRow(Icons.Rounded.Delete, stringResource(Res.string.membership_remove), colors, danger = true, onClick = onRemove)
+            }
+        }
+    }
+}
+
+/** "Active · expires in 24 days": where the membership stands today, in words. */
+@Composable
+private fun MembershipStatusLine(expiryMillis: Long?, colors: RedesignColors) {
+    val status = MembershipStatus.of(expiryMillis)
+    val over = status.kind == MembershipStatus.Kind.Expired
+    val days = status.daysLeft
+    val text = when {
+        expiryMillis == null -> stringResource(Res.string.membership_no_expiry)
+        over -> stringResource(Res.string.membership_expired_on, DateFormatter.format(expiryMillis))
+        days == 0 -> stringResource(Res.string.membership_status_active) + " \u00B7 " + stringResource(Res.string.membership_expires_today)
+        else -> stringResource(Res.string.membership_status_active) + " \u00B7 " + pluralStringResource(Res.plurals.membership_expires_in, days, days)
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(if (over) Error else if (expiryMillis == null) colors.track else colors.accent))
+        Spacer(Modifier.width(10.dp))
+        Text(text, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = if (over) Error else colors.onVariant)
+    }
+}

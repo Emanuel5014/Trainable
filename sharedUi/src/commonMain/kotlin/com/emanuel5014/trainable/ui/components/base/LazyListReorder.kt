@@ -6,7 +6,9 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListItemInfo
@@ -34,6 +36,8 @@ import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -529,19 +533,28 @@ fun rememberLazyListReorderState(
     }
 }
 
-/** Lets the list start a drag with a long press on any reorderable item. */
+/**
+ * Lets the list start a drag with a long press on any reorderable item. Once an item is held its finger is taken before
+ * the list sees it: its scrolling would otherwise pull the page, or the sheet around it, and drop the item.
+ */
 fun Modifier.reorderGestures(state: LazyListReorderState): Modifier = pointerInput(state) {
-    detectDragGesturesAfterLongPress(
-        onDragStart = { offset -> state.onDragStart(offset.y) },
-        onDrag = { change, _ ->
-            if (state.isDragging) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val held = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+        state.onDragStart(held.position.y)
+        if (!state.isDragging) return@awaitEachGesture
+        try {
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == held.id } ?: break
+                val lifted = change.changedToUpIgnoreConsumed()
                 change.consume()
+                if (lifted) break
                 state.onDrag(change.position.y)
             }
-        },
-        onDragEnd = { state.onDragEnd() },
-        onDragCancel = { state.onDragEnd() }
-    )
+        } finally {
+            state.onDragEnd()
+        }
+    }
 }
 
 /**
@@ -556,6 +569,7 @@ fun Modifier.reorderGestures(state: LazyListReorderState): Modifier = pointerInp
  *
  * @param ghostInsetX horizontal space between the item's bounds and the card it draws, if any
  * @param ghostInsetY vertical space between the item's bounds and the card it draws, if any
+ * @param ghostInsetTop more of it over the card only: the gap from the card before
  */
 @Composable
 fun LazyItemScope.reorderableItem(
@@ -565,7 +579,8 @@ fun LazyItemScope.reorderableItem(
     liftedScale: Float = 1.03f,
     liftedElevation: Dp = 0.dp,
     ghostInsetX: Dp = 0.dp,
-    ghostInsetY: Dp = 0.dp
+    ghostInsetY: Dp = 0.dp,
+    ghostInsetTop: Dp = 0.dp
 ): Modifier {
     val dragged = state.isDragged(key)
     val settling = state.isSettling(key)
@@ -584,11 +599,11 @@ fun LazyItemScope.reorderableItem(
     val elevationPx = with(LocalDensity.current) { liftedElevation.toPx() }
 
     val accent = Primary
-    val ghost = remember(lift, shape, ghostInsetX, ghostInsetY, accent) {
+    val ghost = remember(lift, shape, ghostInsetX, ghostInsetY, ghostInsetTop, accent) {
         Modifier.drawBehind {
             val strength = lift.value.coerceIn(0f, 1f)
             if (strength > 0.01f) {
-                inset(ghostInsetX.toPx(), ghostInsetY.toPx()) {
+                inset(ghostInsetX.toPx(), (ghostInsetY + ghostInsetTop).toPx(), ghostInsetX.toPx(), ghostInsetY.toPx()) {
                     val outline = shape.createOutline(size, layoutDirection, this)
                     drawOutline(outline, color = accent.copy(alpha = 0.08f * strength))
                     drawOutline(

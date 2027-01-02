@@ -1,9 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+ plays the animated icon on the system splash screen. -->
+    <!-- Android 12+ plays the animated icon on the system's launch screen, in the colours of the theme the app chose the last
+         time it ran (SplashThemes.kt). The plain ones follow the system's light and dark, .Light and .Dark do not. -->
     <style name="Theme.App.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="splashPage">@color/splash_page</item>
+        <item name="splashGhost">@color/splash_ghost</item>
+        <item name="splashStart">@color/splash_mono</item>
+        <item name="splashEnd">@color/splash_mono_end</item>
+        <item name="windowSplashScreenBackground">?attr/splashPage</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo_animated</item>
-        <item name="windowSplashScreenAnimationDuration">700</item>
+        <item name="windowSplashScreenAnimationDuration">1000</item>
         <item name="postSplashScreenTheme">@style/Theme.GymTracking</item>
+    </style>
+    <style name="Theme.App.Starting.Light">
+        <item name="splashPage">@color/splash_page_light</item>
+        <item name="splashGhost">@color/splash_ghost_light</item>
+        <item name="splashStart">@color/splash_mono_light</item>
+    </style>
+    <style name="Theme.App.Starting.Dark">
+        <item name="splashPage">@color/splash_page_dark</item>
+        <item name="splashGhost">@color/splash_ghost_dark</item>
+        <item name="splashStart">@color/splash_mono_dark</item>
+    </style>
+    <style name="Theme.App.Starting.Ocean">
+        <item name="splashStart">#3D63FF</item>
+        <item name="splashEnd">#22D3EE</item>
+    </style>
+    <style name="Theme.App.Starting.Ocean.Light">
+        <item name="splashPage">@color/splash_page_light</item>
+        <item name="splashGhost">@color/splash_ghost_light</item>
+    </style>
+    <style name="Theme.App.Starting.Ocean.Dark">
+        <item name="splashPage">@color/splash_page_dark</item>
+        <item name="splashGhost">@color/splash_ghost_dark</item>
+    </style>
+    <style name="Theme.App.Starting.Neon">
+        <item name="splashStart">#7B4DFF</item>
+        <item name="splashEnd">#FF4FD8</item>
+    </style>
+    <style name="Theme.App.Starting.Neon.Light">
+        <item name="splashPage">@color/splash_page_light</item>
+        <item name="splashGhost">@color/splash_ghost_light</item>
+    </style>
+    <style name="Theme.App.Starting.Neon.Dark">
+        <item name="splashPage">@color/splash_page_dark</item>
+        <item name="splashGhost">@color/splash_ghost_dark</item>
+    </style>
+    <style name="Theme.App.Starting.Sunset">
+        <item name="splashStart">#F23A1D</item>
+        <item name="splashEnd">#FFB21E</item>
+    </style>
+    <style name="Theme.App.Starting.Sunset.Light">
+        <item name="splashPage">@color/splash_page_light</item>
+        <item name="splashGhost">@color/splash_ghost_light</item>
+    </style>
+    <style name="Theme.App.Starting.Sunset.Dark">
+        <item name="splashPage">@color/splash_page_dark</item>
+        <item name="splashGhost">@color/splash_ghost_dark</item>
+    </style>
+    <style name="Theme.App.Starting.Lime">
+        <item name="splashStart">#12C95B</item>
+        <item name="splashEnd">#C8F53C</item>
+    </style>
+    <style name="Theme.App.Starting.Lime.Light">
+        <item name="splashPage">@color/splash_page_light</item>
+        <item name="splashGhost">@color/splash_ghost_light</item>
+    </style>
+    <style name="Theme.App.Starting.Lime.Dark">
+        <item name="splashPage">@color/splash_page_dark</item>
+        <item name="splashGhost">@color/splash_ghost_dark</item>
+    </style>
+    <style name="Theme.App.Starting.Coral">
+        <item name="splashStart">#F5265F</item>
+        <item name="splashEnd">#FF9248</item>
+    </style>
+    <style name="Theme.App.Starting.Coral.Light">
+        <item name="splashPage">@color/splash_page_light</item>
+        <item name="splashGhost">@color/splash_ghost_light</item>
+    </style>
+    <style name="Theme.App.Starting.Coral.Dark">
+        <item name="splashPage">@color/splash_page_dark</item>
+        <item name="splashGhost">@color/splash_ghost_dark</item>
+    </style>
+    <style name="Theme.App.Starting.Mint">
+        <item name="splashStart">#00C2A8</item>
+        <item name="splashEnd">#4FC3FF</item>
+    </style>
+    <style name="Theme.App.Starting.Mint.Light">
+        <item name="splashPage">@color/splash_page_light</item>
+        <item name="splashGhost">@color/splash_ghost_light</item>
+    </style>
+    <style name="Theme.App.Starting.Mint.Dark">
+        <item name="splashPage">@color/splash_page_dark</item>
+        <item name="splashGhost">@color/splash_ghost_dark</item>
+    </style>
+    <style name="Theme.App.Starting.Material">
+        <item name="splashPage">@color/splash_material_page</item>
+        <item name="splashStart">@color/splash_material_start</item>
+        <item name="splashEnd">@color/splash_material_end</item>
+    </style>
+    <style name="Theme.App.Starting.Material.Light">
+        <item name="splashPage">@color/splash_material_page_light</item>
+        <item name="splashStart">@color/splash_material_start_light</item>
+        <item name="splashEnd">@color/splash_material_end_light</item>
+        <item name="splashGhost">@color/splash_ghost_light</item>
+    </style>
+    <style name="Theme.App.Starting.Material.Dark">
+        <item name="splashPage">@color/splash_material_page_dark</item>
+        <item name="splashStart">@color/splash_material_start_dark</item>
+        <item name="splashEnd">@color/splash_material_end_dark</item>
+        <item name="splashGhost">@color/splash_ghost_dark</item>
     </style>
 </resources>
