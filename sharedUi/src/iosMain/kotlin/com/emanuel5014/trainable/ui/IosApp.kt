@@ -1,6 +1,7 @@
 package com.emanuel5014.trainable.ui
 
 import com.emanuel5014.trainable.data.model.ThemeSettings
+import com.emanuel5014.trainable.ui.navigation.PageGrowth
 import com.emanuel5014.trainable.ui.theme.AppColorSchemes
 
 import androidx.compose.foundation.background
@@ -89,6 +90,7 @@ fun MainViewController(): UIViewController {
     IosFrameProbe.throwBenchIfAsked()
     IosGpuPrimer.noteStore()
     IosGpuPrograms.start()
+    PageGrowth.rehearsal = IosGpuPrimer.rehearsal
     SectionWarmUp.leavesHiddenOut = !IosFrameProbe.legacyDrawing
     // Skia keeps 2 MB of drawn glyphs by default, soon full with the app's sizes and weights: glyphs thrown away are
     // drawn again each time a text comes back

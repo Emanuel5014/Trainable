@@ -233,7 +233,7 @@ fun DashboardContent(
                 val existing = unfinishedSessionForPlan(uiState, plan.id)
                 if (existing != null) existingSessionForPlan = existing
                 else {
-                    PageGrowth.launch(homeRoutineKey(plan.id), corner, fill, colors.page, colors.material, closesBack = false)
+                    PageGrowth.launch(homeRoutineKey(plan.id), corner, fill, colors.page, colors.material, closesBack = false, fills = true)
                     onNavigateToWorkout(plan.id, null)
                 }
             }

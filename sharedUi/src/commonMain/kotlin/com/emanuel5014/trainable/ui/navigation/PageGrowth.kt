@@ -7,7 +7,8 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.DisposableEffect
@@ -56,6 +60,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavBackStackEntry
 import com.emanuel5014.trainable.ui.screens.onboarding.rememberReduceMotion
+import kotlin.math.abs
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
@@ -67,11 +72,12 @@ import kotlin.time.TimeSource
  * when the page closes, even though the page under has been drawn anew meanwhile.
  *
  * The NavHost asks [enter], [exit], [popEnter] and [popExit] for its transitions, and the page is drawn in
- * [GrowingPage]; its growth follows the NavHost's own transition, so the back gesture of Android moves it as well.
+ * [GrowingPage]; a back gesture (the edge swipe of iOS, the one of Android) moves it as the finger goes.
  */
 object PageGrowth {
     private class Growth(
-        val key: String, val corner: Dp, val fill: Color, val page: Color, val material: Boolean, val closesBack: Boolean, val start: Rect
+        val key: String, val corner: Dp, val fill: Color, val page: Color, val material: Boolean, val closesBack: Boolean,
+        val fills: Boolean, val start: Rect
     ) {
         /** Grown once: coming back to it from a page above, it is simply there. */
         var done = false
@@ -85,6 +91,25 @@ object PageGrowth {
     }
 
     private val LocalReadiness = staticCompositionLocalOf<Readiness?> { null }
+
+    /**
+     * Draws a page once where nobody sees it, so that the GPU has all it needs before the page moves, and calls [done]
+     * (once, on any thread). iOS sets it: there the drawing waits for each GPU program it has not made yet, beside the
+     * main thread, and the whole motion can go by in the meantime without one frame of it on the screen.
+     */
+    fun interface Rehearsal {
+        fun ContentDrawScope.rehearse(done: () -> Unit)
+    }
+
+    var rehearsal: Rehearsal? = null
+
+    private class Rehearsing {
+        var begun = false
+        val over = CompletableDeferred<Unit>()
+    }
+
+    /** At most this long a growth waits for its [rehearsal]. */
+    private const val REHEARSAL_MS = 1500L
 
     /** At most this long a growth waits for its page to load. */
     private const val READY_MS = 1500L
@@ -115,6 +140,8 @@ object PageGrowth {
 
     /** At most this long the NavHost waits for the motion; far more than it ever needs. */
     private const val HOLD_MS = 4000
+    /** How many page widths to the side the content of a page sits for the touches while it closes by itself. */
+    private const val ASIDE = 8f
     /** As a sheet out of its button ([com.emanuel5014.trainable.ui.redesign.IconButtonOrigin]). */
     private const val OPEN_MS = RedesignMotion.PAGE
     private const val CLOSE_MS = RedesignMotion.BACK
@@ -134,12 +161,13 @@ object PageGrowth {
 
     /**
      * The next page opens out of what is marked [key], a shape of [corner] filled with [fill] on a [page] of that
-     * colour, moving as [material] does; with [closesBack] it also closes back into it. Called right before navigating;
-     * nothing happens if the mark is not on the screen.
+     * colour, moving as [material] does; with [closesBack] it also closes back into it. A page that paints a background
+     * of its own [fills] the shape from side to side, or it would be a picture in a frame of the [page] colour; the
+     * others come up from a little narrower. Called right before navigating; nothing happens if the mark is not on the screen.
      */
-    fun launch(key: String, corner: Dp, fill: Color, page: Color, material: Boolean, closesBack: Boolean) {
+    fun launch(key: String, corner: Dp, fill: Color, page: Color, material: Boolean, closesBack: Boolean, fills: Boolean = false) {
         val at = bounds(key) ?: return
-        pending = Launch(Growth(key, corner, fill, page, material, closesBack, at), TimeSource.Monotonic.markNow())
+        pending = Launch(Growth(key, corner, fill, page, material, closesBack, fills, at), TimeSource.Monotonic.markNow())
     }
 
     private fun claim(target: NavBackStackEntry) {
@@ -201,16 +229,26 @@ object PageGrowth {
             EnterExitState.Visible -> 1f
             EnterExitState.PostExit -> if (entry.id in closing) 0f else 1f
         }
-        // The back gesture moves the NavHost's transition by hand: then the page follows it, as the finger goes
-        @Suppress("RestrictedApi")
-        val seeking = transition.isSeeking
-        val byHand by transition.animateFloat(
-            transitionSpec = { tween(if (targetState == EnterExitState.PostExit) CLOSE_MS else OPEN_MS, easing = RedesignMotion.Fade) },
+        // The back gesture moves the NavHost's transition by hand: then the page follows it as the finger goes, and comes
+        // back with it if the gesture is given up. The NavHost turns to the page under while this one is still on the
+        // stack (it is taken off only when the finger lets go), which tells the gesture from a page closed at once;
+        // Transition.isSeeking does not, the NavHost seeks its state and not the transition
+        val handed = remember { booleanArrayOf(false) }
+        if (transition.targetState != EnterExitState.PostExit) handed[0] = false
+        else if (!stopped && entry.id in closing) handed[0] = true
+        val seeking = handed[0] && !stopped
+        // The finger let go and the page is off the stack: it closes from where the finger left it
+        val released = handed[0] && stopped
+        // Made anew each time the page is asked to go: a gesture begun while the page still opens leaves the opening
+        // it cut short in the animations that were there, and the NavHost waits for that to play out (the whole hold)
+        val byHand = if (transition.targetState != EnterExitState.PostExit) null else transition.animateFloat(
+            transitionSpec = { tween(CLOSE_MS, easing = LinearOutSlowInEasing) },
             label = "pageGrowthByHand"
         ) { wanted(it) }
         // Otherwise the page moves on its own clock, once the screen draws smoothly again: the first frame of a page
         // (and of the one under it, when it closes) can take longer than the whole motion, which would go unseen
         val shown = remember { Animatable(wanted(transition.currentState)) }
+        var rehearsing by remember { mutableStateOf<Rehearsing?>(null) }
         val readiness = remember { Readiness() }
         // Back while it is still opening: the NavHost does not turn to the page under then, it winds its transition
         // back for as long as it has run and drops the page at the end, telling nothing here. The entry stopping
@@ -218,30 +256,61 @@ object PageGrowth {
         val turned = remember { booleanArrayOf(false) }
         if (!stopped) turned[0] = false
         else if (transition.currentState == EnterExitState.PreEnter && transition.targetState == EnterExitState.Visible) turned[0] = true
-        val back = turned[0]
+        val back = turned[0] || released
         var backDone by remember { mutableStateOf(false) }
         val want = if (back) 0f else wanted(transition.targetState)
         var reached by remember { mutableFloatStateOf(shown.value) }
         val moving = !seeking && (reached != want || back && !backDone)
-        // Holds the NavHost's transition, and with it this page and the one under, until the motion has been seen
-        @Suppress("UNUSED_VARIABLE")
-        val hold by transition.animateFloat(
-            transitionSpec = { if (moving) tween(HOLD_MS) else snap() },
-            label = "pageGrowthHold"
-        ) { state -> if (moving && state == transition.targetState) 1f else 0f }
-        LaunchedEffect(seeking) {
-            if (seeking) snapshotFlow { byHand }.collect { shown.snapTo(it) }
+        // Holds the NavHost's transition, and with it this page and the one under, until the motion has been seen. It
+        // leaves the transition when the motion is over, so that the NavHost ends at once: turned off in its place it
+        // would last as long as the transition has played, which after a gesture is whatever the finger made of it
+        if (moving) {
+            transition.animateFloat(
+                transitionSpec = { tween(HOLD_MS) },
+                label = "pageGrowthHold"
+            ) { state -> if (state == transition.targetState) 1f else 0f }
         }
+        val followed = remember { booleanArrayOf(false) }
         LaunchedEffect(want, seeking) {
-            if (seeking) return@LaunchedEffect
-            if (shown.value != want) {
-                if (want == 1f) withTimeoutOrNull(READY_MS) { snapshotFlow { readiness.ready }.first { it } }
-                // Turned back, the page under is there already and there is no time to wait
-                if (!back) waitForSmoothFrames()
+            if (seeking) {
+                // No faster than it closes by itself until it has caught up with the finger: a quick flick, or the slow
+                // first frame of the page under, would have it jump to where the finger already is. Then it stays under it
+                followed[0] = true
+                // The page stands in for its card from the first move, as when it closes by itself
                 covering = growth.key
                 coveringFor = entry.id
-                if (want == 1f) shown.animateTo(1f, tween(OPEN_MS, easing = RedesignMotion.spatial(growth.material)))
-                else shown.animateTo(0f, tween(if (back) (CLOSE_MS * shown.value.coerceIn(0f, 1f)).toInt() else CLOSE_MS, easing = RedesignMotion.Back))
+                var last = withFrameNanos { it }
+                var caught = false
+                while (true) {
+                    val now = withFrameNanos { it }
+                    val step = (now - last).coerceAtMost(SMOOTH_FRAME_NS) / 1_000_000f / CLOSE_MS
+                    last = now
+                    val to = byHand?.value ?: shown.value
+                    val gap = to - shown.value
+                    if (abs(gap) <= step) caught = true
+                    shown.snapTo(if (caught) to else shown.value + gap.coerceIn(-step, step))
+                }
+            }
+            // The gesture was given up, and the NavHost has brought the page back by itself
+            if (followed[0] && !back) {
+                shown.snapTo(want)
+                if (covering == growth.key) covering = null
+            }
+            followed[0] = false
+            if (shown.value != want) {
+                if (want == 1f) withTimeoutOrNull(READY_MS) { snapshotFlow { readiness.ready }.first { it } }
+                // Turned back or let go by the finger, the page under is there already and there is nothing to wait for
+                if (!back) waitForSmoothFrames()
+                if (want == 1f && !back && rehearsal != null) {
+                    val asked = Rehearsing()
+                    rehearsing = asked
+                    withTimeoutOrNull(REHEARSAL_MS) { asked.over.await() }
+                    rehearsing = null
+                }
+                covering = growth.key
+                coveringFor = entry.id
+                if (want == 1f) shown.move(1f, OPEN_MS, RedesignMotion.spatial(growth.material))
+                else shown.move(0f, if (back) (CLOSE_MS * shown.value.coerceIn(0f, 1f)).toInt() else CLOSE_MS, RedesignMotion.Back)
                 // The card is itself again: it is drawn on the page under before this one goes, or iOS leaves a hole
                 if (covering == growth.key) covering = null
                 repeat(3) { withFrameNanos { } }
@@ -255,8 +324,12 @@ object PageGrowth {
             onDispose { if (coveringFor == entry.id && covering == growth.key) covering = null }
         }
         // Read while drawing only, so the motion does not compose the page again on every frame
-        val progress: () -> Float = { if (seeking) byHand else shown.value }
+        val progress: () -> Float = { shown.value }
         val opening = want == 1f
+        // A page that closes by itself leaves the touches to the page under, the one the hand means by then (a swipe to
+        // another section right after the back gesture would be lost on it): for the touches its content sits far to
+        // the side, and it is drawn back in its place
+        val passes = !opening && !seeking
         var page by remember { mutableStateOf<LayoutCoordinates?>(null) }
         // The outline now, in this page: from the card (where it is now, so it closes into it even if the page under
         // has moved) to the whole page
@@ -270,7 +343,11 @@ object PageGrowth {
                 .onGloballyPositioned { page = it }
                 .drawWithContent {
                     val grown = progress()
-                    if (grown >= 1f) return@drawWithContent drawContent()
+                    val drawPage = { if (passes) translate(left = -size.width * ASIDE) { this@drawWithContent.drawContent() } else drawContent() }
+                    if (grown >= 1f) return@drawWithContent drawPage()
+                    // Closed: the card is itself again on the page under. Nothing of this page is drawn over it while the
+                    // NavHost takes it away, or its last drawing of the card stays where it was if the page under moves
+                    if (grown <= 0f && !opening && !covers(growth.key)) return@drawWithContent
                     // Not placed yet: nothing to show, rather than the whole page
                     val area = page?.takeIf { it.isAttached } ?: return@drawWithContent
                     val at = outline(grown, area)
@@ -278,7 +355,7 @@ object PageGrowth {
                     clipPath(Path().apply { addRoundRect(RoundRect(at, CornerRadius(corner))) }) {
                         // The card's colour gives way to the page's, and the page comes up in it
                         drawRect(androidx.compose.ui.graphics.lerp(growth.fill, growth.page, grown.coerceIn(0f, 1f)), at.topLeft, at.size)
-                        this@drawWithContent.drawContent()
+                        drawPage()
                         // What the card shows fades in the middle of the outline, as a button's icon does
                         val picture = pictures[growth.key]?.takeIf { !it.isReleased }
                         val left = cardAlpha(grown, opening)
@@ -296,6 +373,11 @@ object PageGrowth {
             Box(
                 Modifier.fillMaxSize().graphicsLayer {
                     val grown = progress()
+                    // One picture while it moves, cut once by the outline: cut piece by piece, each kind of thing on the
+                    // page would need a GPU program of its own for the cut, made the moment the outline crosses it
+                    compositingStrategy = if (grown >= 1f) CompositingStrategy.Auto else CompositingStrategy.Offscreen
+                    val aside = if (passes) size.width * ASIDE else 0f
+                    translationX = aside
                     if (grown >= 1f) return@graphicsLayer
                     val area = page?.takeIf { it.isAttached }
                     if (area == null) {
@@ -306,15 +388,21 @@ object PageGrowth {
                     // is much wider than tall, so the page keeps its proportions, starts from its top and the outline cuts the rest
                     val from = (bounds(growth.key) ?: growth.start)
                     val at = lerp(from.translate(-area.positionOnScreen()), Rect(Offset.Zero, size), grown)
-                    val scale = at.width / size.width * lerp(0.86f, 1f, grown.coerceIn(0f, 1f))
+                    val scale = at.width / size.width * if (growth.fills) 1f else lerp(0.86f, 1f, grown.coerceIn(0f, 1f))
                     alpha = contentAlpha(grown, opening)
                     transformOrigin = TransformOrigin(0f, 0f)
                     scaleX = scale
                     scaleY = scale
                     // The same margin at the sides and at the top
                     val margin = (at.width - size.width * scale) / 2f
-                    translationX = at.left + margin
+                    translationX = at.left + margin + aside
                     translationY = at.top + margin
+                }.drawWithContent {
+                    rehearsing?.takeIf { !it.begun }?.let { asked ->
+                        asked.begun = true
+                        rehearsal?.run { rehearse { asked.over.complete(Unit) } }
+                    }
+                    drawContent()
                 }
             ) { CompositionLocalProvider(LocalReadiness provides readiness) { content() } }
         }
@@ -327,6 +415,20 @@ object PageGrowth {
     /** The card's own drawing goes at once, and is back only at the end. */
     private fun cardAlpha(grown: Float, opening: Boolean) =
         (if (opening) 1f - grown / 0.15f else 1f - (grown - 0.02f) / 0.15f).coerceIn(0f, 1f)
+
+    /** As animateTo, but a slow frame makes the motion late and not shorter: no step is longer than two frames. */
+    private suspend fun Animatable<Float, *>.move(target: Float, millis: Int, easing: Easing) {
+        val from = value
+        var played = if (millis <= 0) 1f else 0f
+        var last = withFrameNanos { it }
+        while (played < 1f) {
+            val now = withFrameNanos { it }
+            played += (now - last).coerceAtMost(SMOOTH_FRAME_NS) / 1_000_000f / millis
+            last = now
+            snapTo(lerp(from, target, easing.transform(played.coerceAtMost(1f))))
+        }
+        snapTo(target)
+    }
 
     /** Waits until two frames in a row come quickly (a page being built makes them slow), at most a few frames. */
     private suspend fun waitForSmoothFrames() {

@@ -63,18 +63,22 @@ internal object IosGpuPrograms {
     private val json = Json { ignoreUnknownKeys = true }
 
     /**
-     * To be called before anything is drawn. Does it once per build, and again whenever the system's store was found
-     * empty: when everything is in the store already the whole list takes a few hundredths of a second.
+     * To be called before anything is drawn. Does it once per build and list (a build tried on a device can come back
+     * with the same number and another list), and again whenever the system's store was found empty: when everything is
+     * in the store already the whole list takes a few hundredths of a second.
      */
     fun start() {
         val asked = IosFrameProbe.gpuPrograms
         if (asked == false) return
         val build = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleVersion") as? String ?: ""
         val defaults = NSUserDefaults.standardUserDefaults
-        if (asked == null && !IosGpuPrimer.storeEmptyAtLaunch && defaults.stringForKey(DONE_BUILD_KEY) == build) return
+        val storeEmpty = IosGpuPrimer.storeEmptyAtLaunch
         dispatch_async(queue) {
             val started = TimeSource.Monotonic.markNow()
-            val list = runCatching { read() }.getOrNull()
+            val packed = runCatching { runBlocking { Res.readBytes(FILE) } }.getOrNull() ?: return@dispatch_async
+            val done = "$build-${packed.size}-${packed.contentHashCode()}"
+            if (asked == null && !storeEmpty && defaults.stringForKey(DONE_BUILD_KEY) == done) return@dispatch_async
+            val list = runCatching { read(packed) }.getOrNull()
             if (list == null) {
                 IosFrameProbe.mark("programs: no list")
                 return@dispatch_async
@@ -87,13 +91,12 @@ internal object IosGpuPrograms {
             }
             dispatch_group_notify(group, queue) {
                 IosFrameProbe.mark("programs ${made.value} of ${list.pipelines.size} in ${started.elapsedNow().inWholeMilliseconds} ms")
-                defaults.setObject(build, DONE_BUILD_KEY)
+                defaults.setObject(done, DONE_BUILD_KEY)
             }
         }
     }
 
-    private fun read(): ProgramList {
-        val packed = runBlocking { Res.readBytes(FILE) }
+    private fun read(packed: ByteArray): ProgramList {
         val data = packed.usePinned { NSData.dataWithBytes(it.addressOf(0), packed.size.toULong()) }
         val plain = data.decompressedDataUsingAlgorithm(NSDataCompressionAlgorithmZlib, null) ?: error("unreadable list")
         val bytes = ByteArray(plain.length.toInt())

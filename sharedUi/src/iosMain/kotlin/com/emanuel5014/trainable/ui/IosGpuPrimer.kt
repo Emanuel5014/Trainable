@@ -7,7 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.asComposeCanvas
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.draw
+import com.emanuel5014.trainable.ui.navigation.PageGrowth
 import kotlin.concurrent.AtomicInt
 import kotlin.math.max
 import kotlin.time.TimeSource
@@ -173,17 +175,41 @@ internal object IosGpuPrimer {
         if (!capturing || frame < 0) return@drawWithContent drawContent()
         val content = this
         offer(
-            record = {
-                val recorder = PictureRecorder()
-                runCatching {
-                    val canvas = recorder.beginRecording(Rect.makeWH(size.width, size.height))
-                    draw(this, layoutDirection, canvas.asComposeCanvas(), size) { content.drawContent() }
-                    recorder.finishRecordingAsPicture()
-                }.getOrNull().also { recorder.close() }
-            },
+            record = { record(content) },
             width = size.width.toInt(),
             height = size.height.toInt()
         )
+    }
+
+    /**
+     * The page that is about to grow out of its card ([PageGrowth.rehearsal]), recorded as it will be when it is open and
+     * drawn out of sight: what the system still has to compile for it is compiled here, before the page moves. The
+     * surface is let go right after, a page opens now and then.
+     */
+    val rehearsal = PageGrowth.Rehearsal { done ->
+        if (capturing || size.width < 1f || size.height < 1f) return@Rehearsal done()
+        val picture = record(this)
+        if (picture == null) return@Rehearsal done()
+        val width = size.width.toInt()
+        val height = size.height.toInt()
+        dispatch_async(queue) {
+            val started = TimeSource.Monotonic.markNow()
+            runCatching { replay(picture, width, height) }
+            picture.close()
+            IosFrameProbe.mark("rehearsal ${started.elapsedNow().inWholeMilliseconds} ms")
+            done()
+            gpu?.close()
+            gpu = null
+        }
+    }
+
+    private fun record(content: ContentDrawScope): Picture? {
+        val recorder = PictureRecorder()
+        return runCatching {
+            val canvas = recorder.beginRecording(Rect.makeWH(content.size.width, content.size.height))
+            content.draw(content, content.layoutDirection, canvas.asComposeCanvas(), content.size) { content.drawContent() }
+            recorder.finishRecordingAsPicture()
+        }.getOrNull().also { recorder.close() }
     }
 
     /** A surface like the screen's one, so that the programs made for it are the same. */
